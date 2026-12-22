@@ -1,0 +1,25 @@
+# A tag like v1.0-r44 publishes installer/PebbleShellSetup.exe under Releases.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the file against the README
+        run: |
+          cd installer
+          sha256sum PebbleShellSetup.exe | tee PebbleShellSetup.exe.sha256
+          grep -q "$(cut -c1-64 PebbleShellSetup.exe.sha256)" README.md
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          title="Pebble Shell $(echo "${TAG#v}" | tr '-' ' ')"
+          gh release create "$TAG" installer/PebbleShellSetup.exe installer/PebbleShellSetup.exe.sha256 \
+            --verify-tag --prerelease --title "$title" --notes-file .github/release-notes.md
