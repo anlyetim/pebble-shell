@@ -1,6 +1,6 @@
 # Changelog · Sürüm Geçmişi
 
-**Current / Güncel: Pebble Shell 1.0 · r38** (2026-12-22)
+**Current / Güncel: Pebble Shell 1.0 · r43** (2026-12-22)
 
 **English:** The store version stays **1.0** until the submission is accepted; the r numbers are our local releases.
 
@@ -8,11 +8,16 @@
 
 Submission / Başvuru: [windhawk-mods #8997](https://github.com/ramensoftware/windhawk-mods/pull/8997)
 
-## Pebble Shell 1.0 (r1 – r38)
+## Pebble Shell 1.0 (r1 – r43)
 
 | Version | Date | English | Türkçe |
 | --- | --- | --- | --- |
-| **r38** | 2026-12-22 | New logo: the outline of a cat's head replaces the tabby kitten in the bar, on the welcome screen, on the About page and as the window icon. | Yeni logo: çubukta, karşılama ekranında, Hakkında sayfasında ve pencere simgesinde tekir kedinin yerine çizgi kedi başı. |
+| **r43** | 2026-12-22 | Less memory while idle: pictures of windows on hidden workspaces are kept losslessly packed, and the graphics driver gives back what a workspace slide used. Looks and animations are unchanged. | Boştayken daha az bellek: gizli çalışma alanlarındaki pencere resimleri kayıpsız sıkıştırılıyor, ekran kartı sürücüsü geçişte kullandığı belleği geri veriyor. Görünüş ve animasyonlar aynı. |
+| r42 | 2026-12-22 | The two Explorer symbol tables moved to where the store's tool can read them. Works the same as r38. | Explorer'ın iki sembol tablosu mağaza aracının okuyabileceği yere taşındı. r38 ile aynı çalışır. |
+| r41 | 2026-12-22 | Compiles without warnings, as Windhawk 2.0 requires. Same program as r38. | Windhawk 2.0'ın istediği gibi uyarısız derleniyor. Program r38 ile aynı. |
+| r40 | 2026-12-22 | Setting names with a colon are in quotes, as the store requires; three setting descriptions are no longer cut off. Same program as r38. | İki nokta içeren ayar adları mağazanın istediği gibi tırnağa alındı, üç ayar açıklaması artık yarıda kesilmiyor. Program r38 ile aynı. |
+| r39 | 2026-12-22 | Same program as r38. The source passes the store's automatic check, and the description has the new pictures and thanks to the mod authors. No need to install it over r38. | r38 ile aynı program. Kaynak, mağazanın otomatik denetiminden geçiyor; açıklamada yeni görüntüler ve mod yazarlarına teşekkür var. r38 üstüne kurman gerekmez. |
+| r38 | 2026-12-22 | New logo: the outline of a cat's head replaces the tabby kitten in the bar, on the welcome screen, on the About page and as the window icon. | Yeni logo: çubukta, karşılama ekranında, Hakkında sayfasında ve pencere simgesinde tekir kedinin yerine çizgi kedi başı. |
 | r37 | 2026-12-22 | Pebble Classic joined the main mod, one switch turns everything on and off. Compiling takes 41 instead of 51 seconds. With a light theme, the rename box, the chosen folder in the tree and the Task Manager chart are fixed. | Pebble Classic ana moda katıldı, tek düğmeyle hepsi açılıp kapanıyor. Derleme 51 saniyeden 41'e indi. Açık temada yeniden adlandırma kutusu, ağaçtaki seçili yazı ve Görev Yöneticisi grafiği düzeldi. |
 | r36 | 2026-12-22 | Text on white boxes in the right-click menu is fixed. Panorama slides towards the chosen window. | Sağ tık menüsündeki beyaz kutulu yazılar düzeldi. Panorama seçilen pencerenin tarafına kayıyor. |
 | r35 | 2026-12-22 | Windows' Settings app follows the theme. | Windows'un Ayarlar uygulaması temaya uyuyor. |

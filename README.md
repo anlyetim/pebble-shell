@@ -9,6 +9,8 @@
 
 **English** · [Türkçe](README.tr.md) · [Changelog](CHANGELOG.md)
 
+<a href="installer/README.md"><img src="installer/images/button-en.svg" height="48" alt="Pebble Shell Setup, opens its page"></a>
+
 <img src="preview/explorer-transparent-teal.webp" width="900" alt="Themed, transparent File Explorer windows side by side">
 
 <br>
@@ -35,7 +37,9 @@
 
 ## Install
 
-The mod is [waiting for review](https://github.com/ramensoftware/windhawk-mods/pull/8997) in the Windhawk store. Until then:
+**The easy way:** [Pebble Shell Setup](installer/README.md) installs or updates it with one click. Windhawk must be there first.
+
+**By hand:** the mod is [waiting for review](https://github.com/ramensoftware/windhawk-mods/pull/8997) in the Windhawk store. Until then:
 
 | | |
 | :---: | :---: |
