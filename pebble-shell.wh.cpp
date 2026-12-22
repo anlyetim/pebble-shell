@@ -44,7 +44,7 @@ Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
 windows or automatic tiling in Settings.
 
-![Pebble Shell top bar with sample data](https://raw.githubusercontent.com/anlyetim/windhawk-mods/a630804b49b302235bcc52bef6299768ac7967b0/floating-bar.png)
+![Themed, transparent File Explorer windows under the bar](https://raw.githubusercontent.com/anlyetim/pebble-shell/8ee96d693fb351622ad6230892fdc3815776688e/preview/explorer-transparent-teal.webp)
 
 ## How the pieces work together
 
@@ -97,7 +97,11 @@ bar and follow its layout and scale, independent of the Windows taskbar.
 - Allow desktop apps to access notifications in Windows privacy settings
   to populate the notification center.
 
-![Rearrange items in the bar layout editor](https://raw.githubusercontent.com/anlyetim/windhawk-mods/a630804b49b302235bcc52bef6299768ac7967b0/layout.png)
+![Bar settings and the notification center](https://raw.githubusercontent.com/anlyetim/pebble-shell/8ee96d693fb351622ad6230892fdc3815776688e/preview/rose-settings-and-notifications.webp)
+
+![Workspace overview in the light theme](https://raw.githubusercontent.com/anlyetim/pebble-shell/8ee96d693fb351622ad6230892fdc3815776688e/preview/overview-light.png)
+
+![Music panel under the bar](https://raw.githubusercontent.com/anlyetim/pebble-shell/8ee96d693fb351622ad6230892fdc3815776688e/preview/music-panel-orchid.webp)
 
 ## AI usage
 
@@ -130,7 +134,24 @@ Created by moksha. Inspired by end-4's illogical impulse.
 Includes illogical winpulse Tiling and Material Symbols (Apache 2.0).
 Notification cards adapted from Compact Notifications 1.2 by Wheatlay,
 with detection techniques from Toast auto-dismiss by nikitor32 and
-Notifications placement by m417z. Licensed under GPL-3.0.
+Notifications placement by m417z.
+
+These mods were studied while Pebble Shell was developed. Thank you to
+their authors:
+
+- DanIsOnGit: Registry Editor Modernizer, Task Manager Modernizer,
+  Win32 Modernizer, WinUI Context Menu Animation
+- m417z: Classic context menu on Windows 11, Taskbar classic context menu,
+  Windows 11 File Explorer Styler, Windows 11 Settings Styler
+- caliberda: Alt+Tab Flip 3D
+- digART: File Operation Styler
+- hiword9: Hyprland Windows
+- DarkionAvey: GPU-accelerated explorer.exe list and grid views
+- Thiago Silva: Siri Plus Launchpad
+
+Source, pictures and changelog: https://github.com/anlyetim/pebble-shell
+
+Licensed under GPL-3.0.
 */
 // ==/WindhawkModReadme==
 
@@ -436,14 +457,14 @@ Notifications placement by m417z. Licensed under GPL-3.0.
   $name: Theme Windows' Settings app
   $name:tr: Windows'un Ayarlar uygulaması temayı izlesin
 - oldMenus: true
-  $name: Older programs: right-click menus
-  $name:tr: Eski programlar: sağ tık menüleri
+  $name: "Older programs: right-click menus"
+  $name:tr: "Eski programlar: sağ tık menüleri"
 - oldDialogs: true
-  $name: Older programs: message boxes
-  $name:tr: Eski programlar: mesaj kutuları
+  $name: "Older programs: message boxes"
+  $name:tr: "Eski programlar: mesaj kutuları"
 - oldFiles: true
-  $name: Older programs: Open and Save
-  $name:tr: Eski programlar: Dosya Aç ve Kaydet
+  $name: "Older programs: Open and Save"
+  $name:tr: "Eski programlar: Dosya Aç ve Kaydet"
 - oldTools: true
   $name: Windows' older tools (Control Panel, Registry Editor, Notepad)
   $name:tr: Windows'un eski araçları (Denetim Masası, Kayıt Defteri, Not Defteri)
@@ -574,10 +595,10 @@ Notifications placement by m417z. Licensed under GPL-3.0.
     $description: Below 100 the desktop shows through the cards. From 30 to 100.
   - cardColor: ""
     $name: Card color
-    $description: Hex color like #202020. Empty uses the theme's color.
+    $description: "Hex color like #202020. Empty uses the theme's color."
   - textColor: ""
     $name: Text color
-    $description: Hex color like #FFFFFF. Empty uses the theme's color.
+    $description: "Hex color like #FFFFFF. Empty uses the theme's color."
   - margin: 6
     $name: Distance from the screen edge
     $description: Extra space between the cards and the screen edge, in pixels. From 0 to 200.
@@ -653,7 +674,7 @@ Notifications placement by m417z. Licensed under GPL-3.0.
     $description: The moon button's ∞ mutes an app until you change this switch (either way) and save.
   - priorityColor: "#F0A020"
     $name: Priority color
-    $description: Hex color, for example #F0A020 (orange) or #E0102F (red).
+    $description: "Hex color, for example #F0A020 (orange) or #E0102F (red)."
   $name: Behavior
 - sound:
   - mode: card
@@ -1130,6 +1151,8 @@ Notifications placement by m417z. Licensed under GPL-3.0.
 #elif defined(_WIN64)
 #define PEBBLE_SHELL 0
 #define PEBBLE_HOST 1
+// The bar's code still names a few functions of the shell half. Nothing calls that code in this build.
+#pragma clang diagnostic ignored "-Wundefined-internal"
 #else
 #define PEBBLE_SHELL 1
 #define PEBBLE_HOST 0
@@ -1240,6 +1263,49 @@ inline size_t Wh_GetStringValue(PCWSTR key,PWSTR buf,size_t n){
     wcscpy_s(buf,n,i->second.c_str());return i->second.size();
 }
 inline BOOL Wh_SetStringValue(PCWSTR key,PCWSTR value){testStore[key]=value;return TRUE;}
+// The name is joined so that the symbol cache tool does not take this stand-in for a table.
+#define TEST_JOIN(a, b) a##b
+namespace WindhawkUtils {
+struct TEST_JOIN(SYMBOL_, HOOK) {
+    template <typename T>
+    TEST_JOIN(SYMBOL_, HOOK)(std::initializer_list<std::wstring_view>, T**, std::type_identity_t<T*>, bool) {}
+};
+inline bool HookSymbols(HMODULE, const TEST_JOIN(SYMBOL_, HOOK)*, size_t) { return false; }
+}
+#else
+#include <windhawk_utils.h>
+#endif
+
+#ifdef _WIN64
+// The symbols Explorer's parts are hooked by. They stand here, outside of the conditions of the test builds, so that
+// Windhawk's symbol cache tool can read them.
+using TreeMenu_t = bool(WINAPI*)(void*, void*);
+bool HookTreeMenuSymbol(HMODULE module, TreeMenu_t* original, TreeMenu_t hook) {
+    // explorerframe.dll
+    WindhawkUtils::SYMBOL_HOOK hooks[] = {
+        {
+            {LR"(private: bool __cdecl CNscTree::ShouldShowMiniMenu(struct _TREEITEM *))"},
+            original,
+            hook,
+            true,
+        },
+    };
+    return WindhawkUtils::HookSymbols(module, hooks, ARRAYSIZE(hooks));
+}
+using DesiredSize_t = HRESULT(WINAPI*)(void*, SIZE*);
+bool HookHeaderSizeSymbol(HMODULE module, DesiredSize_t* original, DesiredSize_t hook) {
+    // Windows.UI.FileExplorer.dll
+    WindhawkUtils::SYMBOL_HOOK hooks[] = {
+        {
+            {LR"(public: virtual long __cdecl XamlIslandViewAdapter::get_DesiredSizeInPhysicalPixels(struct tagSIZE *))",
+             LR"(public: virtual long __stdcall XamlIslandViewAdapter::get_DesiredSizeInPhysicalPixels(struct tagSIZE *))"},
+            original,
+            hook,
+            true,
+        },
+    };
+    return WindhawkUtils::HookSymbols(module, hooks, ARRAYSIZE(hooks));
+}
 #endif
 
 #if PEBBLE_SHELL
@@ -3588,7 +3654,13 @@ Scheme MakeScheme(Col seed, const std::wstring& variant, bool dark, bool transpa
     Palette p{h, 36}, sp{h, 16}, tp{Wrap(h + 60), 24}, n{h, 6}, nv{h, 8};
     if (variant == L"neutral") { p = {h, 12}; sp = {h, 8}; tp = {Wrap(h + 60), 16}; n = {h, 2}; nv = {h, 2}; }
     else if (variant == L"vibrant") { p = {h, 200}; sp = {Wrap(h + 15), 24}; tp = {Wrap(h + 30), 32}; n = {h, 10}; nv = {h, 12}; }
-    else if (variant == L"expressive") { p = {Wrap(h + 240), 40}; sp = {Wrap(h + 15), 24}; tp = {Wrap(h + 90), 32}; n = {Wrap(h + 15), 8}; nv = {Wrap(h + 15), 12}; }
+    else if (variant == L"expressive") {
+        p = {Wrap(h + 240), 40};
+        sp = {Wrap(h + 15), 24};
+        tp = {Wrap(h + 90), 32};
+        n = {Wrap(h + 15), 8};
+        nv = {Wrap(h + 15), 12};
+    }
     else if (variant == L"fidelity" || variant == L"content") {
         p = {h, c};
         sp = {h, std::max(c - 32, c * 0.5)};
@@ -13444,7 +13516,20 @@ struct Calc {
         p = e;
         return v;
     }
-    double pow_() { double v = num(); ws(); if (*p == L'^') { if (++depth > 64) { ok=false; return 0; } p++; v = std::pow(v, pow_()); --depth; } return v; }
+    double pow_() {
+        double v = num();
+        ws();
+        if (*p == L'^') {
+            if (++depth > 64) {
+                ok=false;
+                return 0;
+            }
+            p++;
+            v = std::pow(v, pow_());
+            --depth;
+        }
+        return v;
+    }
     double term() {
         double v = pow_();
         for (ws(); *p == L'*' || *p == L'/' || *p == L'%'; ws()) {
@@ -18323,7 +18408,13 @@ void DrawEmoji(Surface& s) {
         D2D1_RECT_F r = R(box.left + 12 + i * tab, ty, tab, 38);
         const bool on = want.empty() && EM.group == i - 1;
         D2D1_RECT_F in = R(r.left + 2, r.top + 1, tab - 4, 36);
-        if (Button(in, 12, on ? T.secondaryContainer : Col{0, 0, 0, 0}, T.onLayer0)) { EM.group = i - 1; EM.search.clear(); EM.scroll = 0; EM.selected = 0; g_frameWanted = true; }
+        if (Button(in, 12, on ? T.secondaryContainer : Col{0, 0, 0, 0}, T.onLayer0)) {
+            EM.group = i - 1;
+            EM.search.clear();
+            EM.scroll = 0;
+            EM.selected = 0;
+            g_frameWanted = true;
+        }
         if (!i) Icon(ic::schedule, (r.left + r.right) / 2, ty + 19, 19, on ? T.onSecondaryContainer : T.subtext);
         else EmojiText((*tabs)[i - 1], in, 17, on ? T.onSecondaryContainer : T.onLayer0);
     }
@@ -18657,7 +18748,16 @@ void DrawSettings(Surface& s) {
             g_cur->hand = true;
             if (!sel) Fill(item, 24, T.onLayer0.alpha(0.06f));
         }
-        if (Clicked(item)) { CommitEdit(); SS.search.clear(); SS.page=int(i); SS.tab=0; SS.expanded.clear(); SS.jump.clear(); SS.scroll=0; SnapAnim(Key("set-scroll"),0); }
+        if (Clicked(item)) {
+            CommitEdit();
+            SS.search.clear();
+            SS.page=int(i);
+            SS.tab=0;
+            SS.expanded.clear();
+            SS.jump.clear();
+            SS.scroll=0;
+            SnapAnim(Key("set-scroll"),0);
+        }
         Col fg = sel ? T.onSecondaryContainer : T.onLayer0;
         Icon(pages[i].icon, item.left + 24, item.top + (navStep-4)/2, 21, fg, sel);
         Text(pages[i].name, R(item.left + 44, item.top, 104, navStep-4), 15, fg, sel ? 600 : 450);
@@ -20494,7 +20594,12 @@ struct MenuSession{
         counted=true;
     }
     bool counted=false;
-    ~MenuSession(){if(counted)menuDepth--;if(hook)UnhookWindowsHookEx(hook);if(owner)RemoveWindowSubclass(owner,MenuOwner,0x50464d);if(hook)EnumThreadWindows(GetCurrentThreadId(),UndressMenu,0);}
+    ~MenuSession(){
+        if(counted)menuDepth--;
+        if(hook)UnhookWindowsHookEx(hook);
+        if(owner)RemoveWindowSubclass(owner,MenuOwner,0x50464d);
+        if(hook)EnumThreadWindows(GetCurrentThreadId(),UndressMenu,0);
+    }
 };
 decltype(&TrackPopupMenuEx) trackEx0;
 BOOL WINAPI TrackEx(HMENU m,UINT f,int x,int y,HWND h,LPTPMPARAMS p){MenuSession s(h);return trackEx0(m,f,x,y,h,p);}
@@ -20508,7 +20613,6 @@ HRESULT WINAPI ServiceQuery(IUnknown* u,REFGUID service,REFIID id,void** out){
     if(IsEqualGUID(service,presenterService) && WantClassic()){if(out)*out=nullptr;return E_FAIL;}
     return queryService0(u,service,id,out);
 }
-using TreeMenu_t=bool(WINAPI*)(void*,void*);
 TreeMenu_t treeMenu0;
 bool WINAPI TreeMenu(void* self,void* item){return WantClassic()?false:treeMenu0(self,item);}
 void FlushMenus(){
@@ -20522,9 +20626,7 @@ void hookMenus(){
     if(HMODULE m=LoadLibraryExW(L"shcore.dll",nullptr,LOAD_LIBRARY_SEARCH_SYSTEM32))
         if(auto fn=(QueryService_t)GetProcAddress(m,"IUnknown_QueryService"))PF_HOOK(fn,ServiceQuery,&queryService0);
     if(HMODULE m=LoadLibraryExW(L"explorerframe.dll",nullptr,LOAD_LIBRARY_SEARCH_SYSTEM32)){
-        // explorerframe.dll
-        WindhawkUtils::SYMBOL_HOOK hooks[]={{{LR"(private: bool __cdecl CNscTree::ShouldShowMiniMenu(struct _TREEITEM *))"},&treeMenu0,TreeMenu,true}};
-        WindhawkUtils::HookSymbols(m,hooks,ARRAYSIZE(hooks));
+        HookTreeMenuSymbol(m,&treeMenu0,TreeMenu);
     }
 }
 
@@ -21031,10 +21133,24 @@ struct Listener:winrt::implements<Listener,IVisualTreeServiceCallback2>{
             auto e=obj.try_as<FE>();if(!e)return S_OK;
 #ifdef PF_INSPECT
             {auto show=[&](FE x,const wchar_t* tag){
-                auto col=[&](XM::Brush b)->unsigned{auto s=b?b.try_as<XM::SolidColorBrush>():nullptr;if(!s)return b?1:0;auto k=s.Color();return (k.A<<24)|(k.R<<16)|(k.G<<8)|k.B;};
-                unsigned bg=0;if(auto p=x.try_as<XC::Panel>())bg=col(p.Background());else if(auto p=x.try_as<XC::Border>())bg=col(p.Background());else if(auto p=x.try_as<XC::Control>())bg=col(p.Background());
-                auto m=x.Margin();PF_LOG(L"%ls rule%d %ls#%ls bg%08x margin %.0f,%.0f,%.0f,%.0f size %.0fx%.0f vis%d col%d",tag,int(rule),winrt::get_class_name(x).c_str(),x.Name().c_str(),bg,m.Left,m.Top,m.Right,m.Bottom,x.ActualWidth(),x.ActualHeight(),int(x.Visibility()),XC::Grid::GetColumn(x));};
-            show(e,L"E");if(rule==Rule::Root)if(auto p=XM::VisualTreeHelper::GetParent(e).try_as<XC::Panel>()){show(p,L"P");for(auto c:p.Children())if(auto f=c.try_as<FE>())show(f,L"  C");}
+                auto col=[&](XM::Brush b)->unsigned{
+                    auto s=b?b.try_as<XM::SolidColorBrush>():nullptr;
+                    if(!s)return b?1:0;
+                    auto k=s.Color();
+                    return (k.A<<24)|(k.R<<16)|(k.G<<8)|k.B;
+                };
+                unsigned bg=0;
+                if(auto p=x.try_as<XC::Panel>())bg=col(p.Background());
+                else if(auto p=x.try_as<XC::Border>())bg=col(p.Background());
+                else if(auto p=x.try_as<XC::Control>())bg=col(p.Background());
+                auto m=x.Margin();
+                PF_LOG(L"%ls rule%d %ls#%ls bg%08x margin %.0f,%.0f,%.0f,%.0f size %.0fx%.0f vis%d col%d",tag,int(rule),winrt::get_class_name(x).c_str(),x.Name().c_str(),bg,m.Left,m.Top,m.Right,m.Bottom,x.ActualWidth(),x.ActualHeight(),int(x.Visibility()),XC::Grid::GetColumn(x));
+                };
+            show(e,L"E");
+            if(rule==Rule::Root)if(auto p=XM::VisualTreeHelper::GetParent(e).try_as<XC::Panel>()){
+                show(p,L"P");
+                for(auto c:p.Children())if(auto f=c.try_as<FE>())show(f,L"  C");
+            }
             return S_OK;}
 #endif
             Editing guard;
@@ -21475,7 +21591,11 @@ bool CopyPart(const Look& l,HTHEME t,HDC dc,int part,int state,const RECT& r,con
     }
     if(k==Theme::Button && part==BP_COMMANDLINK){
         if(state==CMDLS_HOT||state==CMDLS_PRESSED)RoundFill(dc,r,float(px(8)),state==CMDLS_PRESSED?l.fieldHover:l.field,clip);
-        else if(state==CMDLS_DEFAULTED||state==CMDLS_DEFAULTED_ANIMATING){RECT b=r;InflateRect(&b,-1,-1);RoundFill(dc,b,float(px(8)),l.view,clip,l.accent,1);}
+        else if(state==CMDLS_DEFAULTED||state==CMDLS_DEFAULTED_ANIMATING){
+            RECT b=r;
+            InflateRect(&b,-1,-1);
+            RoundFill(dc,b,float(px(8)),l.view,clip,l.accent,1);
+        }
         return true;
     }
     if(k==Theme::Bar && (part==PP_BAR||part==PP_TRANSPARENTBAR||part==PP_FILL||part==PP_CHUNK)){
@@ -21567,7 +21687,12 @@ Gdiplus::GpStatus WINGDIPAPI ChartPoly(GpG* g,GpB* b,const Gdiplus::Point* p,INT
     if((color>>24)<255){
         // The finished part: a column over the full height.
         RECT r{p[0].X,p[0].Y,p[0].X,p[0].Y};
-        for(int i=1;i<n;i++){r.left=std::min<LONG>(r.left,p[i].X);r.right=std::max<LONG>(r.right,p[i].X);r.top=std::min<LONG>(r.top,p[i].Y);r.bottom=std::max<LONG>(r.bottom,p[i].Y);}
+        for(int i=1;i<n;i++){
+            r.left=std::min<LONG>(r.left,p[i].X);
+            r.right=std::max<LONG>(r.right,p[i].X);
+            r.top=std::min<LONG>(r.top,p[i].Y);
+            r.bottom=std::max<LONG>(r.bottom,p[i].Y);
+        }
         chartDone=r;
         if(IsRectEmpty(&r))return Gdiplus::Ok;
     }
@@ -21851,7 +21976,6 @@ HWND WINAPI create(DWORD ex,LPCWSTR cls,LPCWSTR title,DWORD style,int x,int y,in
 
 // The header island is sized for tabs, navigation and command rows (136 at 100%). Without the
 // command row it asks for the two remaining rows only, so no empty band is left above the files.
-using DesiredSize_t=HRESULT(WINAPI*)(void*,SIZE*);
 DesiredSize_t desired0;
 HRESULT WINAPI Desired(void* self,SIZE* size){
     HRESULT hr=desired0(self,size);
@@ -21862,11 +21986,7 @@ HRESULT WINAPI Desired(void* self,SIZE* size){
 void hookHeaderSize(){
     HMODULE m=LoadLibraryExW(L"Windows.UI.FileExplorer.dll",nullptr,LOAD_LIBRARY_SEARCH_SYSTEM32);
     if(!m)return;
-    WindhawkUtils::SYMBOL_HOOK hooks[]={{
-        {LR"(public: virtual long __cdecl XamlIslandViewAdapter::get_DesiredSizeInPhysicalPixels(struct tagSIZE *))",
-         LR"(public: virtual long __stdcall XamlIslandViewAdapter::get_DesiredSizeInPhysicalPixels(struct tagSIZE *))"},
-        &desired0,Desired,true}};
-    headerSized=WindhawkUtils::HookSymbols(m,hooks,ARRAYSIZE(hooks));
+    headerSized=HookHeaderSizeSymbol(m,&desired0,Desired);
     PF_LOG(L"Explorer header size hook %d",int(headerSized));
 }
 
@@ -21973,7 +22093,18 @@ void shutdown(){
         std::lock_guard lock(windowsLock);
         windows.clear();
     }
-    {std::vector<HWND> all;{std::lock_guard g(fieldLock);all.assign(fieldParents.begin(),fieldParents.end());fieldParents.clear();}for(HWND h:all){WindhawkUtils::RemoveWindowSubclassFromAnyThread(h,FieldColors);WindhawkUtils::RemoveWindowSubclassFromAnyThread(h,FieldSelf);}}
+    {
+        std::vector<HWND> all;
+        {
+            std::lock_guard g(fieldLock);
+            all.assign(fieldParents.begin(),fieldParents.end());
+            fieldParents.clear();
+        }
+        for(HWND h:all){
+            WindhawkUtils::RemoveWindowSubclassFromAnyThread(h,FieldColors);
+            WindhawkUtils::RemoveWindowSubclassFromAnyThread(h,FieldSelf);
+        }
+    }
     disconnect();
     menuOn=false;
     FlushMenus();
@@ -22149,7 +22280,17 @@ LRESULT CALLBACK TaskProcedure(HWND h,UINT msg,WPARAM wp,LPARAM lp,DWORD_PTR){
     if(msg==TaskGlass){PaintGlass(h,GetForegroundWindow()==h);return 0;}
     if(msg==WM_ACTIVATE)PaintGlass(h,LOWORD(wp)!=WA_INACTIVE);
     if(msg==TaskStrip){if(!windowGone)TakeStrips();PaintStrips(taskOn && !stopping?styled.load():nullptr);return 0;}
-    if(msg==WM_DESTROY){windowGone=true;taskOn=false;strips.clear();savedBrushes.clear();{std::lock_guard g(freshLock);fresh.clear();freshDiag=nullptr;}}
+    if(msg==WM_DESTROY){
+        windowGone=true;
+        taskOn=false;
+        strips.clear();
+        savedBrushes.clear();
+        {
+            std::lock_guard g(freshLock);
+            fresh.clear();
+            freshDiag=nullptr;
+        }
+    }
     return DefSubclassProc(h,msg,wp,lp);
 }
 void Adopt(HWND h){
@@ -22175,7 +22316,15 @@ HWND WINAPI TaskBand(DWORD ex,LPCWSTR cls,LPCWSTR name,DWORD style,int x,int y,i
     if(top && made && !mainWindow && Class(made,L"TaskManagerWindow")){Adopt(made);PF_LOG(L"window adopted at creation, band");PostMessageW(made,TaskRefresh,0,0);}
     return made;
 }
-BOOL CALLBACK FindTask(HWND h,LPARAM l){DWORD p=0;GetWindowThreadProcessId(h,&p);if(p==GetCurrentProcessId() && Class(h,L"TaskManagerWindow")){*(HWND*)l=h;return FALSE;}return TRUE;}
+BOOL CALLBACK FindTask(HWND h,LPARAM l){
+    DWORD p=0;
+    GetWindowThreadProcessId(h,&p);
+    if(p==GetCurrentProcessId() && Class(h,L"TaskManagerWindow")){
+        *(HWND*)l=h;
+        return FALSE;
+    }
+    return TRUE;
+}
 bool AppsDark(){
     DWORD v=1,n=sizeof(v);
     RegGetValueW(HKEY_CURRENT_USER,L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",L"AppsUseLightTheme",RRF_RT_REG_DWORD,nullptr,&v,&n);
@@ -22318,7 +22467,11 @@ UX::Controls::Grid RootGrid(UX::DependencyObject const& o,int depth){
         if(auto r=RootGrid(UX::Media::VisualTreeHelper::GetChild(o,i),depth+1))return r;
     return nullptr;
 }
-bool Dark(){auto w=UX::Window::Current();auto r=w?w.Content().try_as<UX::FrameworkElement>():nullptr;return r?r.ActualTheme()==UX::ElementTheme::Dark:UX::Application::Current().RequestedTheme()==UX::ApplicationTheme::Dark;}
+bool Dark(){
+    auto w=UX::Window::Current();
+    auto r=w?w.Content().try_as<UX::FrameworkElement>():nullptr;
+    return r?r.ActualTheme()==UX::ElementTheme::Dark:UX::Application::Current().RequestedTheme()==UX::ApplicationTheme::Dark;
+}
 // Windows makes new brushes when a theme or accent page was open. One of them tells for all.
 bool Faded(const Look& l){
     try{
@@ -28379,14 +28532,90 @@ void FocusCheck() {
 // Slide only disposable images, never move, reshape or cloak an app HWND.
 constexpr UINT_PTR TIMER_DRAG=8,TIMER_NATIVE=9;
 double dragDue=0,nativeDue=0;
+// Pictures of windows on hidden workspaces wait here in full size for the next slide. Packed they take a small part of
+// that. Nothing is lost, and opening one takes a millisecond or two: pixels as they are, one pixel repeated, or a
+// stretch equal to the row above.
+std::vector<uint32_t> PackPixels(const uint32_t* px,size_t w,size_t h) {
+    const size_t n=w*h, limit=n/2;  // not worth it above half the size
+    constexpr uint32_t repeat=1u<<30, above=2u<<30;
+    std::vector<uint32_t> out;
+    out.reserve(limit+16);
+    size_t plain=0;
+    auto flush=[&](size_t end) {
+        if (end>plain) {
+            out.push_back(uint32_t(end-plain));
+            out.insert(out.end(),px+plain,px+end);
+        }
+    };
+    for (size_t i=0;i<n;) {
+        size_t up=0,same=1;
+        if (i>=w) while (i+up<n && px[i+up]==px[i+up-w]) ++up;
+        if (up<8) while (i+same<n && px[i+same]==px[i]) ++same;
+        if (up<4 && same<4) { ++i; continue; }
+        flush(i);
+        if (up>=same) { out.push_back(above|uint32_t(up)); i+=up; }
+        else { out.push_back(repeat|uint32_t(same)); out.push_back(px[i]); i+=same; }
+        plain=i;
+        if (out.size()>limit) return {};
+    }
+    if (out.size()+n-plain>limit) return {};
+    flush(n);
+    out.shrink_to_fit();
+    return out;
+}
+std::vector<uint32_t> UnpackPixels(const std::vector<uint32_t>& in,size_t w,size_t h) {
+    std::vector<uint32_t> out(w*h);
+    size_t at=0;
+    for (size_t i=0;i<in.size();) {
+        uint32_t kind=in[i]>>30;
+        size_t count=in[i++]&0x3fffffff;
+        if (kind==0) { memcpy(&out[at],&in[i],count*4); i+=count; }
+        else if (kind==1) std::fill_n(&out[at],count,in[i++]);
+        else for (size_t left=count,to=at;left;) {
+            size_t part=std::min(left,w);
+            memcpy(&out[to],&out[to-w],part*4);
+            to+=part; left-=part;
+        }
+        at+=count;
+    }
+    return out;
+}
+
 size_t previewBytes=0;
 struct Preview {
+    std::vector<uint32_t> packed;  // instead of the bitmap
+    bool packTried{};
     size_t bytes{};
     HBITMAP bitmap{};
     void* pixels{};
     RECT rect{};
     std::shared_ptr<PreviewPixels> thumbnail;
     ~Preview() { if (bitmap) DeleteObject(bitmap); previewBytes-=bytes; }
+    void MakeThumbnail() {
+        const int w=rect.right-rect.left, h=rect.bottom-rect.top;
+        if (thumbnail || !pixels || w<=0 || h<=0) return;
+        auto small = std::make_shared<PreviewPixels>(320 * 180);
+        for (int y = 0; y < 180; ++y) {
+            auto row = (DWORD*)pixels + (y * h / 180) * w;
+            for (int x = 0; x < 320; ++x)
+                (*small)[y * 320 + x] = row[x * w / 320] | 0xff000000;
+        }
+        thumbnail = std::move(small);
+    }
+    // Returns whether there was anything to do.
+    bool Pack() {
+        if (packTried || !pixels) return false;
+        packTried=true;
+        try {
+            packed=PackPixels((const uint32_t*)pixels,rect.right-rect.left,rect.bottom-rect.top);
+        } catch (const std::bad_alloc&) {}
+        if (packed.empty()) return true;
+        MakeThumbnail();  // the overview asks for it
+        DeleteObject(bitmap);
+        bitmap=nullptr;
+        pixels=nullptr;
+        return true;
+    }
 };
 using Microsoft::WRL::ComPtr;
 struct Compositor {
@@ -28394,7 +28623,22 @@ struct Compositor {
     ComPtr<ID3D11DeviceContext> context;
     ComPtr<IDCompositionDevice> comp;
 
+    ULONGLONG used = 0;
+    int trims = 0;  // still to do since then
+
+    // The driver keeps tens of megabytes of what a slide sent it, until it is asked for them while nothing moves.
+    // The first call only makes it finish what it was doing; the second one returns the memory every time.
+    void Trim() {
+        ComPtr<IDXGIDevice3> dxgi;
+        if (!comp || !trims || GetTickCount64() - used < 5000 || FAILED(device.As(&dxgi))) return;
+        --trims;
+        context->ClearState();
+        context->Flush();
+        dxgi->Trim();
+    }
     bool Init() {
+        used = GetTickCount64();
+        trims = 2;
         if (comp) return true;
         ComPtr<IDXGIDevice> dxgi;
         return SUCCEEDED(D3D11CreateDevice(nullptr,D3D_DRIVER_TYPE_HARDWARE,nullptr,
@@ -28437,6 +28681,12 @@ bool SmoothCurve(IDCompositionAnimation* a,float from,float to,int ms,double per
 
 bool UploadPreview(Preview& p,ComPtr<IDCompositionVisual>& visual) {
     int w=RW(p.rect),h=RH(p.rect);
+    std::vector<uint32_t> opened;
+    if (!p.pixels) try {
+        opened=UnpackPixels(p.packed,w,h);
+    } catch (const std::bad_alloc&) {
+        return false;
+    }
     ComPtr<IDCompositionSurface> surface;
 
     if (FAILED(gpu.comp->CreateSurface(w,h,DXGI_FORMAT_B8G8R8A8_UNORM,
@@ -28450,7 +28700,7 @@ bool UploadPreview(Preview& p,ComPtr<IDCompositionVisual>& visual) {
     if (ok) {
         UINT x=offset.x,y=offset.y;
         D3D11_BOX box{x,y,0,x+UINT(w),y+UINT(h),1};
-        gpu.context->UpdateSubresource(tex.Get(),0,&box,p.pixels,w*4,0);
+        gpu.context->UpdateSubresource(tex.Get(),0,&box,p.pixels?p.pixels:opened.data(),w*4,0);
     }
     tex.Reset();
     dx.Reset();
@@ -32117,18 +32367,10 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if(n->preview)rc=n->preview->rect;
             if(wp==8)return MAKELONG(rc.left,rc.top);
             if(wp==9)return MAKELONG(RW(rc),RH(rc));
-            if(wp==10 && n->preview && n->preview->pixels) {
+            if(wp==10 && n->preview && (n->preview->pixels || n->preview->thumbnail)) {
                 auto& p=*n->preview;
-                if (!p.thumbnail) {
-                    if (RW(rc) <= 0 || RH(rc) <= 0) return 0;
-                    auto pixels = std::make_shared<PreviewPixels>(320 * 180);
-                    for (int y = 0; y < 180; ++y) {
-                        auto row = (DWORD*)p.pixels + (y * RH(rc) / 180) * RW(rc);
-                        for (int x = 0; x < 320; ++x)
-                            (*pixels)[y * 320 + x] = row[x * RW(rc) / 320] | 0xff000000;
-                    }
-                    p.thumbnail = std::move(pixels);
-                }
+                p.MakeThumbnail();
+                if (!p.thumbnail) return 0;
                 std::lock_guard lock(previewLock);
                 previewSource = n->hwnd;
                 previewResult = p.thumbnail;
@@ -32231,8 +32473,12 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                     UpdateBadges();
                     break;
                 case TIMER_SWEEP:
-
                     if (!g_paused) Sweep();
+                    if (!slide.outgoing && !closeFx.pic) {
+                        gpu.Trim();
+                        if (!drag.hwnd && !movingFrames)
+                            for (auto* n:g_wins) if (n->preview && n->preview->Pack()) break;  // one at a time
+                    }
                     RebuildKeyTable();
                     break;
                 case TIMER_FFC:
@@ -33167,7 +33413,15 @@ bool Paint(const Look& l,Kind k,HDC dc,int part,int state,const RECT& r,const RE
     case Kind::Tool:
         if(part==TP_SEPARATOR||part==TP_SEPARATORVERT){
             RECT s=r;
-            if(part==TP_SEPARATOR){s.left=(r.left+r.right)/2;s.right=s.left+1;InflateRect(&s,0,-Px(3));}else{s.top=(r.top+r.bottom)/2;s.bottom=s.top+1;InflateRect(&s,-Px(3),0);}
+            if(part==TP_SEPARATOR){
+                s.left=(r.left+r.right)/2;
+                s.right=s.left+1;
+                InflateRect(&s,0,-Px(3));
+            }else{
+                s.top=(r.top+r.bottom)/2;
+                s.bottom=s.top+1;
+                InflateRect(&s,-Px(3),0);
+            }
             FillClipped(dc,s,clip,l.divider);
             return true;
         }
@@ -33617,7 +33871,12 @@ decltype(&StretchBlt) stretch0;
 BOOL WINAPI Stretch(HDC dc,int x,int y,int w,int h,HDC from,int fx,int fy,int fw,int fh,DWORD rop){
     if(const Look* l=from && rop==SRCCOPY && fw>0 && w>=100 && w>fw*3?Here():nullptr){
         COLORREF c=GetPixel(from,fx+fw/2,fy+fh/2);
-        if(c!=CLR_INVALID && GetRValue(c)>=0xe0 && GetGValue(c)>=0xe0 && GetBValue(c)>=0xe0){RECT r{x,y,x+w,y+h};FillBox(dc,r,explorer && h>w?l->sidebar:l->view);return TRUE;}  // upright: the column of links
+        // upright: the column of links
+        if(c!=CLR_INVALID && GetRValue(c)>=0xe0 && GetGValue(c)>=0xe0 && GetBValue(c)>=0xe0){
+            RECT r{x,y,x+w,y+h};
+            FillBox(dc,r,explorer && h>w?l->sidebar:l->view);
+            return TRUE;
+        }
     }
     return stretch0(dc,x,y,w,h,from,fx,fy,fw,fh,rop);
 }
@@ -33626,7 +33885,12 @@ decltype(&BeginPaint) begin0;decltype(&EndPaint) end0;
 thread_local std::vector<HWND> painting;
 HDC WINAPI Begin(HWND h,LPPAINTSTRUCT p){
     HDC dc=begin0(h,p);
-    if(dc && !stopping && !depth && !raw && !tool && GetPropW(GetAncestor(h,GA_ROOT),kMark)){painting.push_back(h);depth++;dpiHere=GetDpiForWindow(h);if(!dpiHere)dpiHere=96;}
+    if(dc && !stopping && !depth && !raw && !tool && GetPropW(GetAncestor(h,GA_ROOT),kMark)){
+        painting.push_back(h);
+        depth++;
+        dpiHere=GetDpiForWindow(h);
+        if(!dpiHere)dpiHere=96;
+    }
     return dc;
 }
 BOOL WINAPI End(HWND h,const PAINTSTRUCT* p){
@@ -33805,7 +34069,13 @@ void Arrange(){
     if(s.drag)all.top=D(50);  // the bar stays as it is
     InvalidateRect(s.main,&all,FALSE);
     if(RECT row{};*(HTREEITEM*)&row=Next(nullptr,TVGN_CARET),*(HTREEITEM*)&row && SendMessageW(s.tree,TVM_GETITEMRECT,FALSE,(LPARAM)&row))InvalidateRect(s.tree,&row,FALSE);  // its round end moved
-    if(s.tip)for(int i=New;i<Buttons;i++){TOOLINFOW t{sizeof(t)};t.hwnd=s.main;t.uId=i;t.rect=ButtonAt(i);SendMessageW(s.tip,TTM_NEWTOOLRECTW,0,(LPARAM)&t);}
+    if(s.tip)for(int i=New;i<Buttons;i++){
+        TOOLINFOW t{sizeof(t)};
+        t.hwnd=s.main;
+        t.uId=i;
+        t.rect=ButtonAt(i);
+        SendMessageW(s.tip,TTM_NEWTOOLRECTW,0,(LPARAM)&t);
+    }
 }
 // ---- where we are
 HTREEITEM Next(HTREEITEM i,int which){return (HTREEITEM)SendMessageW(s.tree,TVM_GETNEXTITEM,which,(LPARAM)i);}
@@ -33963,7 +34233,13 @@ void Label(HDC dc,const std::wstring& t,RECT r,HFONT font,DWORD color,UINT how){
     draw0(dc,t.c_str(),int(t.size()),&r,how|DT_SINGLELINE|DT_VCENTER|DT_NOPREFIX);
     textColor0(dc,c);SetBkMode(dc,mode);SelectObject(dc,was);
 }
-int WideOf(HDC dc,const std::wstring& t){SIZE z{};auto was=SelectObject(dc,s.font);GetTextExtentPoint32W(dc,t.c_str(),int(t.size()),&z);SelectObject(dc,was);return z.cx;}
+int WideOf(HDC dc,const std::wstring& t){
+    SIZE z{};
+    auto was=SelectObject(dc,s.font);
+    GetTextExtentPoint32W(dc,t.c_str(),int(t.size()),&z);
+    SelectObject(dc,was);
+    return z.cx;
+}
 void PaintBar(HDC dc,const Look& l){
     for(int i=0;i<Buttons;i++){
         RECT r=ButtonAt(i);
@@ -34030,7 +34306,12 @@ void PaintMain(HDC to,const Look& l,int from){
         Round(dc,{x-D(2),m-D(22),x+D(2),m+D(22)},float(D(2)),s.drag?l.accent:Mix(l.sidebar,l.ink,.35f),nullptr);
     }
     if(from<D(50))PaintBar(dc,l);
-    for(HWND h:{s.tree,s.list,s.edit}){RECT r;GetWindowRect(h,&r);MapWindowPoints(nullptr,s.main,(POINT*)&r,2);if(IsWindowVisible(h) && !IsRectEmpty(&r))ExcludeClipRect(to,r.left,r.top,r.right,r.bottom);}
+    for(HWND h:{s.tree,s.list,s.edit}){
+        RECT r;
+        GetWindowRect(h,&r);
+        MapWindowPoints(nullptr,s.main,(POINT*)&r,2);
+        if(IsWindowVisible(h) && !IsRectEmpty(&r))ExcludeClipRect(to,r.left,r.top,r.right,r.bottom);
+    }
     blt0(to,0,from<D(50)?0:from,c.right,c.bottom,dc,0,from<D(50)?0:from,SRCCOPY);
     SelectObject(dc,was);DeleteObject(b);DeleteDC(dc);
 }
@@ -34046,7 +34327,13 @@ bool DrawValue(NMLVCUSTOMDRAW* d,const Look& l,LRESULT* out){  // the whole row:
         SendMessageW(s.list,LVM_GETITEMTEXTW,row,(LPARAM)&v);
         return std::wstring(t);
     };
-    auto box=[&](int column){RECT r{};r.top=column;r.left=column?LVIR_BOUNDS:LVIR_LABEL;SendMessageW(s.list,LVM_GETSUBITEMRECT,row,(LPARAM)&r);return r;};
+    auto box=[&](int column){
+        RECT r{};
+        r.top=column;
+        r.left=column?LVIR_BOUNDS:LVIR_LABEL;
+        SendMessageW(s.list,LVM_GETSUBITEMRECT,row,(LPARAM)&r);
+        return r;
+    };
     RECT all{};all.left=LVIR_BOUNDS;
     SendMessageW(s.list,LVM_GETITEMRECT,row,(LPARAM)&all);
     FillBox(dc,all,l.view);
@@ -34158,7 +34445,11 @@ LRESULT CALLBACK Inner(HWND h,UINT msg,WPARAM wp,LPARAM lp,DWORD_PTR){
         if(h==s.head){
             if(msg==HDM_LAYOUT){
                 LRESULT r=DefSubclassProc(h,msg,wp,lp);
-                if(auto y=(HDLAYOUT*)lp;y && y->pwpos && y->prc && !(y->pwpos->flags&SWP_HIDEWINDOW)){int more=D(34)-y->pwpos->cy;y->pwpos->cy+=more;y->prc->top+=more;}
+                if(auto y=(HDLAYOUT*)lp;y && y->pwpos && y->prc && !(y->pwpos->flags&SWP_HIDEWINDOW)){
+                    int more=D(34)-y->pwpos->cy;
+                    y->pwpos->cy+=more;
+                    y->prc->top+=more;
+                }
                 return r;
             }
             return DefSubclassProc(h,msg,wp,lp);
@@ -34173,7 +34464,12 @@ LRESULT CALLBACK Inner(HWND h,UINT msg,WPARAM wp,LPARAM lp,DWORD_PTR){
         }
         if(msg==WM_NCPAINT)if(int bit=h==s.tree?1:h==s.list?2:0;s.wipe&bit)if(HDC dc=GetWindowDC(h)){  // the sunken edge it was born with
             s.wipe&=~bit;
-            RECT w,c;GetWindowRect(h,&w);GetClientRect(h,&c);MapWindowPoints(h,nullptr,(POINT*)&c,2);OffsetRect(&c,-w.left,-w.top);OffsetRect(&w,-w.left,-w.top);
+            RECT w,c;
+            GetWindowRect(h,&w);
+            GetClientRect(h,&c);
+            MapWindowPoints(h,nullptr,(POINT*)&c,2);
+            OffsetRect(&c,-w.left,-w.top);
+            OffsetRect(&w,-w.left,-w.top);
             ExcludeClipRect(dc,c.left,c.top,c.right,c.bottom);
             if(const Look* l=Current())FillBox(dc,w,l->view);
             ReleaseDC(h,dc);
@@ -34192,7 +34488,12 @@ LRESULT CALLBACK Inner(HWND h,UINT msg,WPARAM wp,LPARAM lp,DWORD_PTR){
         if(h==s.edit && (msg==WM_SETFOCUS||msg==WM_KILLFOCUS)){LRESULT r=DefSubclassProc(h,msg,wp,lp);Arrange();return r;}
         if(h==s.edit && (msg==WM_CTLCOLOREDIT))return DefSubclassProc(h,msg,wp,lp);
         if((msg==WM_XBUTTONUP) && (HIWORD(wp)==XBUTTON1||HIWORD(wp)==XBUTTON2)){Walk(HIWORD(wp)==XBUTTON1?-1:1);return TRUE;}
-        if(h==s.list && (msg==WM_HSCROLL||msg==WM_MOUSEHWHEEL||msg==WM_SIZE)){LRESULT r=DefSubclassProc(h,msg,wp,lp);InvalidateRect(h,nullptr,FALSE);return r;}  // the rows end at the edge of the panel
+        // the rows end at the edge of the panel
+        if(h==s.list && (msg==WM_HSCROLL||msg==WM_MOUSEHWHEEL||msg==WM_SIZE)){
+            LRESULT r=DefSubclassProc(h,msg,wp,lp);
+            InvalidateRect(h,nullptr,FALSE);
+            return r;
+        }
         if(h==s.tree && msg==WM_SYSKEYDOWN && (wp==VK_LEFT||wp==VK_RIGHT||wp==VK_UP)){Press(wp==VK_LEFT?Back:wp==VK_RIGHT?Forward:Up);return 0;}
     }
     if(msg==WM_NCDESTROY){WindhawkUtils::RemoveWindowSubclassFromAnyThread(h,Inner);}
@@ -34346,7 +34647,11 @@ LRESULT CALLBACK Main(HWND h,UINT msg,WPARAM wp,LPARAM lp,DWORD_PTR){
         auto n=(NMHDR*)lp;
         if(n && n->hwndFrom==s.list && n->code==NM_CUSTOMDRAW){LRESULT r;if(DrawValue((NMLVCUSTOMDRAW*)lp,*l,&r))return r;}
         if(n && n->hwndFrom==s.tree && n->code==NM_CUSTOMDRAW){LRESULT r;if(DrawKey((NMTVCUSTOMDRAW*)lp,*l,&r))return r;}
-        if(n && n->hwndFrom==s.tree && (n->code==TVN_SELCHANGEDW||n->code==TVN_SELCHANGEDA||n->code==TVN_ENDLABELEDITW)){LRESULT r=DefSubclassProc(h,msg,wp,lp);Visited();return r;}
+        if(n && n->hwndFrom==s.tree && (n->code==TVN_SELCHANGEDW||n->code==TVN_SELCHANGEDA||n->code==TVN_ENDLABELEDITW)){
+            LRESULT r=DefSubclassProc(h,msg,wp,lp);
+            Visited();
+            return r;
+        }
         break;}
     case WM_COMMAND:{
         LRESULT r=DefSubclassProc(h,msg,wp,lp);
@@ -34385,8 +34690,16 @@ void Created(HWND h){
     }
     else{Frame(h,l);if(Class(h,L"tooltips_class32"))Dress(h,l);Reg::Meet(h);}
 }
-HWND WINAPI CreateW(DWORD ex,LPCWSTR c,LPCWSTR t,DWORD st,int x,int y,int w,int hh,HWND p,HMENU m,HINSTANCE i,LPVOID d){HWND h=create0(ex,c,t,st,x,y,w,hh,p,m,i,d);Created(h);return h;}
-HWND WINAPI CreateA(DWORD ex,LPCSTR c,LPCSTR t,DWORD st,int x,int y,int w,int hh,HWND p,HMENU m,HINSTANCE i,LPVOID d){HWND h=createA0(ex,c,t,st,x,y,w,hh,p,m,i,d);Created(h);return h;}
+HWND WINAPI CreateW(DWORD ex,LPCWSTR c,LPCWSTR t,DWORD st,int x,int y,int w,int hh,HWND p,HMENU m,HINSTANCE i,LPVOID d){
+    HWND h=create0(ex,c,t,st,x,y,w,hh,p,m,i,d);
+    Created(h);
+    return h;
+}
+HWND WINAPI CreateA(DWORD ex,LPCSTR c,LPCSTR t,DWORD st,int x,int y,int w,int hh,HWND p,HMENU m,HINSTANCE i,LPVOID d){
+    HWND h=createA0(ex,c,t,st,x,y,w,hh,p,m,i,d);
+    Created(h);
+    return h;
+}
 
 // ---- start and stop ------------------------------------------------------------------------------------------------
 std::wstring ExeName(){
@@ -34486,7 +34799,13 @@ BOOL CALLBACK EachWindow(HWND h,LPARAM leave){
     GetWindowThreadProcessId(h,&pid);
     if(pid!=GetCurrentProcessId())return TRUE;
     if(leave){
-        auto drop=[](HWND c,LPARAM)CALLBACK->BOOL{if(GetPropW(c,kMark)){WindhawkUtils::RemoveWindowSubclassFromAnyThread(c,Adopted);RemovePropW(c,kMark);}return TRUE;};
+        auto drop=[](HWND c,LPARAM)CALLBACK->BOOL{
+            if(GetPropW(c,kMark)){
+                WindhawkUtils::RemoveWindowSubclassFromAnyThread(c,Adopted);
+                RemovePropW(c,kMark);
+            }
+            return TRUE;
+        };
         if(GetPropW(h,kMark)){SendMessageTimeoutW(h,Refresh,0,0,SMTO_ABORTIFHUNG,1000,nullptr);EnumChildWindows(h,drop,0);drop(h,0);}
         else if(tool)SendMessageTimeoutW(h,Refresh,0,0,SMTO_ABORTIFHUNG,1000,nullptr);
     }else if(registry && !Reg::s.main && Class(h,L"RegEdit_RegEdit")){Reg::Meet(h);if(!Reg::s.main)PostMessageW(h,Refresh,0,0);}  // it was open before us, or is being made
@@ -34675,7 +34994,7 @@ void Wh_ModSettingsChanged() {
         return;
     }
 
-#if PEBBLE_SHELL
+#if (PEBBLE_SHELL)
     WhTool_ModSettingsChanged();
 #endif
 }
@@ -34690,7 +35009,7 @@ void Wh_ModUninit() {
         return;
     }
 
-#if PEBBLE_SHELL
+#if (PEBBLE_SHELL)
     WhTool_ModUninit();
 #endif
     ExitProcess(0);
