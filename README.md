@@ -1,0 +1,94 @@
+<div align="center">
+
+<img src="logo.svg" width="140" alt="Pebble Shell">
+
+# Pebble Shell
+
+**A top bar, workspaces, a window manager and one theme for all of Windows 11,**<br>
+**in a single [Windhawk](https://windhawk.net) mod.**
+
+**English** · [Türkçe](README.tr.md) · [Changelog](CHANGELOG.md)
+
+<img src="preview/explorer-transparent-teal.webp" width="900" alt="Themed, transparent File Explorer windows side by side">
+
+<br>
+
+## What it does
+
+| | |
+| :---: | :---: |
+| **Bar**<br>On any edge, in six shapes. Music, system load,<br>tray icons, clock and buttons. | **Windows**<br>Tiling or floating, workspaces, and Alt+Tab<br>in several looks, including a panorama. |
+| **Search**<br>Apps, files, calculations and commands<br>from one box. | **Notification center**<br>Messages grouped by app, quick settings,<br>calendar, tasks and timers. |
+| **One theme everywhere**<br>Nine color schemes, dark and light. File Explorer, menus,<br>Task Manager, Settings and older windows follow. | **12 languages**<br>The shell follows the language of Windows,<br>or uses the one you pick. |
+
+<br>
+
+## Pictures
+
+| | |
+| :---: | :---: |
+| <img src="preview/rose-settings-and-notifications.webp" alt="Bar settings and notifications, Rose"><br>Bar settings and notifications, Rose | <img src="preview/amoled-menu-and-settings.webp" alt="Right-click menu, AMOLED"><br>Right-click menu, AMOLED |
+| <img src="preview/overview-light.png" alt="Workspace overview, light theme"><br>Workspace overview, light theme | <img src="preview/search-light.webp" alt="Search"><br>Search |
+| <img src="preview/music-panel-orchid.webp" alt="Music panel, Orchid"><br>Music panel, Orchid | <img src="preview/settings-system-apps-teal.png" alt="Settings for File Explorer, Teal"><br>Settings for File Explorer, Teal |
+
+<br>
+
+## Install
+
+The mod is [waiting for review](https://github.com/ramensoftware/windhawk-mods/pull/8997) in the Windhawk store. Until then:
+
+| | |
+| :---: | :---: |
+| **1** | Install [Windhawk](https://windhawk.net) and open it |
+| **2** | Choose **Create a new mod** |
+| **3** | Replace everything in the editor with [pebble-shell.wh.cpp](pebble-shell.wh.cpp) |
+| **4** | Choose **Compile Mod**, which can take a minute |
+
+To turn everything off again, disable the mod in Windhawk.
+
+<br>
+
+## Good to know
+
+Developed and tested on one Windows 11 computer.<br>Other builds, display scales above 100 % and other hardware are little tested.
+
+Turn off other mods that change the same things:<br>tiling, Alt+Tab, dark menus, Explorer styles, notifications.
+
+The mod is loaded into every program so that older windows and menus can follow the theme.<br>Games in the folders of their stores are left out.
+
+Windows' taskbar is hidden and Start is replaced by default.<br>Both can be turned back on in Settings.
+
+The clipboard history stays in memory.<br>Remote notification pictures are off by default.
+
+<br>
+
+## Thanks
+
+Pebble Shell was made with the help of other people's work.<br>These Windhawk mods were studied and drawn on while it was developed. Thank you to their authors.
+
+| Mod | Author | Helped with |
+| :---: | :---: | :---: |
+| [Alt+Tab Flip 3D](https://windhawk.net/mods/alt-tab-flip-3d) | [caliberda](https://github.com/cesarkali) | Looks for the Alt+Tab screen |
+| [Compact Notifications](https://windhawk.net/mods/compact-notifications) | [Wheatlay](https://github.com/Wheatlay) | Notification cards (adapted code) |
+| [Classic context menu on Windows 11](https://windhawk.net/mods/explorer-context-menu-classic) | [m417z](https://github.com/m417z) | Classic right-click menu |
+| [File Operation Styler](https://windhawk.net/mods/file-operation-styler) | [digART](https://github.com/digart11) | Copy and move window |
+| [GPU-accelerated explorer.exe list and grid views](https://windhawk.net/mods/gpu-accelerated-explorer-view) | [DarkionAvey](https://github.com/DarkionAvey) | File views in Explorer |
+| [Hyprland Windows](https://windhawk.net/mods/hyprland-windows) | [hiword9](https://github.com/HiWord9) | Transparent windows |
+| [Notifications placement](https://windhawk.net/mods/notifications-placement) | [m417z](https://github.com/m417z) | Telling the notification window apart |
+| [Registry Editor Modernizer](https://windhawk.net/mods/registry-editor-modernizer) | [DanIsOnGit](https://github.com/DanIsOnGit) | Registry Editor |
+| [Siri Plus Launchpad](https://windhawk.net/mods/siri-plus-launchpad) | [Thiago Silva](https://github.com/brideinflame-rgb) | Settings inside the shell |
+| [Task Manager Modernizer](https://windhawk.net/mods/task-manager-modernizer) | [DanIsOnGit](https://github.com/DanIsOnGit) | Task Manager |
+| [Taskbar classic context menu](https://windhawk.net/mods/taskbar-classic-menu) | [m417z](https://github.com/m417z) | Classic menus |
+| [Toast auto-dismiss](https://windhawk.net/mods/toast-auto-dismiss) | [nikitor32](https://github.com/nikitor32) | Detecting notifications |
+| [Win32 Modernizer](https://windhawk.net/mods/win32-ui-modernizer) | [DanIsOnGit](https://github.com/DanIsOnGit) | Older windows and message boxes |
+| [Windows 11 File Explorer Styler](https://windhawk.net/mods/windows-11-file-explorer-styler) | [m417z](https://github.com/m417z) | Header of File Explorer |
+| [Windows 11 Settings Styler](https://windhawk.net/mods/windows-11-settings-styler) | [m417z](https://github.com/m417z) | Windows' Settings app |
+| [WinUI Context Menu Animation](https://windhawk.net/mods/winui-context-menu-animation) | [DanIsOnGit](https://github.com/DanIsOnGit) | Right-click menus |
+
+The look comes from [illogical impulse](https://github.com/end-4/dots-hyprland) by [end-4](https://github.com/end-4).<br>The window manager began as a port of [GlazeWM](https://github.com/glzr-io/glazewm) by [glzr-io](https://github.com/glzr-io).<br>Everything runs on [Windhawk](https://github.com/ramensoftware/windhawk) by [Ramen Software](https://github.com/ramensoftware).<br>Icons: [Material Symbols](https://github.com/google/material-design-icons) by Google (Apache 2.0).
+
+<br>
+
+Made by [moksha](https://github.com/anlyetim) · Licensed under the [GPL-3.0](LICENSE)
+
+</div>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  
+  <g fill="none" stroke="#D4B6F7" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Continuous ear + pebble head contour (φ proportion: width 336, height ~290, ear height ~82) -->
+    <path d="M 96 278
+             C 96 202, 108 134, 134 124
+             C 156 116, 184 152, 200 176
+             C 234 166, 278 166, 312 176
+             C 328 152, 356 116, 378 124
+             C 404 134, 416 202, 416 278
+             C 416 352, 348 394, 256 394
+             C 164 394, 96 352, 96 278 Z"/>
+  </g>
+  <g fill="#D4B6F7">
+    <!-- Calm golden-spaced dot eyes -->
+    <circle cx="198" cy="284" r="19"/>
+    <circle cx="314" cy="284" r="19"/>
+  </g>
+
+</svg>
