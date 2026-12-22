@@ -1,0 +1,94 @@
+<div align="center">
+
+<img src="logo.svg" width="140" alt="Pebble Shell">
+
+# Pebble Shell
+
+**Windows 11 için üst çubuk, çalışma alanları, pencere yöneticisi ve her yerde aynı tema,**<br>
+**tek bir [Windhawk](https://windhawk.net) modunda.**
+
+[English](README.md) · **Türkçe** · [Sürüm geçmişi](CHANGELOG.md)
+
+<img src="preview/explorer-transparent-teal.webp" width="900" alt="Yan yana, saydam ve temalı Dosya Gezgini pencereleri">
+
+<br>
+
+## Neler yapıyor
+
+| | |
+| :---: | :---: |
+| **Çubuk**<br>Ekranın istediğin kenarında, altı biçimde.<br>Müzik, sistem yükü, tepsi simgeleri, saat ve düğmeler. | **Pencereler**<br>Döşemeli ya da serbest düzen, çalışma alanları,<br>panorama dahil birkaç Alt+Tab görünümü. |
+| **Arama**<br>Uygulama, dosya, hesaplama ve komut<br>tek kutudan. | **Bildirim merkezi**<br>Uygulamaya göre gruplanan mesajlar, hızlı ayarlar,<br>takvim, yapılacaklar ve zamanlayıcılar. |
+| **Her yerde aynı tema**<br>Dokuz renk, koyu ve açık. Dosya Gezgini, menüler,<br>Görev Yöneticisi, Ayarlar ve eski pencereler de uyar. | **12 dil**<br>Windows'un dilini kullanır,<br>istersen başkasını seçersin. |
+
+<br>
+
+## Görüntüler
+
+| | |
+| :---: | :---: |
+| <img src="preview/rose-settings-and-notifications.webp" alt="Çubuk ayarları ve bildirimler, Rose"><br>Çubuk ayarları ve bildirimler, Rose | <img src="preview/amoled-menu-and-settings.webp" alt="Sağ tık menüsü, AMOLED"><br>Sağ tık menüsü, AMOLED |
+| <img src="preview/overview-light.png" alt="Çalışma alanları, açık tema"><br>Çalışma alanları, açık tema | <img src="preview/search-light.webp" alt="Arama"><br>Arama |
+| <img src="preview/music-panel-orchid.webp" alt="Müzik paneli, Orchid"><br>Müzik paneli, Orchid | <img src="preview/settings-system-apps-teal.png" alt="Dosya Gezgini ayarları, Teal"><br>Dosya Gezgini ayarları, Teal |
+
+<br>
+
+## Kurulum
+
+Mod, Windhawk mağazasında [inceleme bekliyor](https://github.com/ramensoftware/windhawk-mods/pull/8997). O zamana kadar:
+
+| | |
+| :---: | :---: |
+| **1** | [Windhawk](https://windhawk.net)'ı kur ve aç |
+| **2** | **Create a new mod** (yeni mod oluştur) seçeneğine gir |
+| **3** | Düzenleyicideki her şeyi silip [pebble-shell.wh.cpp](pebble-shell.wh.cpp) içeriğini yapıştır |
+| **4** | **Compile Mod** ile derle, bir dakika kadar sürebilir |
+
+Hepsini kapatmak için modu Windhawk'ta devre dışı bırakman yeterli.
+
+<br>
+
+## Bilmen gerekenler
+
+Tek bir Windows 11 bilgisayarda geliştirildi ve denendi.<br>Diğer sürümler, %100'ün üstündeki ekran ölçekleri ve başka donanımlar az denendi.
+
+Aynı işi yapan modları kapat:<br>döşeme, Alt+Tab, koyu menüler, Dosya Gezgini stilleri, bildirimler.
+
+Eski pencereler ve menüler temaya uysun diye mod her programa yüklenir.<br>Mağaza klasörlerindeki oyunlar dışarıda kalır.
+
+Varsayılan olarak Windows görev çubuğu gizlenir ve Başlat'ın yerine kendi ekranı açılır.<br>İkisi de ayarlardan geri açılabilir.
+
+Pano geçmişi yalnızca bellekte tutulur.<br>Uzak bildirim resimleri varsayılan olarak kapalıdır.
+
+<br>
+
+## Teşekkürler
+
+Pebble Shell başkalarının emeğinden de yararlanılarak yapıldı.<br>Geliştirilirken aşağıdaki Windhawk modları incelendi ve onlardan yararlanıldı. Yazarlarına teşekkürler.
+
+| Mod | Yazar | Neye yardımcı oldu |
+| :---: | :---: | :---: |
+| [Alt+Tab Flip 3D](https://windhawk.net/mods/alt-tab-flip-3d) | [caliberda](https://github.com/cesarkali) | Alt+Tab ekranının görünümleri |
+| [Compact Notifications](https://windhawk.net/mods/compact-notifications) | [Wheatlay](https://github.com/Wheatlay) | Bildirim kartları (kodu uyarlandı) |
+| [Classic context menu on Windows 11](https://windhawk.net/mods/explorer-context-menu-classic) | [m417z](https://github.com/m417z) | Klasik sağ tık menüsü |
+| [File Operation Styler](https://windhawk.net/mods/file-operation-styler) | [digART](https://github.com/digart11) | Kopyalama ve taşıma penceresi |
+| [GPU-accelerated explorer.exe list and grid views](https://windhawk.net/mods/gpu-accelerated-explorer-view) | [DarkionAvey](https://github.com/DarkionAvey) | Dosya Gezgini görünümleri |
+| [Hyprland Windows](https://windhawk.net/mods/hyprland-windows) | [hiword9](https://github.com/HiWord9) | Saydam pencereler |
+| [Notifications placement](https://windhawk.net/mods/notifications-placement) | [m417z](https://github.com/m417z) | Bildirim penceresini tanıma |
+| [Registry Editor Modernizer](https://windhawk.net/mods/registry-editor-modernizer) | [DanIsOnGit](https://github.com/DanIsOnGit) | Kayıt Defteri |
+| [Siri Plus Launchpad](https://windhawk.net/mods/siri-plus-launchpad) | [Thiago Silva](https://github.com/brideinflame-rgb) | Kabuğun içindeki ayarlar |
+| [Task Manager Modernizer](https://windhawk.net/mods/task-manager-modernizer) | [DanIsOnGit](https://github.com/DanIsOnGit) | Görev Yöneticisi |
+| [Taskbar classic context menu](https://windhawk.net/mods/taskbar-classic-menu) | [m417z](https://github.com/m417z) | Klasik menüler |
+| [Toast auto-dismiss](https://windhawk.net/mods/toast-auto-dismiss) | [nikitor32](https://github.com/nikitor32) | Bildirimleri algılama |
+| [Win32 Modernizer](https://windhawk.net/mods/win32-ui-modernizer) | [DanIsOnGit](https://github.com/DanIsOnGit) | Eski pencereler ve mesaj kutuları |
+| [Windows 11 File Explorer Styler](https://windhawk.net/mods/windows-11-file-explorer-styler) | [m417z](https://github.com/m417z) | Dosya Gezgini başlığı |
+| [Windows 11 Settings Styler](https://windhawk.net/mods/windows-11-settings-styler) | [m417z](https://github.com/m417z) | Windows Ayarları |
+| [WinUI Context Menu Animation](https://windhawk.net/mods/winui-context-menu-animation) | [DanIsOnGit](https://github.com/DanIsOnGit) | Sağ tık menüleri |
+
+Görünümün kaynağı [end-4](https://github.com/end-4)'ün [illogical impulse](https://github.com/end-4/dots-hyprland) kabuğu.<br>Pencere yöneticisi, [glzr-io](https://github.com/glzr-io)'nun [GlazeWM](https://github.com/glzr-io/glazewm) programının uyarlaması olarak başladı.<br>Hepsi [Ramen Software](https://github.com/ramensoftware)'in [Windhawk](https://github.com/ramensoftware/windhawk) programı üzerinde çalışır.<br>Simgeler: Google'ın [Material Symbols](https://github.com/google/material-design-icons) seti (Apache 2.0).
+
+<br>
+
+Yapan: [moksha](https://github.com/anlyetim) · Lisans: [GPL-3.0](LICENSE)
+
+</div>
