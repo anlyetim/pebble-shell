@@ -7,8 +7,8 @@
 - `tests/run-tests.ps1`, with a small stand-in mod: new install, update, removal, a copy pasted by hand.
 - A failure on purpose at every step of install, update and removal. For update and removal also killing the program half way. Each time registry values, permissions and files were identical to before.
 - Code that does not compile, portable Windhawk, no Windhawk, ARM64 (simulated): it stops and changes nothing.
-- `tests/run-tests.ps1 -Real`: the real Pebble Shell code, compiled for 32 and 64 bit and installed into the test folder. 25 seconds, at most 1243 MB of memory.
-- `tests/compare-exports.js`: the compiled DLLs offer Windhawk the same entry points as the hand-built r44.
+- `tests/run-tests.ps1 -Real`: the real Pebble Shell code, compiled for 32 and 64 bit and installed into the test folder. 25 seconds, at most 1240 MB of memory.
+- `tests/compare-exports.js`: the compiled DLLs offer Windhawk the same entry points as the hand-built r47.
 - `tests/compare-settings.js`: the settings reader against js-yaml on 45 mods. 41 equal, 0 different, 4 refused because of a notation it does not support (Pebble Shell is not one of them).
 - `tests/window.ps1`: all states of the window, its buttons, the removal question and cancelling, in English and Turkish.
 - `--dry-run` on a real Windhawk.
