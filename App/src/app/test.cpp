@@ -1,0 +1,77 @@
+// Test build only: pictures of the panels and commands for tests/desk.cpp. Part of app.cpp.
+
+namespace PebbleApp {
+bool g_dump = false;
+int g_dumped = 0;
+void Presenting(void* chain, int kind, HWND window) {
+    if (!g_dump) return;
+    ComPtr<ID3D11Texture2D> back, copy;
+    ComPtr<ID3D11DeviceContext> context;
+    if (FAILED(((IDXGISwapChain1*)chain)->GetBuffer(0, IID_PPV_ARGS(&back)))) return;
+    D3D11_TEXTURE2D_DESC d;
+    back->GetDesc(&d);
+    d.Usage = D3D11_USAGE_STAGING;
+    d.BindFlags = d.MiscFlags = 0;
+    d.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+    if (FAILED(G.d3d->CreateTexture2D(&d, nullptr, &copy))) return;
+    G.d3d->GetImmediateContext(&context);
+    context->CopyResource(copy.Get(), back.Get());
+    D3D11_MAPPED_SUBRESOURCE m;
+    if (FAILED(context->Map(copy.Get(), 0, D3D11_MAP_READ, 0, &m))) return;
+    Gdiplus::Bitmap picture(d.Width, d.Height, m.RowPitch, PixelFormat32bppPARGB, (BYTE*)m.pData), flat(d.Width, d.Height, PixelFormat24bppRGB);
+    Gdiplus::Graphics g(&flat);
+    g.Clear(Gdiplus::Color(70, 90, 110));
+    g.DrawImage(&picture, 0, 0, d.Width, d.Height);
+    CLSID png{0x557cf406, 0x1a04, 0x11d3, {0x9a, 0x73, 0x00, 0x00, 0xf8, 0x1e, 0xf3, 0x2e}};
+    flat.Save(Fmt(L"%ls\\shot-%d-%llx.png", DataFolder().c_str(), kind, (unsigned long long)(ULONG_PTR)window).c_str(), &png, nullptr);
+    context->Unmap(copy.Get(), 0);
+    g_dumped++;
+}
+LRESULT TestCommand(WPARAM what, LPARAM v) {
+    if (what == CmdCount) {
+        int n = 0;
+        for (auto& s : g_surfaces) n += s->shown;
+        return MAKELONG(n, g_surfaces.size());
+    }
+    if (what == CmdDump) {
+        g_dump = true;
+        g_dumped = 0;
+        for (auto& s : g_surfaces) if (s->shown) RenderSurface(*s);
+        g_dump = false;
+        return g_dumped;
+    }
+    if (what == CmdPanel) switch (v) {
+        case 1: ToggleOverview(0); return 1;
+        case 2: ToggleSidebar(0); return 1;
+        case 3: S.sessionOpen ? CloseSession() : OpenSession(); return 1;
+        case 4: SS.open ? CloseSettings() : OpenSettings(); return 1;
+        case 5: ToggleRun(0); return 1;
+        case 6: ToggleEmoji(0); return 1;
+        case 7: TogglePopup(PopKind::Media, 0, R(400, 0, 200, 40)); return 1;
+        case 8: ShowOsd(0); return 1;
+        case 9: AltTabMessage(AltStep, 1); return 1;
+        case 10: AltHide(); return 1;
+        case 11: TogglePopup(PopKind::Clock, 0, R(900, 0, 120, 40)); return 1;
+        case 12: ApplyNightLight(true); SaveStates(); return S.nightLight;
+        case 13: SS.page = int(SettingsPages(SS.advanced).size()) - 1; if (g_settings) g_settings->dirty = true; return 1;
+        case 14: SetOverride(L"innerGap", L"24", true); return 1;
+        case 15: { auto s = ExportProfile(); TestWorld::Put(TestWorld::File(L"profile.json"), s.data(), s.size()); return LRESULT(s.size()); }
+        case 16: { std::string s; return ReadAll(TestWorld::File(L"import.json"), s) && ImportProfile(s, true); }
+        case 17: { volatile int* p = nullptr; *p = 1; return 0; }
+        case 18: SS.welcome = false; return 1;
+        case 19: return SettingsPages(true).size();
+        case 20: SetOverride(L"hideTaskbar", L"1", true); ApplyConfigChange(); return 1;
+        case 21: return g_shared.access;
+        case 22: SetDnd(!g_dnd); return 1;
+        case 23: PollTray(); return LRESULT(g_tray.size());
+        case 24: if (g_tray.empty()) return 0; TrayClick(g_tray[0], false, {1, 1}); return 1;
+        case 25: return BoolSetting(L"windowsDnd", true);
+        case 32: SetOverride(L"appThemeTaskmgr", L"1", true); ApplyConfigChange(); return 1;
+        case 27: return OwnsQuiet();
+        case 29: { ICONINFO i{}; bool ok = !g_tray.empty() && GetIconInfo(g_tray[0].icon, &i); if (ok) { DeleteObject(i.hbmColor); DeleteObject(i.hbmMask); } return ok; }
+        case 30: SS.page = 1; if (g_settings) g_settings->dirty = true; return 1;
+        case 31: SS.page = 5; if (g_settings) g_settings->dirty = true; return 1;
+    }
+    return 0;
+}
+}  // namespace PebbleApp

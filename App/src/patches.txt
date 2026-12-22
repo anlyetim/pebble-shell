@@ -1,0 +1,228 @@
+Small changes to a copy of the mod's source for the app build. Each text under "find" must occur exactly once.
+
+@@@ only the shell half
+@@@ find
+#if defined(WP_TEST) || defined(WP_STANDALONE)
+#define PEBBLE_SHELL 1
+@@@ replace
+#if defined(PEBBLE_HOST_DLL)
+#define PEBBLE_SHELL 0
+#define PEBBLE_HOST 1
+#pragma clang diagnostic ignored "-Wundefined-internal"
+#elif defined(PEBBLE_APP)
+#define PEBBLE_SHELL 1
+#define PEBBLE_HOST 0
+#elif defined(WP_TEST) || defined(WP_STANDALONE)
+#define PEBBLE_SHELL 1
+@@@ end
+
+@@@ no Task Manager or Settings part
+@@@ find
+#if defined(_WIN64) && !defined(WP_TEST) && !defined(WP_STANDALONE)
+@@@ before
+namespace PebbleTasks {
+@@@ replace
+#if PEBBLE_HOST && defined(_WIN64) && !defined(WP_TEST) && !defined(WP_STANDALONE)
+@@@ end
+
+@@@ a new default in a later version must not drop what the user chose
+@@@ find
+    if (RawValue(name, isInt) != it->second.base) {
+@@@ replace
+    if (false) {
+@@@ end
+
+@@@ texts
+@@@ find
+
+Not set|Nicht festgelegt|
+@@@ replace
+
+@@TEXTS@@
+Not set|Nicht festgelegt|
+@@@ end
+
+@@@ commands from the app's own part
+@@@ find
+        case WM_APP+368: TransferProfile(wp!=0); return 0;
+@@@ replace
+        case PebbleApp::kCommand: return PebbleApp::OnCommand(wp, lp);
+        case WM_APP+368: TransferProfile(wp!=0); return 0;
+@@@ end
+
+@@@ pictures for the tests
+@@@ find
+    if (s.chain) s.chain->Present(0, 0);
+@@@ replace
+#if defined(PEBBLE_TEST) && !defined(PEBBLE_HOST_DLL)
+    if (s.chain) PebbleApp::Presenting(s.chain.Get(), (int)s.kind, s.hwnd);
+#endif
+    if (s.chain) s.chain->Present(0, 0);
+@@@ end
+
+@@@ about, in the list
+@@@ find
+                {L"about", CT::Custom, L"About Pebble Shell, open in Windhawk", ic::info},
+@@@ replace
+                {L"about", CT::Custom, L"About Pebble Shell", ic::info},
+@@@ end
+
+@@@ about, version
+@@@ find
+    Text(L"Version 1.0  ·  Windhawk tool mod", R(x + 70, y + 44, w - 70, 22), 15, T.subtext);
+    std::wstring about = std::wstring(Tr(L"A Windows port of end-4's illogical impulse shell, drawn inside Windhawk.")) + L"\n\n" +
+        Tr(L"Changes made here are kept by the mod. If the same setting is later changed in Windhawk, Windhawk's value is used again.") +
+        L"\n\n" + Tr(L"Icons: Material Symbols (Apache License 2.0).");
+@@@ replace
+    Text(Fmt(L"Version %ls  ·  Windows app", APP_VERSION), R(x + 70, y + 44, w - 70, 22), 15, T.subtext);
+    std::wstring about = std::wstring(Tr(L"A Windows port of end-4's illogical impulse shell.")) +
+        L"\n\n" + Tr(L"Icons: Material Symbols (Apache License 2.0).");
+@@@ end
+
+@@@ about, rows
+@@@ find
+    if (Button(card, 18, T.layer2, T.onLayer2)) OpenWindhawk();
+    Icon(ic::open_in_new, x + 30, at + 32, 22, T.primary);
+    Text(L"Open Windhawk", R(x + 58, at + 9, w - 70, 24), 16, T.onLayer2, 600);
+    Text(L"Animation curves, window rules and details of notification cards are only there.", R(x + 58, at + 33, w - 70, 22), 13, T.subtext);
+    at += 74;
+@@@ replace
+    // Drawing only asks; the work is done between two frames.
+    auto ask = [](PebbleApp::Command what) { PostMessageW(g_msgWnd, PebbleApp::kCommand, what, 0); };
+    if (Button(card, 18, T.layer2, T.onLayer2)) ask(PebbleApp::CmdAutostart);
+    Icon(ic::schedule, x + 30, at + 32, 22, T.primary);
+    Text(L"Start with Windows", R(x + 58, at, w - 140, 64), 16, T.onLayer2, 600);
+    {
+        float on = std::clamp(Animate(Key("autostart"), PebbleApp::StartsWithWindows() ? 1.f : 0.f, 300, kExprFast), 0.f, 1.f);
+        D2D1_RECT_F track = R(x + w - 72, at + 18, 52, 28);
+        Fill(track, 14, Mix(T.primary, T.surfaceHighest, on));
+        if (on < .99f) Stroke(track, 14, T.outline.alpha(1 - on), 2);
+        Circle(track.left + 14 + 24 * on, at + 32, 8 + 4 * on, Mix(T.onPrimary, T.outline, on));
+    }
+    at += 74;
+    D2D1_RECT_F folder = R(x, at, w, 64);
+    if (Button(folder, 18, T.layer2, T.onLayer2)) ask(PebbleApp::CmdFolder);
+    Icon(ic::open_in_new, x + 30, at + 32, 22, T.primary);
+    Text(L"Open the settings folder", R(x + 58, at + 9, w - 70, 24), 16, T.onLayer2, 600);
+    Text(L"Window rules and animation curves can be written in advanced.ini there.", R(x + 58, at + 33, w - 70, 22), 13, T.subtext);
+    at += 74;
+    D2D1_RECT_F leave = R(x, at, w, 64);
+    if (Button(leave, 18, T.layer2, T.onLayer2)) ask(PebbleApp::CmdQuit);
+    Icon(ic::close, x + 30, at + 32, 22, T.primary);
+    Text(L"Close Pebble Shell", R(x + 58, at + 9, w - 70, 24), 16, T.onLayer2, 600);
+    Text(L"The taskbar and every hidden window come back.", R(x + 58, at + 33, w - 70, 22), 13, T.subtext);
+    at += 74;
+@@@ end
+
+@@@ crashes in the problem report
+@@@ find
+    return out.empty() ? L"  none\n" : out;
+@@@ replace
+    out += PebbleApp::CrashNotes();
+    return out.empty() ? L"  none\n" : out;
+@@@ end
+
+@@@ an app without a logo ended the shell (read through a null reference)
+@@@ find
+        auto stream=n.AppInfo().DisplayInfo().GetLogo({64,64}).OpenReadAsync().get();
+@@@ replace
+        auto logo=n.AppInfo().DisplayInfo().GetLogo({64,64});
+        if (!logo) return entry.first;
+        auto stream=logo.OpenReadAsync().get();
+@@@ end
+
+
+@@@ the do not disturb mirror setting, next to the one that silences sounds
+@@@ find
+                {L"dndSilence", CT::Switch, L"Do not disturb also silences sounds", ic::do_not_disturb_on},
+@@@ replace
+                {L"dndSilence", CT::Switch, L"Do not disturb also silences sounds", ic::do_not_disturb_on},
+                {L"windowsDnd", CT::Switch, L"Turn on do not disturb in Windows too", ic::do_not_disturb_on},
+@@@ end
+
+@@@ its value
+@@@ find
+    if (k == L"palette") return C.palette;
+@@@ replace
+    if (k == L"windowsDnd") return b(BoolSetting(key, true));
+    if (k == L"palette") return C.palette;
+@@@ end
+
+@@@ shown in the simple view too
+@@@ find
+            L"mouseMove", L"mouseResize", L"dndSilence", L"dndNote",
+@@@ replace
+            L"mouseMove", L"mouseResize", L"dndSilence", L"windowsDnd", L"dndNote",
+@@@ end
+
+@@@ the shell's do not disturb drives Windows' own
+@@@ find
+    SetPropW(g_msgWnd, L"WP.DndSound", (HANDLE)(UINT_PTR)(C.dndSilence ? 2 : 1));
+    ApplyDndSound();
+@@@ replace
+    SetPropW(g_msgWnd, L"WP.DndSound", (HANDLE)(UINT_PTR)(C.dndSilence ? 2 : 1));
+    ApplyDndSound();
+    PebbleApp::MirrorDnd(g_dnd);
+@@@ end
+
+@@@ the XAML symbol hooks compile in both bitnesses (32-bit simply finds nothing)
+@@@ find
+#ifdef _WIN64
+// The symbols Explorer's parts are hooked by. They stand here, outside of the conditions of the test builds, so that
+// Windhawk's symbol cache tool can read them.
+using TreeMenu_t = bool(WINAPI*)(void*, void*);
+@@@ replace
+// The symbols Explorer's parts are hooked by. On 32-bit there is no Explorer window to style, so HookSymbols finds
+// nothing and the hooks stay off; the code only has to compile.
+using TreeMenu_t = bool(WINAPI*)(void*, void*);
+@@@ end
+
+@@@ and its guard closes with the icon font, not here
+@@@ find
+    return WindhawkUtils::HookSymbols(module, hooks, ARRAYSIZE(hooks));
+}
+#endif
+
+#if PEBBLE_SHELL
+// Generated by FontPack from Material Symbols
+@@@ replace
+    return WindhawkUtils::HookSymbols(module, hooks, ARRAYSIZE(hooks));
+}
+
+#if PEBBLE_SHELL
+// Generated by FontPack from Material Symbols
+@@@ end
+
+@@@ Task Manager theming asks for administrator rights once, so it has its own switch
+@@@ find
+                {L"taskManager",CT::Switch,L"Theme Task Manager",ic::palette},
+@@@ replace
+                {L"taskManager",CT::Switch,L"Theme Task Manager",ic::palette},
+                {L"appThemeTaskmgr",CT::Switch,L"Reach Task Manager (asks for administrator once)",ic::palette},
+                {L"taskmgrNote",CT::Note,L"Task Manager runs with administrator rights. To color it, Windows asks for permission once and sets up a scheduled task; removing Pebble Shell removes it.",nullptr},
+@@@ end
+
+@@@ its value
+@@@ find
+    if(k==L"taskManager")return b(C.taskManager);
+@@@ replace
+    if(k==L"taskManager")return b(C.taskManager);
+    if(k==L"appThemeTaskmgr")return b(BoolSetting(key,false));
+@@@ end
+
+@@@ shown in the simple view too
+@@@ find
+            L"explorerEnabled",L"folderIcons",L"classicMenu",L"explorerMotion",L"copyWindow",L"taskManager",
+@@@ replace
+            L"explorerEnabled",L"folderIcons",L"classicMenu",L"explorerMotion",L"copyWindow",L"taskManager",L"appThemeTaskmgr",L"taskmgrNote",
+@@@ end
+
+@@@ applying a settings change may turn Task Manager theming on or off
+@@@ find
+    PublishDnd();  // dndSilence
+    g_keys[0] = ParseCombo(C.overviewKey);
+@@@ replace
+    PublishDnd();  // dndSilence
+    Work([] { PebbleApp::SyncAdminTask(); });  // off the drawing thread: it may ask Windows for rights
+    g_keys[0] = ParseCombo(C.overviewKey);
+@@@ end

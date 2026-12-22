@@ -10,6 +10,7 @@
 [English](README.md) · **Türkçe** · [Sürüm geçmişi](CHANGELOG.md)
 
 <a href="installer/README.tr.md"><img src="installer/images/button-tr.svg" height="48" alt="Kurulum programı, kendi sayfasını açar"></a>
+<a href="App/README.tr.md"><img src="App/images/button-tr.svg" height="48" alt="Bağımsız uygulama, kendi sayfasını açar"></a>
 
 <img src="preview/explorer-transparent-teal.webp" width="900" alt="Yan yana, saydam ve temalı Dosya Gezgini pencereleri">
 
@@ -38,6 +39,8 @@
 ## Kurulum
 
 **Kolay yol:** [Kurulum programı](installer/README.tr.md) tek tıkla kurar ya da günceller. Önce Windhawk kurulu olmalı.
+
+**Windhawk olmadan:** [bağımsız uygulama](App/README.tr.md) tek başına çalışır. Şu anda Win32 temalarını değiştirmeyi desteklemiyor.
 
 **Elle:** mod, Windhawk mağazasında [inceleme bekliyor](https://github.com/ramensoftware/windhawk-mods/pull/8997). O zamana kadar:
 
