@@ -1,6 +1,6 @@
 # Changelog · Sürüm Geçmişi
 
-**Current / Güncel: Pebble Shell 1.0 · r43** (2026-12-22)
+**Current / Güncel: Pebble Shell 1.0 · r44** (2026-12-22)
 
 **English:** The store version stays **1.0** until the submission is accepted; the r numbers are our local releases.
 
@@ -8,11 +8,12 @@
 
 Submission / Başvuru: [windhawk-mods #8997](https://github.com/ramensoftware/windhawk-mods/pull/8997)
 
-## Pebble Shell 1.0 (r1 – r43)
+## Pebble Shell 1.0 (r1 – r44)
 
 | Version | Date | English | Türkçe |
 | --- | --- | --- | --- |
-| **r43** | 2026-12-22 | Less memory while idle: pictures of windows on hidden workspaces are kept losslessly packed, and the graphics driver gives back what a workspace slide used. Looks and animations are unchanged. | Boştayken daha az bellek: gizli çalışma alanlarındaki pencere resimleri kayıpsız sıkıştırılıyor, ekran kartı sürücüsü geçişte kullandığı belleği geri veriyor. Görünüş ve animasyonlar aynı. |
+| **r44** | 2026-12-22 | Answers the store review. The mod leaves open dialogs, menus, File Explorer, Task Manager and Registry Editor cleanly when it is turned off (r43 could crash a program with an open dialog). With all older-window switches off it stays out of other programs. Run keeps its own history, saved lists survive in portable Windhawk, app muting starts empty for new users. | Mağaza incelemesine yanıt. Mod kapatılınca açık pencerelerden, menülerden, Dosya Gezgini, Görev Yöneticisi ve Kayıt Defteri'nden temiz çıkıyor (r43'te açık diyaloğu olan program çökebiliyordu). Eski pencere anahtarlarının hepsi kapalıyken diğer programlara girmiyor. Çalıştır kendi geçmişini tutuyor, listeler taşınabilir Windhawk'ta bozulmuyor, uygulama susturma yeni kullanıcıda boş başlıyor. |
+| r43 | 2026-12-22 | Less memory while idle: pictures of windows on hidden workspaces are kept losslessly packed, and the graphics driver gives back what a workspace slide used. Looks and animations are unchanged. | Boştayken daha az bellek: gizli çalışma alanlarındaki pencere resimleri kayıpsız sıkıştırılıyor, ekran kartı sürücüsü geçişte kullandığı belleği geri veriyor. Görünüş ve animasyonlar aynı. |
 | r42 | 2026-12-22 | The two Explorer symbol tables moved to where the store's tool can read them. Works the same as r38. | Explorer'ın iki sembol tablosu mağaza aracının okuyabileceği yere taşındı. r38 ile aynı çalışır. |
 | r41 | 2026-12-22 | Compiles without warnings, as Windhawk 2.0 requires. Same program as r38. | Windhawk 2.0'ın istediği gibi uyarısız derleniyor. Program r38 ile aynı. |
 | r40 | 2026-12-22 | Setting names with a colon are in quotes, as the store requires; three setting descriptions are no longer cut off. Same program as r38. | İki nokta içeren ayar adları mağazanın istediği gibi tırnağa alındı, üç ayar açıklaması artık yarıda kesilmiyor. Program r38 ile aynı. |

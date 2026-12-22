@@ -64,8 +64,16 @@ bar and follow its layout and scale, independent of the Windows taskbar.
 - By default, Pebble Shell replaces the Windows Start menu. Win, Ctrl+Esc and
   opening Start bring up the workspace overview and app search instead.
   Turn off **Replace the Windows Start menu** in Shortcuts to restore Start.
-  Win+N opens notifications, Win+Backspace the session screen and Win+K the
-  list of all shortcuts. Every other shortcut starts empty: add the ones you want in Settings > Shortcuts.
+- These shortcuts are taken over by default. Each has a switch or a field in
+  Settings, and turning it off gives the keys back to Windows:
+  - **Win**, **Ctrl+Esc**: overview and app search
+  - **Win+N**: notifications, **Win+Backspace**: session screen, **Win+K**: all shortcuts
+  - **Win+R**: the Run panel, **Win+.**: the emoji panel
+  - **Alt+Tab**: the shell's switcher, in the look of Windows'
+  - **Win + left or right drag**: move or resize the window under the pointer
+- The shortcuts for windows and workspaces start empty: add the ones you want in Settings > Shortcuts.
+- The Run panel keeps its own history in the mod's storage. It also shows what
+  Windows' Run dialog remembers, but never changes that list.
 - The shell follows Windows' language: English, German, French, Turkish,
   Chinese, Japanese, Korean, Spanish, Italian, Russian, Hindi or Portuguese.
   Pick another one in Settings > Appearance.
@@ -75,11 +83,23 @@ bar and follow its layout and scale, independent of the Windows taskbar.
 - Older windows follow the theme as well: message boxes, right-click menus, Open
   and Save, Control Panel, Registry Editor, Notepad. For this the mod is loaded
   into every program, except games in the folders of their stores. Each kind has
-  a switch under System, and single programs can be left out.
+  a switch under System. With all four off, the mod stays out of other programs.
+  A kind that is turned on again reaches programs that are open now when they
+  are started again. Single programs can be left out with **Programs whose older windows
+  and menus are left alone** (start the program again afterwards) or in the mod's Advanced tab in Windhawk.
   Turn off other mods that darken menus, Notepad or Registry Editor.
-- Explorer uses native drawing and WinUI diagnostics on supported builds.
-  The command bar row is hidden. Other Explorer styling
-  tools can conflict with these options.
+- In File Explorer the command bar row is hidden and right-click opens the classic
+  menu instead of the Windows 11 one. Holding Ctrl opens the compact one. Both have switches.
+- The headers of File Explorer and Task Manager are styled through XAML
+  diagnostics, which only one tool per program can use. Turn off Pebble's File
+  Explorer and Task Manager styles if you use Windows 11 File Explorer Styler,
+  UWPSpy or TranslucentTB's Explorer features, or the other way round.
+- Search also finds files by name. For this the shell lists the names in your user
+  folder and on the other fixed drives, not on the Windows drive, in memory only.
+  **Find files in the search** turns it off.
+- While the bar hides the Windows taskbar, the work area of the display is
+  enlarged for maximized windows. It is put back when the taskbar returns, when
+  the mod is turned off and after a crash.
 - Open Bar to dock the shell on any edge. Auto-hide can reveal one section
   or the whole bar. Choose overlay or move windows. Native maximized and
   full-screen windows keep their Windows placement.
@@ -127,6 +147,12 @@ its provider. Turn off AI usage indicators in Settings to stop these checks.
   in memory, including overlapping content. Both effects can be disabled.
 - Night light temporarily adjusts the display gamma ramps. Turn it off
   to restore the calibration captured before the adjustment.
+- Do not disturb mutes "System sounds" in the volume mixer while it is on, and
+  the apps you list under **Apps silenced by do not disturb** (none by default).
+  Windows remembers mixer mutes. They are undone when do not disturb ends, when
+  the mod is turned off and at its next start after a crash. An app that was
+  closed while muted is undone when it runs again, so turn do not disturb off
+  before you remove the mod.
 
 ## Credits
 
@@ -411,7 +437,7 @@ Licensed under GPL-3.0.
 - dndSilence: true
   $name: Do not disturb silences notification sounds
   $name:tr: Rahatsız etmeyin bildirim seslerini de kapatır
-  $description: The shell's do not disturb (middle click on the notification button) is not Windows' own. With this off, Windows may still play notification sounds.
+  $description: The shell's do not disturb (middle click on the notification button) is not Windows' own. It mutes "System sounds" in the volume mixer until it is turned off. With this off, Windows may still play notification sounds.
 - timeFormat: "HH:mm"
   $name: Time format
   $name:tr: Saat biçimi
@@ -818,11 +844,11 @@ Licensed under GPL-3.0.
   $name:tr: Kısayollar
   $description: Choose an action for each shortcut. For example, use Win+Q to close a window, Win+1 to switch to workspace 1 or Win+Shift+1 to move a window there. Empty rows are ignored.
   $description:tr: Win+Q → Pencereyi kapat. Win+1 → 1. alana git. Win+Shift+1 → Pencereyi 1. alana taşı ve git. Her satır için görevi alttan seçin. Boş satırlar kısayol oluşturmaz.
-- quietApps: "Discord, WhatsApp, Telegram, Slack, Teams, Signal, Messenger"
+- quietApps: ""
   $name: Apps silenced by do not disturb
   $name:tr: Rahatsız Etme'nin susturduğu uygulamalar
-  $description: "These apps play their own notification sounds, which Windows cannot silence. Calls, videos and voice messages keep their sound. Names separated by commas."
-  $description:tr: "Bu uygulamalar bildirim sesini kendisi çalar, Windows susturamaz. Aramaların, videoların ve sesli mesajların sesi açık kalır. Adları virgülle ayırın."
+  $description: "Empty by default. For apps that play their own notification sounds, for example: Discord, WhatsApp, Telegram, Slack, Teams, Signal, Messenger. They are muted in the volume mixer while do not disturb is on. Calls, videos and voice messages keep their sound. Windows remembers a mixer mute: turn do not disturb off before you remove the mod."
+  $description:tr: "Varsayılan olarak boş. Bildirim sesini kendisi çalan uygulamalar için, örneğin: Discord, WhatsApp, Telegram, Slack, Teams, Signal, Messenger. Rahatsız Etme açıkken ses karıştırıcısında kapatılırlar. Aramaların, videoların ve sesli mesajların sesi açık kalır. Windows bu ayarı hatırlar: modu kaldırmadan önce Rahatsız Etme'yi kapatın."
 - runPanel: true
   $name: Pebble's Run panel (Win+R)
   $name:tr: Pebble Çalıştır paneli (Win+R)
@@ -1189,6 +1215,7 @@ Licensed under GPL-3.0.
 #include <wrl/client.h>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <cstdint>
@@ -3821,14 +3848,13 @@ struct Gfx {
 [[clang::no_destroy]] Gfx G;
 
 std::vector<uint8_t> Base64(const char* s) {
-    static int8_t map[256];
-    static bool ready = false;
-    if (!ready) {
-        memset(map, -1, sizeof(map));
+    static constexpr auto map = [] {
+        std::array<int8_t, 256> m{};
+        m.fill(-1);
         const char* a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-        for (int i = 0; i < 64; i++) map[(uint8_t)a[i]] = (int8_t)i;
-        ready = true;
-    }
+        for (int i = 0; i < 64; i++) m[(uint8_t)a[i]] = (int8_t)i;
+        return m;
+    }();
     std::vector<uint8_t> out;
     unsigned v = 0;
     int bits = 0;
@@ -5961,7 +5987,8 @@ void LoadTrayPins() {
 void SaveTrayPins() {
     std::wstring all;
     for (auto& key : trayPins) all += key + L"\x1e";
-    if (all.size() < 65535) Wh_SetStringValue(L"trayPins", all.c_str());
+    // Longer values do not come back whole.
+    if (all.size() < 32767) Wh_SetStringValue(L"trayPins", all.c_str());
 }
 void MatchTrayPins(std::vector<TrayItem>& items) {
     for (auto& key : trayPins) {
@@ -6286,7 +6313,7 @@ bool SwitchInputs() {
     }
     if (!mute) ids.clear();
     std::wstring all;
-    for (auto& id:ids) all+=id+L"\n";
+    for (auto& id:ids) all+=id+L"\x1e";
     Wh_SetStringValue(L"micMutedHere",all.c_str());  // a restart in between must not leave them muted
     return InputsMuted()==mute;
 }
@@ -7600,7 +7627,6 @@ void MuteSystemSounds(bool mute) {
     UINT n = 0;
     if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, IID_PPV_ARGS(&en))) ||
         FAILED(en->EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE, &devices)) || FAILED(devices->GetCount(&n))) return;
-    bool changed = false;
     for (UINT i = 0; i < n; i++) {
         ComPtr<IMMDevice> d;
         ComPtr<IAudioSessionManager2> manager;
@@ -7617,10 +7643,13 @@ void MuteSystemSounds(bool mute) {
             if (FAILED(sessions->GetSession(k, &control)) || FAILED(control.As(&session)) ||
                 session->IsSystemSoundsSession() != S_OK || FAILED(control.As(&volume)) ||
                 FAILED(volume->GetMute(&now)) || !!now == mute) continue;
-            changed |= SUCCEEDED(volume->SetMute(mute, nullptr));
+            if (mute && !ours) {  // noted first: Windows remembers a mute, a crash must not leave it
+                Wh_SetStringValue(L"dndMuted", L"1");
+                ours = true;
+            }
+            volume->SetMute(mute, nullptr);
         }
     }
-    if (mute && changed) Wh_SetStringValue(L"dndMuted", L"1");
     if (!mute) Wh_SetStringValue(L"dndMuted", L"");
 }
 #ifndef WP_TEST
@@ -7682,7 +7711,7 @@ class QuietApps {
     }
     void Save() {
         std::wstring all;
-        for (auto& id : owed) all += id + L"\n";
+        for (auto& id : owed) all += id + L"\x1e";
         Wh_SetStringValue(L"dndApps", all.size() < 30000 ? all.c_str() : L"");
     }
     template <class F> static void Sessions(IAudioSessionManager2* manager, F each) {
@@ -7702,7 +7731,7 @@ public:
         if (!Wh_GetStringValue(L"dndApps", buf.data(), buf.size())) return;
         std::wstring all(buf.data());
         for (size_t a = 0, b; a < all.size(); a = b + 1) {
-            b = std::min(all.find(L'\n', a), all.size());
+            b = std::min(all.find_first_of(L"\n\x1e", a), all.size());
             if (b > a) owed.insert(all.substr(a, b - a));
         }
     }
@@ -7751,7 +7780,7 @@ public:
         DWORD front = 0;
         GetWindowThreadProcessId(GetForegroundWindow(), &front);
         std::wstring frontName = front ? Chain(front) : L"";
-        bool changed = false;
+        std::set<std::wstring> undone;  // two running copies of a program share an id: forgotten after all were visited
         std::map<std::wstring, std::pair<ULONGLONG, ULONGLONG>> heard;
         for (auto& [key, dev] : devices) Sessions(dev.manager.Get(), [&](IAudioSessionControl2* s) {
             if (s->IsSystemSoundsSession() == S_OK) return;
@@ -7777,12 +7806,15 @@ public:
             ComPtr<ISimpleAudioVolume> volume;
             BOOL muted = FALSE;
             if (FAILED(s->QueryInterface(IID_PPV_ARGS(&volume))) || FAILED(volume->GetMute(&muted))) return;
-            if (want && !muted) { if (SUCCEEDED(volume->SetMute(TRUE, nullptr)) && owed.insert(id).second) changed = true; }
-            else if (!want && muted && owed.count(id)) volume->SetMute(FALSE, nullptr);
-            if (!on && owed.erase(id)) changed = true;
+            if (want && !muted) {
+                if (owed.insert(id).second) Save();  // noted before it is done
+                volume->SetMute(TRUE, nullptr);
+            } else if (!want && muted && owed.count(id)) volume->SetMute(FALSE, nullptr);
+            if (!on && owed.count(id)) undone.insert(id);
         });
         sound.swap(heard);
-        if (changed) Save();
+        for (auto& id : undone) owed.erase(id);
+        if (!undone.empty()) Save();
     }
     void Close() {
         for (auto& [key, dev] : devices) dev.manager->UnregisterSessionNotification(dev.watch.Get());
@@ -7830,7 +7862,11 @@ void StartQuiet() {
 }
 void StopQuiet() {
     if (g_quietStop) SetEvent(g_quietStop);
-    if (g_quietThread) { WaitForSingleObject(g_quietThread, 5000); CloseHandle(g_quietThread); g_quietThread = nullptr; }
+    if (g_quietThread) {  // it still has mutes to undo: no limit in time
+        WaitForSingleObject(g_quietThread, INFINITE);
+        CloseHandle(g_quietThread);
+        g_quietThread = nullptr;
+    }
 }
 #endif
 void ApplyDndSound() {
@@ -9838,7 +9874,7 @@ void RecoverWorkAreas() {
             if (GetMonitorInfoW(MonitorFromRect(&ours, MONITOR_DEFAULTTONEAREST), &mi) && EqualRect(&mi.rcWork, &ours))
                 SystemParametersInfoW(SPI_SETWORKAREA, 0, &native, 0);
         }
-        line = wcschr(line, L'\n');
+        line = wcspbrk(line, L"\n\x1e");
         if (line) line++;
     }
     SetThreadDpiAwarenessContext(before);
@@ -10061,7 +10097,7 @@ std::vector<AppKey> LoadAppKeys() {
     if (!Wh_GetStringValue(L"appKeys", buf.data(), buf.size())) return list;
     std::wstring all(buf.data());
     for (size_t a = 0, b; a < all.size(); a = b + 1) {
-        b = std::min(all.find(L'\n', a), all.size());
+        b = std::min(all.find_first_of(L"\n\x1e", a), all.size());
         std::wstring line = all.substr(a, b - a);
         size_t one = line.find(L'\t'), two = one == std::wstring::npos ? one : line.find(L'\t', one + 1);
         if (two != std::wstring::npos && two > one + 1) list.push_back({line.substr(0, one), line.substr(one + 1, two - one - 1), line.substr(two + 1)});
@@ -10070,7 +10106,7 @@ std::vector<AppKey> LoadAppKeys() {
 }
 void SaveAppKeys(const std::vector<AppKey>& list) {
     std::wstring all;
-    for (auto& k : list) all += k.combo + L"\t" + k.app + L"\t" + k.name + L"\n";
+    for (auto& k : list) all += k.combo + L"\t" + k.app + L"\t" + k.name + L"\x1e";
     Wh_SetStringValue(L"appKeys", all.c_str());
 }
 // The same keys, whatever the order and case they were written in.
@@ -14520,8 +14556,20 @@ struct RunState {
 constexpr float kRunW = 560, kRunPill = 54, kRunRow = 38, kRunPad = 14;
 constexpr int kRunRows = 6;
 
-std::vector<std::wstring> RunHistory() {
+std::vector<std::wstring> OwnRuns() {
     std::vector<std::wstring> list;
+    std::vector<wchar_t> buf(32768);
+    if (!Wh_GetStringValue(L"runHistory", buf.data(), buf.size())) return list;
+    std::wstring all(buf.data());
+    for (size_t a = 0, b; a < all.size(); a = b + 1) {
+        b = std::min(all.find(L'\x1e', a), all.size());
+        if (b > a) list.push_back(all.substr(a, b - a));
+    }
+    return list;
+}
+// What was started here, then what Windows' own dialog remembers. That list is only read.
+std::vector<std::wstring> RunHistory() {
+    std::vector<std::wstring> list = OwnRuns();
     HKEY key;
     if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\RunMRU", 0, KEY_READ, &key)) return list;
     wchar_t order[64]{};
@@ -14533,28 +14581,19 @@ std::vector<std::wstring> RunHistory() {
             if (RegQueryValueExW(key, name, nullptr, nullptr, (BYTE*)text, &size)) continue;
             std::wstring s = text;
             if (s.size() > 2 && s.ends_with(L"\\1")) s.resize(s.size() - 2);
-            if (!s.empty()) list.push_back(s);
+            if (!s.empty() && std::none_of(list.begin(), list.end(), [&](auto& known) { return !_wcsicmp(known.c_str(), s.c_str()); })) list.push_back(s);
         }
     RegCloseKey(key);
     return list;
 }
-// Same format as Windows' dialog: letters a-z, the newest first in MRUList.
 void RememberRun(const std::wstring& text) {
-    auto list = RunHistory();
+    auto list = OwnRuns();
     std::erase_if(list, [&](const std::wstring& s) { return !_wcsicmp(s.c_str(), text.c_str()); });
     list.insert(list.begin(), text);
     if (list.size() > 26) list.resize(26);
-    HKEY key;
-    if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\RunMRU", 0, nullptr, 0, KEY_WRITE, nullptr, &key, nullptr)) return;
-    std::wstring order;
-    for (size_t i = 0; i < list.size(); i++) {
-        wchar_t name[2]{wchar_t(L'a' + i), 0};
-        std::wstring value = list[i] + L"\\1";
-        RegSetValueExW(key, name, 0, REG_SZ, (const BYTE*)value.c_str(), DWORD((value.size() + 1) * sizeof(wchar_t)));
-        order += name;
-    }
-    RegSetValueExW(key, L"MRUList", 0, REG_SZ, (const BYTE*)order.c_str(), DWORD((order.size() + 1) * sizeof(wchar_t)));
-    RegCloseKey(key);
+    std::wstring all;
+    for (auto& s : list) if (all.size() + s.size() < 32000) all += s + L"\x1e";
+    Wh_SetStringValue(L"runHistory", all.c_str());
 }
 // "program arguments", "\"C:\\a b\\c.exe\" arguments", a folder, a document or an address.
 void SplitRun(const std::wstring& typed, std::wstring& file, std::wstring& args) {
@@ -18301,7 +18340,7 @@ void ToggleEmoji(int mon) {
         if (Wh_GetStringValue(L"emojiRecent", buf.data(), buf.size())) {
             std::wstring all = buf.data();
             for (size_t a = 0, b; a < all.size(); a = b + 1) {
-                b = std::min(all.find(L'\n', a), all.size());
+                b = std::min(all.find_first_of(L"\n\x1e", a), all.size());
                 if (b > a) EM.recent.push_back(all.substr(a, b - a));
             }
         }
@@ -18349,7 +18388,7 @@ void ChooseEmoji(const std::wstring& text, bool more) {
     EM.recent.insert(EM.recent.begin(), text);
     if (EM.recent.size() > 40) EM.recent.resize(40);
     std::wstring all;
-    for (auto& r : EM.recent) all += r + L"\n";
+    for (auto& r : EM.recent) all += r + L"\x1e";
     Wh_SetStringValue(L"emojiRecent", all.c_str());
     if (more) return;  // with Shift: collected, typed with the last one
     EM.open = false;
@@ -18976,7 +19015,7 @@ void UiMain() {
         if (Wh_GetStringValue(L"micMutedHere", buf.data(), buf.size())) {
             std::wstring all(buf.data());
             for (size_t a = 0, b; a < all.size(); a = b + 1) {
-                b = std::min(all.find(L'\n', a), all.size());
+                b = std::min(all.find_first_of(L"\n\x1e", a), all.size());
                 if (b > a) g_audio.mutedHere.push_back(all.substr(a, b - a));
             }
         }
@@ -19044,11 +19083,11 @@ void UiMain() {
     DropMiniThumb();
     miniTasks.clear();
     for (auto& icon:aiIcon) icon.Reset();
+    AltHide();
     while (!g_surfaces.empty()) DestroySurface(g_surfaces.back().get());
     g_ms.clear();
     g_iconCache.clear();
     CloseAppMenu();
-    AltHide();
     g_overviewShot.Reset();
     g_twinShot.Reset();
     g_sessionShot.Reset();
@@ -19062,6 +19101,9 @@ void UiMain() {
     g_audio = {};
     DestroyWindow(g_msgWnd);
     g_msgWnd = nullptr;
+#ifndef WP_TEST
+    PostMessageW(HWND_BROADCAST, RegisterWindowMessageW(L"PebbleShell.Classic.Refresh"), 0, 0);  // older windows take their own colors back
+#endif
     UnregisterClassW(kClass, inst);
     logoShape.Reset();logoJoin.Reset();
     if(wc.hIcon)DestroyIcon(wc.hIcon);
@@ -19153,6 +19195,118 @@ void WINAPI EntryPoint_Hook() {
 #include <mmsystem.h>
 
 #include <windhawk_utils.h>
+
+// Leaving a program while one of its windows is open. A window procedure of ours can stand below a message loop (a
+// button that opened a question), or an object of ours can still be in use. Both normally end at once. When they do
+// not, the module stays mapped until the program ends: a little memory instead of a crash.
+namespace PebbleStay {
+std::atomic<int> frames{0};
+bool stayed = false;
+struct Frame {
+    Frame() { frames++; }
+    ~Frame() { frames--; }
+};
+bool Busy() { return frames > 0 || winrt::get_module_lock() > 0; }
+void BeforeLeaving() {
+    for (int i = 0; i < 50 && Busy(); i++) Sleep(20);
+    if (!Busy()) return;
+    HMODULE self = nullptr;
+    stayed = GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, reinterpret_cast<LPCWSTR>(&frames), &self) != FALSE;
+    Wh_Log(L"Still in use here: %d procedures, %u objects", frames.load(), unsigned(winrt::get_module_lock()));
+}
+// Ends a thread of ours without a limit in time, answering the messages it may be sending to this one.
+void Join(HANDLE& thread) {
+    if (!thread) return;
+    while (MsgWaitForMultipleObjectsEx(1, &thread, INFINITE, QS_SENDMESSAGE, MWMO_INPUTAVAILABLE) == WAIT_OBJECT_0 + 1) {
+        MSG m;
+        PeekMessageW(&m, nullptr, 0, 0, PM_NOREMOVE | PM_QS_SENDMESSAGE);
+    }
+    CloseHandle(thread);
+    thread = nullptr;
+}
+// Window procedures of ours, noted so that all of them can be taken back.
+using Procedure = WindhawkUtils::WH_SUBCLASSPROC;
+std::mutex lock;
+std::set<std::pair<HWND, Procedure>> dressed;
+std::atomic<int> dressedCount{0};
+std::atomic<bool> leaving{false};
+void Forget(HWND h, Procedure p) {
+    std::lock_guard g(lock);
+    dressed.erase({h, p});
+    dressedCount = int(dressed.size());
+}
+bool Dress(HWND h, Procedure p, DWORD_PTR data = 0) {
+    {
+        std::lock_guard g(lock);
+        if (leaving) return false;
+        dressed.insert({h, p});
+        dressedCount = int(dressed.size());
+    }
+    if (WindhawkUtils::SetWindowSubclassFromAnyThread(h, p, data)) return true;
+    Forget(h, p);
+    return false;
+}
+void Undress(HWND h, Procedure p) {
+    Forget(h, p);
+    WindhawkUtils::RemoveWindowSubclassFromAnyThread(h, p);
+}
+// Menus and dialogs are met by a message hook on their thread while they open. The hooked functions that open them run
+// a message loop until they close, so those only arm the thread and jump on to the original (a tail call): no code of
+// this mod waits under the loop when the mod is turned off. The hook goes away by itself once the window is open.
+struct ThreadHook {
+    HHOOK hook = nullptr;
+    ULONGLONG since = 0;
+    bool seen = false;
+};
+std::set<HHOOK> threadHooks;  // under lock
+bool Arm(ThreadHook& t, HOOKPROC proc) {
+    t.since = GetTickCount64();
+    t.seen = false;
+    if (t.hook) return true;
+    std::lock_guard g(lock);
+    if (leaving) return false;
+    t.hook = SetWindowsHookExW(WH_CALLWNDPROC, proc, nullptr, GetCurrentThreadId());
+    if (t.hook) threadHooks.insert(t.hook);
+    return t.hook != nullptr;
+}
+void Disarm(ThreadHook& t) {
+    HHOOK h = std::exchange(t.hook, nullptr);
+    if (!h) return;
+    std::lock_guard g(lock);
+    if (threadHooks.erase(h)) UnhookWindowsHookEx(h);
+}
+bool InMenu() {
+    GUITHREADINFO info{sizeof(info)};
+    return GetGUIThreadInfo(GetCurrentThreadId(), &info) && (info.flags & (GUI_INMENUMODE | GUI_POPUPMENUMODE | GUI_SYSTEMMENUMODE));
+}
+// The menu has closed again, or never opened.
+bool MenuOver(const ThreadHook& t) { return (t.seen || GetTickCount64() - t.since > 2000) && !InMenu(); }
+void Leave() {
+    std::lock_guard g(lock);
+    leaving = true;
+    for (HHOOK h : threadHooks) UnhookWindowsHookEx(h);
+    threadHooks.clear();
+}
+void UndressAll() {
+    std::set<std::pair<HWND, Procedure>> all;
+    {
+        std::lock_guard g(lock);
+        all.swap(dressed);
+        dressedCount = 0;
+    }
+    for (auto& [h, p] : all) WindhawkUtils::RemoveWindowSubclassFromAnyThread(h, p);
+}
+}
+// A registered message that costs nothing in programs that never use it.
+struct SharedMessage {
+    PCWSTR name;
+    mutable std::atomic<UINT> id{0};
+    operator UINT() const {
+        UINT v = id;
+        if (!v) id = v = RegisterWindowMessageW(name);
+        return v;
+    }
+};
 
 // File Explorer is dressed by two parts of this mod, and both want some of the same functions. The wishes are collected
 // and each function is hooked once: the last part that asked is called first, its original is the part before it.
@@ -19950,8 +20104,8 @@ struct Colors{
 
 #if !defined(WP_TEST) && !defined(WP_STANDALONE)
 
-const UINT Refresh=RegisterWindowMessageW(L"PebbleShell.Files.Refresh.v2");
-const UINT Restore=RegisterWindowMessageW(L"PebbleShell.Files.Restore.v2");
+const SharedMessage Refresh{L"PebbleShell.Files.Refresh.v2"};
+const SharedMessage Restore{L"PebbleShell.Files.Restore.v2"};
 std::atomic<bool> stopping{},contrast{},motion{true};
 bool settingsProcess=false;  // ... or in Windows' Settings app
 bool taskProcess=false;  // this copy runs in Task Manager, which has a switch of its own
@@ -20162,6 +20316,7 @@ std::atomic<const Look*> styled{nullptr};  // the look while Explorer windows ar
 std::mutex threadLock;
 std::set<DWORD> styledThreads;  // threads that own a styled Explorer window
 bool OnStyledThread(){std::lock_guard g(threadLock);return styledThreads.contains(GetCurrentThreadId());}
+void ForgetThread(){std::lock_guard g(threadLock);styledThreads.erase(GetCurrentThreadId());}  // Windows gives its number to others
 // The copy, move and delete window lives on a thread of its own and has its own switch.
 thread_local int copyDepth=0;
 std::atomic<const Look*> copyLook{};
@@ -20169,7 +20324,7 @@ thread_local int dialogDepth=0;            // painting a question or a warning
 std::atomic<bool> copyOn{},dialogsOn{};
 const Look* CopyHere(){return copyDepth>0 && !stopping && !contrast && (dialogDepth>0?dialogsOn:copyOn)?copyLook.load():nullptr;}
 bool CopyPart(const Look& l,HTHEME t,HDC dc,int part,int state,const RECT& r,const RECT* clip);
-const Look* LookHere(){return copyDepth>0?CopyHere():painting?painting:(OnStyledThread()?styled.load():nullptr);}
+const Look* LookHere(){return copyDepth>0?CopyHere():painting?painting:styled.load() && OnStyledThread()?styled.load():nullptr;}
 const Look* MenuLook();
 bool PaintMenu(const Look& l,HDC dc,int part,int state,const RECT& r,const RECT* clip);
 bool PaintMenuPart(HTHEME t,HDC dc,int part,int state,LPCRECT r,LPCRECT clip){
@@ -20328,7 +20483,6 @@ void LoadSwapColors(){
 // theme parts it is painted with are replaced, and entries without a picture get a glyph in the palette's accent.
 std::atomic<bool> menuOn{};
 thread_local int menuDpi=96;
-thread_local int menuDepth=0;  // TrackPopupMenu calls running on this thread
 const Look* MenuLook(){return menuOn && !stopping?styled.load():nullptr;}
 int MenuScale(int v){return MulDiv(v,menuDpi,96);}
 DWORD MenuBack(const Look& l){return l.sidebar;}
@@ -20475,8 +20629,9 @@ void PaintMenuEdge(HWND h,HDC dc,const Look& l){
     RoundFill(dc,w,0,MenuBack(l),nullptr);
     RestoreDC(dc,saved);
 }
-LRESULT CALLBACK MenuWindow(HWND h,UINT msg,WPARAM wp,LPARAM lp,UINT_PTR,DWORD_PTR){
-    if(msg==WM_NCDESTROY){RemoveWindowSubclass(h,MenuWindow,0x50464d);return DefSubclassProc(h,msg,wp,lp);}
+LRESULT CALLBACK MenuWindow(HWND h,UINT msg,WPARAM wp,LPARAM lp,DWORD_PTR){
+    PebbleStay::Frame here;
+    if(msg==WM_NCDESTROY){PebbleStay::Forget(h,MenuWindow);return DefSubclassProc(h,msg,wp,lp);}
     const Look* l=MenuLook();
     if(l && msg==WM_ERASEBKGND){
         RECT c;GetClientRect(h,&c);
@@ -20490,24 +20645,29 @@ LRESULT CALLBACK MenuWindow(HWND h,UINT msg,WPARAM wp,LPARAM lp,UINT_PTR,DWORD_P
     return r;
 }
 void DressMenuWindow(HWND h,const Look& l){
-    DWORD_PTR known;
-    static auto subclassed=(decltype(&GetWindowSubclass))(void*)GetProcAddress(GetModuleHandleW(L"comctl32.dll"),"GetWindowSubclass");  // version 5 has none, and then the mod would not load
-    if(!(subclassed && subclassed(h,MenuWindow,0x50464d,&known)) && !SetWindowSubclass(h,MenuWindow,0x50464d,0))return;
+    if(!PebbleStay::Dress(h,MenuWindow))return;  // again on a popup that has it: no change
     int round=2;  // DWMWCP_ROUND
     COLORREF edge=WinColor(Mix(MenuBack(l),l.ink,l.dark?.16f:.18f));
     DwmSetWindowAttribute(h,33,&round,sizeof(round));
     DwmSetWindowAttribute(h,34,&edge,sizeof(edge));
 }
 // Popups are created inside TrackPopupMenu; this sees each of them before it paints.
+thread_local PebbleStay::ThreadHook menuHook;
+thread_local HWND menuOwner=nullptr;  // draws the entries
+void MenuEnd();
 LRESULT CALLBACK MenuMessages(int code,WPARAM wp,LPARAM lp){
-    if(code==HC_ACTION){
+    PebbleStay::Frame here;
+    if(code==HC_ACTION && !stopping){
         auto m=(const CWPSTRUCT*)lp;
-        if(m->message==WM_NCCALCSIZE||m->message==WM_WINDOWPOSCHANGING||m->message==WM_SHOWWINDOW)
-            if(const Look* l=MenuLook();l && Class(m->hwnd,L"#32768"))DressMenuWindow(m->hwnd,*l);
+        const bool popup=(m->message==WM_NCCALCSIZE||m->message==WM_WINDOWPOSCHANGING||m->message==WM_SHOWWINDOW) && Class(m->hwnd,L"#32768");
+        if(const Look* l=popup?MenuLook():nullptr){DressMenuWindow(m->hwnd,*l);menuHook.seen=true;}
+        else if(!popup && PebbleStay::MenuOver(menuHook))MenuEnd();
     }
     return CallNextHookEx(nullptr,code,wp,lp);
 }
-LRESULT CALLBACK MenuOwner(HWND h,UINT msg,WPARAM wp,LPARAM lp,UINT_PTR,DWORD_PTR){
+LRESULT CALLBACK MenuOwner(HWND h,UINT msg,WPARAM wp,LPARAM lp,DWORD_PTR){
+    PebbleStay::Frame here;
+    if(msg==WM_NCDESTROY){PebbleStay::Forget(h,MenuOwner);return DefSubclassProc(h,msg,wp,lp);}
     if(msg==WM_MEASUREITEM && wp==0 && MenuLook()){
         LRESULT r=DefSubclassProc(h,msg,wp,lp);
         auto m=(MEASUREITEMSTRUCT*)lp;
@@ -20581,28 +20741,22 @@ LRESULT CALLBACK MenuOwner(HWND h,UINT msg,WPARAM wp,LPARAM lp,UINT_PTR,DWORD_PT
     }
     return DefSubclassProc(h,msg,wp,lp);
 }
-BOOL CALLBACK UndressMenu(HWND h,LPARAM){if(Class(h,L"#32768"))RemoveWindowSubclass(h,MenuWindow,0x50464d);return TRUE;}
-struct MenuSession{
-    HWND owner=nullptr;
-    HHOOK hook=nullptr;
-    MenuSession(HWND h){
-        if(!MenuLook())return;
-        menuDpi=WindowDpi(h);
-        bool first=!menuDepth++;
-        if(first)hook=SetWindowsHookExW(WH_CALLWNDPROC,MenuMessages,nullptr,GetCurrentThreadId());
-        if(first && h && GetWindowThreadProcessId(h,nullptr)==GetCurrentThreadId() && SetWindowSubclass(h,MenuOwner,0x50464d,0))owner=h;
-        counted=true;
-    }
-    bool counted=false;
-    ~MenuSession(){
-        if(counted)menuDepth--;
-        if(hook)UnhookWindowsHookEx(hook);
-        if(owner)RemoveWindowSubclass(owner,MenuOwner,0x50464d);
-        if(hook)EnumThreadWindows(GetCurrentThreadId(),UndressMenu,0);
-    }
-};
+BOOL CALLBACK UndressMenu(HWND h,LPARAM){if(Class(h,L"#32768"))PebbleStay::Undress(h,MenuWindow);return TRUE;}
+void MenuEnd(){
+    PebbleStay::Disarm(menuHook);
+    if(HWND h=std::exchange(menuOwner,nullptr))PebbleStay::Undress(h,MenuOwner);
+    EnumThreadWindows(GetCurrentThreadId(),UndressMenu,0);
+}
+void ArmMenu(HWND h){
+    if(!MenuLook())return;
+    if(menuHook.hook && !PebbleStay::InMenu())MenuEnd();  // left from the one before
+    const bool first=!menuHook.hook;
+    menuDpi=WindowDpi(h);
+    if(!PebbleStay::Arm(menuHook,MenuMessages)||!first)return;
+    if(h && GetWindowThreadProcessId(h,nullptr)==GetCurrentThreadId() && PebbleStay::Dress(h,MenuOwner))menuOwner=h;
+}
 decltype(&TrackPopupMenuEx) trackEx0;
-BOOL WINAPI TrackEx(HMENU m,UINT f,int x,int y,HWND h,LPTPMPARAMS p){MenuSession s(h);return trackEx0(m,f,x,y,h,p);}
+BOOL WINAPI TrackEx(HMENU m,UINT f,int x,int y,HWND h,LPTPMPARAMS p){ArmMenu(h);[[clang::musttail]] return trackEx0(m,f,x,y,h,p);}
 // Explorer asks a presenter for the compact Windows 11 menu. Without one it opens the classic menu right away.
 // Holding Ctrl still opens the compact one.
 constexpr GUID presenterService{0xb306c5b1,0xb4f2,0x473c,{0xb6,0xff,0x70,0x1b,0x24,0x6c,0xe2,0xd2}};
@@ -20642,18 +20796,24 @@ struct Slot{IImageList* list;int size,index;HICON original;};
 auto& slots=*new std::vector<Slot>;
 std::mutex artLock;
 auto& artBitmaps=*new std::map<std::pair<int,int>,HBITMAP>;  // {choice, width}, kept for the process
-struct SharedArt:winrt::implements<SharedArt,ISharedBitmap>{
-    HBITMAP bitmap;SIZE size;
-    SharedArt(HBITMAP b,SIZE s):bitmap(b),size(s){}
-    HRESULT STDMETHODCALLTYPE GetSharedBitmap(HBITMAP* out) noexcept override{*out=bitmap;return S_OK;}
-    HRESULT STDMETHODCALLTYPE GetSize(SIZE* out) noexcept override{*out=size;return S_OK;}
-    HRESULT STDMETHODCALLTYPE GetFormat(WTS_ALPHATYPE* out) noexcept override{*out=WTSAT_ARGB;return S_OK;}
-    HRESULT STDMETHODCALLTYPE InitializeBitmap(HBITMAP,WTS_ALPHATYPE) noexcept override{return E_NOTIMPL;}
-    HRESULT STDMETHODCALLTYPE Detach(HBITMAP* out) noexcept override{
-        *out=(HBITMAP)CopyImage(bitmap,IMAGE_BITMAP,0,0,LR_CREATEDIBSECTION);
-        return *out?S_OK:E_OUTOFMEMORY;
-    }
-};
+// Windows' own kind of shared picture, so Explorer can keep it for as long as it likes. It owns the copy it is given.
+HRESULT ShareArt(HBITMAP from,ISharedBitmap** out){
+    static auto get=[]{
+        HMODULE m=LoadLibraryExW(L"thumbcache.dll",nullptr,LOAD_LIBRARY_SEARCH_SYSTEM32);
+        return m?(HRESULT(WINAPI*)(REFCLSID,REFIID,void**))(void*)GetProcAddress(m,"DllGetClassObject"):nullptr;
+    }();
+    winrt::com_ptr<IClassFactory> factory;
+    winrt::com_ptr<ISharedBitmap> made;
+    if(!get)return E_FAIL;
+    HRESULT hr=get(__uuidof(SharedBitmap),IID_PPV_ARGS(factory.put()));
+    if(SUCCEEDED(hr))hr=factory->CreateInstance(nullptr,IID_PPV_ARGS(made.put()));
+    if(FAILED(hr))return hr;
+    auto copy=(HBITMAP)CopyImage(from,IMAGE_BITMAP,0,0,LR_CREATEDIBSECTION);
+    if(!copy)return E_OUTOFMEMORY;
+    if(hr=made->InitializeBitmap(copy,WTSAT_ARGB);FAILED(hr)){DeleteObject(copy);return hr;}
+    *out=made.detach();
+    return S_OK;
+}
 bool DefaultFolder(IShellItem* item){
     SFGAOF a=0;
     if(!item||stockFolder<0||FAILED(item->GetAttributes(SFGAO_FOLDER|SFGAO_STREAM,&a))||(a&(SFGAO_FOLDER|SFGAO_STREAM))!=SFGAO_FOLDER)return false;
@@ -20672,15 +20832,14 @@ HRESULT STDMETHODCALLTYPE Thumbnail(IThumbnailCache* self,IShellItem* item,UINT 
     int choice=artChoice;
     if(choice>=0 && !stopping && out && size>=16 && size<=2560 && DefaultFolder(item)){
         int w=int(size);
-        HBITMAP bitmap=nullptr;
+        bool given=false;
         {
             std::lock_guard g(artLock);
             auto& slot=artBitmaps[{choice,w}];
             if(!slot)slot=FolderBitmap(choice,w,w,.9);
-            bitmap=slot;
+            given=slot && SUCCEEDED(ShareArt(slot,out));
         }
-        if(bitmap){
-            *out=winrt::make<SharedArt>(bitmap,SIZE{w,w}).detach();
+        if(given){
             if(cached)*cached=WTS_DEFAULT;
             if(id){memset(id,0x50,sizeof(*id));reinterpret_cast<BYTE*>(id)[0]=BYTE(choice+1);}
             return S_OK;
@@ -20740,6 +20899,14 @@ void ShowArt(int choice){
         if(icon)DestroyIcon(icon);
     }
     EnumWindows(RefreshViews,0);
+}
+void DropArt(){  // after the pictures of Windows are back
+    ShowArt(-1);
+    for(auto& s:slots)DestroyIcon(s.original);
+    slots.clear();
+    std::lock_guard g(artLock);
+    for(auto& [key,bitmap]:artBitmaps)if(bitmap)DeleteObject(bitmap);
+    artBitmaps.clear();
 }
 
 // ---- WinUI header ---------------------------------------------------------------------------------------
@@ -21166,33 +21333,40 @@ struct Listener:winrt::implements<Listener,IVisualTreeServiceCallback2>{
     HRESULT STDMETHODCALLTYPE OnElementStateChanged(InstanceHandle,VisualElementState,LPCWSTR) noexcept override{return S_OK;}
 };
 std::mutex siteLock;
-auto& site=*new winrt::com_ptr<IUnknown>;  // never destroyed, see caps
+auto& holder=*new winrt::com_ptr<IObjectWithSite>;  // never destroyed, see caps
 auto& service=*new winrt::com_ptr<IVisualTreeService>;
 auto& listener=*new winrt::com_ptr<Listener>;
-std::atomic<bool> advising{},ready{true};
+std::atomic<bool> advising{};
+HANDLE adviseThread=nullptr;  // under siteLock
 void advise();
-struct Client:winrt::implements<Client,IObjectWithSite>{
-    HRESULT STDMETHODCALLTYPE SetSite(IUnknown* s) noexcept override{
-        {
-            std::lock_guard guard(siteLock);
-            if(stopping)return E_ABORT;
-            site.copy_from(s);
-        }
-        // InitializeXamlDiagnosticsEx loaded this module once more. That reference is kept: XAML diagnostics holds
-        // this object until the process ends, so the code it calls must stay mapped after the mod unloads.
-        if(s && ready)advise();
-        return S_OK;
-    }
-    HRESULT STDMETHODCALLTYPE GetSite(REFIID id,void** out) noexcept override{
-        std::lock_guard guard(siteLock);
-        return site?site->QueryInterface(id,out):E_FAIL;
-    }
-};
+// XAML diagnostics keeps the object it asks for until the process ends. It gets one of Windows' own (it opens Control
+// Panel pages and does nothing here but keep a site), so nothing of this module is held once the mod is gone.
+winrt::com_ptr<IObjectWithSite> NewHolder(){
+    constexpr GUID openControlPanel{0x06622d85,0x6856,0x4460,{0x8d,0xe1,0xa8,0x19,0x21,0xb4,0x1c,0x4b}};
+    winrt::com_ptr<IObjectWithSite> made;
+    HMODULE shell=GetModuleHandleW(L"shell32.dll");
+    using Get=HRESULT(WINAPI*)(REFCLSID,REFIID,void**);
+    auto get=shell?(Get)(void*)GetProcAddress(shell,"DllGetClassObject"):nullptr;
+    winrt::com_ptr<IClassFactory> factory;
+    if(get && SUCCEEDED(get(openControlPanel,IID_PPV_ARGS(factory.put()))))factory->CreateInstance(nullptr,IID_PPV_ARGS(made.put()));
+    return made;
+}
 constexpr GUID clientId{0x314ac011,0x1324,0x42de,{0xad,0x7a,0xb7,0x39,0x27,0x3b,0x51,0x06}};
 struct Factory:winrt::implements<Factory,IClassFactory>{
     HRESULT STDMETHODCALLTYPE CreateInstance(IUnknown* outer,REFIID id,void** out) noexcept override{
         if(outer)return CLASS_E_NOAGGREGATION;
-        try{return winrt::make_self<Client>()->QueryInterface(id,out);}catch(...){return winrt::to_hresult();}
+        // InitializeXamlDiagnosticsEx loaded this module once more. Windhawk holds a reference of its own.
+        HMODULE self{};
+        if(GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,reinterpret_cast<LPCWSTR>(&siteLock),&self))FreeLibrary(self);
+        {
+            std::lock_guard guard(siteLock);
+            if(stopping)return E_ABORT;
+            if(!holder)holder=NewHolder();
+            if(!holder)return E_FAIL;
+            if(HRESULT hr=holder->QueryInterface(id,out);FAILED(hr))return hr;
+        }
+        advise();
+        return S_OK;
     }
     HRESULT STDMETHODCALLTYPE LockServer(BOOL) noexcept override{return S_OK;}
 };
@@ -21209,32 +21383,42 @@ extern "C" __declspec(dllexport) HRESULT WINAPI PebbleClassFactory(REFCLSID cls,
 }
 // AdviseVisualTreeChange can hang when it runs on a XAML thread, so it always gets a thread of its own.
 DWORD WINAPI AdviseThread(LPVOID){
-        winrt::init_apartment(winrt::apartment_type::multi_threaded);
-        try{
-            winrt::com_ptr<IUnknown> current;
-            {std::lock_guard guard(siteLock);current=site;}
-            if(current && !stopping){
-                auto s=current.as<IVisualTreeService>();
-                auto cb=winrt::make_self<Listener>();
-                cb->diag=current.as<IXamlDiagnostics>();
-                HRESULT hr=s->AdviseVisualTreeChange(cb.get());
-                if(SUCCEEDED(hr)){std::lock_guard guard(siteLock);service=s;listener=cb;}
-                PF_LOG(L"Explorer header: advise %08lX",(unsigned long)hr);
-            }
-        }catch(...){}
-        winrt::uninit_apartment();
-        return 0;
+    winrt::init_apartment(winrt::apartment_type::multi_threaded);
+    try{
+        winrt::com_ptr<IVisualTreeService> s;
+        for(int i=0;i<1000 && !stopping && !s;i++){  // the site comes right after the object was made
+            winrt::com_ptr<IObjectWithSite> from;
+            {std::lock_guard guard(siteLock);from=holder;}
+            if(!from||FAILED(from->GetSite(IID_PPV_ARGS(s.put()))))Sleep(i<200?1:20);
+        }
+        if(s && !stopping){
+            auto cb=winrt::make_self<Listener>();
+            cb->diag=s.as<IXamlDiagnostics>();
+            HRESULT hr=s->AdviseVisualTreeChange(cb.get());
+            if(SUCCEEDED(hr)){std::lock_guard guard(siteLock);service=s;listener=cb;}
+            PF_LOG(L"Explorer header: advise %08lX",(unsigned long)hr);
+        }
+    }catch(...){}
+    winrt::uninit_apartment();
+    advising=false;
+    return 0;
 }
 void advise(){
     if(advising.exchange(true))return;
-    HANDLE t=CreateThread(nullptr,0,AdviseThread,nullptr,0,nullptr);
-    if(t)CloseHandle(t);else advising=false;
+    std::lock_guard guard(siteLock);
+    if(adviseThread){WaitForSingleObject(adviseThread,INFINITE);CloseHandle(adviseThread);adviseThread=nullptr;}  // it said it was done
+    if(!stopping)adviseThread=CreateThread(nullptr,0,AdviseThread,nullptr,0,nullptr);
+    if(!adviseThread)advising=false;
 }
 std::atomic<bool> requested{};
 void connect(){
     if(stopping)return;
-    {std::lock_guard guard(siteLock);if(site){if(!service)advise();return;}}
-    if(requested)return;
+    if(requested){
+        bool again;
+        {std::lock_guard guard(siteLock);again=holder && !service;}
+        if(again)advise();
+        return;
+    }
     // Explorer's WinUI runs from the Windows App SDK: InitializeXamlDiagnosticsEx lives in FrameworkUdk there.
     using Start=decltype(&InitializeXamlDiagnosticsEx);
     Start start=nullptr;
@@ -21247,7 +21431,7 @@ void connect(){
     HMODULE self{};
     wchar_t path[MAX_PATH]{};
     if(!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-        reinterpret_cast<LPCWSTR>(&Refresh),&self)||!GetModuleFileNameW(self,path,ARRAYSIZE(path)))return;
+        reinterpret_cast<LPCWSTR>(&siteLock),&self)||!GetModuleFileNameW(self,path,ARRAYSIZE(path)))return;
     if(requested.exchange(true))return;
     HRESULT hr=E_FAIL;
     for(int j=1;j<=10000 && !stopping;j++){
@@ -21259,8 +21443,11 @@ void connect(){
     PF_LOG(L"Explorer header: diagnostics %08lX",(unsigned long)hr);
 }
 void disconnect(){
+    HANDLE thread;
+    {std::lock_guard guard(siteLock);thread=std::exchange(adviseThread,nullptr);}
+    PebbleStay::Join(thread);
     winrt::com_ptr<IVisualTreeService> s;winrt::com_ptr<Listener> l;
-    {std::lock_guard guard(siteLock);s=service;l=listener;service=nullptr;listener=nullptr;site=nullptr;}
+    {std::lock_guard guard(siteLock);s=service;l=listener;service=nullptr;listener=nullptr;holder=nullptr;}
     if(s && l)s->UnadviseVisualTreeChange(l.get());
 }
 
@@ -21377,6 +21564,7 @@ HRESULT WINAPI SetAttr(HWND h,DWORD id,LPCVOID v,DWORD n){
 std::mutex fieldLock;
 std::set<HWND> fieldParents;
 LRESULT CALLBACK FieldColors(HWND h,UINT msg,WPARAM wp,LPARAM lp,DWORD_PTR){
+    PebbleStay::Frame here;
     if(msg==WM_NCDESTROY){std::lock_guard g(fieldLock);fieldParents.erase(h);}
     LRESULT r=DefSubclassProc(h,msg,wp,lp);
     const Look* l=msg==WM_CTLCOLOREDIT && !stopping && !contrast?styled.load():nullptr;
@@ -21388,6 +21576,7 @@ LRESULT CALLBACK FieldColors(HWND h,UINT msg,WPARAM wp,LPARAM lp,DWORD_PTR){
 }
 // The field is made somewhere else and moved to its place, so its parent is looked up when it is about to be seen.
 LRESULT CALLBACK FieldSelf(HWND h,UINT msg,WPARAM wp,LPARAM lp,DWORD_PTR){
+    PebbleStay::Frame here;
     if(msg==WM_NCDESTROY){std::lock_guard g(fieldLock);fieldParents.erase(h);}
     else if(!stopping && (msg==WM_PAINT||msg==WM_ERASEBKGND||msg==WM_SETFOCUS)){
         HWND p=GetParent(h);
@@ -21400,6 +21589,7 @@ LRESULT CALLBACK FieldSelf(HWND h,UINT msg,WPARAM wp,LPARAM lp,DWORD_PTR){
     return DefSubclassProc(h,msg,wp,lp);
 }
 LRESULT CALLBACK Procedure(HWND h,UINT msg,WPARAM wp,LPARAM lp,DWORD_PTR){
+    PebbleStay::Frame here;
     std::shared_ptr<Window> w;
     {
         std::lock_guard lock(windowsLock);
@@ -21412,6 +21602,7 @@ LRESULT CALLBACK Procedure(HWND h,UINT msg,WPARAM wp,LPARAM lp,DWORD_PTR){
     if(w && msg==WM_DESTROY && w->type==Part::Frame){
         for(UINT_PTR t:{kCapsTimer,kFreshTimer,kThemeTimer})KillTimer(h,t);
         ReleaseWindow();
+        ForgetThread();
         w->on=false;
     }
     if(!w || msg==WM_NCDESTROY||(windowGone && msg==Refresh))return DefSubclassProc(h,msg,wp,lp);
@@ -21433,6 +21624,7 @@ LRESULT CALLBACK Procedure(HWND h,UINT msg,WPARAM wp,LPARAM lp,DWORD_PTR){
         bool on=msg==Refresh && !stopping && !contrast && ReadLook(l);
         bool same=on==w->on && (!on || !memcmp(&l,&w->look,sizeof(Look)));
         w->refresh(on?&l:nullptr);
+        if(stopping && w->type==Part::Frame && !windowGone)ReleaseWindow();  // everything XAML gave this thread
         if((w->type==Part::View||w->type==Part::Shell) && !same && !(w->born && std::exchange(w->born,false) && on)){
             // DirectUI reads theme colors again on the next layout.
             SendMessageW(h,WM_THEMECHANGED,0,0);
@@ -21786,6 +21978,7 @@ void CopyDialogs(const Look* l){
 // The desktop's Explorer creates this window once, hides it and uses it again for every later operation. One that is
 // already there joins with its first message.
 LRESULT CALLBACK CopyProcedure(HWND h,UINT msg,WPARAM wp,LPARAM lp,DWORD_PTR){
+    PebbleStay::Frame here;
     if(copyDepth==0 && msg!=WM_NCDESTROY && !stopping){
         copyDepth=1;threadDpi=WindowDpi(h);
         PF_LOG(L"existing copy window joined");
@@ -21835,6 +22028,7 @@ HBRUSH ViewBrush(DWORD color){
     return b;
 }
 LRESULT CALLBACK DialogProcedure(HWND h,UINT msg,WPARAM wp,LPARAM lp,DWORD_PTR root){
+    PebbleStay::Frame here;
     if(msg==WM_NCDESTROY){std::lock_guard g(copyLock);dialogWindows.erase(h);return DefSubclassProc(h,msg,wp,lp);}
     struct Scope{Scope(HWND h){copyDepth++;dialogDepth++;threadDpi=WindowDpi(h);}~Scope(){copyDepth--;dialogDepth--;}};
     switch(msg){
@@ -22070,12 +22264,7 @@ void start(){
 void shutdown(){
     stopping=true;
     if(filesStop)SetEvent(filesStop);
-    if(filesThread){
-        while(MsgWaitForMultipleObjects(1,&filesThread,FALSE,5000,QS_SENDMESSAGE)==WAIT_OBJECT_0+1){
-            MSG m;PeekMessageW(&m,nullptr,0,0,PM_NOREMOVE|PM_QS_SENDMESSAGE);
-        }
-        CloseHandle(filesThread);filesThread=nullptr;
-    }
+    PebbleStay::Join(filesThread);
     if(filesStop){CloseHandle(filesStop);filesStop=nullptr;}
     CopyShutdown();
     styled=nullptr;
@@ -22109,7 +22298,7 @@ void shutdown(){
     menuOn=false;
     FlushMenus();
     artChoice=-1;
-    ShowArt(-1);
+    DropArt();
 }
 #endif
 } // namespace PebbleFiles
@@ -22186,7 +22375,7 @@ void ColorResources(const Look* l){
     PF_LOG(L"Task Manager: %d resources",found);
 }
 // The strip with the page title and the commands takes its brush from a dictionary inside each page.
-const UINT TaskStrip=RegisterWindowMessageW(L"PebbleShell.Tasks.Strip.v1");
+const SharedMessage TaskStrip{L"PebbleShell.Tasks.Strip.v1"};
 std::mutex freshLock;
 auto& fresh=*new std::vector<InstanceHandle>;  // grids that arrived before their page was put together
 auto& freshDiag=*new winrt::com_ptr<IXamlDiagnostics>;
@@ -22205,7 +22394,7 @@ void PaintStrips(const Look* l){
     });
 }
 void StripNotice(IXamlDiagnostics* diag,const ParentChildRelation&,const VisualElement& v,bool added){
-    if(!added||!v.Type||wcscmp(v.Type,L"Windows.UI.Xaml.Controls.Grid"))return;
+    if(stopping||!added||!v.Type||wcscmp(v.Type,L"Windows.UI.Xaml.Controls.Grid"))return;
     std::lock_guard g(freshLock);
     freshDiag.copy_from(diag);
     fresh.push_back(v.Handle);
@@ -22229,7 +22418,7 @@ void TakeStrips(){
     }catch(...){}
     PF_LOG(L"grids %zu strips %zu",list.size(),strips.size());
 }
-const UINT TaskRefresh=RegisterWindowMessageW(L"PebbleShell.Tasks.Refresh.v1");
+const SharedMessage TaskRefresh{L"PebbleShell.Tasks.Refresh.v1"};
 std::atomic<bool> colored{};     // the application object existed and its brushes were set
 std::atomic<int> backdrop{int(DWMSBT_MAINWINDOW)};  // what Task Manager itself asked for
 decltype(&DwmSetWindowAttribute) taskAttr0;
@@ -22259,7 +22448,7 @@ void TaskApply(HWND h,const Look* l){
     RedrawWindow(h,nullptr,nullptr,RDW_INVALIDATE|RDW_ERASE|RDW_FRAME|RDW_ALLCHILDREN);
 }
 // Transparent mode. Task Manager usually runs as administrator, where the shell cannot reach its window.
-const UINT TaskGlass=RegisterWindowMessageW(L"PebbleShell.Tasks.Glass.v1");
+const SharedMessage TaskGlass{L"PebbleShell.Tasks.Glass.v1"};
 std::atomic<DWORD> glass{};  // focused percent | others << 8, 0 = off
 bool glassOurs=false;
 void PaintGlass(HWND h,bool front){
@@ -22275,21 +22464,30 @@ void PaintGlass(HWND h,bool front){
         glassOurs=false;
     }
 }
+void TaskForget(){
+    strips.clear();
+    savedBrushes.clear();
+    std::lock_guard g(freshLock);
+    fresh.clear();
+    freshDiag=nullptr;
+}
 LRESULT CALLBACK TaskProcedure(HWND h,UINT msg,WPARAM wp,LPARAM lp,DWORD_PTR){
-    if(msg==TaskRefresh){const Look* now=stopping?nullptr:styled.load();Look l;if(now)l=*now;if(now||taskOn)TaskApply(h,now?&l:nullptr);return 0;}
+    PebbleStay::Frame here;
+    if(msg==TaskRefresh){
+        const Look* now=stopping?nullptr:styled.load();
+        Look l;
+        if(now)l=*now;
+        if(now||taskOn)TaskApply(h,now?&l:nullptr);
+        if(stopping)TaskForget();
+        return 0;
+    }
     if(msg==TaskGlass){PaintGlass(h,GetForegroundWindow()==h);return 0;}
     if(msg==WM_ACTIVATE)PaintGlass(h,LOWORD(wp)!=WA_INACTIVE);
     if(msg==TaskStrip){if(!windowGone)TakeStrips();PaintStrips(taskOn && !stopping?styled.load():nullptr);return 0;}
     if(msg==WM_DESTROY){
         windowGone=true;
         taskOn=false;
-        strips.clear();
-        savedBrushes.clear();
-        {
-            std::lock_guard g(freshLock);
-            fresh.clear();
-            freshDiag=nullptr;
-        }
+        TaskForget();
     }
     return DefSubclassProc(h,msg,wp,lp);
 }
@@ -22310,7 +22508,7 @@ HWND WINAPI TaskCreate(DWORD ex,LPCWSTR cls,LPCWSTR name,DWORD style,int x,int y
 using CreateInBand_t=HWND(WINAPI*)(DWORD,LPCWSTR,LPCWSTR,DWORD,int,int,int,int,HWND,HMENU,HINSTANCE,LPVOID,DWORD);
 CreateInBand_t taskBand0;
 HWND WINAPI TaskBand(DWORD ex,LPCWSTR cls,LPCWSTR name,DWORD style,int x,int y,int w,int h,HWND parent,HMENU menu,HINSTANCE inst,LPVOID param,DWORD band){
-    bool top=!stopping && !mainWindow && !parent;
+    bool top=!stopping && !mainWindow && !parent && UINT_PTR(cls)>0xffff && !_wcsicmp(cls,L"TaskManagerWindow");
     if(top){std::lock_guard g(threadLock);styledThreads.insert(GetCurrentThreadId());}
     HWND made=taskBand0(ex,cls,name,style,x,y,w,h,parent,menu,inst,param,band);
     if(top && made && !mainWindow && Class(made,L"TaskManagerWindow")){Adopt(made);PF_LOG(L"window adopted at creation, band");PostMessageW(made,TaskRefresh,0,0);}
@@ -22412,16 +22610,17 @@ void TaskInit(){
 void TaskRestore(){
     stopping=true;
     styled=nullptr;PublishLook(nullptr);
+    disconnect();
     if(mainWindow && IsWindow(mainWindow)){
         SendMessageTimeoutW(mainWindow,TaskRefresh,0,0,SMTO_ABORTIFHUNG,3000,nullptr);
         SendMessageTimeoutW(mainWindow,TaskGlass,0,0,SMTO_ABORTIFHUNG,2000,nullptr);
         WindhawkUtils::RemoveWindowSubclassFromAnyThread(mainWindow,TaskProcedure);
     }
-    disconnect();
 }
 HANDLE taskThread=nullptr,taskStop=nullptr;
 DWORD WINAPI TaskThread(LPVOID){
-    do TaskSync();while(WaitForSingleObject(taskStop,mainWindow && colored?1000:100)==WAIT_TIMEOUT);
+    // Often while the window comes up in its colors; a switched off theme has nothing to hurry for.
+    do TaskSync();while(WaitForSingleObject(taskStop,mainWindow && (colored||!Current().flags)?1000:100)==WAIT_TIMEOUT);
     return 0;
 }
 void TaskStart(){
@@ -22431,7 +22630,7 @@ void TaskStart(){
 void TaskShutdown(){
     stopping=true;
     if(taskStop)SetEvent(taskStop);
-    if(taskThread){WaitForSingleObject(taskThread,5000);CloseHandle(taskThread);taskThread=nullptr;}
+    PebbleStay::Join(taskThread);
     if(taskStop){CloseHandle(taskStop);taskStop=nullptr;}
     TaskRestore();
 }
@@ -22450,7 +22649,7 @@ UX::Controls::Border Sheet(UX::Controls::Grid const& grid){
     for(auto c:grid.Children())if(auto b=c.try_as<UX::Controls::Border>();b && b.Name()==L"PebbleSheet")return b;
     return nullptr;
 }
-const UINT SettingsRefresh=RegisterWindowMessageW(L"PebbleShell.Settings.Refresh.v1");
+const SharedMessage SettingsRefresh{L"PebbleShell.Settings.Refresh.v1"};
 HWND FindCore(){
     HWND found=nullptr;
     auto ours=[](HWND h){DWORD p=0;GetWindowThreadProcessId(h,&p);return p==GetCurrentProcessId() && Class(h,L"Windows.UI.Core.CoreWindow");};
@@ -22518,11 +22717,13 @@ bool SettingsApply(const Look* l){
 }
 std::atomic<bool> settingsDone{};
 LRESULT CALLBACK SettingsProcedure(HWND h,UINT msg,WPARAM wp,LPARAM lp,DWORD_PTR){
+    PebbleStay::Frame here;
     if(msg==SettingsRefresh){
         Look l;const Look* now=stopping?nullptr:styled.load();
         if(now)l=*now;
         if(wp==1 && (!now||!settingsOn||!Faded(l)))return 0;  // only a look
         settingsDone=SettingsApply(now?&l:nullptr);
+        if(stopping){ColorResources(nullptr);ground=nullptr;}  // also when its page was not found
         return 0;
     }
     if(msg==WM_NCDESTROY||msg==WM_DESTROY){savedBrushes.clear();ground=nullptr;settingsOn=false;core=nullptr;}
@@ -22553,7 +22754,8 @@ void SettingsSync(){
 }
 HANDLE settingsThread=nullptr,settingsStop=nullptr;
 DWORD WINAPI SettingsThread(LPVOID){
-    do SettingsSync();while(WaitForSingleObject(settingsStop,settingsDone?1000:60)==WAIT_TIMEOUT);
+    int tries=0;
+    do SettingsSync();while(WaitForSingleObject(settingsStop,settingsDone?1000:tries++<100?60:500)==WAIT_TIMEOUT);
     return 0;
 }
 void SettingsStart(){
@@ -22564,7 +22766,7 @@ void SettingsStart(){
 void SettingsShutdown(){
     stopping=true;
     if(settingsStop)SetEvent(settingsStop);
-    if(settingsThread){WaitForSingleObject(settingsThread,5000);CloseHandle(settingsThread);settingsThread=nullptr;}
+    PebbleStay::Join(settingsThread);
     if(settingsStop){CloseHandle(settingsStop);settingsStop=nullptr;}
     if(HWND h=core;h && IsWindow(h)){
         SendMessageTimeoutW(h,SettingsRefresh,0,0,SMTO_ABORTIFHUNG,3000,nullptr);
@@ -29404,7 +29606,8 @@ bool TryManage(HWND h, bool startup, const POINT* launchPoint=nullptr) {
         n->state = State::Floating;
         if (IsZoomed(h) && !startup && S.openAtPointer && MonFromHwnd(h) != ws->mon) {
             WINDOWPLACEMENT p{sizeof(p)};
-            if (GetWindowPlacement(h, &p)) {
+            DWORD_PTR answer{};  // setting a placement waits for the program, so it has to be answering
+            if (SendMessageTimeoutW(h, WM_NULL, 0, 0, SMTO_ABORTIFHUNG | SMTO_BLOCK, 50, &answer) && GetWindowPlacement(h, &p)) {
                 RECT& r = p.rcNormalPosition;
                 const RECT& to = ws->mon->work;
                 int w = std::min(RW(r), RW(to)), hh = std::min(RH(r), RH(to)), x = to.left + (RW(to) - w) / 2, y = to.top + (RH(to) - hh) / 2;
@@ -30652,7 +30855,7 @@ void SaveAreas() {
     std::wstring all;
     for (auto& [name,a]:areas) {
         for (const RECT* r:{&a.ours,&a.native})
-            all+=std::to_wstring(r->left)+L","+std::to_wstring(r->top)+L","+std::to_wstring(r->right)+L","+std::to_wstring(r->bottom)+(r==&a.ours?L">":L"\n");
+            all+=std::to_wstring(r->left)+L","+std::to_wstring(r->top)+L","+std::to_wstring(r->right)+L","+std::to_wstring(r->bottom)+(r==&a.ours?L">":L"\x1e");
     }
     Wh_SetStringValue(::kAreas,all.c_str());
 }
@@ -32908,7 +33111,7 @@ void Start(){
 }
 void Stop(){
     if(stop)SetEvent(stop);
-    if(thread){WaitForSingleObject(thread,10000);CloseHandle(thread);thread=nullptr;threadId=0;}
+    if(thread){WaitForSingleObject(thread,INFINITE);CloseHandle(thread);thread=nullptr;threadId=0;}
     if(stop){CloseHandle(stop);stop=nullptr;}
 }
 // Called by Explorer when the shell is gone without having cleaned up.
@@ -32951,9 +33154,9 @@ bool registry=false;                    // Registry Editor, with a layout of its
 bool explorer=false;                    // File Explorer: only the old Control Panel windows and dialogs with fields in it
 bool skip=false;
 std::atomic<bool> menusOn{},dialogsOn{},filesOn{},toolsOn{};
-int chosen=15;
-void Apply(int shell){int on=chosen&shell;menusOn=on&1;dialogsOn=on&2;filesOn=on&4;toolsOn=on&8;}
-const UINT Refresh=RegisterWindowMessageW(L"PebbleShell.Classic.Refresh");
+int installed=0;                       // the kinds this process has hooks for
+void Apply(int shell){int on=installed&shell;menusOn=on&1;dialogsOn=on&2;filesOn=on&4;toolsOn=on&8;}
+const SharedMessage Refresh{L"PebbleShell.Classic.Refresh"};
 
 COLORREF Win(DWORD v){return RGB((v>>16)&0xFF,(v>>8)&0xFF,v&0xFF);}
 DWORD FromWin(COLORREF c){return (DWORD(GetRValue(c))<<16)|(DWORD(GetGValue(c))<<8)|GetBValue(c);}
@@ -33011,6 +33214,8 @@ struct Scope{
 };
 const Look* Here(){return !raw && !stopping && (depth>0||(tool&&toolsOn))?Current():nullptr;}
 const Look* MenuLook(){return menusOn && !explorer && !stopping?Current():nullptr;}
+// The first question of the busy hooks: without anything to paint they pass on at once.
+bool Idle(){return stopping||!(depth>0||(tool&&toolsOn)||(menusOn&&!explorer));}
 int Px(int v){return MulDiv(v,dpiHere,96);}
 
 decltype(&GetSysColor) sysColor0;
@@ -33163,7 +33368,7 @@ bool FromControls(void* caller){
     return is=leaf && !_wcsicmp(leaf+1,L"comctl32.dll");
 }
 COLORREF WINAPI BackColor(HDC dc,COLORREF c){
-    if(raw||FromControls(__builtin_return_address(0)))return backColor0(dc,c);
+    if(raw||!Here()||FromControls(__builtin_return_address(0)))return backColor0(dc,c);
     if(const Look* l=Here()){if((c>>24)==2)c&=0xffffff;Asked(dc).back=c;if(c!=Win(l->view) && Plain(c))c=Win(l->view);}
     return backColor0(dc,c);
 }
@@ -33499,8 +33704,9 @@ bool PaintMenu(const Look& l,HDC dc,int part,int state,const RECT& r,const RECT*
     }
     return false;
 }
-LRESULT CALLBACK MenuWindow(HWND h,UINT msg,WPARAM wp,LPARAM lp,UINT_PTR,DWORD_PTR){
-    if(msg==WM_NCDESTROY){RemoveWindowSubclass(h,MenuWindow,0x50434d);return DefSubclassProc(h,msg,wp,lp);}
+LRESULT CALLBACK MenuWindow(HWND h,UINT msg,WPARAM wp,LPARAM lp,DWORD_PTR){
+    PebbleStay::Frame here;
+    if(msg==WM_NCDESTROY){PebbleStay::Forget(h,MenuWindow);return DefSubclassProc(h,msg,wp,lp);}
     const Look* l=MenuLook();
     if(l && msg==WM_ERASEBKGND){RECT c;GetClientRect(h,&c);FillBox((HDC)wp,c,l->sidebar);return 1;}
     LRESULT r=DefSubclassProc(h,msg,wp,lp);
@@ -33523,7 +33729,7 @@ void DressMenu(HWND h){
     const Look* l=MenuLook();
     if(!l)return;
     menuDpi=GetDpiForWindow(h);if(!menuDpi)menuDpi=96;
-    if(!SetWindowSubclass(h,MenuWindow,0x50434d,0))return;  // again on a popup that has it: no change
+    if(!PebbleStay::Dress(h,MenuWindow))return;  // again on a popup that has it: no change
     int round=2;
     COLORREF edge=Win(Mix(l->sidebar,l->ink,l->dark?.16f:.18f));
     DwmSetWindowAttribute(h,33,&round,sizeof(round));
@@ -33536,7 +33742,7 @@ decltype(&DrawThemeText) text0;
 decltype(&DrawThemeTextEx) textEx0;
 decltype(&GetThemeColor) color0;
 bool Part(HTHEME t,HDC dc,int part,int state,const RECT* r,const RECT* clip){
-    if(!t||!dc||!r)return false;
+    if(!t||!dc||!r||Idle())return false;
     const Look* m=MenuLook();
     const Look* l=Here();
     if(!m && !l)return false;
@@ -33563,7 +33769,7 @@ HRESULT WINAPI BgEx(HTHEME t,HDC dc,int part,int state,LPCRECT r,const DTBGOPTS*
     return bgEx0(t,dc,part,state,r,o);
 }
 bool TextInk(HTHEME t,int part,int state,DWORD* out){
-    if(!t)return false;
+    if(!t||Idle())return false;
     Kind k=KindOf(t);
     if(k==Kind::Menu){
         if(part==BarItem){const Look* l=Here();if(!l)return false;*out=state>=4?Mix(l->view,l->ink,.45f):l->ink;return true;}
@@ -33612,7 +33818,7 @@ HRESULT WINAPI ThemeText(HTHEME t,HDC dc,int part,int state,LPCWSTR s,int n,DWOR
 }
 HRESULT WINAPI ThemeColor(HTHEME t,int part,int state,int prop,COLORREF* out){
     HRESULT hr=color0(t,part,state,prop,out);
-    if(!t||!out)return hr;
+    if(!t||!out||Idle())return hr;
     if(const Look* m=MenuLook();m && SUCCEEDED(hr) && KindOf(t)==Kind::Menu){
         if(prop==TMT_FILLCOLOR)*out=Win(m->sidebar);
         else if(prop==3821||prop==TMT_BORDERCOLOR)*out=Win(Mix(m->sidebar,m->ink,m->dark?.16f:.18f));
@@ -33687,9 +33893,10 @@ void Dress(HWND h,const Look* l){
         SendMessageW(h,set,MCSC_TRAILINGTEXT,l?Win(l->muted):sysColor0(COLOR_GRAYTEXT));
     }else if(Class(h,L"RICHEDIT50W")||Class(h,L"RichEdit20W")){
         SendMessageW(h,WM_USER+67,0,l?Win(l->view):sysColor0(COLOR_WINDOW));  // EM_SETBKGNDCOLOR
-        if(l){
+        {
             struct{UINT size;DWORD mask,effects;LONG height,offset;COLORREF color;BYTE charset,pitch;WCHAR face[LF_FACESIZE];} f{};  // CHARFORMATW
-            f.size=sizeof(f);f.mask=0x40000000;f.color=Win(l->ink);
+            f.size=sizeof(f);f.mask=0x40000000;  // CFM_COLOR
+            if(l)f.color=Win(l->ink);else f.effects=0x40000000;  // CFE_AUTOCOLOR
             SendMessageW(h,WM_USER+68,4,(LPARAM)&f);  // EM_SETCHARFORMAT, all of it
         }
     }
@@ -33728,14 +33935,17 @@ bool MessageBoxWindow(HWND h){  // it paints its two bands inside user32
     HMODULE m=nullptr;
     return p && GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,p,&m) && m==GetModuleHandleW(L"user32.dll");
 }
+void SyncMode();
 void RefreshAll(HWND root){
     const Look* l=stopping?nullptr:Current(true);
+    SyncMode();
     Frame(root,l);
     EnumChildWindows(root,[](HWND c,LPARAM p)CALLBACK->BOOL{Dress(c,(const Look*)p);return TRUE;},(LPARAM)l);
     RedrawWindow(root,nullptr,nullptr,RDW_INVALIDATE|RDW_ERASE|RDW_FRAME|RDW_ALLCHILDREN);
 }
 LRESULT CALLBACK Adopted(HWND h,UINT msg,WPARAM wp,LPARAM lp,DWORD_PTR kind){  // kind: 0 a control, 1 a dialog, 2 a message box
-    if(msg==WM_NCDESTROY){RemovePropW(h,kMark);return DefSubclassProc(h,msg,wp,lp);}
+    PebbleStay::Frame here;
+    if(msg==WM_NCDESTROY){PebbleStay::Forget(h,Adopted);RemovePropW(h,kMark);return DefSubclassProc(h,msg,wp,lp);}
     if(msg==Refresh){if(kind && !(GetWindowLongW(h,GWL_STYLE)&WS_CHILD))RefreshAll(h);return 0;}
     if(!Paints(msg)||stopping)return DefSubclassProc(h,msg,wp,lp);
     Scope scope(h);
@@ -33803,7 +34013,7 @@ LRESULT CALLBACK Adopted(HWND h,UINT msg,WPARAM wp,LPARAM lp,DWORD_PTR kind){  /
 }
 void Adopt(HWND h,DWORD_PTR kind){
     if(GetPropW(h,kMark)||!SetPropW(h,kMark,HANDLE(1)))return;
-    WindhawkUtils::SetWindowSubclassFromAnyThread(h,Adopted,kind);
+    if(!PebbleStay::Dress(h,Adopted,kind))RemovePropW(h,kMark);
 }
 // Only dialogs made of Windows' own controls: a program that draws its own look knows better.
 struct Census{bool known=true,files=false,plain=true;int count=0;};
@@ -33885,7 +34095,7 @@ decltype(&BeginPaint) begin0;decltype(&EndPaint) end0;
 thread_local std::vector<HWND> painting;
 HDC WINAPI Begin(HWND h,LPPAINTSTRUCT p){
     HDC dc=begin0(h,p);
-    if(dc && !stopping && !depth && !raw && !tool && GetPropW(GetAncestor(h,GA_ROOT),kMark)){
+    if(dc && !stopping && PebbleStay::dressedCount>0 && !depth && !raw && !tool && GetPropW(GetAncestor(h,GA_ROOT),kMark)){
         painting.push_back(h);
         depth++;
         dpiHere=GetDpiForWindow(h);
@@ -33899,27 +34109,25 @@ BOOL WINAPI End(HWND h,const PAINTSTRUCT* p){
 }
 
 // ---- menus: every popup is met before it paints -------------------------------------------------------------------
-thread_local int menuDepth=0;
+thread_local PebbleStay::ThreadHook menuHook,dialogHook;
 LRESULT CALLBACK MenuMessages(int code,WPARAM wp,LPARAM lp){
-    if(code==HC_ACTION){
+    PebbleStay::Frame here;
+    if(code==HC_ACTION && !stopping){
         auto m=(const CWPSTRUCT*)lp;
-        if((m->message==WM_NCCALCSIZE||m->message==WM_WINDOWPOSCHANGING||m->message==WM_SHOWWINDOW) && Class(m->hwnd,L"#32768"))DressMenu(m->hwnd);
+        if((m->message==WM_NCCALCSIZE||m->message==WM_WINDOWPOSCHANGING||m->message==WM_SHOWWINDOW) && Class(m->hwnd,L"#32768")){DressMenu(m->hwnd);menuHook.seen=true;}
+        else if(PebbleStay::MenuOver(menuHook))PebbleStay::Disarm(menuHook);
     }
     return CallNextHookEx(nullptr,code,wp,lp);
 }
-struct MenuSession{
-    HHOOK hook=nullptr;
-    MenuSession(HWND h){
-        if(menuDepth++||!MenuLook())return;
-        menuDpi=h?GetDpiForWindow(h):0;if(!menuDpi)menuDpi=96;
-        hook=SetWindowsHookExW(WH_CALLWNDPROC,MenuMessages,nullptr,GetCurrentThreadId());
-    }
-    ~MenuSession(){menuDepth--;if(hook)UnhookWindowsHookEx(hook);}
-};
+void ArmMenu(HWND h){
+    if(!MenuLook())return;
+    menuDpi=h?GetDpiForWindow(h):0;if(!menuDpi)menuDpi=96;
+    PebbleStay::Arm(menuHook,MenuMessages);
+}
 decltype(&TrackPopupMenuEx) trackEx0;
 decltype(&TrackPopupMenu) track0;
-BOOL WINAPI TrackEx(HMENU m,UINT f,int x,int y,HWND h,LPTPMPARAMS p){MenuSession s(h);return trackEx0(m,f,x,y,h,p);}
-BOOL WINAPI Track(HMENU m,UINT f,int x,int y,int n,HWND h,const RECT* r){MenuSession s(h);return track0(m,f,x,y,n,h,r);}
+BOOL WINAPI TrackEx(HMENU m,UINT f,int x,int y,HWND h,LPTPMPARAMS p){ArmMenu(h);[[clang::musttail]] return trackEx0(m,f,x,y,h,p);}
+BOOL WINAPI Track(HMENU m,UINT f,int x,int y,int n,HWND h,const RECT* r){ArmMenu(h);[[clang::musttail]] return track0(m,f,x,y,n,h,r);}
 
 // ---- default window procedures: backgrounds, colors and the menu bar of the older tools --------------------------------
 bool ReadyRegistry(HWND h);
@@ -33947,55 +34155,60 @@ void MenuLine(HWND h,const Look& l){  // the light line between a menu bar and t
 template<Proc* orig> LRESULT WINAPI Def(HWND h,UINT msg,WPARAM wp,LPARAM lp){
     if(!stopping){
         const bool opens=msg==WM_SYSCOMMAND && ((wp&0xfff0)==SC_MOUSEMENU||(wp&0xfff0)==SC_KEYMENU)||msg==WM_NCRBUTTONUP;
-        if(opens && MenuLook()){MenuSession s(h);return (*orig)(h,msg,wp,lp);}
-        if(tool)if(const Look* l=Here()){
+        if(opens)ArmMenu(h);
+        else if(msg>=0xC000 && msg==Refresh)SyncMode();  // the shell came, went or changed between light and dark
+        if(tool && !opens)if(const Look* l=Here()){
             if(msg==WM_ERASEBKGND && Erase(h,(HDC)wp,*l))return 1;
             if(IsColorMessage(msg))return ColorAnswer(*l,msg,wp,lp,(*orig)(h,msg,wp,lp));
             if(msg==WM_NCPAINT||msg==WM_NCACTIVATE){LRESULT r=(*orig)(h,msg,wp,lp);MenuLine(h,*l);return r;}
             if(msg==Refresh && !(GetWindowLongW(h,GWL_STYLE)&WS_CHILD)){if(registry && ReadyRegistry(h))return 0;RefreshAll(h);return 0;}
         }
     }
-    return (*orig)(h,msg,wp,lp);
+    [[clang::musttail]] return (*orig)(h,msg,wp,lp);
 }
 
 // Dialogs never reach the exported default procedure. They are met between their creation and their first paint.
-thread_local HHOOK dialogHook=nullptr;
 LRESULT CALLBACK DialogMessages(int code,WPARAM wp,LPARAM lp){
-    if(code==HC_ACTION){
+    PebbleStay::Frame here;
+    if(code==HC_ACTION && !stopping){
         auto m=(const CWPSTRUCT*)lp;
-        if(m->message==WM_SHOWWINDOW && m->wParam && DialogLike(m->hwnd))AdoptDialog(m->hwnd);
-        else if(m->message==WM_INITMENUPOPUP && menuDepth==0 && MenuLook())menuDpi=GetDpiForWindow(m->hwnd);
+        if(m->message==WM_SHOWWINDOW && m->wParam && DialogLike(m->hwnd)){
+            AdoptDialog(m->hwnd);
+            // One that is still being filled may have asked a question first: its turn is next.
+            struct Waiting{HWND but;bool more;} w{m->hwnd,false};
+            EnumThreadWindows(GetCurrentThreadId(),[](HWND h,LPARAM p)CALLBACK->BOOL{
+                auto& w=*(Waiting*)p;
+                w.more=w.more||h!=w.but && !IsWindowVisible(h) && Class(h,L"#32770");
+                return !w.more;
+            },(LPARAM)&w);
+            if(!w.more)PebbleStay::Disarm(dialogHook);
+        }else if(GetTickCount64()-dialogHook.since>5000)PebbleStay::Disarm(dialogHook);
     }
     return CallNextHookEx(nullptr,code,wp,lp);
 }
-struct DialogSession{
-    bool mine=false;
-    DialogSession(){
-        if(dialogHook||stopping||!(dialogsOn||filesOn||tool)||!Current())return;
-        dialogHook=SetWindowsHookExW(WH_CALLWNDPROC,DialogMessages,nullptr,GetCurrentThreadId());
-        mine=dialogHook!=nullptr;
-    }
-    ~DialogSession(){if(mine){UnhookWindowsHookEx(dialogHook);dialogHook=nullptr;}}
-};
+void ArmDialogs(){if(!stopping && (dialogsOn||filesOn||tool) && Current())PebbleStay::Arm(dialogHook,DialogMessages);}
 using ModalBox=INT_PTR(WINAPI*)(HINSTANCE,LPCDLGTEMPLATEW,HWND,DLGPROC,LPARAM,DWORD);
 using Modeless=HWND(WINAPI*)(HINSTANCE,LPCDLGTEMPLATEW,HWND,DLGPROC,LPARAM,DWORD);
 using SoftBox=int(WINAPI*)(void*);
 ModalBox modal0;Modeless modeless0;SoftBox soft0;
-INT_PTR WINAPI Modal(HINSTANCE i,LPCDLGTEMPLATEW t,HWND p,DLGPROC f,LPARAM l,DWORD k){DialogSession s;return modal0(i,t,p,f,l,k);}
+INT_PTR WINAPI Modal(HINSTANCE i,LPCDLGTEMPLATEW t,HWND p,DLGPROC f,LPARAM l,DWORD k){ArmDialogs();[[clang::musttail]] return modal0(i,t,p,f,l,k);}
 HWND WINAPI ModelessBox(HINSTANCE i,LPCDLGTEMPLATEW t,HWND p,DLGPROC f,LPARAM l,DWORD k){
-    DialogSession s;
+    PebbleStay::Frame here;
+    const bool mine=!dialogHook.hook;
+    ArmDialogs();
     HWND h=modeless0(i,t,p,f,l,k);
+    if(mine)PebbleStay::Disarm(dialogHook);
     if(h && !stopping)AdoptDialog(h);  // a page of a property window may be shown later, without a message
     return h;
 }
-int WINAPI Soft(void* p){DialogSession s;return soft0(p);}
+int WINAPI Soft(void* p){ArmDialogs();[[clang::musttail]] return soft0(p);}
 using TimeoutW=int(WINAPI*)(HWND,LPCWSTR,LPCWSTR,UINT,WORD,DWORD);
 using TimeoutA=int(WINAPI*)(HWND,LPCSTR,LPCSTR,UINT,WORD,DWORD);
 TimeoutW boxW0;TimeoutA boxA0;decltype(&MessageBoxIndirectW) boxIW0;decltype(&MessageBoxIndirectA) boxIA0;
-int WINAPI BoxW(HWND h,LPCWSTR t,LPCWSTR c,UINT k,WORD g,DWORD ms){DialogSession s;return boxW0(h,t,c,k,g,ms);}
-int WINAPI BoxA(HWND h,LPCSTR t,LPCSTR c,UINT k,WORD g,DWORD ms){DialogSession s;return boxA0(h,t,c,k,g,ms);}
-int WINAPI BoxIW(const MSGBOXPARAMSW* p){DialogSession s;return boxIW0(p);}
-int WINAPI BoxIA(const MSGBOXPARAMSA* p){DialogSession s;return boxIA0(p);}
+int WINAPI BoxW(HWND h,LPCWSTR t,LPCWSTR c,UINT k,WORD g,DWORD ms){ArmDialogs();[[clang::musttail]] return boxW0(h,t,c,k,g,ms);}
+int WINAPI BoxA(HWND h,LPCSTR t,LPCSTR c,UINT k,WORD g,DWORD ms){ArmDialogs();[[clang::musttail]] return boxA0(h,t,c,k,g,ms);}
+int WINAPI BoxIW(const MSGBOXPARAMSW* p){ArmDialogs();[[clang::musttail]] return boxIW0(p);}
+int WINAPI BoxIA(const MSGBOXPARAMSA* p){ArmDialogs();[[clang::musttail]] return boxIA0(p);}
 decltype(&CreateWindowExW) create0;
 decltype(&CreateWindowExA) createA0;
 // Control Panel still uses the frame of Windows 7. Folder windows have a WinUI bridge and belong to Pebble Shell.
@@ -34015,7 +34228,7 @@ namespace Reg{
 enum{Back,Forward,Up,New,Stars,Find,Again,Buttons};
 const wchar_t* const signs[]={L"\uE72B",L"\uE72A",L"\uE74A",L"\uE710",L"\uE734",L"\uE721",L"\uE72C"};
 constexpr UINT_PTR kId=0x50435245;
-const UINT Settle=RegisterWindowMessageW(L"PebbleShell.Classic.Settle");
+const SharedMessage Settle{L"PebbleShell.Classic.Settle"};
 struct Crumb{RECT r;int up;};
 struct State{
     HWND main=nullptr,tree=nullptr,list=nullptr,edit=nullptr,head=nullptr,tip=nullptr;
@@ -34441,6 +34654,7 @@ void Dressed(const Look& l){  // after a change of the palette or the display
     RedrawWindow(s.main,nullptr,nullptr,RDW_INVALIDATE|RDW_ERASE|RDW_FRAME|RDW_ALLCHILDREN);
 }
 LRESULT CALLBACK Inner(HWND h,UINT msg,WPARAM wp,LPARAM lp,DWORD_PTR){
+    PebbleStay::Frame here;
     if(Ours()){
         if(h==s.head){
             if(msg==HDM_LAYOUT){
@@ -34579,6 +34793,7 @@ struct Still{
     }
 };
 LRESULT CALLBACK Main(HWND h,UINT msg,WPARAM wp,LPARAM lp,DWORD_PTR){
+    PebbleStay::Frame here;
     if(msg==WM_NCDESTROY){WindhawkUtils::RemoveWindowSubclassFromAnyThread(h,Main);s={};return DefSubclassProc(h,msg,wp,lp);}
     if(msg==Refresh){
         const Look* l=stopping?nullptr:Current(true);
@@ -34672,6 +34887,12 @@ void Meet(HWND h){  // the window is complete, with everything in it
 }
 } // namespace Reg
 bool ReadyRegistry(HWND h){Reg::Meet(h);return Reg::s.main==h;}
+void LeaveRegistry(){
+    HWND h=Reg::s.main;
+    if(!h)return;
+    SendMessageW(h,Refresh,0,0);  // takes its own look back
+    WindhawkUtils::RemoveWindowSubclassFromAnyThread(h,Reg::Main);
+}
 
 void Created(HWND h){
     if(explorer && h && toolsOn && !stopping && Current()){
@@ -34691,11 +34912,13 @@ void Created(HWND h){
     else{Frame(h,l);if(Class(h,L"tooltips_class32"))Dress(h,l);Reg::Meet(h);}
 }
 HWND WINAPI CreateW(DWORD ex,LPCWSTR c,LPCWSTR t,DWORD st,int x,int y,int w,int hh,HWND p,HMENU m,HINSTANCE i,LPVOID d){
+    PebbleStay::Frame here;
     HWND h=create0(ex,c,t,st,x,y,w,hh,p,m,i,d);
     Created(h);
     return h;
 }
 HWND WINAPI CreateA(DWORD ex,LPCSTR c,LPCSTR t,DWORD st,int x,int y,int w,int hh,HWND p,HMENU m,HINSTANCE i,LPVOID d){
+    PebbleStay::Frame here;
     HWND h=createA0(ex,c,t,st,x,y,w,hh,p,m,i,d);
     Created(h);
     return h;
@@ -34715,30 +34938,68 @@ bool IsTool(const std::wstring& exe){
                 L"perfmon.exe",L"resmon.exe",L"eudcedit.exe",L"odbcad32.exe",L"colorcpl.exe",L"systempropertiesadvanced.exe",L"systempropertiescomputername.exe",
                 L"systempropertieshardware.exe",L"systempropertiesperformance.exe",L"systempropertiesprotection.exe",L"systempropertiesremote.exe",L"systempropertiesdataexecutionprevention.exe",
                 L"useraccountcontrolsettings.exe",L"netplwiz.exe",L"fontview.exe",L"hdwwiz.exe",L"optionalfeatures.exe",L"printui.exe",L"deviceproperties.exe",L"dxdiag.exe",
-                L"mstsc.exe",L"mblctr.exe",L"credwiz.exe",L"devicepairingwizard.exe",L"wscript.exe",L"dccw.exe",L"cttune.exe",L"iexpress.exe",L"mdsched.exe",L"rstrui.exe",L"psr.exe",L"wiaacmgr.exe",L"dialer.exe",L"presentationsettings.exe"})
+                L"mblctr.exe",L"credwiz.exe",L"devicepairingwizard.exe",L"wscript.exe",L"dccw.exe",L"cttune.exe",L"iexpress.exe",L"mdsched.exe",L"rstrui.exe",L"psr.exe",L"wiaacmgr.exe",L"dialer.exe",L"presentationsettings.exe"})
         if(exe==t)return true;
     return false;
+}
+// The four switches as they are now: Windhawk's settings, or what the shell's own panel put over them (see Override).
+int Switches(){
+    std::vector<wchar_t> buf(32768);
+    std::wstring all;
+    if(Wh_GetStringValue(L"settingsPanel",buf.data(),buf.size()))all=buf.data();
+    int on=0,bit=1;
+    for(PCWSTR name:{L"oldMenus",L"oldDialogs",L"oldFiles",L"oldTools"}){
+        const int plain=Wh_GetIntSetting(name);
+        bool value=plain!=0;
+        const std::wstring key=std::wstring(name)+L"\t";
+        size_t at=all.starts_with(key)?0:all.find(L"\x1e"+key);
+        if(at!=all.npos){
+            at+=key.size()+(at||!all.starts_with(key)?1:0);
+            const size_t mid=all.find(L'\t',at),end=std::min(all.find(L'\x1e',at),all.size());
+            if(mid<end && all.substr(mid+1,end-mid-1)==std::to_wstring(plain))value=_wtoi(all.c_str()+at)!=0;
+        }
+        if(value)on|=bit;
+        bit<<=1;
+    }
+    return on;
+}
+// The kinds that mean something in this program.
+int Wanted(bool menusOnly){
+    int on=Switches();
+    if(menusOnly)return on&1;
+    if(explorer)return on&~1;     // Pebble Shell's own part has the menus there
+    return tool?on:on&~8;
 }
 void ReadSettings(){
     Apply(15);
     if(GetModuleHandleW(L"user32.dll"))Current(true);
 }
 using AppMode=int(WINAPI*)(int);
-AppMode setMode=nullptr;
 using Flush=void(WINAPI*)();
-void ApplyMode(){  // Windows' own dark parts are the base where nothing is painted by us
-    HMODULE ux=GetModuleHandleW(L"uxtheme.dll");
-    if(!ux||explorer)return;  // File Explorer has its own mode and Pebble Shell reads its colors
+// Windows' own dark parts are the base where nothing is painted by us. The mode the program chose is put back when the
+// shell or the mod goes away, unless the program chose another one since.
+void SyncMode(){
+    static std::mutex lock;
+    static int before=0,ours=0;
+    HMODULE ux=explorer?nullptr:GetModuleHandleW(L"uxtheme.dll");  // File Explorer has its own mode and Pebble Shell reads its colors
+    auto set=ux?(AppMode)(void*)GetProcAddress(ux,MAKEINTRESOURCEA(135)):nullptr;
+    if(!set)return;
     const Look* l=stopping?nullptr:Current();
-    setMode=(AppMode)(void*)GetProcAddress(ux,MAKEINTRESOURCEA(135));
-    if(setMode && l && !explorer && (menusOn||filesOn||tool))setMode(l->dark?2:3);  // force dark, force light
-    if(auto f=(Flush)(void*)GetProcAddress(ux,MAKEINTRESOURCEA(136)))f();
+    const int want=l && (menusOn||filesOn||tool)?(l->dark?2:3):0;  // force dark, force light
+    std::lock_guard g(lock);
+    if(want==ours)return;
+    if(want){
+        int was=set(want);
+        if(!ours)before=was;
+    }else if(int now=set(before);now!=ours)set(now);
+    ours=want;
+    if(auto flush=(Flush)(void*)GetProcAddress(ux,MAKEINTRESOURCEA(136)))flush();
 }
 template<class T> void Hook(HMODULE m,const char* name,T detour,T* orig){
     bool ok=false;
     if(auto p=m?(T)(void*)GetProcAddress(m,name):nullptr)ok=PebbleHooks::Hook(p,detour,orig);
 }
-bool Start(){
+bool Start(bool menusOnly){
     DWORD session=0;
     if(ProcessIdToSessionId(GetCurrentProcessId(),&session) && !session)return false;
     // Programs without windows, and the helpers of browsers, have nothing to paint.
@@ -34762,36 +35023,55 @@ bool Start(){
     tool=IsTool(exe);
     explorer=exe==L"explorer.exe";
     registry=exe==L"regedit.exe";
+    installed=Wanted(menusOnly);
+    if(!installed)return false;
+    const bool menus=installed&1,paint=installed&14;  // each kind brings only the hooks it needs
     ReadSettings();
     HMODULE user=LoadLibraryExW(L"user32.dll",nullptr,LOAD_LIBRARY_SEARCH_SYSTEM32),gdi=LoadLibraryExW(L"gdi32.dll",nullptr,LOAD_LIBRARY_SEARCH_SYSTEM32),
             ux=LoadLibraryExW(L"uxtheme.dll",nullptr,LOAD_LIBRARY_SEARCH_SYSTEM32);
-    Hook(user,"GetSysColor",SysColor,&sysColor0);
-    Hook(user,"GetSysColorBrush",SysBrush,&sysBrush0);
-    Hook(user,"FillRect",Fill,&fill0);
-    Hook(user,"DrawFocusRect",Focus,&focus0);
-    Hook(user,"DrawEdge",Edge,&edge0);
-    Hook(user,"BeginPaint",Begin,&begin0);Hook(user,"EndPaint",End,&end0);
-    Hook(gdi,"SetTextColor",TextColor,&textColor0);
-    Hook(gdi,"GdiGradientFill",Grad,&gradient0);
-    Hook(gdi,"StretchBlt",Stretch,&stretch0);
-    Hook(gdi,"BitBlt",Blt,&blt0);
-    Hook(gdi,"ExtTextOutW",Out,&out0);Hook(user,"DrawTextW",Draw,&draw0);Hook(user,"DrawTextExW",DrawEx,&drawEx0);
-    Hook(gdi,"SetBkColor",BackColor,&backColor0);
+    // These are the way to the originals as well, so they stand even where only the menus are painted.
+    sysColor0=GetSysColor;sysBrush0=GetSysColorBrush;fill0=FillRect;textColor0=SetTextColor;backColor0=SetBkColor;draw0=DrawTextW;
+    if(paint){
+        Hook(user,"GetSysColor",SysColor,&sysColor0);
+        Hook(user,"GetSysColorBrush",SysBrush,&sysBrush0);
+        Hook(user,"FillRect",Fill,&fill0);
+        Hook(user,"DrawFocusRect",Focus,&focus0);
+        Hook(user,"DrawEdge",Edge,&edge0);
+        Hook(user,"BeginPaint",Begin,&begin0);
+        Hook(user,"EndPaint",End,&end0);
+        Hook(user,"DrawTextW",Draw,&draw0);
+        Hook(user,"DrawTextExW",DrawEx,&drawEx0);
+        Hook(gdi,"SetTextColor",TextColor,&textColor0);
+        Hook(gdi,"SetBkColor",BackColor,&backColor0);
+        Hook(gdi,"GdiGradientFill",Grad,&gradient0);
+        Hook(gdi,"StretchBlt",Stretch,&stretch0);
+        Hook(gdi,"BitBlt",Blt,&blt0);
+        Hook(gdi,"ExtTextOutW",Out,&out0);
+        Hook(user,"DialogBoxIndirectParamAorW",Modal,&modal0);
+        Hook(user,"CreateDialogIndirectParamAorW",ModelessBox,&modeless0);
+        Hook(user,"SoftModalMessageBox",Soft,&soft0);
+        Hook(user,"MessageBoxTimeoutW",BoxW,&boxW0);
+        Hook(user,"MessageBoxTimeoutA",BoxA,&boxA0);
+        Hook(user,"MessageBoxIndirectW",BoxIW,&boxIW0);
+        Hook(user,"MessageBoxIndirectA",BoxIA,&boxIA0);
+    }
     Hook(ux,"DrawThemeBackground",Bg,&bg0);
     Hook(ux,"DrawThemeBackgroundEx",BgEx,&bgEx0);
     Hook(ux,"DrawThemeText",ThemeText,&text0);
     Hook(ux,"DrawThemeTextEx",TextEx,&textEx0);
     Hook(ux,"GetThemeColor",ThemeColor,&color0);
-    Hook(user,"TrackPopupMenuEx",TrackEx,&trackEx0);
-    Hook(user,"TrackPopupMenu",Track,&track0);
-    Hook(user,"DefWindowProcW",(Proc)Def<&defW0>,&defW0);
-    Hook(user,"DefWindowProcA",(Proc)Def<&defA0>,&defA0);
-    Hook(user,"DialogBoxIndirectParamAorW",Modal,&modal0);
-    Hook(user,"CreateDialogIndirectParamAorW",ModelessBox,&modeless0);
-    Hook(user,"SoftModalMessageBox",Soft,&soft0);
-    Hook(user,"MessageBoxTimeoutW",BoxW,&boxW0);Hook(user,"MessageBoxTimeoutA",BoxA,&boxA0);
-    Hook(user,"MessageBoxIndirectW",BoxIW,&boxIW0);Hook(user,"MessageBoxIndirectA",BoxIA,&boxIA0);
-    if(tool||explorer){Hook(user,"CreateWindowExW",CreateW,&create0);Hook(user,"CreateWindowExA",CreateA,&createA0);}
+    if(menus){
+        Hook(user,"TrackPopupMenuEx",TrackEx,&trackEx0);
+        Hook(user,"TrackPopupMenu",Track,&track0);
+    }
+    if(menus||(tool && (installed&8))){
+        Hook(user,"DefWindowProcW",(Proc)Def<&defW0>,&defW0);
+        Hook(user,"DefWindowProcA",(Proc)Def<&defA0>,&defA0);
+    }
+    if((tool||explorer) && (installed&8)){
+        Hook(user,"CreateWindowExW",CreateW,&create0);
+        Hook(user,"CreateWindowExA",CreateA,&createA0);
+    }
     return true;
 }
 BOOL CALLBACK EachWindow(HWND h,LPARAM leave){
@@ -34799,15 +35079,7 @@ BOOL CALLBACK EachWindow(HWND h,LPARAM leave){
     GetWindowThreadProcessId(h,&pid);
     if(pid!=GetCurrentProcessId())return TRUE;
     if(leave){
-        auto drop=[](HWND c,LPARAM)CALLBACK->BOOL{
-            if(GetPropW(c,kMark)){
-                WindhawkUtils::RemoveWindowSubclassFromAnyThread(c,Adopted);
-                RemovePropW(c,kMark);
-            }
-            return TRUE;
-        };
-        if(GetPropW(h,kMark)){SendMessageTimeoutW(h,Refresh,0,0,SMTO_ABORTIFHUNG,1000,nullptr);EnumChildWindows(h,drop,0);drop(h,0);}
-        else if(tool)SendMessageTimeoutW(h,Refresh,0,0,SMTO_ABORTIFHUNG,1000,nullptr);
+        if(GetPropW(h,kMark)||tool)SendMessageTimeoutW(h,Refresh,0,0,SMTO_ABORTIFHUNG,1000,nullptr);
     }else if(registry && !Reg::s.main && Class(h,L"RegEdit_RegEdit")){Reg::Meet(h);if(!Reg::s.main)PostMessageW(h,Refresh,0,0);}  // it was open before us, or is being made
     else if(GetPropW(h,kMark)||tool && !DialogLike(h))PostMessageW(h,Refresh,0,0);
     else if(explorer && toolsOn && OldFrame(h) && Current())AdoptFrame(h);
@@ -34815,23 +35087,43 @@ BOOL CALLBACK EachWindow(HWND h,LPARAM leave){
     return TRUE;
 }
 }  // namespace
-bool on=false;
-void Init(){on=Start();}
-void AfterInit(){if(on){ApplyMode();EnumWindows(EachWindow,0);}}
-void SettingsChanged(){if(on){ReadSettings();ApplyMode();EnumWindows(EachWindow,0);}}
-void BeforeUninit(){if(on){stopping=true;EnumWindows(EachWindow,1);}}
+bool on=false,onlyMenus=false;
+void Init(bool menusOnly=false){onlyMenus=menusOnly;on=Start(menusOnly);}
+void AfterInit(){if(on){SyncMode();EnumWindows(EachWindow,0);}}
+// Returns whether the switches ask for other hooks than there are: the mod is loaded again then.
+bool SettingsChanged(){
+    if(!on)return false;
+    if(Wanted(onlyMenus)!=installed)return true;
+    ReadSettings();
+    SyncMode();
+    EnumWindows(EachWindow,0);
+    return false;
+}
+void BeforeUninit(){
+    if(!on)return;
+    stopping=true;
+    SyncMode();
+    if(registry)LeaveRegistry();
+    EnumWindows(EachWindow,1);  // every window takes its own colors back
+    std::vector<HWND> marked;
+    {std::lock_guard g(PebbleStay::lock);for(auto& [h,proc]:PebbleStay::dressed)if(proc==Adopted)marked.push_back(h);}
+    for(HWND h:marked){PebbleStay::Undress(h,Adopted);RemovePropW(h,kMark);}
+}
 }  // namespace PebbleClassic
 
 static bool g_cardHost=false;
 static bool g_guest=false;  // a program that only its older windows and menus are dressed in
 
 void Wh_ModBeforeUninit() {
+    PebbleStay::Leave();
     PebbleClassic::BeforeUninit();
+    PebbleStay::UndressAll();
 #if PEBBLE_HOST
     if (g_cardHost) WPCards::CardsBeforeUninit();
 #endif
 }
 BOOL Wh_ModInit() {
+    if (PebbleStay::stayed) return FALSE;  // an earlier run is still in use in this program: from its next start on
     WCHAR module[MAX_PATH]{};
     if (!GetModuleFileNameW(nullptr,module,MAX_PATH)) return FALSE;
     if (_wcsicmp(PathFindFileNameW(module),L"windhawk.exe")!=0) {
@@ -34915,12 +35207,9 @@ BOOL Wh_ModInit() {
         return TRUE;
     }
 
-    PebbleClassic::Init();
-    PebbleHooks::Commit();  // Windhawk's own menu, and those of other mods that run this way
-    if (isToolModProcess) {
-        g_guest = true;
-        return PebbleClassic::on;
-    }
+    if (isToolModProcess) return FALSE;  // another mod's own process
+    PebbleClassic::Init(true);  // the menu of Windhawk's icon follows the theme, nothing else in here
+    PebbleHooks::Commit();
 
     g_isToolModProcessLauncher = true;
     return TRUE;
@@ -34983,27 +35272,37 @@ void Wh_ModAfterInit() {
     CloseHandle(pi.hThread);
 }
 
-void Wh_ModSettingsChanged() {
-    PebbleClassic::SettingsChanged();
-    if (g_guest) return;
-
-#if PEBBLE_HOST
-    if (g_cardHost) return WPCards::CardsSettingsChanged();
-#endif
-    if (g_isToolModProcessLauncher) {
-        return;
+BOOL Wh_ModSettingsChanged(BOOL* bReload) {
+    const bool other = PebbleClassic::SettingsChanged();
+    if (g_guest) {
+        *bReload = other;
+        return TRUE;
     }
-
+#if PEBBLE_HOST
+    if (g_cardHost) {
+        WPCards::CardsSettingsChanged();
+        return TRUE;
+    }
+#endif
+    if (g_isToolModProcessLauncher) return TRUE;
 #if (PEBBLE_SHELL)
     WhTool_ModSettingsChanged();
 #endif
+    return TRUE;
 }
 
 void Wh_ModUninit() {
-    if (g_guest) return;
+    if (g_guest) {
+        PebbleStay::BeforeLeaving();
+        return;
+    }
 
 #if PEBBLE_HOST
-    if (g_cardHost) return WPCards::CardsUninit();
+    if (g_cardHost) {
+        WPCards::CardsUninit();
+        PebbleStay::BeforeLeaving();
+        return;
+    }
 #endif
     if (g_isToolModProcessLauncher) {
         return;
