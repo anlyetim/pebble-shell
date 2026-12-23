@@ -69,12 +69,12 @@ Not set|Nicht festgelegt|
 
 @@@ about, version
 @@@ find
-    Text(L"Version 1.0  ·  Windhawk tool mod", R(x + 70, y + 44, w - 70, 22), 15, T.subtext);
+    Text(std::wstring(kRelease) + L"  ·  " + Tr(L"Windhawk tool mod"), R(x + 70, y + 44, w - 70, 22), 15, T.subtext);
     std::wstring about = std::wstring(Tr(L"A Windows port of end-4's illogical impulse shell, drawn inside Windhawk.")) + L"\n\n" +
         Tr(L"Changes made here are kept by the mod. If the same setting is later changed in Windhawk, Windhawk's value is used again.") +
         L"\n\n" + Tr(L"Icons: Material Symbols (Apache License 2.0).") + L"\n" + Tr(L"Fonts: Google Sans, Inter, Nunito, JetBrains Mono (SIL Open Font License 1.1).");
 @@@ replace
-    Text(Fmt(L"Version %ls  ·  Windows app", APP_VERSION), R(x + 70, y + 44, w - 70, 22), 15, T.subtext);
+    Text(std::wstring(kRelease) + L"  ·  " + Tr(L"Windows app"), R(x + 70, y + 44, w - 70, 22), 15, T.subtext);
     std::wstring about = std::wstring(Tr(L"A Windows port of end-4's illogical impulse shell.")) +
         L"\n\n" + Tr(L"Icons: Material Symbols (Apache License 2.0).") + L"\n" + Tr(L"Fonts: Google Sans, Inter, Nunito, JetBrains Mono (SIL Open Font License 1.1).");
 @@@ end
@@ -220,11 +220,11 @@ using TreeMenu_t = bool(WINAPI*)(void*, void*);
 @@@ applying a settings change may turn Task Manager theming on or off
 @@@ find
     PublishDnd();  // dndSilence
-    g_keys[0] = ParseCombo(C.overviewKey);
+    ReadPanelKeys();
 @@@ replace
     PublishDnd();  // dndSilence
     Work([] { PebbleApp::SyncAdminTask(); });  // off the drawing thread: it may ask Windows for rights
-    g_keys[0] = ParseCombo(C.overviewKey);
+    ReadPanelKeys();
 @@@ end
 
 @@@ a reply typed in the side panel comes from the app's shell, not from windhawk.exe
@@ -262,4 +262,25 @@ constexpr const wchar_t* kPadKey = L"Software\\Microsoft\\Windows\\CurrentVersio
 #ifdef PEBBLE_TEST
     there = true;
 #endif
+@@@ end
+
+@@@ the problem report tells the app from the mod
+@@@ find
+    line(std::wstring(L"Version: ") + kRelease);
+@@@ replace
+    line(std::wstring(L"Version: ") + kRelease + L", Windows app");
+@@@ end
+
+@@@ the tests do not speak to the real Explorer; they note that it would have been told
+@@@ find
+        ComPtr<IServiceProvider> shell;
+        ComPtr<ExplorerChoices> choices;
+@@@ replace
+#ifdef PEBBLE_TEST
+        for (int i = 0; i < 2; i++) if (ours[i]) holds[i] = Registry(i);
+        TestWorld::Log(("explorer told " + std::to_string(Registry(0)) + " " + std::to_string(Registry(1))).c_str());
+        return true;
+#endif
+        ComPtr<IServiceProvider> shell;
+        ComPtr<ExplorerChoices> choices;
 @@@ end

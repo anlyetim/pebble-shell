@@ -55,6 +55,13 @@ inline wstring Installed(const Places& p) {
     wstring f = ReadText(HKEY_CURRENT_USER, p.UninstallKey(), L"InstallLocation");
     return !f.empty() && GetFileAttributesW((f + L"\\PebbleShell.exe").c_str()) != INVALID_FILE_ATTRIBUTES ? f : L"";
 }
+// The version of the installed copy: "v1.0r57". Copies before r57 noted only "1.0", whatever they were.
+inline wstring InstalledVersion(const Places& p) { return ReadText(HKEY_CURRENT_USER, p.UninstallKey(), L"DisplayVersion"); }
+// Its last number, to tell older from newer; 0 for a copy from before r57.
+inline int ReleaseNumber(const wstring& version) {
+    size_t r = version.rfind(L'r');
+    return version.empty() || version[0] != L'v' || r == wstring::npos ? 0 : _wtoi(version.c_str() + r + 1);
+}
 inline bool StartsWithWindows(const Places& p) { return !ReadText(HKEY_CURRENT_USER, p.RunKey(), L"PebbleShell").empty(); }
 
 // ---- the running app
@@ -235,6 +242,32 @@ inline bool SetAutostart(const Places& p, const wstring& exe, bool on) {
 // While the shell's touchpad gestures are on, Windows' own swipes are off and the settings file notes what they were
 // ("windowsSwipes", -1: there was no value, -2: not changed). A normal end and the guard give them back; this is for a
 // copy that was killed together with its guard and is then removed, because the note goes with the settings.
+// Explorer keeps the two values in memory and reads them again only when told, with the call Windows' Settings app makes
+// (undocumented; if it fails, they count from Explorer's next start). On a thread of its own: Explorer may not answer.
+struct ExplorerChoices : IUnknown {
+    virtual HRESULT STDMETHODCALLTYPE ReadAgain(int id) = 0;
+};
+inline void TellExplorer() {
+    HANDLE t = CreateThread(nullptr, 0, [](LPVOID) WINAPI -> DWORD {
+        constexpr GUID shellClass{0xc2f03a33, 0x21f5, 0x47fa, {0xb4, 0xbb, 0x15, 0x63, 0x62, 0xa2, 0xf2, 0x39}};
+        constexpr GUID service{0x53660488, 0x8855, 0x460b, {0xa9, 0xab, 0x5c, 0xfc, 0x6b, 0x50, 0x12, 0xca}};
+        constexpr GUID id{0x4214f6fa, 0xeb36, 0x4e2f, {0x9c, 0xa2, 0x23, 0xfd, 0xc1, 0x83, 0x2d, 0xf7}};
+        constexpr GUID provider{0x6d5140c1, 0x7436, 0x11ce, {0x80, 0x34, 0x00, 0xaa, 0x00, 0x60, 0x09, 0xfa}};
+        CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        IServiceProvider* shell = nullptr;
+        ExplorerChoices* choices = nullptr;
+        if (SUCCEEDED(CoCreateInstance(shellClass, nullptr, CLSCTX_LOCAL_SERVER | CLSCTX_NO_CODE_DOWNLOAD, provider, (void**)&shell)) && shell &&
+            SUCCEEDED(shell->QueryService(service, id, (void**)&choices)) && choices)
+            for (int which : {0x11, 0x12}) choices->ReadAgain(which);  // three fingers, four fingers
+        if (choices) choices->Release();
+        if (shell) shell->Release();
+        CoUninitialize();
+        return 0;
+    }, nullptr, 0, nullptr);
+    if (!t) return;
+    WaitForSingleObject(t, 5000);
+    CloseHandle(t);
+}
 inline void ReturnSwipes(const Places& p) {
     for (auto name : {L"state.dat", L"state.bak"}) {
         HANDLE f = CreateFileW((p.DataFolder() + L"\\" + name).c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
@@ -249,13 +282,16 @@ inline void ReturnSwipes(const Places& p) {
         size_t at = all.find("\ns\twindowsSwipes\t");
         int kept[2] = {-2, -2};
         if (at == all.npos || sscanf(all.c_str() + at + 17, "%d,%d", &kept[0], &kept[1]) != 2) continue;
+        bool put = false;
         for (int i = 0; i < 2; i++) {
             auto value = i ? L"FourFingerSlideEnabled" : L"ThreeFingerSlideEnabled";
             DWORD now = 1, n = sizeof(now), was = DWORD(kept[i]);
             if (kept[i] == -2 || RegGetValueW(HKEY_CURRENT_USER, p.TouchpadKey().c_str(), value, RRF_RT_REG_DWORD, nullptr, &now, &n) || now) continue;
             if (kept[i] < 0) RegDeleteKeyValueW(HKEY_CURRENT_USER, p.TouchpadKey().c_str(), value);
             else RegSetKeyValueW(HKEY_CURRENT_USER, p.TouchpadKey().c_str(), value, REG_DWORD, &was, sizeof(was));
+            put = true;
         }
+        if (put && p.testRoot.empty()) TellExplorer();
         return;
     }
 }

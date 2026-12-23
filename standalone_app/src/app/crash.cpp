@@ -66,7 +66,10 @@ void RecoverAll() {
     PebbleGlass::Recover();
     RestoreInterruptedGamma();
     RecoverWorkAreas();
-    ::KeepWindowsSwipes(true);  // Windows' own three- and four-finger swipes
+    // Windows' own three- and four-finger swipes. A thread of its own does it and also tells Explorer, which keeps them in
+    // memory; the end waits for it and calls that off if Explorer does not answer.
+    windowsSwipes.Sync(false, false);
+    windowsSwipes.End();
     MuteSystemSounds(false);
     SwitchQuiet(false);
     {

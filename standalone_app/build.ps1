@@ -19,8 +19,12 @@ $gen = Join-Path $root "build\$name"
 $out = Join-Path $root 'out'
 [void](New-Item -ItemType Directory -Force $gen, $out)
 $code = Read-Text $Source
-if ($code -notmatch '(?m)^// @version\s+(\S+)') { throw 'The source has no @version' }
-$version = $Matches[1]
+# The exact version, "v1.0r57", stands once in the mod's source. Everything that shows a version here gets it from there.
+$release = [regex]::Matches($code, '(?m)^\s*constexpr wchar_t kRelease\[\] = L"([^"\n]*)";')
+if ($release.Count -ne 1) { throw "The source must have one line like: constexpr wchar_t kRelease[] = L`"v1.0r57`";   ($($release.Count) found in $Source)" }
+$version = $release[0].Groups[1].Value
+if ($version -notmatch '^v(\d+)\.(\d+)r(\d+)$') { throw "kRelease in the source is '$version'; it must look like v1.0r57" }
+$v = [int]$Matches[1], [int]$Matches[2], [int]$Matches[3], 0   # Windows' own four numbers: 1.0.57.0
 if ($code -notmatch '(?m)^// @compilerOptions\s+(.+)$') { throw 'The source has no @compilerOptions' }
 $options = $Matches[1].Trim().Replace('-Wl,--export-all-symbols,', '-Wl,') -split '\s+'
 
@@ -166,20 +170,36 @@ function New-Block([string]$key, [byte[]]$value, [int]$valueLength, [int]$text, 
     $s.Position = 0; $b.Write([uint16]$s.Length)
     , $s.ToArray()
 }
-$v = @(($version + '.0.0.0').Split('.')[0..3] | ForEach-Object { [int]$_ })
 $fixed = New-Object IO.MemoryStream; $fw = New-Object IO.BinaryWriter $fixed
 foreach ($n in 0xFEEF04BDL, 0x10000, ($v[0] * 65536 + $v[1]), ($v[2] * 65536 + $v[3]), ($v[0] * 65536 + $v[1]), ($v[2] * 65536 + $v[3]), 0x3F, 0, 0x40004, 1, 0, 0, 0) { $fw.Write([uint32]$n) }
-$strings = foreach ($pair in @(('CompanyName', 'moksha'), ('FileDescription', 'Pebble Shell'), ('FileVersion', $version), ('InternalName', 'PebbleShell'),
-        ('LegalCopyright', 'GPL-3.0'), ('OriginalFilename', 'PebbleShell.exe'), ('ProductName', 'Pebble Shell'), ('ProductVersion', $version))) {
-    , (New-Block $pair[0] ([Text.Encoding]::Unicode.GetBytes($pair[1] + "`0")) ($pair[1].Length + 1) 1 @())
+# What Windows shows under Properties > Details.
+function Add-Version([string]$what, [string]$file) {
+    $strings = foreach ($pair in @(('CompanyName', 'moksha'), ('FileDescription', $what), ('FileVersion', $version), ('InternalName', ($file -replace '\.\w+$')),
+            ('LegalCopyright', 'GPL-3.0, moksha'), ('OriginalFilename', $file), ('ProductName', 'Pebble Shell'), ('ProductVersion', $version))) {
+        , (New-Block $pair[0] ([Text.Encoding]::Unicode.GetBytes($pair[1] + "`0")) ($pair[1].Length + 1) 1 @())
+    }
+    $table = New-Block '040904B0' $null 0 1 $strings
+    $info = New-Block 'StringFileInfo' $null 0 1 @(, $table)
+    $tr = New-Block 'Translation' ([byte[]](0x09, 0x04, 0xB0, 0x04)) 4 0 @()
+    $var = New-Block 'VarFileInfo' $null 0 1 @(, $tr)
+    Add-Resource 16 1 (New-Block 'VS_VERSION_INFO' $fixed.ToArray() 52 0 @($info, $var))
 }
-$table = New-Block '040904B0' $null 0 1 $strings
-$info = New-Block 'StringFileInfo' $null 0 1 @(, $table)
-$tr = New-Block 'Translation' ([byte[]](0x09, 0x04, 0xB0, 0x04)) 4 0 @()
-$var = New-Block 'VarFileInfo' $null 0 1 @(, $tr)
-Add-Resource 16 1 (New-Block 'VS_VERSION_INFO' $fixed.ToArray() 52 0 @($info, $var))
+function Start-Resources {
+    $script:res = New-Object IO.MemoryStream
+    $script:w = New-Object IO.BinaryWriter $res
+    $w.Write([int]0); $w.Write([int]32); $w.Write([uint32]0x0000FFFF); $w.Write([uint32]0x0000FFFF); $w.Write((New-Object byte[] 16))
+}
+Add-Version 'Pebble Shell' 'PebbleShell.exe'
 Add-Resource 24 1 ([IO.File]::ReadAllBytes("$root\src\app.manifest"))
 [IO.File]::WriteAllBytes("$gen\app.res", $res.ToArray())
+foreach ($bits in '64', '32') {
+    Start-Resources
+    Add-Version "Pebble Shell helper ($bits-bit)" "PebbleShellHelper$bits.exe"
+    [IO.File]::WriteAllBytes("$gen\helper$bits.res", $res.ToArray())
+    Start-Resources
+    Add-Version "Pebble Shell library ($bits-bit)" "PebbleShellHost$bits.dll"
+    [IO.File]::WriteAllBytes("$gen\host$bits.res", $res.ToArray())
+}
 
 # ---- compile
 $target = if ($Arch -eq 'x64') { 'x86_64' } else { 'i686' }
@@ -221,15 +241,13 @@ Build-One 'app' $target (@('-mwindows', '-DPEBBLE_APP') + $inc) @($cpp, "$gen\ap
 $hostLibs = ($options + '-lole32 -lunwind -lkernel32 -lshlwapi -luser32 -ldbghelp'.Split())
 foreach ($a in @('x86_64', 'i686')) {
     $bits = if ($a -eq 'x86_64') { '64' } else { '32' }
-    Build-One "host$bits" $a (@('-shared', '-DPEBBLE_HOST_DLL', '-DPEBBLE_APP') + $inc + $minhook) @("$gen\pebble-shell-host.cpp") $hostLibs "$out\$($hostName)$bits.dll" | Out-Null
-    Build-One "helper$bits" $a @('-mwindows', '-DPEBBLE_APP', '-I', "$root\src\theme", '-I', $gen) @("$root\src\theme\helper.cpp") '-lshlwapi -luser32 -ldbghelp -lwinhttp -lole32'.Split() "$out\$($helperName)$bits.exe" | Out-Null
+    Build-One "host$bits" $a (@('-shared', '-DPEBBLE_HOST_DLL', '-DPEBBLE_APP') + $inc + $minhook) @("$gen\pebble-shell-host.cpp", "$gen\host$bits.res") $hostLibs "$out\$($hostName)$bits.dll" | Out-Null
+    Build-One "helper$bits" $a @('-mwindows', '-DPEBBLE_APP', '-I', "$root\src\theme", '-I', $gen) @("$root\src\theme\helper.cpp", "$gen\helper$bits.res") '-lshlwapi -luser32 -ldbghelp -lwinhttp -lole32'.Split() "$out\$($helperName)$bits.exe" | Out-Null
 }
 
 # The setup, carrying the five files above (release build only). Its window is the one of the mod's installer.
 if (!$Test -and $Arch -eq 'x86') {
-    $script:res = New-Object IO.MemoryStream
-    $script:w = New-Object IO.BinaryWriter $res
-    $w.Write([int]0); $w.Write([int]32); $w.Write([uint32]0x0000FFFF); $w.Write([uint32]0x0000FFFF); $w.Write((New-Object byte[] 16))
+    Start-Resources
     $ico = [IO.File]::ReadAllBytes("$root\src\setup\setup.ico")
     $count = [BitConverter]::ToUInt16($ico, 4)
     $group = New-Object IO.MemoryStream
@@ -241,13 +259,7 @@ if (!$Test -and $Arch -eq 'x86') {
         $group.Write($ico, $e, 12); $group.Write([BitConverter]::GetBytes([uint16]($i + 1)), 0, 2)
     }
     Add-Resource 14 1 $group.ToArray()
-    $strings = foreach ($pair in @(('CompanyName', 'moksha'), ('FileDescription', 'Pebble Shell Setup'), ('FileVersion', $version), ('InternalName', 'PebbleShellAppSetup'),
-            ('LegalCopyright', 'GPL-3.0, moksha'), ('OriginalFilename', 'PebbleShellAppSetup.exe'), ('ProductName', 'Pebble Shell'), ('ProductVersion', $version))) {
-        , (New-Block $pair[0] ([Text.Encoding]::Unicode.GetBytes($pair[1] + "`0")) ($pair[1].Length + 1) 1 @())
-    }
-    $table = New-Block '040904B0' $null 0 1 $strings
-    $info = New-Block 'StringFileInfo' $null 0 1 @(, $table)
-    Add-Resource 16 1 (New-Block 'VS_VERSION_INFO' $fixed.ToArray() 52 0 @($info, $var))
+    Add-Version 'Pebble Shell Setup' 'PebbleShellAppSetup.exe'
     Add-Resource 24 1 ([IO.File]::ReadAllBytes("$root\src\setup\setup.manifest"))
     $carried = 'PebbleShell.exe', 'PebbleShellHelper64.exe', 'PebbleShellHelper32.exe', 'PebbleShellHost64.dll', 'PebbleShellHost32.dll'  # as kFiles in package.h
     for ($i = 0; $i -lt $carried.Count; $i++) { Add-Resource 10 (101 + $i) ([IO.File]::ReadAllBytes("$out\$($carried[$i])")) }

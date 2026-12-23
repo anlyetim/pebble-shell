@@ -100,6 +100,7 @@ int wmain(int argc, wchar_t** argv) {
         auto keep = [](const wchar_t* as) { Cmd(101); WIN32_FIND_DATAW f; HANDLE h = FindFirstFileW((dir + L"\\shot-8-*.png").c_str(), &f); if (h == INVALID_HANDLE_VALUE) { Say(false, "the settings window is drawn"); return; } FindClose(h); MoveFileExW((dir + L"\\" + f.cFileName).c_str(), (dir + L"\\" + as).c_str(), MOVEFILE_REPLACE_EXISTING); };
         Sleep(600); keep(L"welcome.png"); Cmd(100, 18); Sleep(500); keep(L"settings.png"); Cmd(100, 13); Sleep(700); keep(L"about.png"); Cmd(100, 30); Sleep(700); keep(L"bar.png"); Cmd(100, 31); Sleep(700); keep(L"notify.png"); for (int k = 0; k < 12; k++) { Cmd(100, 200 + k); Sleep(700); keep((L"page-" + std::to_wstring(k) + L".png").c_str()); } Cmd(100, 4); Sleep(400);
         for (int k : {1, 2, 5, 6, 7, 11, 3}) { Cmd(100, k); Sleep(900); LRESULT n = Cmd(101); printf("      panel %d: %lld surfaces drawn\n", k, (long long)n); Cmd(100, k); Sleep(500); }
+        Cmd(100, 36); auto rep = File(L"report.txt"); size_t at = rep.find("\nVersion: v"); Say(at != rep.npos, "the problem report names the exact version"); if (at != rep.npos) printf("      %s\n", rep.substr(at + 1, rep.find('\n', at + 1) - at - 1).c_str());
         printf("      notification access %lld (1 allowed, 2 not)\n", (long long)Cmd(100, 21));
     }
     if (what == L"windows" || what == L"crash" || what == L"nextstart") {
