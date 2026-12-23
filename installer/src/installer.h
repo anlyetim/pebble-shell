@@ -542,7 +542,7 @@ private:
         PrepareHome();
         DeleteFileW(LogPath().c_str());
         logging_ = true;
-        Log(wstring(L"Pebble Shell Setup, ") + what + (opt_.test ? L" (trial mode)" : L""));
+        Log(wstring(L"Pebble Shell Windhawk Installer, ") + what + (opt_.test ? L" (trial mode)" : L""));
         Log(L"Windhawk " + w.version + L", active file: " + (w.installedDll.empty() ? L"none" : w.installedDll));
         if (w.interrupted) {
             step(-1, T(L"Undoing the setup that was interrupted…", L"Yarıda kalan kurulum geri alınıyor…"));

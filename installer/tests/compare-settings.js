@@ -1,5 +1,5 @@
 // Compares the setup's settings reader with js-yaml, on every mod installed in Windhawk (read-only).
-// node compare-settings.js <PebbleShellSetup.exe> <js-yaml folder> <empty work folder>
+// node compare-settings.js <PebbleShellWindhawkInstaller.exe> <js-yaml folder> <empty work folder>
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
 const [exe, yamlDir, work] = process.argv.slice(2).map(p => path.resolve(p));
 const yaml = require(yamlDir);

@@ -1,4 +1,4 @@
-# Builds PebbleShellSetup.exe with the compiler that comes with Windhawk. Installs nothing.
+# Builds PebbleShellWindhawkInstaller.exe with the compiler that comes with Windhawk. Installs nothing.
 #   .\build.ps1                          the mod in the folder above (or the path in mod-source.txt)
 #   .\build.ps1 -ModSource C:\x.wh.cpp   another source
 param(
@@ -64,7 +64,7 @@ function Block([string]$key,[byte[]]$value,[int]$count,[int]$text,[object[]]$kid
 $v=$ver -join '.'
 $fixed=New-Object IO.MemoryStream;$b=New-Object IO.BinaryWriter $fixed
 foreach($x in 0xFEEF04BDL,0x10000L,(($ver[0]*65536)+$ver[1]),(($ver[2]*65536)+$ver[3]),(($ver[0]*65536)+$ver[1]),(($ver[2]*65536)+$ver[3]),0x3FL,0L,0x40004L,1L,0L,0L,0L){$b.Write([uint32]$x)}
-$strings=[ordered]@{CompanyName='moksha';FileDescription='Pebble Shell Setup';FileVersion=$v;InternalName='PebbleShellSetup';LegalCopyright='GPL-3.0, moksha';OriginalFilename='PebbleShellSetup.exe';ProductName='Pebble Shell';ProductVersion=$v}
+$strings=[ordered]@{CompanyName='moksha';FileDescription='Pebble Shell Windhawk Installer';FileVersion=$v;InternalName='PebbleShellWindhawkInstaller';LegalCopyright='GPL-3.0, moksha';OriginalFilename='PebbleShellWindhawkInstaller.exe';ProductName='Pebble Shell';ProductVersion=$v}
 $kids=foreach($k in $strings.Keys){$s=$strings[$k];,(Block $k ([Text.Encoding]::Unicode.GetBytes($s+"`0")) ($s.Length+1) 1 @())}
 $table=Block '040904B0' $null 0 1 $kids
 $sfi=Block 'StringFileInfo' $null 0 1 @(,$table)
@@ -73,7 +73,7 @@ Add-Res 16 1 (Block 'VS_VERSION_INFO' $fixed.ToArray() 52 0 @($sfi,$vfi))
 [IO.File]::WriteAllBytes("$obj\setup.res",$res.ToArray())
 
 # Static: the .exe needs only what comes with Windows.
-$out="$dist\PebbleShellSetup.exe"
+$out="$dist\PebbleShellWindhawkInstaller.exe"
 & $clang --target=x86_64-w64-mingw32 -std=c++23 -Os -s -static -mwindows -municode -DUNICODE -D_UNICODE -DWINVER=0x0A00 -D_WIN32_WINNT=0x0A00 -DNTDDI_VERSION=0x0A000008 `
  -Wall -Wextra -Wno-missing-field-initializers -Wno-unused-parameter -ffunction-sections "-Wl,--gc-sections,--delayload=version.dll,--delayload=bcrypt.dll,--delayload=d2d1.dll,--delayload=dwrite.dll,--delayload=dwmapi.dll" `
  "$here\src\setup.cpp" "$obj\setup.res" -lcomctl32 -lshell32 -lole32 -luuid -ladvapi32 -luser32 -lgdi32 -lversion -lbcrypt -ld2d1 -ldwrite -ldwmapi -ldelayimp -o $out
@@ -82,7 +82,7 @@ if($LASTEXITCODE){throw "The compiler failed ($LASTEXITCODE)"}
 $check=& $out --dry-run --lang=en "--test-root=$obj\none" --test-reg=build | Out-String
 if($LASTEXITCODE){Remove-Item -LiteralPath $out;throw "The setup cannot read this source: $check"}
 $hash=(Get-FileHash $out).Hash.ToLower()
-[IO.File]::WriteAllText("$dist\PebbleShellSetup.exe.sha256","$hash  PebbleShellSetup.exe`n")
+[IO.File]::WriteAllText("$dist\PebbleShellWindhawkInstaller.exe.sha256","$hash  PebbleShellWindhawkInstaller.exe`n")
 if($UpdateReadme){foreach($r in "$here\README.md","$here\README.tr.md"){
  $t=[IO.File]::ReadAllText($r)
  [IO.File]::WriteAllText($r,[regex]::Replace($t,"SHA-256: ``[^``]*``","SHA-256: ``$hash``"))

@@ -5,7 +5,7 @@
 # One trial at a time. The failure trials reuse files compiled once, so they are quick.
 param([switch]$Real)
 $ErrorActionPreference='Stop'
-$exe=(Resolve-Path "$PSScriptRoot\..\dist\PebbleShellSetup.exe").Path
+$exe=(Resolve-Path "$PSScriptRoot\..\dist\PebbleShellWindhawkInstaller.exe").Path
 $root="$env:TEMP\PebbleShellSetupTest"
 $data="$root\Windhawk"
 $keyName='Software\PebbleShellSetupTest'

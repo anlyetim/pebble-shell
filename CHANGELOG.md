@@ -1,6 +1,6 @@
 # Changelog · Sürüm Geçmişi
 
-**Current / Güncel: Pebble Shell 1.0 · r47** (2026-12-22)
+**Current / Güncel: Pebble Shell 1.0 · r49** (2026-12-23)
 
 **English:** The store version stays **1.0** until the submission is accepted; the r numbers are our local releases.
 
@@ -8,11 +8,13 @@
 
 Submission / Başvuru: [windhawk-mods #8997](https://github.com/ramensoftware/windhawk-mods/pull/8997)
 
-## Pebble Shell 1.0 (r1 – r47)
+## Pebble Shell 1.0 (r1 – r49)
 
 | Version | Date | English | Türkçe |
 | --- | --- | --- | --- |
-| **r47** | 2026-12-22 | Resizing and moving tiled windows follows the mouse and stops when it is let go. A program that draws slowly no longer collects steps it still has to work off afterwards, and the bar is not redrawn with every step. | Yan yana pencereleri boyutlandırmak ve taşımak fareyi takip ediyor, fare bırakılınca duruyor. Yavaş çizen programda adımlar artık birikmiyor, çubuk her adımda yeniden çizilmiyor. |
+| **r49** | 2026-12-23 | Changing to another workspace no longer gives the focus to a window on the other display; new windows open on the display and at the place of the pointer, File Explorer before it is visible, also when a program comes back from the tray; a program that sets its own size while starting (Zen, Firefox) is put back into its tile at once, and a tile that stayed too small is corrected | Workspace değiştirince odak artık öbür monitördeki bir pencereye kaymıyor; yeni pencereler farenin olduğu monitörde ve yerde açılıyor, Dosya Gezgini daha görünmeden yerine alınıyor, tepsiden geri açılan programlar da öyle; açılırken kendi boyutunu ayarlayan programlar (Zen, Firefox) hemen yerine geri konuyor, küçük kalan pencere düzeltiliyor |
+| r48 | 2026-12-23 | A display that appears after the shell started gets its workspaces in the bar and the right one is marked; a display that comes back shows the workspace it had; Win + drag to another display puts the window beside the ones there (in the middle of a tile they change places) | Kabuk başladıktan sonra gelen monitörün workspace'leri barda çıkıyor ve doğru olan seçili görünüyor; geri gelen monitör önceki workspace'ini açıyor; Win + sürükle ile öbür monitöre bırakılan pencere oradakilerin yanına giriyor (bir pencerenin tam ortasına bırakılırsa yer değiştiriyorlar) |
+| r47 | 2026-12-22 | Resizing and moving tiled windows follows the mouse and stops when it is let go. A program that draws slowly no longer collects steps it still has to work off afterwards, and the bar is not redrawn with every step. | Yan yana pencereleri boyutlandırmak ve taşımak fareyi takip ediyor, fare bırakılınca duruyor. Yavaş çizen programda adımlar artık birikmiyor, çubuk her adımda yeniden çizilmiyor. |
 | r46 | 2026-12-22 | Prepared for the program Windhawk 2.0 runs such mods in. Focus frames in older windows go away again, a drag whose release was missed ends with the next click, the auto-hide bar no longer locks the work area, a failed settings import leaves nothing behind. The test code is no longer in the mod's file. | Windhawk 2.0'ın bu tür modları çalıştırdığı programa hazırlandı. Eski pencerelerde odak çerçevesi artık siliniyor, bırakma anı kaçan sürükleme bir sonraki tıklamada bitiyor, otomatik gizlenen çubuk çalışma alanını kilitlemiyor, yarım kalan ayar içe aktarma iz bırakmıyor. Test kodu modun dosyasından çıkarıldı. |
 | r45 | 2026-12-22 | File Explorer no longer keeps old copies of the mod. Up to r43 every update left one behind in the desktop's Explorer, and turning the mod off and on could crash it. | Dosya Gezgini modun eski kopyalarını artık tutmuyor. r43'e kadar her güncelleme masaüstü Explorer'ında bir kopya bırakıyordu ve modu kapatıp açmak onu çökertebiliyordu. |
 | r44 | 2026-12-22 | Answers the store review. The mod leaves open dialogs, menus, File Explorer, Task Manager and Registry Editor cleanly when it is turned off (r43 could crash a program with an open dialog). With all older-window switches off it stays out of other programs. Run keeps its own history, saved lists survive in portable Windhawk, app muting starts empty for new users. | Mağaza incelemesine yanıt. Mod kapatılınca açık pencerelerden, menülerden, Dosya Gezgini, Görev Yöneticisi ve Kayıt Defteri'nden temiz çıkıyor (r43'te açık diyaloğu olan program çökebiliyordu). Eski pencere anahtarlarının hepsi kapalıyken diğer programlara girmiyor. Çalıştır kendi geçmişini tutuyor, listeler taşınabilir Windhawk'ta bozulmuyor, uygulama susturma yeni kullanıcıda boş başlıyor. |

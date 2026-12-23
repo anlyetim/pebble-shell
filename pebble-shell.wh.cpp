@@ -4647,6 +4647,28 @@ void RefreshMonitors() {
 }
 #endif
 
+#if PEBBLE_SHELL
+// Whether the displays are no longer the ones in a list. Windows announces changes, but a display that wakes up slowly
+// (at sign-in, after standby) can come between two announcements.
+template <class List, class Of>
+bool DisplaysDiffer(const List& known, Of of) {
+    std::vector<std::pair<HMONITOR, RECT>> now;
+    EnumDisplayMonitors(nullptr, nullptr, [](HMONITOR hm, HDC, LPRECT, LPARAM out) CALLBACK -> BOOL {
+        MONITORINFO mi{sizeof(mi)};  // the same source as the lists it is compared with
+        if (GetMonitorInfoW(hm, &mi)) ((std::vector<std::pair<HMONITOR, RECT>>*)out)->push_back({hm, mi.rcMonitor});
+        return TRUE;
+    }, (LPARAM)&now);
+    if (now.empty()) return false;  // all of them asleep: keep what was there
+    if (now.size() != known.size()) return true;
+    for (auto& [hm, rc] : now)
+        if (std::none_of(known.begin(), known.end(), [&](auto& k) {
+                std::pair<HMONITOR, RECT> was = of(k);
+                return was.first == hm && EqualRect(&was.second, &rc);
+            })) return true;
+    return false;
+}
+#endif
+
 // The main monitor (settings: Windows primary or monitor N, counted left to right) always has the full bar.
 bool IsMainMon(int i) {
     if (i < 0 || i >= (int)g_mons.size()) return false;
@@ -5896,8 +5918,6 @@ bool PollTiling() {
     if (w && (!GetWindowThreadProcessId(w, &pid) || pid != GetCurrentProcessId())) w = nullptr;
     if (w != g_tiling.wnd) {
         g_tiling.wnd = w;
-
-
         g_tiling.monMap.clear();
     }
     bool ok = false;
@@ -5905,20 +5925,20 @@ bool PollTiling() {
     LRESULT n = Ask(0, height, C.hideTaskbar ? 1 : 0, &ok);
     std::vector<Ws> list;
     if (ok && n > 0 && n < 256) {
-        if (g_tiling.monMap.empty()) {
-            // Tiling 1.11.6 answers monitor origins; older versions use the same sort order.
-            LRESULT mc = Ask(12, 0);
-            for (int m = 0; m < (mc > 0 && mc < 32 ? mc : (int)g_mons.size()); m++) {
-                LRESULT o = mc > 0 ? Ask(11, m) : -1;
-                int found = m < (int)g_mons.size() ? m : 0;
-                if (o != -1 && mc > 0) {
-                    short x = (short)LOWORD(o), y = (short)HIWORD(o);
-                    for (size_t q = 0; q < g_mons.size(); q++)
-                        if (g_mons[q].rc.left == x && g_mons[q].rc.top == y) found = (int)q;
-                }
-                g_tiling.monMap.push_back(found);
+        // Asked every time: a display can appear or go after the first answer, and both sides notice at different moments.
+        std::vector<int> map;
+        LRESULT mc = Ask(12, 0);
+        for (int m = 0; m < (mc > 0 && mc < 32 ? mc : (int)g_mons.size()); m++) {
+            LRESULT o = mc > 0 ? Ask(11, m) : -1;
+            int found = m < (int)g_mons.size() ? m : 0;
+            if (o != -1 && mc > 0) {
+                short x = (short)LOWORD(o), y = (short)HIWORD(o);
+                for (size_t q = 0; q < g_mons.size(); q++)
+                    if (g_mons[q].rc.left == x && g_mons[q].rc.top == y) found = (int)q;
             }
+            map.push_back(found);
         }
+        if (!bridgeTimedOut) g_tiling.monMap = std::move(map);
         for (int i = 0; i < n; i++) {
             Ws s;
             s.idx = i;
@@ -10642,6 +10662,7 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                     QUERY_USER_NOTIFICATION_STATE state{};  // nothing can be drawn over a game that owns the display: Windows switches there
                     g_altAway = SUCCEEDED(SHQueryUserNotificationState(&state)) && state == QUNS_RUNNING_D3D_FULL_SCREEN;
                 }
+                if (DisplaysDiffer(g_mons, [](const Mon& m) { return std::pair(m.hm, m.rc); })) SetTimer(h, TIMER_REBUILD, 300, nullptr);
                 if (++heartbeat % 2 == 0) RequestRefresh(WindowsChanged | SoundChanged);
                 OnAudioSwitch(3, 0);  // the open device list follows changes made in Windows
                 OptionsTick(heartbeat);
@@ -19203,6 +19224,26 @@ void WINAPI EntryPoint_Hook() {
 // Leaving a program while one of its windows is open. A window procedure of ours can stand below a message loop (a
 // button that opened a question), or an object of ours can still be in use. Both normally end at once. When they do
 // not, the module stays mapped until the program ends: a little memory instead of a crash.
+// A new window first appears where its program remembers it, possibly on another display, and could only be moved once
+// it is there. Where this mod is in the program, it asks the window manager for the place before the first frame.
+constexpr UINT WM_WHERE = WM_APP + 177;
+constexpr wchar_t kWhereAt[] = L"Pebble.WhereAt", kWhereSize[] = L"Pebble.WhereSize";
+bool OpenInPlace(HWND h, WINDOWPOS* p) {
+    if (!p || !(p->flags & SWP_SHOWWINDOW) || IsWindowVisible(h) || GetWindow(h, GW_OWNER) ||
+        (GetWindowLongW(h, GWL_STYLE) & (WS_MAXIMIZE | WS_MINIMIZE | WS_CHILD))) return false;
+    HWND manager = FindWindowW(L"PebbleShellTiling", nullptr);
+    DWORD_PTR known = 0;
+    if (!manager || !SendMessageTimeoutW(manager, WM_WHERE, (WPARAM)h, 0, SMTO_ABORTIFHUNG, 80, &known) || !known) return false;
+    const DWORD at = (DWORD)(UINT_PTR)RemovePropW(h, kWhereAt), size = (DWORD)(UINT_PTR)RemovePropW(h, kWhereSize);
+    if (!size) return false;
+    p->x = (short)LOWORD(at);
+    p->y = (short)HIWORD(at);
+    p->cx = LOWORD(size);
+    p->cy = HIWORD(size);
+    p->flags &= ~(SWP_NOMOVE | SWP_NOSIZE);
+    return true;
+}
+
 namespace PebbleStay {
 std::atomic<int> frames{0};
 bool ended = false;
@@ -21651,6 +21692,7 @@ LRESULT CALLBACK Procedure(HWND h,UINT msg,WPARAM wp,LPARAM lp,DWORD_PTR){
         }
         return 0;
     }
+    if(w->type==Part::Frame && msg==WM_WINDOWPOSCHANGING && !stopping)OpenInPlace(h,(WINDOWPOS*)lp);
     if(w->type==Part::Frame && (msg==WM_DPICHANGED||msg==WM_SETTINGCHANGE||msg==WM_THEMECHANGED)){
         LRESULT res=DefSubclassProc(h,msg,wp,lp);
         SetTimer(h,kThemeTimer,msg==WM_DPICHANGED?10:150,nullptr);  // these messages come in bursts
@@ -27079,6 +27121,9 @@ struct Node {
     DWORD visTick = 0;
     bool maximized = false;
     DWORD launchTick = 0;
+    int settled = 0;          // how often it was put back while its program was still starting
+    RECT strayFrom{};         // its place, when it was found out of it
+    int strays = 0;
     COLORREF border = kColorDefault;
 };
 
@@ -27174,9 +27219,9 @@ struct ScratchSlot {
     bool after{},hasRect{};
 } pad;
 std::vector<HWND> g_ignored;
-// Windows managed once and let go while still alive (hidden by their app, or a late hide during quick switches).
-// When one comes back it stays on its own display: only new windows open where the pointer is.
-std::set<HWND> g_seen;
+// Windows let go while still alive, and when. One that is back at once (a late hide during quick switches) stays on its
+// own display. After a while it was opened again, from the tray for example, and opens where the pointer is.
+std::map<HWND, ULONGLONG> g_seen;
 Workspace* g_lastWs = nullptr;
 Workspace* g_recentWs = nullptr;
 Workspace* g_focusCheckWs = nullptr;
@@ -27820,6 +27865,20 @@ Workspace* FreeWorkspaceFor(Monitor* m, Workspace* exclude) {
     }
 }
 
+// What a display shows when it is new or came back: what it showed before it went, else a workspace with windows that
+// belongs to it, else a free one.
+std::map<std::wstring, std::wstring> shownBefore;  // display -> workspace, only while the display is away
+Workspace* WorkspaceToShow(Monitor* m, Workspace* exclude) {
+    if (auto it = shownBefore.find(m->device); it != shownBefore.end()) {
+        Workspace* w = FindWs(it->second);
+        shownBefore.erase(it);
+        if (w && w != exclude && !IsDisplayed(w) && (w->mon == m || w->bind < 0 || w->bind == MonIndex(m))) return w;
+    }
+    for (auto& w : g_wss)
+        if (w.get() != exclude && w->mon == m && !IsDisplayed(w.get()) && HasWindows(w.get())) return w.get();
+    return FreeWorkspaceFor(m, exclude);
+}
+
 Monitor* MonFromHmon(HMONITOR hm) {
     for (auto& m : g_mons)
         if (m->h == hm) return m.get();
@@ -27921,6 +27980,7 @@ RECT VisibleRect(HWND h) {
 }
 
 // Fullscreen owned by an app must never enter our fullscreen/tile machinery.
+std::wstring TitleOf(HWND h);
 struct PendingWindow {
     HWND hwnd;
     DWORD pid;
@@ -27976,9 +28036,14 @@ void QueueWindow(HWND h,bool fullscreen) {
     }
     POINT pt{};
     GetCursorPos(&pt);
-    pendingWindows.push_back({h,pid,pt,fullscreen?0:GetTickCount64()+60,fullscreen});  // short: until then it sits where the app put it
-    if (g_hwnd && pendingWindows.size()==1)
-        SetTimer(g_hwnd,TIMER_ADMISSION,15,nullptr);
+    // An ordinary window is taken at once: until then it sits where the app put it. One without a frame may be on its way
+    // to fullscreen, one without a title may not be finished.
+    constexpr LONG frame=WS_CAPTION|WS_THICKFRAME;
+    const bool plain=!fullscreen && (GetWindowLongW(h,GWL_STYLE)&frame)==frame && !TitleOf(h).empty();
+    pendingWindows.push_back({h,pid,pt,fullscreen?0:GetTickCount64()+(plain?0:60),fullscreen});
+    if (!g_hwnd) return;
+    if (pendingWindows.size()==1) SetTimer(g_hwnd,TIMER_ADMISSION,15,nullptr);
+    if (plain) PostMessageW(g_hwnd,WM_TIMER,TIMER_ADMISSION,0);
 }
 
 bool LeaveFullscreenAlone(HWND h) {
@@ -28746,8 +28811,24 @@ void ForceForeground(HWND h) {
     SetForegroundWindow(h);
 }
 
+// The workspace the user is changing to. Windows brings some other window to the front when the one in front is hidden,
+// often one on another display. That is not a choice of the user's.
+struct { Workspace* ws=nullptr; ULONGLONG until=0; } switching;
+ULONGLONG deskAsked=0;  // when the desktop was brought to the front from here
+void FocusDesk() {
+    HWND desk=GetShellWindow();
+    if (!desk) return;
+    deskAsked=GetTickCount64();
+    ForceForeground(desk);
+}
+// Before the windows of a workspace are hidden: with none of them in front, Windows has nobody to look for.
+void LetGo(Workspace* ws) {
+    Node* n=FindNode(GetForegroundWindow());
+    if (n && n->ws==ws && !n->hiddenByWm) FocusDesk();
+}
 void FocusNode(Node* n) {
     if (!n) return;
+    if (n->ws != switching.ws) switching.ws = nullptr;  // asked for, so not Windows' own pick
     if (!IsDisplayed(n->ws)) {
         Workspace* cur = FocusedWs();
         Monitor* t = n->ws->mon ? n->ws->mon
@@ -28777,7 +28858,7 @@ void FocusWsContent(Workspace* ws) {
             FocusNode(n);
             return;
         }
-    if (HWND desk = GetShellWindow()) ForceForeground(desk);
+    FocusDesk();
     if (S.cursorFollowsFocus && ws->mon) {
         RECT w = ws->mon->work;
         SetCursorPos((w.left + w.right) / 2, (w.top + w.bottom) / 2);
@@ -29257,6 +29338,7 @@ void ShowWsOn(Workspace* ws, Monitor* m, bool animate) {
     if (ws->root->children.empty() && ws->layout == Layout::Tree)
         ws->root->axis = AxisFor(m);
     if (old) {
+        LetGo(old);
         for (Node* n:g_wins) if (n->ws==old) HideNode(n);
         if (!HasWindows(old)) old->mon=nullptr;
     }
@@ -29274,7 +29356,7 @@ void ShowWsOn(Workspace* ws, Monitor* m, bool animate) {
         for (Node* n:g_wins)
             if (n->ws==ws && n->state==State::Floating)
                 MoveWin(n->hwnd,n->floatRect);
-    if (moved && !prev->active) ShowWsOn(FreeWorkspaceFor(prev, ws), prev);
+    if (moved && !prev->active) ShowWsOn(WorkspaceToShow(prev, ws), prev);
 }
 
 void CmdFocusWorkspace(Workspace* ws) {
@@ -29287,6 +29369,7 @@ void CmdFocusWorkspace(Workspace* ws) {
         else
             return;
     }
+    switching={ws,GetTickCount64()+S.slideMs+400};
     if (!IsDisplayed(ws)) {
         Monitor* t = ws->mon;
         if (!t) {
@@ -29506,6 +29589,32 @@ double TileDistance(RECT r, POINT pt) {
     return dx*dx+dy*dy;
 }
 
+// Which slot of a preset layout a new window at this point gets.
+size_t SlotFor(Workspace* ws, POINT pt, RECT* place=nullptr) {
+    // Predict the slots with one extra leaf. Hidden stand-ins never move HWNDs.
+    Workspace preview;
+    Node split;
+    preview.root = &split;
+    preview.mon = ws->mon;
+    preview.layout = ws->layout;
+    preview.masterRatio = ws->masterRatio;
+    std::vector<Node> slots(ws->root->children.size()+1);
+    for (auto& leaf : slots) {
+        leaf.ws = &preview;
+        leaf.hiddenByWm = true;
+        split.children.push_back(&leaf);
+    }
+    RECT bounds = ws->mon->work;
+    int gap = MulDiv(S.outerGap,ws->mon->dpi,96);
+    InflateRect(&bounds,-gap,-gap);
+    LayoutAuto(&preview,bounds,MulDiv(S.innerGap,ws->mon->dpi,96));
+    size_t best = 0;
+    for (size_t i=1;i<slots.size();++i)
+        if (TileDistance(slots[i].rect,pt) < TileDistance(slots[best].rect,pt))
+            best = i;
+    if (place) *place = slots[best].rect;
+    return best;
+}
 void InsertAtPointer(Workspace* ws, Node* n, POINT pt) {
     Node* root = ws->root;
     n->state = State::Tiling;
@@ -29514,28 +29623,7 @@ void InsertAtPointer(Workspace* ws, Node* n, POINT pt) {
         return;
     }
     if (IsAutoLayout(ws)) {
-        // Predict the slots with one extra leaf. Hidden stand-ins never move HWNDs.
-        Workspace preview;
-        Node split;
-        preview.root = &split;
-        preview.mon = ws->mon;
-        preview.layout = ws->layout;
-        preview.masterRatio = ws->masterRatio;
-        std::vector<Node> slots(root->children.size()+1);
-        for (auto& leaf : slots) {
-            leaf.ws = &preview;
-            leaf.hiddenByWm = true;
-            split.children.push_back(&leaf);
-        }
-        RECT bounds = ws->mon->work;
-        int gap = MulDiv(S.outerGap,ws->mon->dpi,96);
-        InflateRect(&bounds,-gap,-gap);
-        LayoutAuto(&preview,bounds,MulDiv(S.innerGap,ws->mon->dpi,96));
-        size_t best = 0;
-        for (size_t i=1;i<slots.size();++i)
-            if (TileDistance(slots[i].rect,pt) < TileDistance(slots[best].rect,pt))
-                best = i;
-        InsertChild(root,n,best);
+        InsertChild(root,n,SlotFor(ws,pt));
         return;
     }
     std::vector<Node*> leaves;
@@ -29569,6 +29657,58 @@ void InsertAtPointer(Workspace* ws, Node* n, POINT pt) {
         n->size = ref->size *= .5;
         parent->children.insert(parent->children.begin()+idx+after,n);
     } else InsertChild(parent,n,idx+after);
+}
+
+// About where InsertAtPointer will put a window. Its real place follows as soon as it is there.
+RECT PlaceAtPointer(Workspace* ws, POINT pt) {
+    RECT area = ws->mon->work;
+    int outer = MulDiv(S.outerGap,ws->mon->dpi,96), inner = MulDiv(S.innerGap,ws->mon->dpi,96);
+    InflateRect(&area,-outer,-outer);
+    if (ws->root->children.empty()) return area;
+    RECT r{};
+    if (IsAutoLayout(ws)) { SlotFor(ws,pt,&r); return r; }
+    std::vector<Node*> leaves;
+    CollectLeaves(ws->root,leaves);
+    if (leaves.empty()) return area;
+    Node* ref = *std::min_element(leaves.begin(),leaves.end(),[&](Node* a,Node* b){
+        return TileDistance(a->rect,pt) < TileDistance(b->rect,pt);
+    });
+    r = ref->rect;
+    double x = (2.0*pt.x-r.left-r.right)/std::max(1,RW(r)), y = (2.0*pt.y-r.top-r.bottom)/std::max(1,RH(r));
+    const bool tree = ws->layout == Layout::Tree;
+    const bool wide = tree ? std::abs(x) >= std::abs(y) : ref->parent->axis == Axis::H, after = (wide ? x : y) >= 0;
+    if (!tree) {  // a row or a column with one more in it
+        const int count = (int)leaves.size()+1, at = (int)(std::find(leaves.begin(),leaves.end(),ref)-leaves.begin())+after;
+        const int each = ((wide ? RW(area) : RH(area))-inner*(count-1))/count;
+        r = area;
+        (wide ? r.left : r.top) += at*(each+inner);
+        (wide ? r.right : r.bottom) = (wide ? r.left : r.top)+each;
+        return r;
+    }
+    const int half = ((wide ? RW(r) : RH(r))-inner)/2;
+    if (after) (wide ? r.left : r.top) = (wide ? r.right : r.bottom)-half;
+    else (wide ? r.right : r.bottom) = (wide ? r.left : r.top)+half;
+    return r;
+}
+// A program with this mod in it asks where its new window will go (OpenInPlace).
+bool AnswerWhere(HWND h) {
+    if (g_paused || g_exited || S.floatAll || !IsWindow(h) || FindNode(h)) return false;
+    const std::wstring proc = ProcName(h), cls = ClassOf(h), title = TitleOf(h);
+    if (S.homes.count(Lower(StripExe(proc)))) return false;
+    for (auto& rule : S.rules) if (RuleMatch(rule,proc,cls,title)) return false;
+    POINT pt{};
+    GetCursorPos(&pt);
+    Monitor* m = MonFromPt(pt);
+    if (!m || !m->active || !m->active->mon) return false;
+    RECT to = PlaceAtPointer(m->active,pt), frame = WindowFrame(h,to);
+    if (EqualRect(&to,&frame) && (GetWindowLongW(h,GWL_STYLE)&WS_THICKFRAME)) {
+        // DWM knows no frame yet: the usual invisible border.
+        const int edge = GetSystemMetricsForDpi(SM_CXFRAME,m->dpi)+GetSystemMetricsForDpi(SM_CXPADDEDBORDER,m->dpi)-1;
+        frame.left -= edge; frame.right += edge; frame.bottom += edge;
+    }
+    if (RW(frame) < 50 || RH(frame) < 50) return false;
+    return SetPropW(h,kWhereAt,(HANDLE)(UINT_PTR)(DWORD)MAKELONG(frame.left,frame.top)) &&
+           SetPropW(h,kWhereSize,(HANDLE)(UINT_PTR)(DWORD)MAKELONG(RW(frame),RH(frame)));
 }
 
 // A window that leaves and returns again and again would reorder the others every time: it floats instead.
@@ -29623,7 +29763,7 @@ bool TryManage(HWND h, bool startup, const POINT* launchPoint=nullptr) {
     if (S.floatAll) centerOnOpen = false;  // floating mode: Windows decides where and how big
     POINT pointer{};
     bool atPointer = !startup && (launchPoint || GetCursorPos(&pointer));
-    if (g_seen.count(h)) atPointer = false;
+    if (auto it = g_seen.find(h); it != g_seen.end() && GetTickCount64() - it->second < 2500) atPointer = false;
     if (launchPoint) pointer=*launchPoint;
     Workspace* ws = nullptr;
     if (HWND owner = GetWindow(h, GW_OWNER))
@@ -29696,8 +29836,8 @@ bool TryManage(HWND h, bool startup, const POINT* launchPoint=nullptr) {
             needMove = true;
         }
     } else {
+        if (!startup) n->launchTick = GetTickCount();
         if (atPointer) {
-            n->launchTick = GetTickCount();
             InsertAtPointer(ws,n,pointer);
         }
         else InsertTiling(ws,n);
@@ -29769,7 +29909,7 @@ void AdmitWindows() {
 
 void Unmanage(HWND h) {
     Node* n = FindNode(h);
-    if (n && IsWindow(h)) g_seen.insert(h);
+    if (n && IsWindow(h)) g_seen[h] = GetTickCount64();
     if (n) StopDrag(true);
     if (n && slide.outgoing) { EndSlide(); n=FindNode(h); }
     if(n) LimitRunningMotion();
@@ -29866,7 +30006,7 @@ void Sweep() {
                                    [](HWND h) { return !IsWindow(h); }),
                     g_ignored.end());
     std::erase_if(visits, [](auto& v) { return !IsWindow(v.first); });
-    for (auto it = g_seen.begin(); it != g_seen.end();) it = IsWindow(*it) ? std::next(it) : g_seen.erase(it);
+    for (auto it = g_seen.begin(); it != g_seen.end();) it = IsWindow(it->first) ? std::next(it) : g_seen.erase(it);
 }
 
 // ============================================================================
@@ -30431,6 +30571,7 @@ void RebindWorkspaces() {
 // their windows to the visible workspace on the same display.
 void SyncWorkspaceLists() {
     if (g_mons.empty()) return;
+    switching={};
     auto previous=std::move(g_wss);
     g_wss.clear();
     for (auto& c:S.workspaces) {
@@ -31009,6 +31150,7 @@ void RefreshMonitors() {
         }
     for (auto& m : g_mons) {
         if (m->alive) continue;
+        if (m->active) shownBefore[m->device] = m->active->name;
         for (auto& w : g_wss) {
             if (w->mon != m.get()) continue;
             w->mon = nullptr;
@@ -31030,7 +31172,7 @@ void RefreshMonitors() {
     for (auto& m : g_mons)
         if (!m->active || m->active->mon != m.get()) {
             m->active = nullptr;
-            ShowWsOn(FreeWorkspaceFor(m.get(), nullptr), m.get());
+            ShowWsOn(WorkspaceToShow(m.get(), nullptr), m.get());
         }
     SyncAreas();
     if (!g_exited) RedrawAll();
@@ -31064,9 +31206,21 @@ void OnForeground(HWND h) {
     Node* n = FindNode(h);
     if (!n && TryManage(h, false)) n = FindNode(h);
     if (n && !n->hiddenByWm && IsDisplayed(n->ws)) {
+        HWND front = GetForegroundWindow();
+        if (front && front != h) { UpdateBorders(); return; }  // old news: another window is in front by now
+        const auto now = GetTickCount64();
+        auto held = [](int key) { return (GetAsyncKeyState(key) & 0x8000) != 0; };
+        if (switching.ws && now < switching.until && n->ws != switching.ws && IsDisplayed(switching.ws) &&
+            !(n->launchTick && GetTickCount() - n->launchTick < 1000) &&
+            !held(VK_LBUTTON) && !held(VK_RBUTTON) && !held(VK_MBUTTON) && !held(VK_MENU)) {
+            // Windows' own pick. During a slide the workspace gets the focus when its windows are there.
+            if (!slide.outgoing) FocusWsContent(std::exchange(switching.ws, nullptr));
+            UpdateBorders();
+            return;
+        }
         TouchFocus(n);
         g_lastWs = n->ws;
-    } else if (!slide.outgoing && !n && h && IsShellWnd(h)) {
+    } else if (!slide.outgoing && !n && h && IsShellWnd(h) && GetTickCount64() - deskAsked > 500) {
         POINT pt;
         GetCursorPos(&pt);
         if (Monitor* m = MonFromPt(pt)) g_lastWs = m->active;
@@ -31107,6 +31261,7 @@ void MaximizedInstead(Node* n) {
     }
     FitMaximized(n);
 }
+HWND DraggedWindow();
 void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj,
                            LONG idChild, DWORD, DWORD) {
     if (!h || idObj != OBJID_WINDOW || idChild != CHILDID_SELF) return;
@@ -31326,7 +31481,7 @@ void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj,
                 RememberNormalFloat(n);
             }
             if (z && n->state == State::Tiling && n->launchTick &&
-                GetTickCount()-n->launchTick < 500) {
+                GetTickCount()-n->launchTick < 1500) {
                 SetTimer(g_hwnd,TIMER_RELAYOUT,100,nullptr);
                 break;
             }
@@ -31346,6 +31501,15 @@ void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj,
             }
             if (z) FitMaximized(n);
             else { n->filled = false; n->fitTries = 0; }
+            // A program that has just started may still set the size it remembers.
+            if (!z && n->state == State::Tiling && n->launchTick && GetTickCount() - n->launchTick < 5000 && h != g_msHwnd &&
+                h != DraggedWindow() && !n->animStart && !IsIconic(h) && n->settled < 12) {
+                RECT at = VisibleRect(h);
+                if (!EqualRect(&at, &n->rect)) {
+                    n->settled++;
+                    SetTimer(g_hwnd, TIMER_RELAYOUT, 30, nullptr);
+                }
+            }
             break;
         }
     }
@@ -31748,7 +31912,16 @@ void CheckTileBounds() {
         if(steady && size.cy>1 && size.cy<n->minH) n->minH=size.cy;
         bool wide=size.cx>RW(n->rect)+4 && size.cx>n->minW;
         bool tall=size.cy>RH(n->rect)+4 && size.cy>n->minH;
-        if(!wide && !tall){n->misses=0;continue;}
+        if(!wide && !tall) {
+            n->misses=0;
+            // Smaller than its tile, or beside it. Some programs only take certain sizes: a few tries, then it may stay.
+            if(!EqualRect(&n->strayFrom,&n->rect)) { n->strayFrom=n->rect; n->strays=0; }
+            const bool off=abs(live.left-n->rect.left)>4 || abs(live.top-n->rect.top)>4 ||
+                           abs(live.right-n->rect.right)>4 || abs(live.bottom-n->rect.bottom)>4;
+            if(!off) n->strays=0;
+            else if(steady && n->strays<3) { ++n->strays; PlaceNow(n->hwnd,n->rect); }
+            continue;
+        }
         if(++n->misses==3)PlaceNow(n->hwnd,n->rect);
         if(n->misses<6)continue;
         // A busy app has not got to our request yet: its old size is not its smallest one.
@@ -31849,6 +32022,7 @@ struct MouseDrag {
     bool swapHint{},reflowDone{};
     Grip grip;
 } drag;
+HWND DraggedWindow() { return drag.hwnd; }
 
 // Build a temporary tree without the held leaf. Never detach the original:
 // ratios, grid dividers and nested splits survive a cancelled drop.
@@ -32068,9 +32242,25 @@ DropPlan PlanDrop(Node* held,POINT pt) {
         return plan;
     }
     plan.zone=plan.target->rect;
-    if(dst->layout!=Layout::Tree) return plan;
+    const bool fixed=dst->layout!=Layout::Tree;
+    if(fixed && local) return plan;
     double x=(2.*pt.x-tile.left-tile.right)/RW(tile);
     double y=(2.*pt.y-tile.top-tile.bottom)/RH(tile);
+    if(fixed) {
+        // From another display it joins the tiles there. Only on the middle of a tile the two change places.
+        if(dst->layout==Layout::Monocle) { plan.edge=Dir::Right; return plan; }
+        if(std::max(std::abs(x),std::abs(y))<.25) return plan;
+        bool wide=dst->layout==Layout::Columns || (dst->layout!=Layout::Rows && std::abs(x)>=std::abs(y));
+        plan.zone=tile;
+        if(wide) {
+            plan.edge=x<0?Dir::Left:Dir::Right;
+            (x<0?plan.zone.right:plan.zone.left)=tile.left+RW(tile)/2;
+        } else {
+            plan.edge=y<0?Dir::Up:Dir::Down;
+            (y<0?plan.zone.bottom:plan.zone.top)=tile.top+RH(tile)/2;
+        }
+        return plan;
+    }
     if(std::max(std::abs(x),std::abs(y))<.5) return plan;
     bool horizontal=std::abs(x)>=std::abs(y);
     int gap=MulDiv(S.innerGap,m->dpi,96);
@@ -32115,12 +32305,15 @@ void CommitDrop(Node* n,DropPlan plan) {
         Node* p=t->parent;
         bool horizontal=plan.edge==Dir::Left || plan.edge==Dir::Right;
         bool first=plan.edge==Dir::Left || plan.edge==Dir::Up;
-        Node* pair=NewSplit(horizontal?Axis::H:Axis::V);
-        pair->size=t->size;
-        pair->parent=p;
-        p->children[IndexOf(p,t)]=pair;
-        InsertChild(pair,t,0);
-        InsertChild(pair,n,first?0:1);
+        if(dst->layout!=Layout::Tree) InsertChild(p,n,IndexOf(p,t)+(first?0:1));
+        else {
+            Node* pair=NewSplit(horizontal?Axis::H:Axis::V);
+            pair->size=t->size;
+            pair->parent=p;
+            p->children[IndexOf(p,t)]=pair;
+            InsertChild(pair,t,0);
+            InsertChild(pair,n,first?0:1);
+        }
         Normalize(dst->root);
     }
     TouchFocus(n);
@@ -32576,6 +32769,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         }
         case WM_DRAG_FRAME: DragFrame(wp != 0); return 0;
+        case WM_WHERE: return AnswerWhere((HWND)wp);
         case WM_APP+176: {  // chosen in the switcher
             HWND to=(HWND)wp;
             if (!IsWindow(to)) return 0;
@@ -32761,6 +32955,9 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                     break;
                 case TIMER_SWEEP:
                     if (!g_paused) Sweep();
+                    if (!drag.hwnd && !g_msHwnd && !slide.outgoing &&
+                        ::DisplaysDiffer(g_mons,[](auto& m) { return std::pair(m->h,m->rc); }))
+                        SetTimer(h, TIMER_MONITORS, 400, nullptr);
                     if (!slide.outgoing && !closeFx.pic) {
                         gpu.Trim();
                         if (!drag.hwnd && !movingFrames)
@@ -32835,6 +33032,7 @@ DWORD WINAPI WmThread(LPVOID) {
     g_hwnd = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"", WS_POPUP,
                              0, 0, 0, 0, nullptr, nullptr, wc.hInstance,
                              nullptr);
+    ChangeWindowMessageFilterEx(g_hwnd, WM_WHERE, MSGFLT_ALLOW, nullptr);
 
     WNDCLASSW badgeWc{};
     badgeWc.lpfnWndProc = BadgeProc;
