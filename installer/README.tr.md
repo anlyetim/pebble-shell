@@ -21,7 +21,7 @@
 - **Zaten varsa:** bu kurulumun içindeki sürüme günceller. Ayarların kalır, yalnızca yeni ayarlar eklenir.
 - **Kodu Windhawk'a elle yapıştırdıysan:** o kopyayı kapatır, ayarlarını alır.
 
-İçindeki sürüm **1.0 · r56**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) ile aynı.
+İçindeki sürüm **v1.0r57**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) ile aynı.
 
 ## Nasıl kullanılır
 
@@ -52,7 +52,7 @@ Dosya imzasız olduğu için SmartScreen ya da antivirüs uyarı verebilir. Doğ
 (Get-FileHash .\PebbleShellWindhawkInstaller.exe).Hash
 ```
 
-SHA-256: `369f5ade4cfd9f2b20e18187fbc0023aa60742930a067ff76d355f5c6c4f06c4`
+SHA-256: `045d0afd2a9160c71ae0374e841f1e20de9facfc26deb120b377203263af3552`
 
 ## Kendin derle
 
