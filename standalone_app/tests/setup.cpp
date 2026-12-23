@@ -178,7 +178,15 @@ int wmain(int argc, wchar_t** argv) {
     FreeLibrary(held);
 
     // another folder
+    // as left by a copy that was killed with its guard while touchpad gestures were on
+    const wchar_t* pad = L"Software\\PebbleShellAppSetupTest\\PrecisionTouchPad";
+    DWORD zero = 0, three = 9, n = sizeof(DWORD);
+    RegSetKeyValueW(HKEY_CURRENT_USER, pad, L"ThreeFingerSlideEnabled", REG_DWORD, &zero, 4);
+    RegSetKeyValueW(HKEY_CURRENT_USER, pad, L"FourFingerSlideEnabled", REG_DWORD, &zero, 4);
+    if (FILE* f = _wfopen((root + L"\\data\\state.dat").c_str(), L"wb")) { fputs("PebbleShell 1\ns\twindowsSwipes\t1,-1\nend\t0\n", f); fclose(f); }
     Say(Run(L"--remove") == 0, "removes without a window");
+    Say(!RegGetValueW(HKEY_CURRENT_USER, pad, L"ThreeFingerSlideEnabled", RRF_RT_REG_DWORD, nullptr, &three, &n) && three == 1 &&
+            RegGetValueW(HKEY_CURRENT_USER, pad, L"FourFingerSlideEnabled", RRF_RT_REG_DWORD, nullptr, &three, &n) == ERROR_FILE_NOT_FOUND, "Windows' own touchpad swipes are as they were");
     Say(Until([&] { return !Exists(folder); }, 20000), "its folder is gone, the moved-aside copy too");
     Say(Reg(L"Uninstall", L"InstallLocation").empty() && Reg(L"Run", L"PebbleShell").empty() && !Exists(root + L"\\Pebble Shell.lnk"), "no entry, start-up line or shortcut left");
     Say(!Exists(root + L"\\data"), "no settings left");

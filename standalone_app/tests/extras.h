@@ -1,5 +1,6 @@
 // Scenarios for tray icons, cards and do not disturb. Part of desk.cpp.
 #include <shellapi.h>
+#include <dwmapi.h>
 static LRESULT CALLBACK IconProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     static UINT made = RegisterWindowMessageW(L"TaskbarCreated");
     if (m == made) { // as many programs do: the icon is destroyed right after the call
@@ -54,6 +55,14 @@ static void Inject(const std::wstring& what, HANDLE& p, DWORD& pid, HWND& t) {
     Say(loaded, "the theming library is loaded into the sample program");
     bool dressed = Until([&] { return GetPropW(d, L"PebbleClassic") != nullptr; }, 8000);
     Say(dressed, "the injected library dresses the classic window");
+    PostMessageW(d, WM_APP + 20, 0, 0);
+    HWND menu = nullptr; bool veiled = false, moved = false;
+    for (ULONGLONG at = GetTickCount64(); GetTickCount64() - at < 1500; Sleep(3)) { if (!menu) menu = FindWindowW(L"#32768", nullptr); if (menu && GetPropW(menu, L"Pebble.MenuMotion")) veiled = true; HWND s = nullptr; DWORD q; while ((s = FindWindowExW(nullptr, s, L"Static", nullptr))) if (GetWindowThreadProcessId(s, &q) && q == dpid) moved = true; }
+    DWORD cloaked = 9; if (menu) DwmGetWindowAttribute(menu, DWMWA_CLOAKED, &cloaked, sizeof(cloaked));
+    printf("      the menu was held back: %d, a moving picture was shown: %d, cloaked at the end: %lu\n", veiled, moved, cloaked);
+    Say(menu && IsWindowVisible(menu) && !cloaked && !GetPropW(menu, L"Pebble.MenuMotion"), "a right-click menu opens and is not left hidden");
+    PostMessageW(d, WM_CANCELMODE, 0, 0); PostMessageW(menu, WM_CLOSE, 0, 0); PostMessageW(d, WM_KEYDOWN, VK_ESCAPE, 0);
+    Say(Until([] { HWND m = FindWindowW(L"#32768", nullptr); return !m || !IsWindowVisible(m); }, 3000) && WaitForSingleObject(dlg, 0) == WAIT_TIMEOUT, "it closes and the program goes on");
     std::wstring sample32 = self.substr(0, self.rfind(L'\\') + 1) + L"sample32.exe";
     DWORD p32 = 0; HANDLE d32 = Start(sample32, L"", &p32);
     Say(Until([&] { return HasModule(p32, L"PebbleShellTestHost32"); }, 15000), "the 32-bit library loads into a 32-bit program");
@@ -81,4 +90,37 @@ static void Admin(const std::wstring& what, HANDLE& p, DWORD& pid, HWND& t) {
     Start(exe, L"--exit"); Say(WaitForSingleObject(p, 20000) == WAIT_OBJECT_0, "the shell ends");
     Say(Until([&] { return !HasModule(tmpid, host); }, 8000), "Task Manager is released when the shell closes");
     TerminateProcess(a, 0); TerminateProcess(b, 0); CloseHandle(a); CloseHandle(b); p = nullptr;
+}
+
+// Windows' own three- and four-finger swipes step aside while the shell's are on (a registry key of the tests' own).
+static int Swipe3() { DWORD v = 0, n = sizeof(v); return RegGetValueW(HKEY_CURRENT_USER, L"Software\\PebbleShellTest\\PrecisionTouchPad", L"ThreeFingerSlideEnabled", RRF_RT_REG_DWORD, nullptr, &v, &n) ? -1 : (int)v; }
+static void Swipe3(int v) { DWORD d = v; if (v < 0) RegDeleteKeyValueW(HKEY_CURRENT_USER, L"Software\\PebbleShellTest\\PrecisionTouchPad", L"ThreeFingerSlideEnabled"); else RegSetKeyValueW(HKEY_CURRENT_USER, L"Software\\PebbleShellTest\\PrecisionTouchPad", L"ThreeFingerSlideEnabled", REG_DWORD, &d, 4); }
+static void Touchpad(const std::wstring& what, HANDLE& p, DWORD& pid, HWND& t, HANDLE& g) {
+    if (what != L"touchpad") return;
+    Swipe3(2); Say(Cmd(100, 33) == 1 && Swipe3() == 0, "gestures on: Windows' own three-finger swipe is off"); Say(Cmd(100, 34) == 1 && Swipe3() == 2, "gestures off: it is back");
+    Cmd(100, 33); Start(exe, L"--exit"); WaitForSingleObject(p, 20000); Say(Swipe3() == 2, "given back when the app closes");
+    p = Shell(&pid, &t); Say(Until([] { return Swipe3() == 0; }, 5000), "taken again at the next start"); Sleep(1000); PostMessageW(Msg(), WM_APP + 390, 100, 17); WaitForSingleObject(p, 20000); Say(Until([] { return Swipe3() == 2; }, 8000), "given back after a crash");
+    Swipe3(-1); Sleep(500); p = Shell(&pid, &t); Until([] { return Swipe3() == 0; }, 5000); Sleep(1000); g = GuardOf(pid); TerminateProcess(g, 1); TerminateProcess(p, 1); WaitForSingleObject(p, 5000); Sleep(500); Say(Swipe3() == 0, "app and guard both killed: still off");
+    p = Shell(&pid, &t); Cmd(100, 34); Say(Swipe3() == -1, "the next start still knows there was no value"); Start(exe, L"--exit"); WaitForSingleObject(p, 20000); p = nullptr; RegDeleteTreeW(HKEY_CURRENT_USER, L"Software\\PebbleShellTest");
+}
+static int Alpha(HWND h) { COLORREF c; BYTE a = 255; DWORD f = 0; return (GetWindowLongW(h, GWL_EXSTYLE) & WS_EX_LAYERED) && GetLayeredWindowAttributes(h, &c, &a, &f) ? a : 255; }
+static void Glass(const std::wstring& what, DWORD pid) {
+    if (what != L"glass") return;
+    auto s = Samples(); Say(Cmd(100, 35) == 1, "transparent windows are turned on"); Say(Until([&] { int n = 0; for (HWND h : s) n += Alpha(h) < 255; return n == 4; }, 5000), "all four let the desktop through");
+    for (int i = 0; i < 4; i++) {  // a desktop that is not shown has no foreground window, so Windows' notice of a change is sent by hand
+        // The mod's check once a second sees no foreground window here and undoes it, so a notice that meets it is sent again.
+        ULONGLONG took = 999; for (int n = 0; n < 3 && took >= 150; n++) { NotifyWinEvent(EVENT_SYSTEM_FOREGROUND, s[i], OBJID_WINDOW, CHILDID_SELF); ULONGLONG at = GetTickCount64(); while (Alpha(s[i]) != 242 && GetTickCount64() - at < 150) Sleep(1); took = GetTickCount64() - at; }
+        printf("      window %d: %llu ms\n", i, took); Say(took < 150, "the focused window changes at once"); Sleep(300); }
+}
+static void Update(const std::wstring& what, HANDLE& p, DWORD& pid, HWND& t) {  // out/r49: the version before
+    if (what != L"update") return;
+    auto swap = [](std::string& s, const char* key, const char* v) { std::string k = "\"" + std::string(key) + "\":\""; size_t a = s.find(k); if (a == s.npos) { printf("      no %s in the old profile\n", key); return; } a += k.size(); s.replace(a, s.find('"', a) - a, v); };
+    Start(exe, L"--exit"); WaitForSingleObject(p, 20000); DeleteFileW((dir + L"\\state.dat").c_str()); DeleteFileW((dir + L"\\state.bak").c_str());
+    auto now = exe; exe = now.substr(0, now.rfind(L'\\') + 1) + L"r49" + now.substr(now.rfind(L'\\')); Sleep(1500); p = Shell(&pid, &t); Cmd(100, 15); auto in = File(L"profile.json");
+    for (auto [k, v] : {std::pair{"innerGap", "30"}, {"skipAgy", "1"}, {"workspaceBadge", "0"}, {"badgeX1", "40"}, {"badgeY1", "50"}, {"badgeX2", "60"}, {"badgeY2", "70"}, {"workspaceBackAndForth", "1"}, {"theme", "light"}, {"explorerEnabled", "0"}, {"gameApps", "mine.exe"}}) { auto one = in; swap(one, k, v); Put(L"import.json", one); if (Cmd(100, 16) == 1) in = one; else printf("      the old version refuses %s = %s\n", k, v); }
+    Put(L"import.json", in);
+    Say(Cmd(100, 16) == 1, "settings are chosen in the old version"); Cmd(100, 15); auto old = File(L"profile.json"); Put(L"old.json", old); Start(exe, L"--exit"); WaitForSingleObject(p, 20000); Sleep(1500);
+    exe = now; p = Shell(&pid, &t); Cmd(100, 15); auto next = File(L"profile.json"); Put(L"new.json", next); int same = 0, other = 0, gone = 0;
+    for (size_t a = old.find('"'); a != old.npos; a = old.find("\",\"", a), a = a == old.npos ? a : a + 2) { size_t b = old.find("\":\"", a), e = old.find("\"", b + 3); while (old[e - 1] == '\\') e = old.find("\"", e + 1); auto key = old.substr(a, b - a + 3), pair = old.substr(a, e - a + 1); if (next.find(pair) != next.npos) same++; else if (next.find(key) == next.npos) { gone++; printf("      gone: %s\n", pair.c_str()); } else { other++; size_t k = next.find(key); printf("      changed: %s -> %s\n", pair.c_str(), next.substr(k, 90).c_str()); } a = e - 1; }
+    printf("      %d the same, %d changed, %d gone\n", same, other, gone); Say(next.find("\"innerGap\":\"30\"") != next.npos && next.find("\"explorerEnabled\":\"0\"") != next.npos && !other, "every setting that is still there keeps its value"); Put(L"import.json", old); Say(Cmd(100, 16) == 1, "a profile saved by the old version imports");
 }

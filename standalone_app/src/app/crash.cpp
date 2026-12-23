@@ -66,6 +66,7 @@ void RecoverAll() {
     PebbleGlass::Recover();
     RestoreInterruptedGamma();
     RecoverWorkAreas();
+    ::KeepWindowsSwipes(true);  // Windows' own three- and four-finger swipes
     MuteSystemSounds(false);
     SwitchQuiet(false);
     {

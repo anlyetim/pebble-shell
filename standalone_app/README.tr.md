@@ -18,14 +18,15 @@
 
 [Windhawk modunda](../README.tr.md) olan her şey:
 
-- Ekranın istediğin kenarında, altı biçimde çubuk; diğer programların tepsi simgeleriyle
-- Döşemeli ya da serbest pencereler, çalışma alanları ve Alt+Tab
+- Ekranın istediğin kenarında, altı biçimde çubuk; diğer programların tepsi simgeleriyle. Bölümlerini ve düğmelerini sürükleyerek yerleştirirsin
+- Akıcı hareket eden döşemeli ya da serbest pencereler, ince ya da kalın kenarlık, saydamlık, çalışma alanları ve Alt+Tab
+- Çalışma alanları ve paneller için Win + fare tekerleği ile üç ve dört parmaklı touchpad hareketleri
 - Arama, Çalıştır, emoji ve pano panelleri
 - Hızlı ayarlar, takvim, yapılacaklar ve zamanlayıcılarla yan panel; Pebble'ın kendi bildirim kartları
-- Dosya Gezgini, eski pencereler, mesaj kutuları, Aç ve Kaydet, sağ tık menüsü, Windows'un Ayarlar uygulaması ve Görev Yöneticisi Pebble'ın renklerinde
-- Müzik, sistem yükü, oturum ekranı, dokuz renk şeması ve 12 dil
+- Dosya Gezgini, eski pencereler, mesaj kutuları, Aç ve Kaydet, kayarak açılan sağ tık menüleri, Windows'un Ayarlar uygulaması ve Görev Yöneticisi Pebble'ın renklerinde
+- Müzik, sistem yükü, oturum ekranı, Caps, Num ve Scroll Lock göstergesi, dokuz renk şeması, birlikte gelen dört yazı tipi ve 12 dil
 
-İçindeki sürüm **1.0 · r49**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) ile aynı.
+İçindeki sürüm **1.0 · r56**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) ile aynı.
 
 ## Uygulama mı, mod mu?
 
@@ -57,6 +58,7 @@ Moddan mı geçiyorsun? Orada **Ayarlar > Yedek** bölümünden ayarlarını dı
 - **Yeni bir uygulama** ve tek bir Windows 11 bilgisayarda denendi. Sorun olursa [bildir](https://github.com/anlyetim/pebble-shell/issues).
 - Programları renklendirmek için iki küçük yardımcı, Pebble'ın renklendirme kütüphanesini o programların içine yükler; Windhawk da mod için aynısını yapar. Oyunlara ve hile korumalı programlara dokunulmaz. Pebble Shell kapanınca ya da çökünce programlar eski renklerine döner.
 - Görev Yöneticisi yönetici olarak çalışır. Onu renklendirmek için **Ayarlar > Sistem uygulamaları > Görev Yöneticisi'ne eriş** anahtarını aç: Windows bir kez sorar ve bir zamanlanmış görev kurulur. Pebble Shell kaldırılınca o da kaldırılır.
+- Touchpad hareketleri başta kapalıdır (**Ayarlar > Touchpad**). Açıkken Windows'un aynı parmaklar için kendi hareketleri kapanır; Pebble Shell kapanınca, çökünce ya da kaldırılınca geri gelir.
 - Windows görev çubuğu varsayılan olarak gizlenir; tepsi simgeleri çubukta durur.
 - Yönetici olarak çalışan pencereler taşınamaz ve gizlenemez. Böyle bir pencere öndeyken kısayollar çalışmaz.
 - Ayarlar `%LOCALAPPDATA%\PebbleShell` klasöründe durur. Telemetri ve güncelleme denetimi yoktur.
@@ -69,7 +71,7 @@ Dosyalar imzasız ve uygulama diğer programlara kod yüklediği için SmartScre
 (Get-FileHash .\PebbleShellAppSetup.exe).Hash
 ```
 
-SHA-256: `e96e3ae287888c195f0c9ad8d99ab14d27507eb2c456402a92bc08e4e8f9ac1a`
+SHA-256: `7c62850eef9dbd6f2b16c787f9af3fe4e09d76755ab6d795b23cbc7e6e5f089e`
 
 ## Kendin derle
 

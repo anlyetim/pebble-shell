@@ -9,6 +9,7 @@
 #include <shlobj.h>
 #include <shobjidl.h>
 #include <tlhelp32.h>
+#include <cstdio>
 #include <string>
 #include <vector>
 
@@ -29,6 +30,7 @@ struct Places {
     wstring RunKey() const { return Reg(L"Software\\Microsoft\\Windows\\CurrentVersion\\Run"); }
     wstring UninstallKey() const { return testRoot.empty() ? L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\PebbleShell" : Reg(L"x\\Uninstall"); }
     wstring RunOnceKey() const { return Reg(L"Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce"); }
+    wstring TouchpadKey() const { return Reg(L"Software\\Microsoft\\Windows\\CurrentVersion\\PrecisionTouchPad"); }
     static wstring Known(REFKNOWNFOLDERID id) {
         PWSTR p = nullptr;
         wstring s;
@@ -230,12 +232,41 @@ inline bool SetAutostart(const Places& p, const wstring& exe, bool on) {
 
 // ---- removing
 
+// While the shell's touchpad gestures are on, Windows' own swipes are off and the settings file notes what they were
+// ("windowsSwipes", -1: there was no value, -2: not changed). A normal end and the guard give them back; this is for a
+// copy that was killed together with its guard and is then removed, because the note goes with the settings.
+inline void ReturnSwipes(const Places& p) {
+    for (auto name : {L"state.dat", L"state.bak"}) {
+        HANDLE f = CreateFileW((p.DataFolder() + L"\\" + name).c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
+        if (f == INVALID_HANDLE_VALUE) continue;
+        LARGE_INTEGER size{};
+        std::string all;
+        DWORD got = 0;
+        if (GetFileSizeEx(f, &size) && size.QuadPart < (16 << 20)) all.resize(size_t(size.QuadPart));
+        if (!all.empty() && !ReadFile(f, all.data(), DWORD(all.size()), &got, nullptr)) got = 0;
+        CloseHandle(f);
+        all.resize(got);
+        size_t at = all.find("\ns\twindowsSwipes\t");
+        int kept[2] = {-2, -2};
+        if (at == all.npos || sscanf(all.c_str() + at + 17, "%d,%d", &kept[0], &kept[1]) != 2) continue;
+        for (int i = 0; i < 2; i++) {
+            auto value = i ? L"FourFingerSlideEnabled" : L"ThreeFingerSlideEnabled";
+            DWORD now = 1, n = sizeof(now), was = DWORD(kept[i]);
+            if (kept[i] == -2 || RegGetValueW(HKEY_CURRENT_USER, p.TouchpadKey().c_str(), value, RRF_RT_REG_DWORD, nullptr, &now, &n) || now) continue;
+            if (kept[i] < 0) RegDeleteKeyValueW(HKEY_CURRENT_USER, p.TouchpadKey().c_str(), value);
+            else RegSetKeyValueW(HKEY_CURRENT_USER, p.TouchpadKey().c_str(), value, REG_DWORD, &was, sizeof(was));
+        }
+        return;
+    }
+}
+
 // Deletes what the setup put there. Files still in use (this very program when it is the app, a library a program is
 // slow to let go of) are renamed and deleted by Windows' "run once" list at the next sign-in, with the folder.
 inline void Remove(const Places& p, const wstring& folder) {
     SetAutostart(p, folder + L"\\PebbleShell.exe", false);
     RegDeleteTreeW(HKEY_CURRENT_USER, p.UninstallKey().c_str());
     DeleteFileW(p.Shortcut().c_str());
+    ReturnSwipes(p);
     wstring data = p.DataFolder();
     for (auto name : {L"state.dat", L"state.bak", L"state.tmp", L"advanced.ini", L"crash.txt", L"symbols.txt", L"symbols.pdb", L"symbols.txt.new"})
         DeleteFileW((data + L"\\" + name).c_str());
