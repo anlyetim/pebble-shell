@@ -40,7 +40,7 @@
 /*
 # Pebble Shell
 
-**Version: v1.0r62**
+**Version: v1.0r63**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -7145,7 +7145,7 @@ struct Config {
     std::wstring swipes[6];  // three fingers sideways, up, down, then four
 } C;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0r62";
+constexpr wchar_t kRelease[] = L"v1.0r63";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -31371,8 +31371,8 @@ void ResolvePanelSources(std::vector<Note>& notes) {
 
 namespace WPTiling { namespace {
 constexpr wchar_t kHidden[] = L"PebbleShell.Hidden.v1";
-constexpr wchar_t kLifted[] = L"PebbleShell.Lifted.v1";  // always on top for as long as this mod wants it (see BandFloats)
-[[clang::no_destroy]] std::vector<HWND> onceLifted;  // by an earlier run
+constexpr wchar_t kLifted[] = L"PebbleShell.Lifted.v1";  // earlier versions kept floating windows always on top
+[[clang::no_destroy]] std::vector<HWND> onceLifted;
 #if PEBBLE_SHELL
 
 // A value set in the shell's settings window wins until the same setting is changed in Windhawk.
@@ -31485,10 +31485,6 @@ struct Node {
     COLORREF border = kColorDefault;
     ULONGLONG takenAt = 0;    // when it was taken in, and where it was then
     RECT cameFrom{};
-    bool lifted = false;      // always on top because of us, not by its own wish
-    int liftTries = 0;
-    ULONGLONG liftedAt = 0, leftAt = 0;
-    ULONGLONG usedAt = 0;     // when it last got the focus
     HMONITOR awayOn = nullptr;  // a floating one that was seen on another display
 };
 
@@ -32420,7 +32416,6 @@ void ForgetPending(HWND h) {
     if (g_hwnd && pendingWindows.empty()) KillTimer(g_hwnd,TIMER_ADMISSION);
 }
 
-void KeepFloatsAbove();
 void QueueWindow(HWND h,bool fullscreen) {
     DWORD pid=0;
     GetWindowThreadProcessId(h,&pid);
@@ -32447,7 +32442,6 @@ bool LeaveFullscreenAlone(HWND h) {
         if (g_msHwnd==h) g_msHwnd=nullptr;
         Unmanage(h);
     }
-    KeepFloatsAbove();  // the floating windows make way
     return true;
 }
 
@@ -32748,12 +32742,11 @@ void ReturnWindow(HWND h, bool minimized) {
     if (ShowWindowAsync(h, minimized ? SW_SHOWMINNOACTIVE : SW_SHOWNA))
         RemovePropW(h, kHidden);
 }
-constexpr UINT bandFlags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS;
 BOOL CALLBACK RecoverWindow(HWND h, LPARAM) {
     if (GetPropW(h, kLifted)) {
         RemovePropW(h, kLifted);
         onceLifted.push_back(h);
-        SetWindowPos(h, HWND_NOTOPMOST, 0, 0, 0, 0, bandFlags);
+        SetWindowPos(h, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS);
     }
     auto state = (UINT_PTR)GetPropW(h, kHidden);
     if (state == 1 || state == 2) {
@@ -32767,10 +32760,8 @@ BOOL CALLBACK RecoverWindow(HWND h, LPARAM) {
 }
 #if PEBBLE_SHELL
 
-void Unlift(Node* n, HWND after);
 void HideNode(Node* n) {
     if (n->hiddenByWm) return;
-    Unlift(n, HWND_NOTOPMOST);
     // A floating window comes back where it was left, also when it was moved by its own title bar.
     if (n->state == State::Floating && IsRectEmpty(&n->barOffset) && IsWindowVisible(n->hwnd) && !IsIconic(n->hwnd) && !IsZoomed(n->hwnd)) {
         n->floatRect = VisibleRect(n->hwnd);
@@ -33399,18 +33390,9 @@ void StackRing(Ring& g, bool over) {
         g.over = true;
         return;
     }
-    HWND above = GetWindow(g.target, GW_HWNDPREV);
-    auto onTop = [](HWND h) { return h && (GetWindowLongW(h, GWL_EXSTYLE) & WS_EX_TOPMOST); };
-    if (onTop(g.target)) {  // right above it, so below the bar, menus and whatever else is always on top
-        g.over = true;
-        if (above == g.window && onTop(g.window)) return;
-        if (!onTop(g.window) || !above) SetWindowPos(g.window, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
-        if (above && above != g.window) SetWindowPos(g.window, above, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
-        return;
-    }
     if (g.over) SetWindowPos(g.window, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
     g.over = false;
-    above = GetWindow(g.target, GW_HWNDPREV);
+    HWND above = GetWindow(g.target, GW_HWNDPREV);
     if (above == g.window) return;
     SetWindowPos(g.window, above ? above : HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
 }
@@ -33423,7 +33405,7 @@ bool PlaceRing(Ring& g, Node* n, DWORD rgb) {
     IntersectRect(&r, &r, &m->rc);
     if (RW(r) < 3 * px || RH(r) < 3 * px || !DrawRing(g, r, px, MulDiv(8, m->dpi, 96) + px - 1, rgb)) return false;
     if (!IsWindowVisible(g.window)) ShowWindow(g.window, SW_SHOWNOACTIVATE);
-    StackRing(g, GlideUp(m->h));
+    StackRing(g, GlideUp(m->h) || (GetWindowLongW(n->hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST));
     return true;
 }
 HWND FrontWindow();
@@ -33482,10 +33464,6 @@ void MonitorBorders(HMONITOR mon) {
 // from: what was in front when it was asked for.
 struct { HWND hwnd = nullptr, from = nullptr; ULONGLONG until = 0; int tries = 0; } frontSoon;
 constexpr UINT_PTR TIMER_FRONT = 13;
-// The window that gets the focus next, as far as is known.
-HWND hovered = nullptr;  // what the pointer is on
-HWND FocusTarget() { return frontSoon.hwnd ? frontSoon.hwnd : hovered; }
-bool AskedForFocus() { return frontSoon.hwnd != nullptr; }
 HWND FrontWindow() { return frontSoon.hwnd && GetTickCount64() < frontSoon.until ? frontSoon.hwnd : GetForegroundWindow(); }
 void KeepFloatsAbove();
 void PaintBorders();
@@ -33509,297 +33487,140 @@ void PaintBorders() {
     SyncRings();
 }
 
-std::wstring ClassOf(HWND h);
-// Floating windows over tiles are always on top while they are there: Windows brings a tile to the front when it gets the
-// focus, and putting it back afterwards could be seen as a flicker. Among themselves the smaller one is in front, whichever
-// has the focus. The layer does not help there: Windows brings the larger one to its front. But it is known beforehand which
-// window that will be, the one under the pointer or the one asked for with a key. It leaves the layer for that moment, still
-// before the tiles, and gets the focus below the smaller ones. They are the lowest of the windows that are always on
-// top, so the bar, panels and menus stay above them. They leave that layer while something maximized or fullscreen is on
-// their part of the display, when they reach over the bar, and as soon as they are no floating windows any more.
-// Windows of programs running as administrator are out of reach: for those KeepFloatsAbove has to do.
-std::vector<HWND> borrowed;  // popups of a tile, always on top as long as they are open
-HWND bandEnd = nullptr;     // an invisible window, the last of all that are always on top. A window that is put before it
-                            // enters the layer at that place in one step, without having been at the front of it.
-struct { HWND hwnd = nullptr; ULONGLONG since = 0; } front;  // the window with the focus, and since when
-std::atomic<bool> watchPointer{false};  // floating windows lie on each other
-bool OnTop(HWND h) { return h && (GetWindowLongW(h, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0; }
-// While another program is waited for, messages can come in and a window can be let go. Then the list is out of date.
-unsigned letGo = 0;
-// At once if its program is answering: what comes next relies on it. Otherwise as soon as it does.
-bool Restack(HWND h, HWND after) {
-    const unsigned was = letGo;
-    constexpr UINT flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER;
-    DWORD_PTR answer{};
-    const bool now = SendMessageTimeoutW(h, WM_NULL, 0, 0, SMTO_ABORTIFHUNG | SMTO_BLOCK, 15, &answer) != 0;
-    SetWindowPos(h, after, 0, 0, 0, 0, now ? flags : flags | SWP_ASYNCWINDOWPOS);
-    return was == letGo;
-}
-void Unlift(Node* n, HWND after = HWND_NOTOPMOST) {
-    if (!n->lifted) return;
-    n->lifted = false;
-    n->liftedAt = 0;
-    n->leftAt = GetTickCount64();
-    if (!IsWindow(n->hwnd)) return;
-    SetWindowPos(n->hwnd, after, 0, 0, 0, 0, bandFlags);  // behind an ordinary window it is an ordinary one again
-    RemovePropW(n->hwnd, kLifted);
-}
-void ReturnBorrowed(bool all) {
-    std::erase_if(borrowed, [&](HWND h) {
-        if (!all && IsWindow(h) && IsWindowVisible(h)) return false;
-        if (IsWindow(h) && GetPropW(h, kLifted)) {
-            SetWindowPos(h, HWND_NOTOPMOST, 0, 0, 0, 0, bandFlags | SWP_NOOWNERZORDER);
-            RemovePropW(h, kLifted);
-        }
-        return true;
-    });
-}
-void KeepBandEnd() {
-    if (!bandEnd) bandEnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"STATIC", L"", WS_POPUP, 0, 0, 0, 0,
-                                            nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
-    HWND last = nullptr;
-    for (HWND h = GetWindow(bandEnd, GW_HWNDNEXT); OnTop(h); h = GetWindow(h, GW_HWNDNEXT)) last = h;
-    if (last) SetWindowPos(bandEnd, last, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-}
-// The floating window a dialog belongs to; they stay together.
-Node* FloatOwner(Node* n) {
-    for (int i = 0; i < 8; i++) {
-        Node* o = FindNode(GetWindow(n->hwnd, GW_OWNER));
-        if (!o || o->state != State::Floating || o->hiddenByWm) break;
-        n = o;
-    }
-    return n;
-}
-HWND FocusTarget();
-bool AskedForFocus();
-void BandFloats() {
-    static bool inside = false;
-    if (inside) return;
-    inside = true;
-    struct Leave { ~Leave() { inside = false; } } leave;
-    const bool use = S.floatsOnTop && !S.floatAll && !g_paused && !g_exited;
-    ReturnBorrowed(!use);
-    if (HWND now = GetForegroundWindow(); now != front.hwnd) {
-        front = {now, GetTickCount64()};
-        if (Node* n = FindNode(now); n && n->state == State::Floating) n->usedAt = FloatOwner(n)->usedAt = GetTickCount64();
-    }
-    if (std::none_of(g_wins.begin(), g_wins.end(), [&](Node* n) { return n->lifted || (use && n->state == State::Floating && !n->hiddenByWm); })) {
-        watchPointer = false;
-        return;
-    }
-    KeepBandEnd();
-    struct Seen { HWND h; Node* n; RECT at; bool big; };
-    std::vector<Seen> order;  // from the front to the back: ours, those always on top, and what fills a display
-    EnumWindows([](HWND h, LPARAM p) WINAPI -> BOOL {
-        if (!IsWindowVisible(h) || IsIconic(h)) return TRUE;
-        Node* n = FindNode(h);
-        if (n && (n->hiddenByWm || !IsDisplayed(n->ws))) return TRUE;
-        const bool big = n ? n->state == State::Fullscreen || (n->state == State::Floating && IsZoomed(h)) : NativeFullscreen(h);
-        if (!n && !big && (!OnTop(h) || ClassOf(h) == kBorderClass)) return TRUE;
-        DWORD cloaked = 0;
-        DwmGetWindowAttribute(h, DWMWA_CLOAKED, &cloaked, sizeof(cloaked));
-        if (!cloaked) reinterpret_cast<std::vector<Seen>*>(p)->push_back({h, n, VisibleRect(h), big});
-        return TRUE;
-    }, (LPARAM)&order);
-    auto Find = [&](HWND h) { return std::find_if(order.begin(), order.end(), [&](auto& o) { return o.h == h; }); };
-    auto meet = [](const RECT& a, const RECT& b) { RECT both; return IntersectRect(&both, &a, &b) != FALSE; };
-
-    // How they should lie, from the front to the back.
-    struct Float { Node* n; Node* owner; RECT at; double area; bool want, step; HWND behind; };
-    std::vector<Float> list;
-    for (auto& o : order) {
-        Node* n = o.n;
-        if (!n || n->state != State::Floating || IsZoomed(o.h)) continue;
-        if (OnTop(o.h) && !n->lifted) {
-            // Always on top by its own wish, unless it got that from the lifted window it belongs to.
-            Node* owner = FindNode(GetWindow(o.h, GW_OWNER));
-            if (!owner || !owner->lifted || !SetPropW(o.h, kLifted, (HANDLE)1)) continue;
-            n->lifted = true;
-        }
-        Node* owner = FloatOwner(n);
-        const RECT r = owner == n ? o.at : VisibleRect(owner->hwnd);
-        list.push_back({n, owner, o.at, double(RW(r)) * RH(r), use && !n->elevated, false, nullptr});
-    }
-    std::stable_sort(list.begin(), list.end(), [](auto& x, auto& y) { return x.area < y.area; });
-    for (size_t i = 0; i < list.size();) {  // about the same size: the one last used
-        size_t k = i;
-        while (k < list.size() && list[k].area <= list[i].area * 1.05) k++;
-        std::stable_sort(list.begin() + i, list.begin() + k, [](auto& x, auto& y) {
-            return x.owner == y.owner ? x.n != x.owner && y.n == y.owner : x.owner->usedAt > y.owner->usedAt;
-        });
-        i = k;
-    }
-
-    // Which of them have to stay out of the layer.
-    bool pile = false;
-    for (size_t i = 0; i < list.size(); i++) for (size_t k = 0; k < i; k++) pile |= list[i].owner != list[k].owner && meet(list[i].at, list[k].at);
-    watchPointer = pile;
-    for (auto& f : list) {
-        bool tileBefore = false;
-        for (auto& o : order) {
-            if (o.n && o.n->state == State::Tiling && o.n->ws == f.n->ws) tileBefore = true;
-            if (!o.big || !meet(o.at, f.at)) continue;
-            f.want = false;
-            if (!tileBefore && !OnTop(o.h)) f.behind = o.h;
-            break;
-        }
-        for (auto& m : g_mons) {
-            RECT both, all;
-            if (IntersectRect(&both, &f.at, &m->rc) && UnionRect(&all, &both, &m->work) && !EqualRect(&all, &m->work)) f.want = false;
-        }
-    }
-    // The one that is about to get the focus, or has just got it: Windows brings it to the front a moment later.
-    if (pile) {
-        auto group = [](HWND h) -> Node* { Node* n = FindNode(h); return n && n->state == State::Floating ? FloatOwner(n) : nullptr; };
-        auto step = [&](Node* g) {
-            const auto at = std::find_if(list.begin(), list.end(), [&](auto& f) { return f.owner == g; });
-            if (!g || at == list.end() || std::none_of(list.begin(), at, [&](auto& f) { return meet(f.at, at->at); })) return;
-            for (auto it = at; it != list.end(); ++it)
-                it->step |= it->owner == g || std::any_of(at, it, [&](auto& f) { return f.step && meet(f.at, it->at); });
-        };
-        const HWND target = FocusTarget();
-        const ULONGLONG since = GetTickCount64() - front.since;
-        Node *next = group(target), *has = group(front.hwnd);
-        if (next != has || since < 250) step(next);
-        if (has != next && since < 100 && !AskedForFocus()) step(has);
-    }
-
-    // Out: the larger ones first, so that they keep their order.
-    for (auto it = list.rbegin(); it != list.rend(); ++it) {
-        Node* n = it->n;
-        if (!n->lifted || (it->want && !it->step)) continue;
-        if (it->want) {
-            n->lifted = false;
-            n->liftedAt = 0;
-            n->liftTries = 0;
-            RemovePropW(n->hwnd, kLifted);
-            if (!Restack(n->hwnd, HWND_NOTOPMOST)) return;
-        } else Unlift(n, it->behind ? it->behind : HWND_NOTOPMOST);
-    }
-    for (Node* n : g_wins)
-        if (n->lifted && std::none_of(list.begin(), list.end(), [&](auto& f) { return f.n == n; })) Unlift(n);
-    // It left the layer while the window it made way for was still coming to the front: behind that one.
-    for (auto& f : list)
-        if (!f.n->lifted && !f.want && !OnTop(f.n->hwnd) && GetTickCount64() - f.n->leftAt < 1500) {
-            const auto self = Find(f.n->hwnd), big = std::find_if(self, order.end(), [](auto& o) { return o.big && o.h == front.hwnd; });
-            if (big != order.end() && !OnTop(big->h) && meet(big->at, f.at)) SetWindowPos(f.n->hwnd, big->h, 0, 0, 0, 0, bandFlags);
-        }
-
-    // In: each at its place, before the next larger one that is there, otherwise at the end.
-    const auto now = GetTickCount64();
-    for (size_t i = 0; i < list.size(); i++) {
-        auto& f = list[i];
-        Node* n = f.n;
-        const HWND h = n->hwnd;
-        if (!f.want || f.step) continue;
-        if (n->lifted && OnTop(h)) { n->liftTries = 0; continue; }
-        if (n->liftTries >= 5 || now - n->liftedAt < 400) continue;  // on its way, or the program does not want it
-        if (!SetPropW(h, kLifted, (HANDLE)1)) { n->liftTries = 5; continue; }
-        HWND next = bandEnd;
-        for (size_t k = i + 1; k < list.size() && next == bandEnd; k++) if (list[k].n->lifted && OnTop(list[k].n->hwnd)) next = list[k].n->hwnd;
-        HWND before = GetWindow(next, GW_HWNDPREV);
-        while (before && before == h) before = GetWindow(before, GW_HWNDPREV);
-        n->lifted = true;
-        n->liftedAt = now;
-        if (!Restack(h, n->liftTries++ || !OnTop(before) ? HWND_TOPMOST : before)) return;
-    }
-
-    // Those that got before a smaller one all the same (a program brought itself up): behind it. And one that came to the front
-    // of all that is always on top goes back under the bar and the others.
-    std::vector<HWND> all;
-    for (HWND h = GetTopWindow(nullptr); h; h = GetWindow(h, GW_HWNDNEXT)) all.push_back(h);
-    auto place = [&](HWND h) { return std::find(all.begin(), all.end(), h) - all.begin(); };
-    auto put = [&](HWND h, HWND after) {
-        SetWindowPos(h, after, 0, 0, 0, 0, bandFlags | SWP_NOOWNERZORDER);
-        std::erase(all, h);
-        all.insert(std::find(all.begin(), all.end(), after) + 1, h);
-    };
-    for (size_t i = 0; i < list.size(); i++) {
-        auto& f = list[i];
-        const HWND h = f.n->hwnd;
-        if (f.n->elevated) continue;
-        HWND after = nullptr;
-        if (f.n->lifted)
-            for (auto& o : order)
-                if (!(o.n && o.n->lifted) && OnTop(o.h) && GetWindow(o.h, GW_OWNER) != h && meet(o.at, f.at) && place(o.h) > place(h) &&
-                    (!after || place(o.h) > place(after))) after = o.h;
-        for (size_t k = 0; k < i; k++) {
-            auto& small = list[k];
-            const HWND x = small.n->hwnd;
-            if (small.n->lifted != f.n->lifted || !meet(small.at, f.at) || place(x) < place(h) || (after && place(x) < place(after))) continue;
-            // Not under something maximized or a game that lies between them.
-            if (std::any_of(order.begin(), order.end(), [&](auto& o) { return o.big && place(o.h) > place(h) && place(o.h) < place(x); })) continue;
-            after = x;
-        }
-        if (after) put(h, after);
-    }
-}
-// A list or a panel that a tile opens has to be seen over a floating window too. (Menus are always on top by themselves.)
-void LiftPopup(HWND h) {
-    if (!S.floatsOnTop || S.floatAll || g_paused || OnTop(h) || FindNode(h) || !IsWindowVisible(h)) return;
-    HWND owner = GetWindow(h, GW_OWNER);
-    Node* tile = owner ? FindNode(GetAncestor(owner, GA_ROOT)) : nullptr;
-    if (!tile || tile->state != State::Tiling || tile->elevated) return;
-    RECT r{}, both;
-    GetWindowRect(h, &r);
-    for (Node* n : g_wins)
-        if (RECT f = VisibleRect(n->hwnd); n->lifted && IntersectRect(&both, &r, &f)) {
-            if (!SetPropW(h, kLifted, (HANDLE)2)) return;
-            borrowed.push_back(h);
-            SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, bandFlags | SWP_NOOWNERZORDER);
-            return;
-        }
-}
-
 // Windows brings a window to the front when it gets the focus, over a dialog or a setup window that lies on the tiles. The
 // tiles go back under the floating windows, whatever their size, also under one that belongs to another display and
-// reaches over. Only tiles are moved: a setup that runs as administrator would not let itself be. The one exception is a
-// floating window behind a maximized one or a game: a tile put under it would be gone as well, so the floating window comes forward.
+// reaches over. Of floating windows that lie on each other the larger one goes back under the smaller one. One behind a
+// maximized window or a game comes forward: a tile put under it would be gone as well.
+// Never moved are windows that belong to another one, such as dialogs, and those that have such a window open: Windows keeps
+// these together itself. Nor are windows of programs running as administrator, which would not let themselves be.
+// What to do is worked out here without touching a window. PLAN BEGIN
+struct Lying {  // from the front to the back
+    enum Kind { Tile, Float, Big, Other } kind;  // Big: maximized, fullscreen, a game
+    int place;                  // workspace
+    RECT at;
+    bool owned, owns, fixed;    // belongs to a window; one that belongs to it is open; cannot be moved
+};
+std::vector<std::pair<int, int>> PlanOrder(const std::vector<Lying>& w) {  // which one, and the one it goes behind
+    std::vector<std::pair<int, int>> moves;
+    std::vector<int> seq(w.size());
+    for (size_t i = 0; i < seq.size(); i++) seq[i] = (int)i;
+    auto put = [&](int which, int after) {
+        moves.push_back({which, after});
+        seq.erase(std::find(seq.begin(), seq.end(), which));
+        seq.insert(std::find(seq.begin(), seq.end(), after) + 1, which);
+    };
+    auto meet = [&](int a, int b) { RECT both; return IntersectRect(&both, &w[a].at, &w[b].at) != FALSE; };
+    auto size = [&](int a) { return double(w[a].at.right - w[a].at.left) * (w[a].at.bottom - w[a].at.top); };
+    auto free = [&](int a) { return !w[a].owned && !w[a].owns && !w[a].fixed; };
+    // Behind something big that has a tile before it: after that tile.
+    std::vector<bool> behind(w.size());
+    for (int f : std::vector<int>(seq)) {
+        if (w[f].kind != Lying::Float) continue;
+        int tile = -1, before = -1;
+        for (int o : seq) {
+            if (o == f) break;
+            if (w[o].place != w[f].place) continue;
+            if (w[o].kind == Lying::Tile) tile = o;
+            else if (w[o].kind == Lying::Big && tile >= 0) { before = tile; break; }
+        }
+        if (before < 0) continue;
+        if (free(f)) put(f, before);
+        else behind[f] = true;
+    }
+    // The larger one behind the smaller one. About the same size: they stay as they are, the one last used in front.
+    for (size_t round = 0; round < w.size() * w.size(); round++) {
+        bool again = false;
+        for (size_t i = 0; i < seq.size() && !again; i++) {
+            const int f = seq[i];
+            if (w[f].kind != Lying::Float || !free(f)) continue;
+            int after = -1;
+            for (size_t k = i + 1; k < seq.size(); k++) {
+                const int x = seq[k];
+                if (w[x].kind == Lying::Big && (w[x].place == w[f].place || meet(x, f))) break;  // it would come forward again
+                if (w[x].kind == Lying::Float && !w[x].owned && !behind[x] && meet(x, f) && size(x) * 1.05 < size(f)) after = x;
+            }
+            if (after >= 0) { put(f, after); again = true; }
+        }
+        if (!again) break;
+    }
+    // The tiles behind them all.
+    for (int t : [&] { std::vector<int> back(seq.rbegin(), seq.rend()); return back; }()) {
+        if (w[t].kind != Lying::Tile || w[t].owned || w[t].fixed) continue;
+        int under = -1;
+        for (size_t k = std::find(seq.begin(), seq.end(), t) - seq.begin() + 1; k < seq.size(); k++) {
+            const int f = seq[k];
+            if (w[f].kind == Lying::Big && w[f].place == w[t].place) break;  // it would be gone
+            if (w[f].kind == Lying::Float && !behind[f] && (w[f].place == w[t].place || meet(f, t))) under = f;
+        }
+        if (under >= 0) put(t, under);
+    }
+    return moves;
+}
+// PLAN END
+// A program can answer by putting its window back. After a few rounds it may keep it for a while, and in all there are never
+// more than so many requests in a second.
+bool MayMove(HWND h) {
+    struct Rounds { ULONGLONG since = 0; int count = 0; };
+    static std::map<HWND, Rounds> rounds;
+    static Rounds all;
+    const auto now = GetTickCount64();
+    if (now - all.since > 1000) all = {now, 0};
+    if (all.count >= 60) return false;
+    if (rounds.size() > 200) std::erase_if(rounds, [&](auto& r) { return now - r.second.since > 5000; });
+    Rounds& r = rounds[h];
+    if (now - r.since > (r.count >= 20 ? 5000 : 3000)) r = {now, 0};
+    if (r.count >= 20) return false;
+    r.count++;
+    all.count++;
+    return true;
+}
 bool Dragging();
 void KeepFloatsAbove() {
-    if (Dragging()) return;
-    BandFloats();
-    if (!S.floatsOnTop || S.floatAll || g_paused) return;
+    if (!S.floatsOnTop || S.floatAll || g_paused || Dragging()) return;
     if (std::none_of(g_wins.begin(), g_wins.end(), [](Node* n) { return n->state == State::Floating && !n->hiddenByWm; })) return;
-    struct Shown { Node* n; HMONITOR full; RECT at; bool behind; };  // full: a fullscreen program that is nobody's, on this display
-    std::vector<Shown> order;  // from the front to the back
+    struct Found { std::vector<HWND> windows, owners; std::vector<Lying> lying; } found;
     EnumWindows([](HWND h, LPARAM p) WINAPI -> BOOL {
+        auto& all = *reinterpret_cast<Found*>(p);
+        if (!IsWindowVisible(h)) return TRUE;
+        const HWND owner = GetWindow(h, GW_OWNER);
+        if (owner) all.owners.push_back(owner);
+        if (IsIconic(h)) return TRUE;
         Node* n = FindNode(h);
-        if (n && IsDisplayed(n->ws) && !n->hiddenByWm && IsWindowVisible(h) && !IsIconic(h)) reinterpret_cast<std::vector<Shown>*>(p)->push_back({n});
-        BOOL cloaked = FALSE;
-        if (!n && NativeFullscreen(h) && !(SUCCEEDED(DwmGetWindowAttribute(h, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) && cloaked))
-            reinterpret_cast<std::vector<Shown>*>(p)->push_back({nullptr, MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST)});
+        Lying l{Lying::Other, -1, {}, owner != nullptr, false, false};
+        if (n) {
+            if (!IsDisplayed(n->ws) || n->hiddenByWm) return TRUE;
+            l.place = MonIndex(n->ws->mon);
+            l.at = n->state == State::Tiling ? n->rect : VisibleRect(h);
+            l.fixed = n->elevated;
+            if (n->state == State::Tiling) l.kind = Lying::Tile;
+            else if (n->state == State::Fullscreen) l.kind = Lying::Big;
+            else if (n->state == State::Floating && !IsZoomed(h) && !(GetWindowLongW(h, GWL_EXSTYLE) & WS_EX_TOPMOST)) l.kind = Lying::Float;
+        } else {
+            BOOL cloaked = FALSE;
+            if (!NativeFullscreen(h) || (SUCCEEDED(DwmGetWindowAttribute(h, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) && cloaked)) return TRUE;
+            l.kind = Lying::Big;
+            GetWindowRect(h, &l.at);
+            const HMONITOR on = MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST);
+            for (auto& m : g_mons) if (m->h == on) l.place = MonIndex(m.get());
+        }
+        all.windows.push_back(h);
+        all.lying.push_back(l);
         return TRUE;
-    }, (LPARAM)&order);
-    auto floats = [](Node* n) { return n && n->state == State::Floating && !IsZoomed(n->hwnd) && !(GetWindowLongW(n->hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST); };
-    std::vector<std::pair<HWND, HWND>> forward;  // which one, and the tile it follows for now
-    for (size_t i = 0; i < order.size(); i++) {
-        Shown& f = order[i];
-        if (!floats(f.n)) continue;
-        f.at = VisibleRect(f.n->hwnd);
-        HWND tile = nullptr, before = nullptr;
-        for (size_t k = 0; k < i && !f.behind; k++) {
-            const Shown& o = order[k];
-            if (o.n ? o.n->ws != f.n->ws : o.full != f.n->ws->mon->h) continue;
-            if (o.n && o.n->state == State::Tiling) tile = o.n->hwnd;
-            else if ((!o.n || o.n->state == State::Fullscreen) && tile) { f.behind = true; before = tile; }
-        }
-        if (f.behind && !f.n->elevated) forward.push_back({f.n->hwnd, before});
-    }
-    for (size_t i = order.size(); i-- > 0;) {
-        Node* t = order[i].n;
-        if (!t || t->state != State::Tiling) continue;
-        HWND under = nullptr;
-        for (size_t k = i + 1; k < order.size(); k++) {
-            const Shown& f = order[k];
-            RECT both;
-            if (floats(f.n) && !f.behind && (f.n->ws == t->ws || IntersectRect(&both, &f.at, &t->rect))) under = f.n->hwnd;
-        }
-        if (under) SetWindowPos(t->hwnd, under, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS);
-    }
-    // Behind the tile first: Windows does not always let a window be put in front of the active one. The next look puts the tile under it.
-    for (auto it = forward.rbegin(); it != forward.rend(); ++it)
-        SetWindowPos(it->first, it->second, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS);
+    }, (LPARAM)&found);
+    for (size_t i = 0; i < found.windows.size(); i++)
+        found.lying[i].owns = std::find(found.owners.begin(), found.owners.end(), found.windows[i]) != found.owners.end();
+    for (auto [which, after] : PlanOrder(found.lying))
+        if (MayMove(found.windows[which]))
+            SetWindowPos(found.windows[which], found.windows[after], 0, 0, 0, 0,
+                         SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS);
+}
+// Windows tells about a new front window before the window is there. So the order is looked at again a few times right after.
+constexpr UINT_PTR TIMER_ORDER = 14;
+int orderLooks = 0;
+void LookAtOrderSoon() {
+    if (!g_hwnd || !S.floatsOnTop || S.floatAll || g_paused) return;
+    orderLooks = 6;
+    SetTimer(g_hwnd, TIMER_ORDER, 15, nullptr);
 }
 
 void ForceForeground(HWND h) {
@@ -33808,7 +33629,6 @@ void ForceForeground(HWND h) {
     const Node* before = FindNode(now);
     // With a program running as administrator in front Windows refuses: no border ahead then.
     frontSoon = {h, now, before && before->elevated ? 0 : GetTickCount64() + 150, 0};
-    if (watchPointer && !Dragging()) BandFloats();
     PaintBorders();
     SendMaskKey();  // gives this process the "last input" right
     SetForegroundWindow(h);
@@ -35232,7 +35052,7 @@ bool ShouldManage(HWND h, bool& forceFloat) {
     if (panel || GetWindow(h, GW_OWNER)) forceFloat = true;
     if (S.floatNonResizable && !thick) forceFloat = true;
     if (ex & WS_EX_DLGMODALFRAME) forceFloat = true;
-    if ((ex & WS_EX_TOPMOST) && !GetPropW(h, kLifted) && std::find(onceLifted.begin(), onceLifted.end(), h) == onceLifted.end()) forceFloat = true;
+    if ((ex & WS_EX_TOPMOST) && std::find(onceLifted.begin(), onceLifted.end(), h) == onceLifted.end()) forceFloat = true;
     return true;
 }
 
@@ -35686,14 +35506,12 @@ void Unmanage(HWND h) {
     if (n && slide.outgoing) { EndSlide(); n=FindNode(h); }
     if(n) LimitRunningMotion();
     if (!n) return;
-    letGo++;
     if(!IsRectEmpty(&n->barOffset) && n->state==State::Floating && IsWindow(h) &&
        !IsZoomed(h) && !IsIconic(h)) PlaceNow(h,n->floatRect);
     if (n->hiddenByWm && IsWindow(h)) ReturnWindow(h, n->state == State::Minimized);
     if(h==pad.hwnd) pad={};
     if(h==pad.neighbor) pad.neighbor=nullptr;
     if (h==closeFx.source && (!IsWindow(h) || !IsWindowVisible(h)) && !AnimateClose()) ClearClose();
-    Unlift(n);
     Workspace* ws = n->ws;
     bool wasTop = !ws->focus.empty() && ws->focus[0] == n;
     DetachTiling(n);
@@ -35733,13 +35551,7 @@ void UnmanageAll() {
     StopDrag(true);
     EndSlide();
     SyncTaskbar(true);
-    ReturnBorrowed(true);
-    letGo++;
-    if (bandEnd) DestroyWindow(std::exchange(bandEnd, nullptr));
-    watchPointer = false;
-    hovered = nullptr;
     for (Node* n : g_wins) {
-        Unlift(n);
         if (IsWindow(n->hwnd)) {
             if (n->hiddenByWm)
                 ReturnWindow(n->hwnd, n->state == State::Minimized);
@@ -35749,15 +35561,15 @@ void UnmanageAll() {
                 DwmSetWindowAttribute(n->hwnd, kBorderAttr, &c, sizeof(c));
             }
         }
-        delete n;
     }
-    g_wins.clear();
-    RestoreTransitions(true);
     for (auto& w : g_wss) {
-        DeleteSplits(w->root);
+        DeleteSplits(w->root);  // looks at the windows in them, which must still be there
         w->focus.clear();
         if (!IsDisplayed(w.get())) w->mon = nullptr;
     }
+    for (Node* n : g_wins) delete n;
+    g_wins.clear();
+    RestoreTransitions(true);
 }
 
 BOOL CALLBACK EnumWinProc(HWND h, LPARAM lp) {
@@ -37018,6 +36830,7 @@ void InitWorld() {
 // ============================================================================
 
 void OnForeground(HWND h) {
+    LookAtOrderSoon();
     if (h != frontSoon.hwnd) frontSoon.hwnd = nullptr;
     Node* n = FindNode(h);
     if (!n && TryManage(h, false)) n = FindNode(h);
@@ -37122,7 +36935,7 @@ void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj,
         case EVENT_OBJECT_UNCLOAKED: {
             Node* n = FindNode(h);
             if (!n) {
-                if (!TryManage(h, false)) LiftPopup(h);
+                TryManage(h, false);
             } else if (n->hiddenByWm && GetTickCount() - n->visTick > 400 &&
                        IsWindowVisible(h)) {
                 // The app showed a window of a hidden workspace again (or our own hide/show requests arrived late
@@ -37192,7 +37005,6 @@ void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj,
                 nativeLast = g_msStart = VisibleRect(h);
                 nativeResized = false;
                 nativeDue=FrameNow();
-                if (auto* moving=FindNode(h); moving && moving->lifted) SetWindowPos(h,HWND_TOPMOST,0,0,0,0,bandFlags|SWP_NOOWNERZORDER);
             }
             break;
         case EVENT_SYSTEM_MOVESIZEEND: {
@@ -37745,14 +37557,6 @@ void SettleFloats() {
 }
 
 constexpr UINT_PTR TIMER_BADGE = 6;
-void Hover(POINT pt) {
-    if (!watchPointer) { hovered = nullptr; return; }
-    HWND h = WindowFromPoint(pt);
-    h = h ? GetAncestor(h, GA_ROOT) : nullptr;
-    if (h == hovered) return;
-    hovered = h;
-    if (!Dragging()) BandFloats();
-}
 void CheckTileBounds() {
     if(g_msHwnd || g_paused || slide.outgoing || movingFrames)return;
     for(auto* n:g_wins) {
@@ -37840,8 +37644,7 @@ constexpr UINT liftFlags=SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE|
 void BeginLift(Node* n) {
     HWND h=n->hwnd;
     drag.snapDistance=MulDiv(32,n->ws->mon->dpi,96);
-    if (n->lifted) SetWindowPos(h,HWND_TOPMOST,0,0,0,0,liftFlags);
-    else if (!(GetWindowLongW(h,GWL_EXSTYLE)&WS_EX_TOPMOST))
+    if (!(GetWindowLongW(h,GWL_EXSTYLE)&WS_EX_TOPMOST))
         drag.raised=SetWindowPos(h,HWND_TOPMOST,0,0,0,0,liftFlags)!=FALSE;
     if (n->state!=State::Tiling) return;
     Workspace scratch;
@@ -38193,9 +37996,8 @@ std::mutex g_snapLock;
 std::vector<NodeSnap> g_snap;
 std::atomic<bool> hkDrag{false}, hkResize{false}, skipSoloRelease{false};
 std::atomic<bool> keyDrag{false};  // that drag is held by a key, not by a button
-constexpr UINT WM_DRAG_BEGIN = WM_APP + 87, WM_DRAG_END = WM_APP + 88, WM_CORNER_CLICK = WM_APP + 89, WM_WHEEL_WS = WM_APP + 90, WM_POINTER_MOVED = WM_APP + 91, WM_POINTER_PRESS = WM_APP + 92;
+constexpr UINT WM_DRAG_BEGIN = WM_APP + 87, WM_DRAG_END = WM_APP + 88, WM_CORNER_CLICK = WM_APP + 89, WM_WHEEL_WS = WM_APP + 90, WM_POINTER_MOVED = WM_APP + 91;
 std::atomic<bool> pointerMoved{false};  // told once until it is looked at
-std::atomic<LPARAM> pointerSeen{0};     // where it was then
 void RebuildSnapshot() {
     std::vector<NodeSnap> s;
     s.reserve(g_wins.size());
@@ -38279,18 +38081,12 @@ LRESULT CALLBACK MouseProc(int code, WPARAM msg, LPARAM lp) {
     }
     if (msg == WM_MOUSEMOVE) {
         static DWORD told = 0;
-        if ((S.focusFollowsCursor || watchPointer) && !hkDrag && !g_paused && e->time - told >= 8 && !pointerMoved.exchange(true)) {
+        if (S.focusFollowsCursor && !hkDrag && !g_paused && e->time - told >= 8 && !pointerMoved.exchange(true)) {
             told = e->time;
-            PostMessageW(g_hwnd, WM_POINTER_MOVED, 0, MAKELPARAM((short)e->pt.x, (short)e->pt.y));
+            PostMessageW(g_hwnd, WM_POINTER_MOVED, 0, 0);
         }
         return CallNextHookEx(nullptr,code,msg,lp);
     }
-    // A press right after a quick move, or a touch: the window manager looks before the window gets it.
-    if (watchPointer && !g_paused && !hkDrag && (msg==WM_LBUTTONDOWN || msg==WM_RBUTTONDOWN || msg==WM_MBUTTONDOWN))
-        if (const LPARAM at = MAKELPARAM((short)e->pt.x, (short)e->pt.y); at != pointerSeen) {
-            DWORD_PTR r;
-            SendMessageTimeoutW(g_hwnd, WM_POINTER_PRESS, 0, at, SMTO_ABORTIFHUNG, 40, &r);
-        }
     if (msg == WM_MOUSEWHEEL && S.wheel && !g_paused && !hkDrag && !(e->flags & LLMHF_INJECTED) && CurMods() == KM_WIN) {
         // Fine wheels and touchpads send parts of a notch.
         static int turned = 0;
@@ -38671,13 +38467,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         }
         case WM_POINTER_MOVED:
             pointerMoved = false;
-            pointerSeen = lp;
-            Hover({(short)LOWORD(lp), (short)HIWORD(lp)});
             if (!drag.hwnd) FfcTick();
-            return 0;
-        case WM_POINTER_PRESS:
-            pointerSeen = lp;
-            Hover({(short)LOWORD(lp), (short)HIWORD(lp)});
             return 0;
         case WM_WHEEL_WS: WheelWorkspace((int)wp, {(short)LOWORD(lp), (short)HIWORD(lp)}); return 0;
         case WM_DRAG_FRAME: DragFrame(wp != 0); return 0;
@@ -38878,6 +38668,10 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                             for (auto* n:g_wins) if (n->preview && n->preview->Pack()) break;  // one at a time
                     }
                     RebuildKeyTable();
+                    break;
+                case TIMER_ORDER:
+                    if (--orderLooks <= 0) KillTimer(h, TIMER_ORDER);
+                    KeepFloatsAbove();
                     break;
                 case TIMER_FRONT:
                     FrontDue();
