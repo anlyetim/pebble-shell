@@ -40,7 +40,7 @@
 /*
 # Pebble Shell
 
-**Version: v1.0r63**
+**Version: v1.0r64**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -7145,7 +7145,7 @@ struct Config {
     std::wstring swipes[6];  // three fingers sideways, up, down, then four
 } C;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0r63";
+constexpr wchar_t kRelease[] = L"v1.0r64";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -33489,8 +33489,7 @@ void PaintBorders() {
 
 // Windows brings a window to the front when it gets the focus, over a dialog or a setup window that lies on the tiles. The
 // tiles go back under the floating windows, whatever their size, also under one that belongs to another display and
-// reaches over. Of floating windows that lie on each other the larger one goes back under the smaller one. One behind a
-// maximized window or a game comes forward: a tile put under it would be gone as well.
+// reaches over. A floating window behind a maximized one or a game comes forward: a tile put under it would be gone as well.
 // Never moved are windows that belong to another one, such as dialogs, and those that have such a window open: Windows keeps
 // these together itself. Nor are windows of programs running as administrator, which would not let themselves be.
 // What to do is worked out here without touching a window. PLAN BEGIN
@@ -33510,7 +33509,6 @@ std::vector<std::pair<int, int>> PlanOrder(const std::vector<Lying>& w) {  // wh
         seq.insert(std::find(seq.begin(), seq.end(), after) + 1, which);
     };
     auto meet = [&](int a, int b) { RECT both; return IntersectRect(&both, &w[a].at, &w[b].at) != FALSE; };
-    auto size = [&](int a) { return double(w[a].at.right - w[a].at.left) * (w[a].at.bottom - w[a].at.top); };
     auto free = [&](int a) { return !w[a].owned && !w[a].owns && !w[a].fixed; };
     // Behind something big that has a tile before it: after that tile.
     std::vector<bool> behind(w.size());
@@ -33526,22 +33524,6 @@ std::vector<std::pair<int, int>> PlanOrder(const std::vector<Lying>& w) {  // wh
         if (before < 0) continue;
         if (free(f)) put(f, before);
         else behind[f] = true;
-    }
-    // The larger one behind the smaller one. About the same size: they stay as they are, the one last used in front.
-    for (size_t round = 0; round < w.size() * w.size(); round++) {
-        bool again = false;
-        for (size_t i = 0; i < seq.size() && !again; i++) {
-            const int f = seq[i];
-            if (w[f].kind != Lying::Float || !free(f)) continue;
-            int after = -1;
-            for (size_t k = i + 1; k < seq.size(); k++) {
-                const int x = seq[k];
-                if (w[x].kind == Lying::Big && (w[x].place == w[f].place || meet(x, f))) break;  // it would come forward again
-                if (w[x].kind == Lying::Float && !w[x].owned && !behind[x] && meet(x, f) && size(x) * 1.05 < size(f)) after = x;
-            }
-            if (after >= 0) { put(f, after); again = true; }
-        }
-        if (!again) break;
     }
     // The tiles behind them all.
     for (int t : [&] { std::vector<int> back(seq.rbegin(), seq.rend()); return back; }()) {
