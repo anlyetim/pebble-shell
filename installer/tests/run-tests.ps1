@@ -64,6 +64,13 @@ $m=Get-ItemProperty "$mods\pebble-shell";$s=Get-Item "$mods\pebble-shell\Setting
 Ok 'file name form' ($m.LibraryFileName -match '^pebble-shell_1\.0_\d{6}\.dll$')
 Ok 'both DLLs' ((Test-Path "$data\Engine\Mods\32\$($m.LibraryFileName)") -and (Test-Path "$data\Engine\Mods\64\$($m.LibraryFileName)"))
 Ok 'include, exclude, version, on' ($m.Include -eq 'a.exe|b.exe' -and $m.Exclude -eq '*\Games\*' -and $m.Version -eq '1.0' -and $m.Disabled -eq 0 -and $m.Architecture -eq '')
+# Which release is installed: from its kRelease line, from a published source's SHA-256, or neither.
+$ms="$data\ModsSource\pebble-shell.wh.cpp";$keep=[IO.File]::ReadAllBytes($ms)
+$repo=if(Test-Path "$PSScriptRoot\..\..\.git"){"$PSScriptRoot\..\.."}else{"$PSScriptRoot\..\..\pebble-shell"};cmd /c "git -C ""$repo"" show v1.0-r49:pebble-shell.wh.cpp > ""$ms"" 2>nul"
+if($LASTEXITCODE -eq 0){[IO.File]::WriteAllText($ms,([IO.File]::ReadAllText($ms) -replace "`r?`n","`r`n"));Run --dry-run --install;Ok 'names r49 by its hash, also with CRLF' ($out -match 'update from v1\.0r49')}else{'  skip  r49 by hash (no pebble-shell repository beside)'}
+[IO.File]::WriteAllText($ms,"x`nconstexpr wchar_t kRelease[] = L""v1.0r99"";`n");Run --dry-run --install;Ok 'names it by its kRelease line' ($out -match 'update from v1\.0r99')
+[IO.File]::WriteAllText($ms,"unknown");Run --dry-run --install;Ok 'unknown source is an older version' ($out -match 'update from an older version')
+[IO.File]::WriteAllBytes($ms,$keep)
 Ok 'settings' ($s.GetValue('on') -eq 1 -and $s.GetValueKind('on') -eq 'DWord' -and $s.GetValue('size') -eq 10 -and $s.GetValue('name') -eq "A `"b`" $([char]0xe7)" -and $s.GetValue('list[0].app') -eq 'x' -and $s.GetValue('list[0].show') -eq 1 -and $s.ValueCount -eq 5)
 Ok 'source is byte for byte' ((Get-FileHash "$data\ModsSource\pebble-shell.wh.cpp").Hash -eq (Get-FileHash "$src\v1.cpp").Hash)
 Ok 'compiler libraries' ((Test-Path "$data\Engine\Mods\32\libc++.whl") -and (Test-Path "$data\Engine\Mods\64\windhawk-mod-shim.dll"))

@@ -1,0 +1,5 @@
+# SHA-256 of each published pebble-shell.wh.cpp (line ends as LF), and its name. Used to name an installed source that has no kRelease line.
+bf42b7bcc3270ded083c59705a6d758a2c05f57a7fc694c3c70098087d6b617e v1.0r44
+1875975edfa003f3c2d0ffca170b89d21e5a0867a2d50782ca94aac3e5025402 v1.0r47
+36287bb69b1c3f810049df5a46ab155c67040d7de5c18bf30a632aa236051db3 v1.0r49
+d533045ffbc135efdaec32172e3f5458d0145596d4ac89544dcedf52d092a292 v1.0r56
