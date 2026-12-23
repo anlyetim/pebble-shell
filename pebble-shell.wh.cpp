@@ -40,7 +40,7 @@
 /*
 # Pebble Shell
 
-**Version: v1.0r64**
+**Version: v1.0r65**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -7145,7 +7145,7 @@ struct Config {
     std::wstring swipes[6];  // three fingers sideways, up, down, then four
 } C;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0r64";
+constexpr wchar_t kRelease[] = L"v1.0r65";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -33539,23 +33539,36 @@ std::vector<std::pair<int, int>> PlanOrder(const std::vector<Lying>& w) {  // wh
     return moves;
 }
 // PLAN END
-// A program can answer by putting its window back. After a few rounds it may keep it for a while, and in all there are never
-// more than so many requests in a second.
-bool MayMove(HWND h) {
-    struct Rounds { ULONGLONG since = 0; int count = 0; };
-    static std::map<HWND, Rounds> rounds;
-    static Rounds all;
-    const auto now = GetTickCount64();
-    if (now - all.since > 1000) all = {now, 0};
-    if (all.count >= 60) return false;
-    if (rounds.size() > 200) std::erase_if(rounds, [&](auto& r) { return now - r.second.since > 5000; });
-    Rounds& r = rounds[h];
-    if (now - r.since > (r.count >= 20 ? 5000 : 3000)) r = {now, 0};
-    if (r.count >= 20) return false;
-    r.count++;
-    all.count++;
-    return true;
-}
+// Requests are posted and take effect a little later: one that is on its way is not sent again. When a program puts its window
+// back without having got the focus, that is an answer; after a few rounds it may keep it for a while. REQUESTS BEGIN
+struct Requests {
+    struct One { HWND after = nullptr; ULONGLONG sent = 0, wait = 0, arrived = 0, since = 0; int undone = 0; bool open = false; };
+    std::map<HWND, One> list;
+    void Activated(HWND h) {  // Windows brings it to the front now, so what was asked before no longer counts
+        if (auto it = list.find(h); it != list.end()) { it->second.open = false; it->second.arrived = 0; it->second.wait = 0; }
+    }
+    // Everything that is wrong at the moment, before anything is sent: whatever is not in it has arrived.
+    void Look(const std::vector<HWND>& wrong, ULONGLONG now) {
+        for (auto& [h, r] : list)
+            if (r.open && std::find(wrong.begin(), wrong.end(), h) == wrong.end()) { r.open = false; r.arrived = now; r.wait = 0; }
+        if (list.size() > 200) std::erase_if(list, [&](auto& r) { return now - r.second.sent > 10000; });
+    }
+    bool Send(HWND h, HWND after, ULONGLONG now) {
+        One& r = list[h];
+        if (now - r.since > 3000) { r.since = now; r.undone = 0; }
+        if (r.undone >= 10) return false;
+        if (r.open && r.after == after && now - r.sent < r.wait) return false;
+        if (r.arrived && now - r.arrived < 1000) r.undone++;  // it had been there
+        r.arrived = 0;
+        r.wait = r.open ? std::min<ULONGLONG>(r.wait * 2, 1000) : 100;  // a busy program: not more and more of them
+        r.open = true;
+        r.after = after;
+        r.sent = now;
+        return true;
+    }
+};
+// REQUESTS END
+[[clang::no_destroy]] Requests requests;
 bool Dragging();
 void KeepFloatsAbove() {
     if (!S.floatsOnTop || S.floatAll || g_paused || Dragging()) return;
@@ -33591,15 +33604,21 @@ void KeepFloatsAbove() {
     }, (LPARAM)&found);
     for (size_t i = 0; i < found.windows.size(); i++)
         found.lying[i].owns = std::find(found.owners.begin(), found.owners.end(), found.windows[i]) != found.owners.end();
-    for (auto [which, after] : PlanOrder(found.lying))
-        if (MayMove(found.windows[which]))
+    const auto plan = PlanOrder(found.lying);
+    std::vector<HWND> wrong;
+    for (auto& move : plan) wrong.push_back(found.windows[move.first]);
+    const auto now = GetTickCount64();
+    requests.Look(wrong, now);
+    for (auto [which, after] : plan)
+        if (requests.Send(found.windows[which], found.windows[after], now))
             SetWindowPos(found.windows[which], found.windows[after], 0, 0, 0, 0,
                          SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS);
 }
 // Windows tells about a new front window before the window is there. So the order is looked at again a few times right after.
 constexpr UINT_PTR TIMER_ORDER = 14;
 int orderLooks = 0;
-void LookAtOrderSoon() {
+void LookAtOrderSoon(HWND h) {
+    requests.Activated(h);
     if (!g_hwnd || !S.floatsOnTop || S.floatAll || g_paused) return;
     orderLooks = 6;
     SetTimer(g_hwnd, TIMER_ORDER, 15, nullptr);
@@ -36812,7 +36831,7 @@ void InitWorld() {
 // ============================================================================
 
 void OnForeground(HWND h) {
-    LookAtOrderSoon();
+    LookAtOrderSoon(h);
     if (h != frontSoon.hwnd) frontSoon.hwnd = nullptr;
     Node* n = FindNode(h);
     if (!n && TryManage(h, false)) n = FindNode(h);
