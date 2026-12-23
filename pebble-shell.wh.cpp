@@ -40,6 +40,8 @@
 /*
 # Pebble Shell
 
+**Version: v1.0r57**
+
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
 windows or automatic tiling in Settings.
@@ -71,7 +73,10 @@ bar and follow its layout and scale, independent of the Windows taskbar.
   - **Win+R**: the Run panel, **Win+.**: the emoji panel
   - **Alt+Tab**: the shell's switcher, in the look of Windows'
   - **Win + left or right drag**: move or resize the window under the pointer
+  - **Win+X**, **Win+Z** held down: move or resize the window under the pointer, without a mouse button
   - **Win + mouse wheel**: the next or previous workspace of that display
+  - **Win+V**: the clipboard history, while the shell keeps one (its button under Bar turns it on or off)
+- While a program running as administrator is in front, Windows passes no keys to the shell, so none of its shortcuts work there.
 - Settings > Touchpad turns on swipes with three and four fingers on precision touchpads (off by default).
   For the fingers used there Windows' own swipes are set to "Nothing", and put back when the gestures or the mod are turned off.
 - The shortcuts for windows and workspaces start empty: add the ones you want in Settings > Shortcuts.
@@ -582,6 +587,11 @@ Licensed under GPL-3.0.
 - searchShortcut: ""
   $name: Search shortcut (when separate)
   $name:tr: Arama kısayolu (ayrıyken)
+- clipboardShortcut: "Win+V"
+  $name: Clipboard history shortcut
+  $name:tr: Pano geçmişi kısayolu
+  $description: Opens the shell's own history. While that is turned off, or with an empty field, the keys stay with Windows.
+  $description:tr: Kabuğun kendi geçmişini açar. O kapalıyken ya da alan boşken tuşlar Windows'ta kalır.
 - sidebarShortcut: "Win+N"
   $name: Notification center shortcut
   $name:tr: Bildirim merkezi kısayolu
@@ -917,6 +927,16 @@ Licensed under GPL-3.0.
 - mouseResize: true
   $name: Resize windows with Win + right mouse button
   $name:tr: Pencereleri Win + sağ tuşla boyutlandır
+- moveKey: "Win+X"
+  $name: Keys that move the window under the pointer while they are held
+  $name:tr: Basılı tutulunca imlecin altındaki pencereyi taşıyan tuşlar
+  $description: Works like Win + left mouse button. Empty gives the keys back to Windows.
+  $description:tr: Win + sol tuş gibi çalışır. Boş bırakılırsa tuşlar Windows'a geri döner.
+- resizeKey: "Win+Z"
+  $name: Keys that resize the window under the pointer while they are held
+  $name:tr: Basılı tutulunca imlecin altındaki pencereyi boyutlandıran tuşlar
+  $description: Works like Win + right mouse button. Empty gives the keys back to Windows.
+  $description:tr: Win + sağ tuş gibi çalışır. Boş bırakılırsa tuşlar Windows'a geri döner.
 - innerGap: 10
   $name: Gap between windows (px)
   $name:tr: İç boşluk (px)
@@ -3268,7 +3288,7 @@ Choose a location for your JSON file|Speicherort für die JSON-Datei wählen|Cho
 Choose a profile and confirm changes|Profil wählen und Änderungen bestätigen|Choisissez un profil et confirmez|Bir profil seç ve değişiklikleri onayla|选择配置并确认更改|プロファイルを選んで確認|프로필을 고르고 확인|Elige un perfil y confirma los cambios|Scegli un profilo e conferma|Выберите профиль и подтвердите|प्रोफ़ाइल चुनें और पुष्टि करें|Escolha um perfil e confirme
 Profiles include shell preferences, schedules, notification center buttons, bar order, workspace layouts and matching shortcuts. They exclude personal content and custom commands.|Profile enthalten Einstellungen, Zeitpläne, Tasten der Mitteilungszentrale, Leistenreihenfolge, Anordnungen und passende Kurzbefehle. Persönliche Inhalte und eigene Befehle sind nicht enthalten.|Les profils contiennent les préférences, horaires, boutons du centre de notifications, ordre de la barre, dispositions et raccourcis correspondants. Ni contenu personnel ni commandes.|Profilde kabuk ayarları, saat planları, bildirim merkezi düğmeleri, çubuk sırası, çalışma alanı düzenleri ve eşleşen kısayollar bulunur. Kişisel içerik ve özel komutlar bulunmaz.|配置包含偏好、时间计划、通知中心按钮、栏顺序、工作区布局和对应的快捷键，不含个人内容和自定义命令。|設定、スケジュール、通知センターのボタン、バーの並び、レイアウト、対応するショートカットを含みます。個人的な内容や独自コマンドは含みません。|설정, 일정, 알림 센터 버튼, 바 순서, 레이아웃, 해당 단축키가 포함됩니다. 개인 콘텐츠와 사용자 명령은 제외됩니다.|Incluye preferencias, horarios, botones del centro de avisos, orden de la barra, distribuciones y atajos equivalentes. No incluye contenido personal ni comandos propios.|Include preferenze, orari, pulsanti del centro notifiche, ordine della barra, disposizioni e scorciatoie corrispondenti. Esclude contenuti personali e comandi.|Профиль содержит настройки, расписания, кнопки центра уведомлений, порядок панели, раскладки и клавиши. Личных данных и своих команд в нём нет.|प्रोफ़ाइल में पसंद, समय-सारणी, सूचना केंद्र बटन, बार क्रम, लेआउट और मेल खाते शॉर्टकट होते हैं। निजी सामग्री और कस्टम कमांड नहीं।|Inclui preferências, horários, botões da central, ordem da barra, layouts e atalhos correspondentes. Não inclui conteúdo pessoal nem comandos.
 About Pebble Shell, open in Windhawk|Über Pebble Shell, in Windhawk öffnen|À propos de Pebble Shell, ouvrir dans Windhawk|Pebble Shell hakkında, Windhawk'ta aç|关于 Pebble Shell，在 Windhawk 中打开|Pebble Shell について、Windhawk で開く|Pebble Shell 정보, Windhawk에서 열기|Acerca de Pebble Shell, abrir en Windhawk|Informazioni su Pebble Shell, apri in Windhawk|О Pebble Shell, открыть в Windhawk|Pebble Shell के बारे में, Windhawk में खोलें|Sobre o Pebble Shell, abrir no Windhawk
-Version 1.0  ·  Windhawk tool mod|Version 1.0  ·  Windhawk-Mod|Version 1.0  ·  mod Windhawk|Sürüm 1.0  ·  Windhawk modu|版本 1.0  ·  Windhawk 模组|バージョン 1.0  ·  Windhawk Mod|버전 1.0  ·  Windhawk 모드|Versión 1.0  ·  mod de Windhawk|Versione 1.0  ·  mod di Windhawk|Версия 1.0  ·  мод Windhawk|संस्करण 1.0  ·  Windhawk मॉड|Versão 1.0  ·  mod do Windhawk
+Windhawk tool mod|Windhawk-Mod|mod Windhawk|Windhawk modu|Windhawk 模组|Windhawk Mod|Windhawk 모드|mod de Windhawk|mod di Windhawk|мод Windhawk|Windhawk मॉड|mod do Windhawk
 A Windows port of end-4's illogical impulse shell, drawn inside Windhawk.|Eine Windows-Umsetzung von end-4s Shell illogical impulse, gezeichnet in Windhawk.|Un portage Windows du shell illogical impulse d'end-4, dessiné dans Windhawk.|end-4'ün illogical impulse kabuğunun Windows uyarlaması, Windhawk içinde çiziliyor.|end-4 的 illogical impulse 的 Windows 移植版，在 Windhawk 中绘制。|end-4 の illogical impulse を Windows に移植し、Windhawk 内で描画しています。|end-4의 illogical impulse를 Windows로 옮긴 것으로 Windhawk 안에서 그려집니다.|Una adaptación para Windows del shell illogical impulse de end-4, dibujada en Windhawk.|Una versione per Windows della shell illogical impulse di end-4, disegnata in Windhawk.|Версия оболочки illogical impulse от end-4 для Windows, работающая внутри Windhawk.|end-4 के illogical impulse शेल का Windows संस्करण, Windhawk के भीतर।|Uma versão para Windows do shell illogical impulse, de end-4, desenhada no Windhawk.
 Changes made here are kept by the mod. If the same setting is later changed in Windhawk, Windhawk's value is used again.|Änderungen hier speichert die Mod. Wird dieselbe Einstellung später in Windhawk geändert, gilt wieder der Wert aus Windhawk.|Les changements faits ici sont gardés par le mod. Si le même réglage est ensuite modifié dans Windhawk, c'est cette valeur qui s'applique.|Burada yaptığın değişiklikleri mod saklar. Aynı ayar sonradan Windhawk'ta değişirse yine Windhawk'taki değer geçerli olur.|此处的更改由模组保存。如果之后在 Windhawk 中更改同一设置，则使用 Windhawk 的值。|ここでの変更は Mod が保存します。同じ設定を後で Windhawk で変えると、その値が使われます。|여기서 바꾼 내용은 모드가 저장합니다. 나중에 Windhawk에서 같은 설정을 바꾸면 그 값이 쓰입니다.|Los cambios de aquí los guarda el mod. Si luego cambias lo mismo en Windhawk, vale el valor de Windhawk.|Le modifiche fatte qui sono salvate dalla mod. Se poi cambi la stessa voce in Windhawk, vale quel valore.|Изменения отсюда хранит мод. Если позже изменить ту же настройку в Windhawk, будет действовать она.|यहाँ के बदलाव मॉड सहेजता है। वही सेटिंग बाद में Windhawk में बदलने पर Windhawk का मान लागू होगा।|O mod guarda as mudanças feitas aqui. Se a mesma opção mudar depois no Windhawk, vale o valor dele.
 Icons: Material Symbols (Apache License 2.0).|Symbole: Material Symbols (Apache License 2.0).|Icônes : Material Symbols (Apache License 2.0).|Simgeler: Material Symbols (Apache License 2.0).|图标：Material Symbols (Apache License 2.0)。|アイコン: Material Symbols (Apache License 2.0)。|아이콘: Material Symbols (Apache License 2.0).|Iconos: Material Symbols (Apache License 2.0).|Icone: Material Symbols (Apache License 2.0).|Значки: Material Symbols (Apache License 2.0).|आइकन: Material Symbols (Apache License 2.0)।|Ícones: Material Symbols (Apache License 2.0).
@@ -3647,7 +3667,10 @@ Add monitor|Monitor hinzufügen|Ajouter un écran|Monitör ekle|添加显示器|
 Right-click menus|Kontextmenüs|Menus contextuels|Sağ tık menüleri|右键菜单|右クリックメニュー|오른쪽 클릭 메뉴|Menús contextuales|Menu contestuali|Контекстные меню|राइट-क्लिक मेनू|Menus de contexto
 Slide and fade when they open|Beim Öffnen gleiten und einblenden|Glisser et apparaître à l'ouverture|Açılırken kayarak belirsin|打开时滑动并淡入|開くときにスライドとフェード|열릴 때 밀려 나오며 나타남|Deslizar y aparecer al abrirse|Scorrono e appaiono in apertura|Плавно выезжать при открытии|खुलते समय सरकें और उभरें|Deslizar e surgir ao abrir
 Lock keys|Feststelltasten|Touches de verrouillage|Kilit tuşları|锁定键|ロックキー|잠금 키|Teclas de bloqueo|Tasti di blocco|Клавиши Lock|लॉक कुंजियाँ|Teclas de bloqueio
-Show Caps, Num and Scroll Lock when they change|Caps, Num und Scroll Lock beim Umschalten anzeigen|Afficher Verr. Maj, Num et Défil au changement|Caps, Num ve Scroll Lock değişince göster|切换 Caps、Num、Scroll Lock 时显示|Caps/Num/Scroll Lock の切り替えを表示|Caps, Num, Scroll Lock 변경 시 표시|Mostrar Bloq Mayús, Num y Despl al cambiar|Mostra Bloc Maiusc, Num e Scorr al cambio|Показывать Caps, Num и Scroll Lock|Caps, Num, Scroll Lock बदलने पर दिखाएँ|Mostrar Caps, Num e Scroll Lock ao mudar)TR";
+Show Caps, Num and Scroll Lock when they change|Caps, Num und Scroll Lock beim Umschalten anzeigen|Afficher Verr. Maj, Num et Défil au changement|Caps, Num ve Scroll Lock değişince göster|切换 Caps、Num、Scroll Lock 时显示|Caps/Num/Scroll Lock の切り替えを表示|Caps, Num, Scroll Lock 변경 시 표시|Mostrar Bloq Mayús, Num y Despl al cambiar|Mostra Bloc Maiusc, Num e Scorr al cambio|Показывать Caps, Num и Scroll Lock|Caps, Num, Scroll Lock बदलने पर दिखाएँ|Mostrar Caps, Num e Scroll Lock ao mudar
+Hold to move a window|Halten: Fenster verschieben|Maintenir : déplacer une fenêtre|Basılı tut: pencereyi taşı|按住移动窗口|押している間、移動|누르고 있으면 창 이동|Mantener: mover una ventana|Tieni premuto: sposta finestra|Удерживать: двигать окно|दबाए रखें: विंडो खिसकाएँ|Segurar: mover uma janela
+Hold to resize a window|Halten: Größe ändern|Maintenir : redimensionner|Basılı tut: boyutlandır|按住调整窗口大小|押している間、サイズ変更|누르고 있으면 크기 조절|Mantener: cambiar tamaño|Tieni premuto: ridimensiona|Удерживать: менять размер|दबाए रखें: आकार बदलें|Segurar: redimensionar
+Hold the keys and move the pointer, no mouse button is needed. While a program running as administrator is in front, Windows passes no keys to the shell.|Tasten halten und den Zeiger bewegen, ohne Maustaste. Ist ein Programm mit Administratorrechten vorn, gibt Windows keine Tasten an die Shell weiter.|Maintenez les touches et déplacez le pointeur, sans bouton de souris. Si un programme lancé en administrateur est au premier plan, Windows ne transmet pas les touches au shell.|Tuşları basılı tutup imleci hareket ettir, fare tuşu gerekmez. Yönetici olarak çalışan bir program öndeyken Windows tuşları kabuğa iletmez.|按住按键并移动指针，无需鼠标按键。以管理员身份运行的程序在前台时，Windows 不会把按键传给外壳。|キーを押したままポインターを動かします。マウスボタンは不要です。管理者として実行中のプログラムが前面にある間、Windows はキーをシェルに渡しません。|키를 누른 채 포인터를 움직이면 됩니다. 마우스 버튼은 필요 없습니다. 관리자 권한 프로그램이 앞에 있으면 Windows가 키를 셸에 전달하지 않습니다.|Mantén las teclas y mueve el puntero, sin botón del ratón. Si hay delante un programa ejecutado como administrador, Windows no pasa las teclas al shell.|Tieni premuti i tasti e muovi il puntatore, senza pulsanti del mouse. Se davanti c'è un programma avviato come amministratore, Windows non passa i tasti alla shell.|Удерживайте клавиши и двигайте указатель, кнопка мыши не нужна. Пока впереди программа, запущенная от администратора, Windows не передаёт клавиши оболочке.|कुंजियाँ दबाए रखें और पॉइंटर चलाएँ, माउस बटन की ज़रूरत नहीं। जब व्यवस्थापक के रूप में चल रहा प्रोग्राम आगे हो, Windows शेल को कुंजियाँ नहीं देता।|Segure as teclas e mova o ponteiro, sem botão do mouse. Com um programa executado como administrador na frente, o Windows não passa as teclas ao shell.)TR";
 const wchar_t* Tr(const wchar_t* english) {
     int lang = g_lang;
     if (!lang || !english || !*english) return english;
@@ -7089,7 +7112,7 @@ struct Config {
     int oldWindows = 15;  // for the older windows: 1 menus, 2 dialogs, 4 Open and Save, 8 tools
     std::wstring fileFolders;
     bool altClose = true;
-    std::wstring overviewKey, sidebarKey, sessionKey;
+    std::wstring overviewKey, sidebarKey, sessionKey, clipKey;
     int nightKelvin = 4500, focusMin = 25, breakMin = 5;
     std::wstring notificationCorner = L"topRight";
     int popupScale = 100, sidebarWidth = 420, notificationSize = 100;
@@ -7107,6 +7130,8 @@ struct Config {
     bool gestures = false, swipesAlone = true, swipesReverse = false;
     std::wstring swipes[6];  // three fingers sideways, up, down, then four
 } C;
+// The release, also read by the installer and the app when they are built.
+constexpr wchar_t kRelease[] = L"v1.0r57";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -7185,6 +7210,7 @@ void LoadConfig() {
     c.showRandom = BoolSetting(L"showRandomTheme", true);
     c.showKeys = BoolSetting(L"showKeys", true);
     c.sheetKey = Trim(SettingOrEmpty(L"keysShortcut"));
+    c.clipKey = Trim(SettingOrEmpty(L"clipboardShortcut"));
     c.fileSearch = BoolSetting(L"fileSearch", true);
     c.emojiPanel = BoolSetting(L"emojiPanel", true);
     c.settingsApp = BoolSetting(L"settingsApp", true);
@@ -10779,7 +10805,7 @@ const wchar_t* NetworkIcon() {
     return S.wlan ? ic::wifi : ic::lan;
 }
 
-struct BarRects { D2D1_RECT_F resources{}, media{}, clock{}, battery{}, indicators{}, ws{}; };
+struct BarRects { D2D1_RECT_F resources{}, media{}, clock{}, battery{}, indicators{}, ws{}, clip{}; };
 std::vector<BarRects> g_barRects;
 
 void DrawWorkspaces(Surface& s, float x, float top, float h, std::vector<const Ws*>& list) {
@@ -11638,6 +11664,7 @@ void DrawBar(Surface& s) {
     }
     }
     x = plan.x[BTools]+6;
+    br.clip = {};
     if (utilW) {
         // screenshot, color picker, clipboard, calculator, terminal, microphone, volume, theme (each can be turned off)
         enum { Shot, Pick, Clip, Calc, Term, Mic, Vol, Theme, Random, Keys };
@@ -11668,7 +11695,8 @@ void DrawBar(Surface& s) {
                     Icon(ic::colorize, bx, cy, 17, ink);
                     break;
                 case Clip:
-                    if (click) TogglePopup(PopKind::Clipboard, s.mon, mapAnchor(r));
+                    br.clip = mapAnchor(r);
+                    if (click) TogglePopup(PopKind::Clipboard, s.mon, br.clip);
                     Icon(ic::content_paste, bx, cy, 17, ink);
                     break;
                 case Calc:
@@ -13114,7 +13142,18 @@ bool AltTabKey(const KBDLLHOOKSTRUCT& k, bool down, HWND target) {
 
 void SetAltTab(bool on) { g_altOn = on; }
 std::wstring SheetKeys();
-Combo g_keys[7];  // overview, sidebar, session, Run, search, shortcut list, emoji
+std::wstring ClipKeys();
+Combo g_keys[8];  // overview, sidebar, session, Run, search, shortcut list, emoji, clipboard history
+void ReadPanelKeys() {
+    g_keys[0] = ParseCombo(C.overviewKey);
+    g_keys[1] = ParseCombo(C.sidebarKey);
+    g_keys[2] = ParseCombo(C.sessionKey);
+    g_keys[3] = ParseCombo(C.runPanel ? L"Win+R" : L"");
+    g_keys[4] = ParseCombo(C.splitSearch ? C.searchKey : L"");
+    g_keys[5] = ParseCombo(SheetKeys());
+    g_keys[6] = ParseCombo(C.emojiPanel ? L"Win+Period" : L"");
+    g_keys[7] = ParseCombo(ClipKeys());
+}
 bool g_overviewReady = true, g_sidebarReady = true, g_sessionReady = true;
 HHOOK g_kbHook, g_mouseHook;
 DWORD g_swallowVk = 0, g_winTap = 0, g_winHeld = 0;
@@ -13220,8 +13259,8 @@ LRESULT CALLBACK KeyboardProc(int code, WPARAM wp, LPARAM lp) {
             return 1;
         }
         if (down && !injected) {
-            bool ready[7] = {g_overviewReady, g_sidebarReady, g_sessionReady, true, g_overviewReady, g_overviewReady, true};
-            for (int i = 0; i < 7; i++) {
+            bool ready[8] = {g_overviewReady, g_sidebarReady, g_sessionReady, true, g_overviewReady, g_overviewReady, true, true};
+            for (int i = 0; i < 8; i++) {
                 const Combo& c = g_keys[i];
                 if (!ready[i] || !c.vk || c.vk != k->vkCode) continue;
                 bool win = Down(VK_LWIN) || Down(VK_RWIN);
@@ -13439,6 +13478,7 @@ void AltTimer();
 void ShowFiles();
 void ToggleEmoji(int mon);
 void TypeEmoji();
+void ToggleClipboard(int mon);
 void AltHide();
 // ============================================================================
 // Touchpad: swipes with three or four fingers. Windows gives them to nobody, so the contacts are read from the touchpad's own
@@ -13588,40 +13628,219 @@ bool TouchpadThere() {
 
 // Windows has gestures of its own for as many fingers. Both would act, so for as long as the shell's are in use Windows'
 // are set to "Nothing". What they were is kept, also over a crash, and comes back.
+// Explorer carries them out. It reads the choice when it starts and keeps it in memory: writing the registry alone changes
+// nothing until then. The Settings app tells it which value to read again, and so does this.
 constexpr const wchar_t* kWinSwipes[] = {L"ThreeFingerSlideEnabled", L"FourFingerSlideEnabled"};
 constexpr const wchar_t* kPadKey = L"Software\\Microsoft\\Windows\\CurrentVersion\\PrecisionTouchPad";
 bool FingersUsed(int four) {
     return std::any_of(C.swipes + four * 3, C.swipes + four * 3 + 3, [](auto& s) { return !s.empty() && s != L"none"; });
 }
+struct ExplorerChoices : IUnknown {
+    virtual HRESULT STDMETHODCALLTYPE ReadAgain(int id) = 0;
+    virtual HRESULT STDMETHODCALLTYPE Switch(int id, int* value) = 0;
+    virtual HRESULT STDMETHODCALLTYPE Number(int id, int* value) = 0;
+};
+constexpr GUID kImmersiveShell{0xc2f03a33, 0x21f5, 0x47fa, {0xb4, 0xbb, 0x15, 0x63, 0x62, 0xa2, 0xf2, 0x39}};
+constexpr GUID kChoicesService{0x53660488, 0x8855, 0x460b, {0xa9, 0xab, 0x5c, 0xfc, 0x6b, 0x50, 0x12, 0xca}};
+constexpr GUID kChoicesId{0x4214f6fa, 0xeb36, 0x4e2f, {0x9c, 0xa2, 0x23, 0xfd, 0xc1, 0x83, 0x2d, 0xf7}};
+constexpr GUID kServiceProvider{0x6d5140c1, 0x7436, 0x11ce, {0x80, 0x34, 0x00, 0xaa, 0x00, 0x60, 0x09, 0xfa}};
+
+// Works on a thread of its own: the calls go to Explorer, which may be busy or gone.
+struct WindowsSwipes {
+    enum { Untouched = -2, NoValue = -1 };
+    std::atomic<bool> take[2]{};
+    std::atomic<int> holds[2]{-1, -1};  // what Explorer had in memory at the last look
+    std::atomic<int> told{0}, byHand{0};
+    std::atomic<long> answer{S_FALSE};
+    std::atomic<ULONGLONG> looked{0};
+    int kept[2] = {Untouched, Untouched};
+    HANDLE thread = nullptr, stop = nullptr, wake = nullptr;
+    DWORD id = 0;
+
+    static int Registry(int i) {
+        DWORD now = 0, size = sizeof(now);
+        return RegGetValueW(HKEY_CURRENT_USER, kPadKey, kWinSwipes[i], RRF_RT_REG_DWORD, nullptr, &now, &size) == ERROR_SUCCESS ? int(now) : NoValue;
+    }
+    void Load() {
+        wchar_t buf[64]{};
+        Wh_GetStringValue(L"windowsSwipes", buf, 64);
+        swscanf(buf, L"%d,%d", &kept[0], &kept[1]);
+    }
+    void Keep(int i, int value) {
+        kept[i] = value;
+        Wh_SetStringValue(L"windowsSwipes", Fmt(L"%d,%d", kept[0], kept[1]).c_str());
+    }
+    static void Write(int i, int value) {
+        const DWORD v = DWORD(value);
+        if (value == NoValue) RegDeleteKeyValueW(HKEY_CURRENT_USER, kPadKey, kWinSwipes[i]);
+        else RegSetKeyValueW(HKEY_CURRENT_USER, kPadKey, kWinSwipes[i], REG_DWORD, &v, sizeof(v));
+    }
+    // Returns whether Explorer agrees with the registry.
+    bool Tell(const bool (&ours)[2]) {
+        ComPtr<IServiceProvider> shell;
+        ComPtr<ExplorerChoices> choices;
+        HRESULT hr = CoCreateInstance(kImmersiveShell, nullptr, CLSCTX_LOCAL_SERVER | CLSCTX_NO_CODE_DOWNLOAD, kServiceProvider, (void**)shell.GetAddressOf());
+        if (SUCCEEDED(hr)) hr = shell->QueryService(kChoicesService, kChoicesId, (void**)choices.GetAddressOf());
+        bool agrees = SUCCEEDED(hr) && choices;
+        for (int i = 0; i < 2 && agrees; i++) {
+            const int id = 0x11 + i, chosen = Registry(i), want = chosen == NoValue ? i + 1 : chosen;
+            int has = -1;
+            hr = choices->Number(id, &has);
+            if (SUCCEEDED(hr) && ours[i] && has != want) {
+                hr = choices->ReadAgain(id);
+                told++;
+                if (SUCCEEDED(hr)) hr = choices->Number(id, &has);
+            }
+            if (SUCCEEDED(hr)) holds[i] = has;
+            agrees = SUCCEEDED(hr) && (!ours[i] || has == want);
+        }
+        answer = hr;
+        looked = GetTickCount64();
+        return agrees;
+    }
+    bool Pass(bool ending) {
+        bool ours[2];
+        for (int i = 0; i < 2; i++) {
+            const int now = Registry(i);
+            ours[i] = kept[i] != Untouched;
+            if (take[i] && !ending) {
+                if (now) {
+                    if (ours[i]) byHand++;  // chosen in Windows meanwhile: that is what comes back later
+                    Keep(i, now);           // before the change: it can always be undone
+                    Write(i, 0);
+                }
+                ours[i] = true;
+            } else if (ours[i]) {
+                if (!now) Write(i, kept[i]);  // otherwise somebody chose something else
+            }
+        }
+        const bool agrees = !(ours[0] || ours[1]) || Tell(ours);
+        for (int i = 0; i < 2; i++) if ((ending || (!take[i] && agrees)) && kept[i] != Untouched) Keep(i, Untouched);
+        return agrees;
+    }
+    void Run() {
+        CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        CoEnableCallCancellation(nullptr);
+        Load();
+        HKEY key = nullptr;
+        HANDLE changed = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+        RegCreateKeyExW(HKEY_CURRENT_USER, kPadKey, 0, nullptr, 0, KEY_NOTIFY, nullptr, &key, nullptr);
+        int tries = 0;
+        for (;;) {
+            if (key && changed) RegNotifyChangeKeyValue(key, FALSE, REG_NOTIFY_CHANGE_LAST_SET, changed, TRUE);
+            const bool done = Pass(false);
+            tries = done ? 0 : tries + 1;  // Explorer is starting, or does not know this call
+            HANDLE waits[] = {stop, wake, changed};
+            const DWORD got = WaitForMultipleObjects(changed ? 3 : 2, waits, FALSE, done || tries > 40 ? INFINITE : 3000);
+            if (got == WAIT_OBJECT_0) break;
+            if (got == WAIT_OBJECT_0 + 1) tries = 0;
+        }
+        Pass(true);
+        if (key) RegCloseKey(key);
+        if (changed) CloseHandle(changed);
+        CoUninitialize();
+    }
+    void Sync(bool three, bool four) {
+        take[0] = three;
+        take[1] = four;
+        if (!thread) {
+            Load();
+            if (!three && !four && kept[0] == Untouched && kept[1] == Untouched) return;
+            if (!stop) stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+            if (!wake) wake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+            if (stop && wake) thread = CreateThread(nullptr, 0, [](LPVOID p) WINAPI -> DWORD { ((WindowsSwipes*)p)->Run(); return 0; }, this, 0, &id);
+        } else SetEvent(wake);
+    }
+    void Look() { if (thread) SetEvent(wake); }
+    void End() {
+        if (thread) {
+            SetEvent(stop);
+            // The registry is put back first; only the call to Explorer can take long.
+            while (WaitForSingleObject(thread, 3000) == WAIT_TIMEOUT) CoCancelCall(id, 0);
+            CloseHandle(thread);
+            thread = nullptr;
+        }
+        for (HANDLE* h : {&stop, &wake}) if (*h) { CloseHandle(*h); *h = nullptr; }
+    }
+};
+[[clang::no_destroy]] WindowsSwipes windowsSwipes;
 void KeepWindowsSwipes(bool ending = false) {
 #ifndef WP_TEST
+    if (ending) return windowsSwipes.End();
+    const bool take = C.gestures && C.swipesAlone && TouchpadThere();
+    windowsSwipes.Sync(take && FingersUsed(0), take && FingersUsed(1));
+#endif
+}
+
+// For the problem report: the last swipes, what the shell did and what was in front a moment later.
+struct SwipeNote { SYSTEMTIME at; size_t fingers; Swipe way; int times; const wchar_t* did; const wchar_t* after; ULONGLONG tick; };
+[[clang::no_destroy]] std::vector<SwipeNote> swipeNotes;
+ULONGLONG padReports = 0;
+size_t padMost = 0;
+HWND swipeFront = nullptr;
+[[clang::no_destroy]] std::vector<BYTE> swipeDesktop;
+constexpr UINT_PTR TIMER_SWIPE = 45;
+std::vector<BYTE> WindowsDesktop() {  // the id of Windows' own virtual desktop
+    BYTE id[16]{};
+    DWORD size = sizeof(id);
+    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VirtualDesktops", L"CurrentVirtualDesktop", RRF_RT_REG_BINARY, nullptr, id, &size) != ERROR_SUCCESS) return {};
+    return {id, id + size};
+}
+void NoteSwipe(size_t fingers, Swipe way, const wchar_t* did) {
+    const ULONGLONG now = GetTickCount64();
+    if (!swipeNotes.empty()) {
+        auto& last = swipeNotes.back();
+        if (last.fingers == fingers && last.way == way && now - last.tick < 1200) { last.times++; last.tick = now; return; }
+    }
+    if (swipeNotes.size() >= 12) swipeNotes.erase(swipeNotes.begin());
+    SwipeNote n{{}, fingers, way, 1, did, L"not looked at", now};
+    GetLocalTime(&n.at);
+    swipeNotes.push_back(n);
+    swipeFront = GetForegroundWindow();
+    swipeDesktop = WindowsDesktop();
+    if (g_msgWnd) SetTimer(g_msgWnd, TIMER_SWIPE, 900, nullptr);
+    windowsSwipes.Look();
+}
+const wchar_t* FrontKind(HWND h, HWND before) {
+    wchar_t cls[64]{};
+    if (h) GetClassNameW(h, cls, 64);
+    if (!h) return L"nothing in front";
+    if (IsOurWindow(h)) return L"a panel of the shell";
+    if (!wcscmp(cls, L"XamlExplorerHostIslandWindow") || !wcscmp(cls, L"MultitaskingViewFrame")) return L"WINDOWS' TASK VIEW or its window switcher";
+    if (!wcscmp(cls, L"Progman") || !wcscmp(cls, L"WorkerW")) return h == before ? L"the desktop, as before" : L"THE DESKTOP";
+    return h == before ? L"the same window" : L"another window";
+}
+void LookAfterSwipe() {
+    KillTimer(g_msgWnd, TIMER_SWIPE);
+    if (swipeNotes.empty()) return;
+    swipeNotes.back().after = swipeDesktop != WindowsDesktop() ? L"WINDOWS CHANGED ITS OWN DESKTOP" : FrontKind(GetForegroundWindow(), swipeFront);
+}
+std::wstring SwipeReport() {
+    std::wstring r;
+    auto line = [&](const std::wstring& s) { r += L"  " + s + L"\n"; };
+    line(std::wstring(TouchpadThere() ? L"Precision touchpad found" : L"No precision touchpad") + (C.gestures ? L", gestures on" : L", gestures off") + (C.swipesAlone ? L", Windows' own turned off meanwhile" : L", Windows' own left alone"));
+    line(Fmt(L"Read since the start: %llu touchpad reports, most fingers at once %u", padReports, unsigned(padMost)));
+    auto value = [](int v) { return v == WindowsSwipes::NoValue ? std::wstring(L"not set") : v == WindowsSwipes::Untouched ? std::wstring(L"untouched") : std::to_wstring(v); };
+    auto& w = windowsSwipes;
     wchar_t buf[64]{};
-    int kept[2] = {-2, -2};  // -2 left alone, -1 there was no value
+    int kept[2] = {-2, -2};
     Wh_GetStringValue(L"windowsSwipes", buf, 64);
     swscanf(buf, L"%d,%d", &kept[0], &kept[1]);
-    bool changed = false;
-    for (int i = 0; i < 2; i++) {
-        const bool take = !ending && C.gestures && C.swipesAlone && FingersUsed(i) && TouchpadThere();
-        DWORD now = 0, size = sizeof(now);
-        const bool there = RegGetValueW(HKEY_CURRENT_USER, kPadKey, kWinSwipes[i], RRF_RT_REG_DWORD, nullptr, &now, &size) == ERROR_SUCCESS;
-        if (take && kept[i] == -2 && (!there || now)) {
-            kept[i] = there ? int(now) : -1;
-            changed = true;
-            Wh_SetStringValue(L"windowsSwipes", Fmt(L"%d,%d", kept[0], kept[1]).c_str());  // before the change: it can always be undone
-            const DWORD off = 0;
-            RegSetKeyValueW(HKEY_CURRENT_USER, kPadKey, kWinSwipes[i], REG_DWORD, &off, sizeof(off));
-        } else if (!take && kept[i] != -2) {
-            if (there && !now) {  // nobody chose something else meanwhile
-                const DWORD was = DWORD(kept[i]);
-                if (kept[i] < 0) RegDeleteKeyValueW(HKEY_CURRENT_USER, kPadKey, kWinSwipes[i]);
-                else RegSetKeyValueW(HKEY_CURRENT_USER, kPadKey, kWinSwipes[i], REG_DWORD, &was, sizeof(was));
-            }
-            kept[i] = -2;
-            changed = true;
-        }
+    for (int i = 0; i < 2; i++)
+        line(std::wstring(i ? L"Four" : L"Three") + L" fingers: " + (FingersUsed(i) ? L"used by the shell" : L"not used") + L"; Windows' setting " + value(WindowsSwipes::Registry(i)) + L" (0 is Nothing), before " + value(kept[i]) +
+             L", Explorer goes by " + (w.looked ? value(w.holds[i]) : L"?"));
+    line(w.looked ? Fmt(L"Explorer answered 0x%08lX %llu s ago, told %d times, changed in Windows meanwhile %d times", (unsigned long)w.answer.load(), (GetTickCount64() - w.looked) / 1000, w.told.load(), w.byHand.load()) : std::wstring(L"Explorer was not asked"));
+    std::wstring more;
+    for (auto name : {L"ThreeFingerTapEnabled", L"FourFingerTapEnabled", L"ThreeFingerLeft", L"ThreeFingerRight", L"ThreeFingerUp", L"ThreeFingerDown", L"FourFingerLeft", L"FourFingerRight", L"FourFingerUp", L"FourFingerDown"}) {
+        DWORD v = 0, size = sizeof(v);
+        if (RegGetValueW(HKEY_CURRENT_USER, kPadKey, name, RRF_RT_REG_DWORD, nullptr, &v, &size) == ERROR_SUCCESS) more += L" " + std::wstring(name) + L"=" + std::to_wstring(v);
     }
-    if (changed) Wh_SetStringValue(L"windowsSwipes", Fmt(L"%d,%d", kept[0], kept[1]).c_str());
-#endif
+    if (!more.empty()) line(L"Also set:" + more);
+    static const wchar_t* ways[] = {L"", L"left", L"right", L"up", L"down"};
+    if (swipeNotes.empty()) line(L"No swipe with three or four fingers was seen");
+    for (auto& n : swipeNotes)
+        line(Fmt(L"%02d:%02d:%02d  %u fingers %ls x%d -> %ls; then: %ls", n.at.wHour, n.at.wMinute, n.at.wSecond, unsigned(n.fingers), ways[n.way], n.times, n.did, n.after));
+    return r;
 }
 void SyncGestures() {
     static bool on = false;
@@ -13636,7 +13855,9 @@ void SyncGestures() {
 void DoSwipe(size_t fingers, Swipe way) {
     const int row = fingers == 4 ? 3 : 0, mon = MonUnderCursor();
     if (way == SwipeLeft || way == SwipeRight) {
-        if (C.swipes[row] != L"workspaces" || !g_tiling.wnd) return;
+        const bool acts = C.swipes[row] == L"workspaces" && g_tiling.wnd;
+        NoteSwipe(fingers, way, acts ? L"workspace" : L"nothing");
+        if (!acts) return;
         POINT pt{};
         GetCursorPos(&pt);
         // Like paper under the fingers: to the left brings the next one.
@@ -13646,13 +13867,15 @@ void DoSwipe(size_t fingers, Swipe way) {
     }
     const std::wstring& what = C.swipes[row + (way == SwipeUp ? 1 : 2)];
     const bool panels = S.overviewOpen || S.sidebarOpen;
+    const bool closes = panels && (C.swipes[row + 1] != L"none" || C.swipes[row + 2] != L"none");
+    NoteSwipe(fingers, way, what == L"workspaces" ? L"workspaces panel" : what == L"notifications" ? L"notification panel" : closes ? L"closes the panel" : L"nothing");
     if (what == L"workspaces") {
         if (S.sidebarOpen) CloseSidebar();
         ToggleOverview(mon, OvWorkspaces);
     } else if (what == L"notifications") {
         if (S.overviewOpen) CloseOverview();
         ToggleSidebar(mon);
-    } else if (panels && (C.swipes[row + 1] != L"none" || C.swipes[row + 2] != L"none")) {  // the other way closes what is open
+    } else if (closes) {  // the other way closes what is open
         CloseOverview();
         CloseSidebar();
     }
@@ -13671,13 +13894,18 @@ void OnRawInput(HRAWINPUT handle) {
     for (DWORD i = 0; i < raw->data.hid.dwCount; i++) {
         if (!pad.Read(raw->data.hid.bRawData + i * raw->data.hid.dwSizeHid, raw->data.hid.dwSizeHid)) continue;
         const size_t fingers = pad.frame.size();
+        padReports++;
+        padMost = std::max(padMost, fingers);
         if (Swipe way = swipe.Feed(pad.frame, NowMs())) DoSwipe(fingers, way);
     }
 }
 
 void ShowLockKey(int key, bool on);
 LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+    static const UINT explorerStarted = RegisterWindowMessageW(L"TaskbarCreated");
+    if (msg == explorerStarted) windowsSwipes.Look();
     switch (msg) {
+        case WM_POWERBROADCAST: if (wp == PBT_APMRESUMEAUTOMATIC) windowsSwipes.Look(); break;
         case WM_LOCK_KEY: ShowLockKey((int)wp, lp != 0); return 0;
         case WM_INPUT: OnRawInput((HRAWINPUT)lp); break;  // Windows cleans up in DefWindowProc
         case WM_INPUT_DEVICE_CHANGE: touchpads.clear(); swipe = {}; SyncGestures(); return 0;
@@ -13707,6 +13935,7 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_TIMER:
             if (wp == 41) { AltTimer(); return 0; }  // TIMER_ALT
             if (wp == 43) { TypeEmoji(); return 0; }  // TIMER_EMOJI
+            if (wp == TIMER_SWIPE) { LookAfterSwipe(); return 0; }
             if (wp == TIMER_FAST) {
                 KillTimer(h, TIMER_FAST);
                 unsigned pending = refreshFlags.exchange(0);
@@ -13759,7 +13988,7 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 GetLocalTime(&t);
                 S.now = t;
                 DirtyBars();
-            } else if (wp == 40 || wp == 41) {  // clipboard history: read again, paste (TIMER_CLIP_*)
+            } else if (wp == 40 || wp == 46) {  // clipboard history: read again, paste (TIMER_CLIP_*)
                 OnClipTimer(wp);
             } else if (wp == TIMER_REBUILD) {
                 KillTimer(h, TIMER_REBUILD);
@@ -13795,13 +14024,7 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             SyncClipListener(C.showClipboard);
             PublishDnd();
             g_darkNow = C.theme != L"light";
-            g_keys[0] = ParseCombo(C.overviewKey);
-            g_keys[1] = ParseCombo(C.sidebarKey);
-            g_keys[2] = ParseCombo(C.sessionKey);
-            g_keys[3] = ParseCombo(C.runPanel ? L"Win+R" : L"");
-    g_keys[4] = ParseCombo(C.splitSearch ? C.searchKey : L"");
-    g_keys[5] = ParseCombo(SheetKeys());
-    g_keys[6] = ParseCombo(C.emojiPanel ? L"Win+Period" : L"");
+            ReadPanelKeys();
             RefreshTheme();
             SetTimer(h, TIMER_REBUILD, 10, nullptr);
             if (S.nightLight) ApplyNightLight(true);
@@ -13815,6 +14038,7 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (wp == 2) OpenSession();
             if (wp == 3) ToggleRun(MonUnderCursor());
             if (wp == 6) ToggleEmoji(MonUnderCursor());
+            if (wp == 7) ToggleClipboard(MonUnderCursor());
             return 0;
         case WM_CLIPBOARDUPDATE:
             ReadClipboard();
@@ -16807,7 +17031,7 @@ struct ClipItem {
 std::vector<ClipItem> g_clips;
 int g_clipSeq = 0;
 float g_clipScroll = 0;
-constexpr UINT_PTR TIMER_CLIP_RETRY = 40, TIMER_CLIP_PASTE = 41;
+constexpr UINT_PTR TIMER_CLIP_RETRY = 40, TIMER_CLIP_PASTE = 46;
 bool listeningForClips = false;
 void SyncClipListener(bool enable) {
     if (enable && !listeningForClips) listeningForClips = !!AddClipboardFormatListener(g_msgWnd);
@@ -16916,6 +17140,21 @@ void ClipPaste(int id) {
     S.popPinned = false;
     S.popClosing = true;
     SetTimer(g_msgWnd, TIMER_CLIP_PASTE, 60, nullptr);
+}
+
+// With its keys: under its button, or in the middle of a bar that has none.
+void ToggleClipboard(int mon) {
+    if (!C.showClipboard || mon < 0 || mon >= (int)g_mons.size()) return;
+    D2D1_RECT_F at = mon < (int)g_barRects.size() ? g_barRects[mon].clip : D2D1_RECT_F{};
+    if (at.right <= at.left) {
+        const RECT& m = g_mons[mon].rc;
+        at.left = at.right = (Vertical() ? m.bottom - m.top : m.right - m.left) / (g_mons[mon].dpi / 96.f) / BarScale() / 2;
+    }
+    if (S.sidebarOpen) CloseSidebar();
+    if (S.overviewOpen) CloseOverview();
+    const bool here = S.popKind == PopKind::Clipboard && S.popPinned && !S.popClosing;
+    if (here && S.popMon != mon) S.popPinned = false;  // open on another display: it comes over
+    TogglePopup(PopKind::Clipboard, mon, at);
 }
 
 void OnClipTimer(UINT_PTR id) {
@@ -19050,6 +19289,7 @@ const std::vector<CPage>& Pages() {
                 {L"searchShortcut", CT::Key, L"Search", ic::search},
                 {L"sidebarShortcut", CT::Key, L"Notification center", ic::notifications},
                 {L"sessionShortcut", CT::Key, L"Session screen", ic::lock},
+                {L"clipboardShortcut", CT::Key, L"Clipboard history", ic::content_paste},
                 {L"keysShortcut", CT::Key, L"Shortcut list", ic::keyboard},
             }},
             {L"Apps", ic::apps, {
@@ -19061,6 +19301,9 @@ const std::vector<CPage>& Pages() {
             {L"Mouse", ic::open_with, {
                 {L"mouseMove", CT::Switch, L"Win + left button drags a window", ic::open_with},
                 {L"mouseResize", CT::Switch, L"Win + right button resizes a window", ic::fullscreen},
+                {L"moveKey", CT::Key, L"Hold to move a window", ic::open_with},
+                {L"resizeKey", CT::Key, L"Hold to resize a window", ic::fullscreen},
+                {L"dragNote", CT::Note, L"Hold the keys and move the pointer, no mouse button is needed. While a program running as administrator is in front, Windows passes no keys to the shell.", nullptr},
                 {L"wheelWorkspaces", CT::Switch, L"Win + mouse wheel changes the workspace", ic::grid_view},
             }},
             {L"Run window", ic::terminal, {
@@ -19228,6 +19471,7 @@ std::wstring CurrentValue(const wchar_t* key) {
     if (k == L"showRandomTheme") return b(C.showRandom);
     if (k == L"showKeys") return b(C.showKeys);
     if (k == L"keysShortcut") return C.sheetKey;
+    if (k == L"clipboardShortcut") return C.clipKey;
     if (k == L"fileSearch") return b(C.fileSearch);
     if (k == L"emojiPanel") return b(C.emojiPanel);
     if (k == L"settingsApp") return b(C.settingsApp);
@@ -19291,13 +19535,7 @@ void ApplyConfigChange() {
     g_darkNow = C.theme != L"light";
     SyncClipListener(C.showClipboard);
     PublishDnd();  // dndSilence
-    g_keys[0] = ParseCombo(C.overviewKey);
-    g_keys[1] = ParseCombo(C.sidebarKey);
-    g_keys[2] = ParseCombo(C.sessionKey);
-    g_keys[3] = ParseCombo(C.runPanel ? L"Win+R" : L"");
-    g_keys[4] = ParseCombo(C.splitSearch ? C.searchKey : L"");
-    g_keys[5] = ParseCombo(SheetKeys());
-    g_keys[6] = ParseCombo(C.emojiPanel ? L"Win+Period" : L"");
+    ReadPanelKeys();
     RefreshTheme();
     if (S.nightLight) ApplyNightLight(true);
     SetTimer(g_msgWnd, TIMER_REBUILD, 10, nullptr);  // bar size and style
@@ -19330,6 +19568,7 @@ const std::vector<CPage>& SimplePages() {
             L"showScreenshot", L"showPicker", L"showClipboard", L"showCalculator", L"showTerminal",
             L"terminal", L"showMic", L"showVolume", L"showTheme", L"showRandomTheme", L"showKeys", L"keysShortcut", L"showBattery",
             L"hoverMedia", L"hoverClock", L"hoverResources", L"hoverBattery", L"hoverAi", L"hoverTasks",
+            L"moveKey", L"resizeKey", L"dragNote", L"clipboardShortcut",
             L"mouseMove", L"mouseResize", L"dndSilence", L"dndNote", L"keys:apps", L"replaceStart", L"splitSearch", L"winKeyOpens", L"searchShortcut", L"overviewShortcut", L"sidebarShortcut", L"sessionShortcut"
         };
         for (auto& page : filtered) {
@@ -19709,6 +19948,9 @@ std::vector<KeyUse> KeyUses(const std::wstring& combo, const std::wstring& excep
     add(C.sidebarKey, L"sidebarShortcut", L"Notification center");
     add(C.sessionKey, L"sessionShortcut", L"Session screen");
     add(C.sheetKey, L"keysShortcut", L"Shortcut list");
+    if (C.showClipboard) add(C.clipKey, L"clipboardShortcut", L"Clipboard history");
+    add(Trim(TileValue(L"moveKey")), L"moveKey", L"Move a window");
+    add(Trim(TileValue(L"resizeKey")), L"resizeKey", L"Resize a window");
     if (C.runPanel) add(L"Win+R", L"", L"Run panel");
     if (C.emojiPanel) add(L"Win+Period", L"", L"Emoji panel");
     for (int i = 0, n = ShortcutCount(); i < n; i++) {
@@ -19814,6 +20056,13 @@ float DrawKeySetting(const CItem& it, float x, float y, float w) {
 bool KeysTaken(const std::wstring& combo) { return !KeyUses(combo, L"").empty(); }
 // Its default came later than some people's own shortcuts: theirs win.
 std::wstring SheetKeys() { return KeyUses(C.sheetKey, L"keysShortcut").empty() ? C.sheetKey : L""; }
+// With the shell's history off the keys are Windows' own.
+std::wstring ClipKeys() { return C.showClipboard && KeyUses(C.clipKey, L"clipboardShortcut").empty() ? C.clipKey : L""; }
+// The window manager decides the same way, see its settings.
+std::wstring DragKeys(const wchar_t* id) {
+    std::wstring keys = Trim(TileValue(id));
+    return KeyUses(keys, id).empty() ? keys : L"";
+}
 ComPtr<ID2D1Bitmap> AppKeyIcon(const std::wstring& app) {
     auto key = L"appkey:" + app;
     if (auto it = g_iconCache.find(key); it != g_iconCache.end()) return it->second;
@@ -21120,6 +21369,7 @@ std::vector<SheetCard> SheetCards() {
     add(shell, L"Session screen", C.sessionKey);
     if (C.emojiPanel) add(shell, L"Emoji panel", L"Win+Period");
     if (C.runPanel) add(shell, L"Run panel", L"Win+R");
+    add(shell, L"Clipboard history", ClipKeys());
     add(shell, L"This list", SheetKeys());
     cards.push_back(shell);
     LoadAppKeyPage();
@@ -21129,6 +21379,8 @@ std::vector<SheetCard> SheetCards() {
     SheetCard mouse{L"Mouse", ic::open_with, {}};
     if (TileValue(L"mouseMove") == L"1") mouse.rows.push_back({L"Move a window", {L"Win", Tr(L"Left drag")}});
     if (TileValue(L"mouseResize") == L"1") mouse.rows.push_back({L"Resize a window", {L"Win", Tr(L"Right drag")}});
+    add(mouse, L"Hold to move a window", DragKeys(L"moveKey"));
+    add(mouse, L"Hold to resize a window", DragKeys(L"resizeKey"));
     if (TileValue(L"wheelWorkspaces") == L"1") mouse.rows.push_back({L"Change the workspace", {L"Win", Tr(L"Mouse wheel")}});
     cards.push_back(mouse);
     static const std::map<std::wstring, std::pair<const wchar_t*, const wchar_t*>> titles = {
@@ -21427,6 +21679,9 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"keys:apps", L"kısayol tuş uygulama aç program launch"},
         {L"mouseMove", L"fare taşı sürükle mouse drag"},
         {L"mouseResize", L"fare boyutlandır mouse"},
+        {L"moveKey", L"kısayol tuş pencere taşı sürükle win+x drag"},
+        {L"resizeKey", L"kısayol tuş pencere boyutlandır win+z"},
+        {L"clipboardShortcut", L"kısayol tuş pano geçmiş kopyala win+v"},
         {L"runPanel", L"çalıştır run win+r"},
         {L"emojiPanel", L"emoji sembol simge panel win+."},
         {L"oldMenus", L"sağ tık menü classic eski context menu"},
@@ -21507,6 +21762,7 @@ bool ItemUseful(const CItem& it) {
     if (k == L"classicMenu" || k == L"folderIcons" || k == L"explorerMotion" || k == L"explorer:sample") return C.explorerEnabled;
     if (k == L"focusedOpacity" || k == L"unfocusedOpacity" || k == L"opaqueApps") return C.transparentMode;
     if (k == L"runPosition") return C.runPanel;
+    if (k == L"clipboardShortcut") return C.showClipboard;
     if (k.starts_with(L"gesture") && k != L"gestures" && k != L"gesture:state") return C.gestures;
     if (k == L"borderStyle") return TileValue(L"focusBorders") == L"1";
     if (k == L"borderWidth") return TileValue(L"focusBorders") == L"1" && TileValue(L"borderStyle") == L"thick";
@@ -21571,6 +21827,7 @@ std::wstring ProblemReport() {
     SYSTEMTIME now;
     GetLocalTime(&now);
     line(Fmt(L"Made: %04d-%02d-%02d %02d:%02d", now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute));
+    line(std::wstring(L"Version: ") + kRelease);
     line(L"Build: " __DATE__ L" " __TIME__ + std::wstring(sizeof(void*) == 8 ? L", 64-bit" : L", 32-bit"));
     std::wstring build = L"?", patch;
     DWORD ubr = 0, size = sizeof(ubr);
@@ -21612,6 +21869,7 @@ std::wstring ProblemReport() {
                 if (Lower(e.szExeFile) == other && seen.insert(other).second) line(std::wstring(L"Also running: ") + other);
         CloseHandle(snap);
     }
+    r += L"\nTouchpad:\n" + SwipeReport();
     r += L"\nCrashes of the last 7 days (UTC):\n" + ReportCrashes();
     r += L"\nSettings that are not the default choice:\n";
     LoadOverrides();
@@ -22281,7 +22539,7 @@ void DrawEmoji(Surface& s) {
 float AboutPage(float x, float y, float w) {
     Logo(x + 30, y + 40, 54, T.primary);
     Text(L"Pebble Shell", R(x + 70, y + 14, w - 70, 30), 22, T.onLayer1, 600);
-    Text(L"Version 1.0  ·  Windhawk tool mod", R(x + 70, y + 44, w - 70, 22), 15, T.subtext);
+    Text(std::wstring(kRelease) + L"  ·  " + Tr(L"Windhawk tool mod"), R(x + 70, y + 44, w - 70, 22), 15, T.subtext);
     std::wstring about = std::wstring(Tr(L"A Windows port of end-4's illogical impulse shell, drawn inside Windhawk.")) + L"\n\n" +
         Tr(L"Changes made here are kept by the mod. If the same setting is later changed in Windhawk, Windhawk's value is used again.") +
         L"\n\n" + Tr(L"Icons: Material Symbols (Apache License 2.0).") + L"\n" + Tr(L"Fonts: Google Sans, Inter, Nunito, JetBrains Mono (SIL Open Font License 1.1).");
@@ -22772,17 +23030,11 @@ void UiMain() {
     g_msgWnd = CreateWindowExW(WS_EX_TOOLWINDOW, mc.lpszClassName, L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, inst, nullptr);
     if (g_msgWnd) for (UINT m : {UINT(WM_APP + 319), UINT(WM_APP + 320), UINT(WM_COPYDATA)}) ChangeWindowMessageFilterEx(g_msgWnd, m, MSGFLT_ALLOW, nullptr);
     SyncGestures();
-    g_keys[0] = ParseCombo(C.overviewKey);
     LoadBarOrder();
     for (auto& term:Terminals()) {
         if (!ShellItemIcon(term.icon,32) && term.icon!=term.path) ShellItemIcon(term.path,32);
     }
-    g_keys[1] = ParseCombo(C.sidebarKey);
-    g_keys[2] = ParseCombo(C.sessionKey);
-    g_keys[3] = ParseCombo(C.runPanel ? L"Win+R" : L"");
-    g_keys[4] = ParseCombo(C.splitSearch ? C.searchKey : L"");
-    g_keys[5] = ParseCombo(SheetKeys());
-    g_keys[6] = ParseCombo(C.emojiPanel ? L"Win+Period" : L"");
+    ReadPanelKeys();
     RefreshTheme();
     refreshTarget.store(g_msgWnd);
     OpenAudio();
@@ -24804,7 +25056,11 @@ void ArmMenu(HWND h){
     if(h && GetWindowThreadProcessId(h,nullptr)==GetCurrentThreadId() && PebbleStay::Dress(h,MenuOwner))menuOwner=h;
 }
 decltype(&TrackPopupMenuEx) trackEx0;
-BOOL WINAPI TrackEx(HMENU m,UINT f,int x,int y,HWND h,LPTPMPARAMS p){ArmMenu(h);if(MenuLook()&&PebbleMotion::Wanted())f|=TPM_NOANIMATION;[[clang::musttail]] return trackEx0(m,f,x,y,h,p);}
+BOOL WINAPI TrackEx(HMENU m,UINT f,int x,int y,HWND h,LPTPMPARAMS p){
+    ArmMenu(h);
+    if(MenuLook()&&PebbleMotion::Wanted())f|=TPM_NOANIMATION;
+    [[clang::musttail]] return trackEx0(m,f,x,y,h,p);
+}
 // Explorer asks a presenter for the compact Windows 11 menu. Without one it opens the classic menu right away.
 // Holding Ctrl still opens the compact one.
 constexpr GUID presenterService{0xb306c5b1,0xb4f2,0x473c,{0xb6,0xff,0x70,0x1b,0x24,0x6c,0xe2,0xd2}};
@@ -31178,6 +31434,7 @@ struct Settings {
     int innerGap = 10, outerGap = 10;
     bool borders = true, inactiveBorders = false;
     bool mouseMove = true, mouseResize = true;
+    Combo dragKeys[2]{};  // held down they are Win + left and Win + right button
     bool focusFollowsCursor = false, cursorFollowsFocus = false, floatsOnTop = true;
     std::wstring games;     // the lists of what is one and what is not, to see a change
     int borderPx = 0;       // the thick border; 0: only Windows' own thin one
@@ -31617,6 +31874,23 @@ void LoadSettings() {
         auto action=Lower(Trim(GetStr(buf)));
         if (combo.empty() && action.empty()) break;
         AddShortcut(s,combo,action);
+    }
+    // Their defaults came later than some people's own shortcuts: theirs win.
+    {
+        auto same = [](const Combo& a, const Combo& b) { return a.vk == b.vk && a.mods == b.mods; };
+        std::vector<Combo> taken;
+        for (auto& b : s.bindings) taken.push_back(b.combo);
+        auto take = [&](const std::wstring& keys) { for (auto& c : ParseCombos(keys)) taken.push_back(c); };
+        for (auto name : {L"overviewShortcut", L"sidebarShortcut", L"sessionShortcut", L"keysShortcut"}) take(GetStr(name));
+        if (TileInt(L"splitSearch")) take(GetStr(L"searchShortcut"));
+        if (TileInt(L"showClipboard")) take(GetStr(L"clipboardShortcut"));
+        if (TileInt(L"runPanel")) take(L"Win+R");
+        if (TileInt(L"emojiPanel")) take(L"Win+Period");
+        for (int i = 0; i < 2; i++) {
+            auto keys = ParseCombos(GetStr(i ? L"resizeKey" : L"moveKey"));
+            if (!keys.empty() && std::none_of(taken.begin(), taken.end(), [&](auto& c) { return same(c, keys.front()); })) s.dragKeys[i] = keys.front();
+            if (s.dragKeys[i].vk) taken.push_back(s.dragKeys[i]);
+        }
     }
     for (int i = 0; i < 1000; i++) {
         Rule r;
@@ -32236,7 +32510,11 @@ void TickMotion(bool finish=false) {
     if (!finish) BuildGlides(now);
     for (Node* n:g_wins) if (n->animStart && n->glide) {
         // The window itself has been in its place since the start.
-        if (!finish && CanAnimate(n) && now-n->animStart<n->animDuration) { busy=true; n->animNext=std::min(n->animStart+n->animDuration,NextFrame(n->animNext,now,Period(n->ws->mon))); continue; }
+        if (!finish && CanAnimate(n) && now-n->animStart<n->animDuration) {
+            busy=true;
+            n->animNext=std::min(n->animStart+n->animDuration,NextFrame(n->animNext,now,Period(n->ws->mon)));
+            continue;
+        }
         n->animStart=0;
         n->glide=n->opening=false;
         if (CanAnimate(n)) PlaceNow(n->hwnd,n->animTo);
@@ -36702,6 +36980,7 @@ void RunProgram(std::wstring v) {
 struct KeyEntry { DWORD vk; UINT mods; int index; bool focus, repeatOnce, panel, pause; };
 std::mutex g_keyLock;                          // g_keyTable, pendingFocus, lastWasFocus
 std::vector<KeyEntry> g_keyTable;
+Combo g_dragKeys[2]{};                         // g_keyLock as well
 bool FloatingModeAction(const std::wstring& a) {
     static const std::set<std::wstring> keep = {
         L"focus-workspace", L"move-to-workspace", L"send-to-workspace", L"next-workspace", L"prev-workspace",
@@ -36724,6 +37003,7 @@ void RebuildKeyTable() {
                      b.action == L"windowsland-panel", b.action == L"toggle-pause" || b.action == L"open-app"});
     }
     std::lock_guard<std::mutex> l(g_keyLock);
+    std::copy(S.dragKeys, S.dragKeys + 2, g_dragKeys);
     g_keyTable = std::move(t);
 }
 
@@ -36734,6 +37014,49 @@ std::vector<WorkspaceRequest> pendingFocus;
 bool lastWasFocus=false;
 DWORD panelHeld=0;
 std::vector<std::pair<DWORD, DWORD>> keyHeld;  // swallowed keys still down, with the time of their last key-down
+// The keys that act as Win + a mouse button. Down is button down, up is button up; both hooks run on this thread.
+extern std::atomic<bool> hkDrag, keyDrag;
+enum class Grab { None, Used, Begun };
+Grab GrabAt(POINT pt, bool resize, bool byKey);
+void LetGoAt(POINT pt);
+DWORD dragKey = 0, dragKeyAt = 0;  // the key that is down, and its last key-down
+bool DragKeyEvent(const KBDLLHOOKSTRUCT& k, bool down) {
+    const DWORD vk = k.vkCode;
+    POINT pt{};
+    if (dragKey == vk) {
+        // It repeats, also after Win was let go. After a longer gap it is a new press: its release went to another desktop.
+        const bool repeats = down && k.time - dragKeyAt < 1300;
+        dragKeyAt = k.time;
+        if (repeats) return true;
+        dragKey = 0;
+        if (keyDrag.exchange(false)) {
+            GetCursorPos(&pt);
+            LetGoAt(pt);
+        }
+        if (!down) return true;
+    }
+    if (!down || g_paused || IsModifierVk(vk)) return false;
+    const UINT mods = CurMods();
+    int which = -1;
+    {
+        std::lock_guard<std::mutex> l(g_keyLock);
+        for (int i = 0; i < 2; i++) if (g_dragKeys[i].vk == vk && g_dragKeys[i].mods == mods) which = i;
+    }
+    if (which < 0) return false;
+    // Taken in any case, also over the desktop: a key that is sometimes Windows' own would surprise.
+    if (mods & KM_WIN) NoteWinUse();
+    if (mods & (KM_ALT | KM_WIN)) SendMaskKey();
+    if (dragKey) {  // the other one is still down
+        auto held = std::find_if(keyHeld.begin(), keyHeld.end(), [vk](auto& p) { return p.first == vk; });
+        if (held == keyHeld.end()) keyHeld.push_back({vk, k.time});
+        return true;
+    }
+    dragKey = vk;
+    dragKeyAt = k.time;
+    GetCursorPos(&pt);
+    if (!hkDrag && GrabAt(pt, which == 1, true) == Grab::Begun) keyDrag = true;
+    return true;
+}
 LRESULT CALLBACK KbProc(int code, WPARAM wp, LPARAM lp) {
     if (code == HC_ACTION) {
         auto* k = reinterpret_cast<KBDLLHOOKSTRUCT*>(lp);
@@ -36741,6 +37064,7 @@ LRESULT CALLBACK KbProc(int code, WPARAM wp, LPARAM lp) {
         if (g_altOpen) return CallNextHookEx(nullptr, code, wp, lp);  // the keys are the switcher's now
         if (!(k->flags & LLKHF_INJECTED)) {
             DWORD vk = k->vkCode;
+            if (DragKeyEvent(*k, wp == WM_KEYDOWN || wp == WM_SYSKEYDOWN)) return 1;
             auto held = std::find_if(keyHeld.begin(), keyHeld.end(), [vk](auto& p) { return p.first == vk; });
             if (wp == WM_KEYDOWN || wp == WM_SYSKEYDOWN) {
                 if ((vk == VK_LWIN || vk == VK_RWIN) && !(GetAsyncKeyState(vk) & 0x8000))
@@ -37371,6 +37695,7 @@ struct NodeSnap { HWND hwnd; bool floating, tiling, soleTile, utility, eligible,
 std::mutex g_snapLock;
 std::vector<NodeSnap> g_snap;
 std::atomic<bool> hkDrag{false}, hkResize{false}, skipSoloRelease{false};
+std::atomic<bool> keyDrag{false};  // that drag is held by a key, not by a button
 constexpr UINT WM_DRAG_BEGIN = WM_APP + 87, WM_DRAG_END = WM_APP + 88, WM_CORNER_CLICK = WM_APP + 89, WM_WHEEL_WS = WM_APP + 90, WM_POINTER_MOVED = WM_APP + 91;
 std::atomic<bool> pointerMoved{false};  // told once until it is looked at
 void RebuildSnapshot() {
@@ -37387,6 +37712,51 @@ void RebuildSnapshot() {
     g_snap = std::move(s);
 }
 
+// Win + button, or a key in its place, went down here.
+Grab GrabAt(POINT pt, bool resize, bool byKey) {
+    HWND h = GetAncestor(WindowFromPoint(pt), GA_ROOT);
+    NodeSnap n{};
+    bool found = false;
+    {
+        std::lock_guard<std::mutex> l(g_snapLock);
+        for (auto& s : g_snap) if (s.hwnd == h) { n = s; found = true; break; }
+    }
+    if (!found) return Grab::None;
+    if (resize && n.soleTile) return Grab::Used;
+    // Elevated windows cannot be moved from explorer and no helper process is started.
+    if (!resize && n.utility) return Grab::None;
+    if (!n.eligible || (resize && (n.fixedFloat || (n.floating && IsZoomed(h))))) return Grab::None;
+    hkResize = resize;
+    keyDrag = byKey;
+    hkDrag = true;
+    PostMessageW(g_hwnd, WM_DRAG_BEGIN, (WPARAM)h, MAKELPARAM((short)pt.x, (short)pt.y));
+    return Grab::Begun;
+}
+void LetGoAt(POINT pt) {
+    if (hkDrag.exchange(false)) PostMessageW(g_hwnd, WM_DRAG_END, 0, MAKELPARAM((short)pt.x, (short)pt.y));
+}
+// A key's release never comes when the lock screen, a permission prompt or a program running as administrator took the
+// keyboard meanwhile. All of them come to the front, which nothing else does during a drag.
+void WatchKeyDrag() {
+    static HWND front = nullptr;
+    static ULONGLONG next = 0;
+    static bool watching = false;
+    if (!keyDrag || !drag.hwnd || drag.ending) { watching = false; return; }
+    const ULONGLONG now = GetTickCount64();
+    if (!watching) { watching = true; front = nullptr; next = now + 400; return; }  // the window itself comes to the front first
+    if (now < next) return;
+    next = now + 250;
+    HWND is = GetForegroundWindow();
+    if (!front) { front = is; return; }
+    HDESK input = OpenInputDesktop(0, FALSE, DESKTOP_READOBJECTS);
+    const bool lost = !input || is != front;
+    if (input) CloseDesktop(input);
+    if (!lost || !keyDrag.exchange(false)) return;
+    POINT pt = drag.pt;
+    GetCursorPos(&pt);
+    LetGoAt(pt);
+}
+
 LRESULT CALLBACK MouseProc(int code, WPARAM msg, LPARAM lp) {
     if (code != HC_ACTION) return CallNextHookEx(nullptr,code,msg,lp);
     auto* e = reinterpret_cast<MSLLHOOKSTRUCT*>(lp);
@@ -37398,10 +37768,10 @@ LRESULT CALLBACK MouseProc(int code, WPARAM msg, LPARAM lp) {
     }
     if (msg==WM_RBUTTONDOWN) skipSoloRelease=false;
     if (hkDrag && (msg==WM_LBUTTONDOWN || msg==WM_RBUTTONDOWN || msg==WM_MBUTTONDOWN)) {  // its release was missed
-        hkDrag = false;
-        PostMessageW(g_hwnd, WM_DRAG_END, 0, MAKELPARAM((short)e->pt.x, (short)e->pt.y));
+        keyDrag = false;
+        LetGoAt(e->pt);
     }
-    if (hkDrag && msg == (hkResize ? WM_RBUTTONUP : WM_LBUTTONUP)) {
+    if (hkDrag && !keyDrag && msg == (hkResize ? WM_RBUTTONUP : WM_LBUTTONUP)) {
         hkDrag = false;
         maskDragWin();
         PostMessageW(g_hwnd, WM_DRAG_END, 0, MAKELPARAM((short)e->pt.x, (short)e->pt.y));
@@ -37432,26 +37802,9 @@ LRESULT CALLBACK MouseProc(int code, WPARAM msg, LPARAM lp) {
     }
     if (!g_paused && !hkDrag && !(e->flags & LLMHF_INJECTED) &&
         ((msg == WM_LBUTTONDOWN && S.mouseMove) || (msg == WM_RBUTTONDOWN && S.mouseResize)) && CurMods() == KM_WIN) {
-        HWND h = GetAncestor(WindowFromPoint(e->pt), GA_ROOT);
-        NodeSnap n{};
-        bool found = false;
-        {
-            std::lock_guard<std::mutex> l(g_snapLock);
-            for (auto& s : g_snap) if (s.hwnd == h) { n = s; found = true; break; }
-        }
-        if (!found) return CallNextHookEx(nullptr,code,msg,lp);
-        if (msg==WM_RBUTTONDOWN && n.soleTile) {
-            skipSoloRelease=true;
+        if (Grab got = GrabAt(e->pt, msg == WM_RBUTTONDOWN, false); got != Grab::None) {
+            if (got == Grab::Used) skipSoloRelease = true;  // a tile on its own: nothing to resize
             maskDragWin();
-            return 1;
-        }
-        // Elevated windows cannot be moved from explorer and no helper process is started.
-        if (msg==WM_LBUTTONDOWN && n.utility) return CallNextHookEx(nullptr,code,msg,lp);
-        if (n.eligible && !(msg==WM_RBUTTONDOWN && (n.fixedFloat || (n.floating && IsZoomed(h))))) {
-            hkResize = msg == WM_RBUTTONDOWN;
-            hkDrag = true;
-            maskDragWin();
-            PostMessageW(g_hwnd, WM_DRAG_BEGIN, (WPARAM)h, MAKELPARAM((short)e->pt.x, (short)e->pt.y));
             return 1;
         }
     }
@@ -37978,6 +38331,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                         StopDrag(true);
                         break;
                     }
+                    WatchKeyDrag();
                     if (drag.hwnd && !drag.ending) {
                         ReflowFrame();
                         if (!drag.pending) GetCursorPos(&drag.pt);
@@ -39452,8 +39806,16 @@ void ArmMenu(HWND h){
 }
 decltype(&TrackPopupMenuEx) trackEx0;
 decltype(&TrackPopupMenu) track0;
-BOOL WINAPI TrackEx(HMENU m,UINT f,int x,int y,HWND h,LPTPMPARAMS p){ArmMenu(h);if(MenuLook()&&PebbleMotion::Wanted())f|=TPM_NOANIMATION;[[clang::musttail]] return trackEx0(m,f,x,y,h,p);}
-BOOL WINAPI Track(HMENU m,UINT f,int x,int y,int n,HWND h,const RECT* r){ArmMenu(h);if(MenuLook()&&PebbleMotion::Wanted())f|=TPM_NOANIMATION;[[clang::musttail]] return track0(m,f,x,y,n,h,r);}
+BOOL WINAPI TrackEx(HMENU m,UINT f,int x,int y,HWND h,LPTPMPARAMS p){
+    ArmMenu(h);
+    if(MenuLook()&&PebbleMotion::Wanted())f|=TPM_NOANIMATION;
+    [[clang::musttail]] return trackEx0(m,f,x,y,h,p);
+}
+BOOL WINAPI Track(HMENU m,UINT f,int x,int y,int n,HWND h,const RECT* r){
+    ArmMenu(h);
+    if(MenuLook()&&PebbleMotion::Wanted())f|=TPM_NOANIMATION;
+    [[clang::musttail]] return track0(m,f,x,y,n,h,r);
+}
 
 // ---- default window procedures: backgrounds, colors and the menu bar of the older tools --------------------------------
 bool ReadyRegistry(HWND h);
