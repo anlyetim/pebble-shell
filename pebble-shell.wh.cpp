@@ -31476,6 +31476,7 @@ struct Node {
     DWORD visTick = 0;
     bool maximized = false;
     DWORD launchTick = 0;
+    int zooms = 0;            // how often it maximized itself while its program was still starting
     int settled = 0;          // how often it was put back while its program was still starting
     RECT strayFrom{};         // its place, when it was found out of it
     int strays = 0;
@@ -31580,6 +31581,7 @@ struct ScratchSlot {
     bool after{},hasRect{};
 } pad;
 std::vector<HWND> g_ignored;
+std::atomic<ULONGLONG> lastPress{0};  // the last mouse button or key
 // Windows let go while still alive, and when. One that is back at once (a late hide during quick switches) stays on its
 // own display. After a while it was opened again, from the tray for example, and opens where the pointer is.
 std::map<HWND, ULONGLONG> g_seen;
@@ -37014,8 +37016,11 @@ void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj,
             } else if (S.floatAll && n->state==State::Floating && !z && h!=g_msHwnd) {
                 RememberNormalFloat(n);
             }
+            // Many programs open maximized, slow ones only after seconds. That is no wish of the user's, unless a button or
+            // a key was just pressed.
             if (z && n->state == State::Tiling && n->launchTick &&
-                GetTickCount()-n->launchTick < 1500) {
+                (GetTickCount()-n->launchTick < 1500 ||
+                 (GetTickCount()-n->launchTick < 10000 && GetTickCount64()-lastPress > 1500 && n->zooms++ < 12))) {
                 SetTimer(g_hwnd,TIMER_RELAYOUT,100,nullptr);
                 break;
             }
@@ -37235,6 +37240,7 @@ bool DragKeyEvent(const KBDLLHOOKSTRUCT& k, bool down) {
 LRESULT CALLBACK KbProc(int code, WPARAM wp, LPARAM lp) {
     if (code == HC_ACTION) {
         auto* k = reinterpret_cast<KBDLLHOOKSTRUCT*>(lp);
+        lastPress = GetTickCount64();
         if (HWND ui = refreshTarget.load(); ui && RecordKeyEvent(*k, wp == WM_KEYDOWN || wp == WM_SYSKEYDOWN, ui)) return 1;
         if (g_altOpen) return CallNextHookEx(nullptr, code, wp, lp);  // the keys are the switcher's now
         if (!(k->flags & LLKHF_INJECTED)) {
@@ -37960,6 +37966,7 @@ void WatchKeyDrag() {
 LRESULT CALLBACK MouseProc(int code, WPARAM msg, LPARAM lp) {
     if (code != HC_ACTION) return CallNextHookEx(nullptr,code,msg,lp);
     auto* e = reinterpret_cast<MSLLHOOKSTRUCT*>(lp);
+    if (msg!=WM_MOUSEMOVE) lastPress = GetTickCount64();
     if (msg==WM_LBUTTONDOWN && !S.noMotion && !g_paused && !hkDrag)
         PostMessageW(g_hwnd, WM_CORNER_CLICK, 0, MAKELPARAM((short)e->pt.x, (short)e->pt.y));  // close button: see there
     if (msg==WM_RBUTTONUP && skipSoloRelease.exchange(false)) {
