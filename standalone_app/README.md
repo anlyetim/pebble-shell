@@ -1,0 +1,82 @@
+<div align="center">
+
+<img src="../logo.svg" width="110" alt="Pebble Shell">
+
+# Pebble Shell App
+
+**Pebble Shell as a standalone Windows app. No Windhawk needed.**
+
+**English** · [Türkçe](README.tr.md) · [Back to Pebble Shell](../README.md)
+
+### [Download PebbleShellAppSetup.exe](https://github.com/anlyetim/pebble-shell/raw/main/standalone_app/PebbleShellAppSetup.exe)
+
+<img src="images/setup-en.png" width="560" alt="The setup window with the install folder, a Start with Windows switch and an Install button">
+
+</div>
+
+## What it has
+
+Everything the [Windhawk mod](../README.md) has:
+
+- The bar, on any edge and in six shapes, with other programs' tray icons
+- Tiling or floating windows, workspaces and Alt+Tab
+- Search, Run, emoji and clipboard panels
+- Side panel with quick settings, calendar, tasks and timers, and Pebble's own notification cards
+- File Explorer, older windows, message boxes, Open and Save, the right-click menu, Windows' Settings app and Task Manager in Pebble's colors
+- Music, system load, session screen, nine color schemes and 12 languages
+
+## App or mod?
+
+| | App | [Windhawk mod](../README.md) |
+| --- | :---: | :---: |
+| Needs Windhawk | No | Yes |
+| Everything above | Yes | Yes |
+| Its do not disturb turns on Windows' own as well | Yes, can be switched off | No |
+| Task Manager in Pebble's colors | After one administrator prompt | Yes |
+
+The two cannot run together. Turn the mod off in Windhawk before you install the app.
+
+## How to use it
+
+**1.** Open `PebbleShellAppSetup.exe`. Choose where to install it (your own `AppData\Local\Programs\PebbleShell` at first) and whether it starts with Windows, then press **Install**. It needs no administrator rights.
+
+**2.** For the settings, open Pebble Shell a second time or use the gear in the side panel.
+
+**3.** To close it, use **Settings > About > Close Pebble Shell**. The taskbar, hidden windows and every colored program go back to how they were.
+
+**4.** To update, open a newer setup and press **Update**. Your settings stay.
+
+**5.** To remove it, press **Remove** in the setup, or use **Windows Settings > Apps > Pebble Shell**. This deletes its settings too.
+
+Coming from the mod? Export your settings there under **Settings > Backup** and import them here.
+
+## Good to know
+
+- **It is new** and was tried on one Windows 11 computer. Please [report problems](https://github.com/anlyetim/pebble-shell/issues).
+- To color the programs, two small helpers load Pebble's coloring library into them, as Windhawk does for the mod. Games and anti-cheat programs are left alone. When Pebble Shell closes or crashes, the programs take their colors back.
+- Task Manager runs as administrator. To color it, turn on **Settings > System apps > Reach Task Manager**: Windows asks once and a scheduled task is set up. Removing Pebble Shell removes it.
+- Windows' taskbar is hidden by default; its tray icons are in the bar.
+- Windows that run as administrator cannot be moved or hidden, and shortcuts do not work while one is in front.
+- Settings are kept in `%LOCALAPPDATA%\PebbleShell`. There is no telemetry and no update check.
+
+## The warning from Windows
+
+The files are not signed, and the app loads code into other programs, so SmartScreen or an antivirus may warn about it. To check that you have the right file:
+
+```powershell
+(Get-FileHash .\PebbleShellAppSetup.exe).Hash
+```
+
+SHA-256: `79611c953c4e07a6794727e6481e7cac33aa152cac6f7383497875f156f55df6`
+
+## Build it yourself
+
+You only need Windhawk, its compiler is used. In this folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+```
+
+It reads [pebble-shell.wh.cpp](../pebble-shell.wh.cpp), applies the small changes in [src/patches.txt](src/patches.txt) and writes to `out`: `PebbleShell.exe`, the two helpers, the two libraries and `PebbleShellAppSetup.exe`, which carries them. The download above was built this way from the mod in this repository.
+
+License: [GPL-3.0](../LICENSE). Hooking uses [MinHook](third_party/minhook/LICENSE.txt). The setup's look comes from [Pebble Shell Setup](../installer/README.md). [Thanks](../README.md#thanks) to everyone whose work helped.

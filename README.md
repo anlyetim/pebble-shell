@@ -10,7 +10,7 @@
 **English** · [Türkçe](README.tr.md) · [Changelog](CHANGELOG.md)
 
 <a href="installer/README.md"><img src="installer/images/button-en.svg" height="48" alt="Pebble Shell Setup, opens its page"></a>
-<a href="App/README.md"><img src="App/images/button-en.svg" height="48" alt="Standalone app, opens its page"></a>
+<a href="standalone_app/README.md"><img src="standalone_app/images/button-en.svg" height="48" alt="Standalone app, opens its page"></a>
 
 <img src="preview/explorer-transparent-teal.webp" width="900" alt="Themed, transparent File Explorer windows side by side">
 
@@ -40,7 +40,7 @@
 
 **The easy way:** [Pebble Shell Setup](installer/README.md) installs or updates it with one click. Windhawk must be there first.
 
-**Without Windhawk:** the [standalone app](App/README.md) runs on its own. It does not support changing Win32 themes yet.
+**Without Windhawk:** the [standalone app](standalone_app/README.md) runs on its own.
 
 **By hand:** the mod is [waiting for review](https://github.com/ramensoftware/windhawk-mods/pull/8997) in the Windhawk store. Until then:
 

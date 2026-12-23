@@ -188,6 +188,8 @@ $common = @('-std=c++23', '-Os', '-s', '-municode', '-static', '-ffunction-secti
     "-DAPP_VERSION=L`"$version`"", '-DWH_MOD_ID=L"pebble-shell"', "-DWH_MOD_VERSION=L`"$version`"",
     '-DWINVER=0x0A00', '-D_WIN32_WINNT=0x0A00', '-DNTDDI_VERSION=0x0A000008', '-DUNICODE', '-D_UNICODE',
     '-Wno-pragma-pack', '-Wno-logical-op-parentheses', '-Wno-macro-redefined', '-Wno-deprecated-declarations')
+# Paths of this computer stay out of the files (__FILE__ is kept in them by C++/WinRT's error reports).
+$common += "-ffile-prefix-map=$root=."
 if ($Test) { $common += '-DPEBBLE_TEST' }
 
 # Builds one target. $tgt: x86_64 or i686. Returns the output path.
@@ -221,6 +223,38 @@ foreach ($a in @('x86_64', 'i686')) {
     $bits = if ($a -eq 'x86_64') { '64' } else { '32' }
     Build-One "host$bits" $a (@('-shared', '-DPEBBLE_HOST_DLL', '-DPEBBLE_APP') + $inc + $minhook) @("$gen\pebble-shell-host.cpp") $hostLibs "$out\$($hostName)$bits.dll" | Out-Null
     Build-One "helper$bits" $a @('-mwindows', '-DPEBBLE_APP', '-I', "$root\src\theme", '-I', $gen) @("$root\src\theme\helper.cpp") '-lshlwapi -luser32 -ldbghelp -lwinhttp -lole32'.Split() "$out\$($helperName)$bits.exe" | Out-Null
+}
+
+# The setup, carrying the five files above (release build only). Its window is the one of the mod's installer.
+if (!$Test -and $Arch -eq 'x86') {
+    $script:res = New-Object IO.MemoryStream
+    $script:w = New-Object IO.BinaryWriter $res
+    $w.Write([int]0); $w.Write([int]32); $w.Write([uint32]0x0000FFFF); $w.Write([uint32]0x0000FFFF); $w.Write((New-Object byte[] 16))
+    $ico = [IO.File]::ReadAllBytes("$root\src\setup\setup.ico")
+    $count = [BitConverter]::ToUInt16($ico, 4)
+    $group = New-Object IO.MemoryStream
+    $group.Write($ico, 0, 6)
+    for ($i = 0; $i -lt $count; $i++) {
+        $e = 6 + 16 * $i
+        $size = [BitConverter]::ToInt32($ico, $e + 8); $off = [BitConverter]::ToInt32($ico, $e + 12)
+        Add-Resource 3 ($i + 1) ([byte[]]$ico[$off..($off + $size - 1)])
+        $group.Write($ico, $e, 12); $group.Write([BitConverter]::GetBytes([uint16]($i + 1)), 0, 2)
+    }
+    Add-Resource 14 1 $group.ToArray()
+    $strings = foreach ($pair in @(('CompanyName', 'moksha'), ('FileDescription', 'Pebble Shell Setup'), ('FileVersion', $version), ('InternalName', 'PebbleShellAppSetup'),
+            ('LegalCopyright', 'GPL-3.0, moksha'), ('OriginalFilename', 'PebbleShellAppSetup.exe'), ('ProductName', 'Pebble Shell'), ('ProductVersion', $version))) {
+        , (New-Block $pair[0] ([Text.Encoding]::Unicode.GetBytes($pair[1] + "`0")) ($pair[1].Length + 1) 1 @())
+    }
+    $table = New-Block '040904B0' $null 0 1 $strings
+    $info = New-Block 'StringFileInfo' $null 0 1 @(, $table)
+    Add-Resource 16 1 (New-Block 'VS_VERSION_INFO' $fixed.ToArray() 52 0 @($info, $var))
+    Add-Resource 24 1 ([IO.File]::ReadAllBytes("$root\src\setup\setup.manifest"))
+    $carried = 'PebbleShell.exe', 'PebbleShellHelper64.exe', 'PebbleShellHelper32.exe', 'PebbleShellHost64.dll', 'PebbleShellHost32.dll'  # as kFiles in package.h
+    for ($i = 0; $i -lt $carried.Count; $i++) { Add-Resource 10 (101 + $i) ([IO.File]::ReadAllBytes("$out\$($carried[$i])")) }
+    [IO.File]::WriteAllBytes("$gen\setup.res", $res.ToArray())
+    Build-One 'setup' 'x86_64' @('-mwindows', "-DSETUP_VERSION=L`"$version`"", '-I', "$root\src\setup") @("$root\src\setup\setup.cpp", "$gen\setup.res") `
+        '-lcomctl32 -lshell32 -lole32 -luuid -ladvapi32 -luser32 -lgdi32 -ld2d1 -ldwrite -ldwmapi -lunwind -lkernel32'.Split() "$out\PebbleShellAppSetup.exe" | Out-Null
+    Write-Text "$out\PebbleShellAppSetup.exe.sha256" ((Get-FileHash "$out\PebbleShellAppSetup.exe" -Algorithm SHA256).Hash.ToLower() + "  PebbleShellAppSetup.exe`n")
 }
 
 $files = Get-ChildItem $out -Filter "$name*.exe"
