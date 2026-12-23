@@ -40,7 +40,7 @@
 /*
 # Pebble Shell
 
-**Version: v1.0r57**
+**Version: v1.0r58**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -7131,7 +7131,7 @@ struct Config {
     std::wstring swipes[6];  // three fingers sideways, up, down, then four
 } C;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0r57";
+constexpr wchar_t kRelease[] = L"v1.0r58";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -31361,6 +31361,7 @@ struct Node {
     Workspace* ws = nullptr;
     RECT floatRect{};
     bool utilityDrag = false;
+    bool elevated = false;    // runs as administrator, this process does not: out of reach
     bool fixedSize = false;
     bool centerOnOpen = false;
     bool centerOnRestore = false;
@@ -31737,6 +31738,10 @@ static BOOL elevatedProcess(HANDLE p) {
                   && level.TokenIsElevated;
     CloseHandle(token);
     return elevated;
+}
+bool SelfElevated() {
+    static const bool is = elevatedProcess(GetCurrentProcess());
+    return is;
 }
 // Counts each time Tiling acts on a Win shortcut or Win+mouse. The shell reads it from this window (GetPropW) to tell
 // a lone Win tap (opens its search) from Win used for something here, which its own hooks may never see.
@@ -33340,7 +33345,9 @@ void MonitorBorders(HMONITOR mon) {
 }
 
 // The window that is about to get the focus: changing it takes a moment, and the border goes ahead.
-struct { HWND hwnd = nullptr; ULONGLONG until = 0; } frontSoon;
+// from: what was in front when it was asked for.
+struct { HWND hwnd = nullptr, from = nullptr; ULONGLONG until = 0; int tries = 0; } frontSoon;
+constexpr UINT_PTR TIMER_FRONT = 13;
 HWND FrontWindow() { return frontSoon.hwnd && GetTickCount64() < frontSoon.until ? frontSoon.hwnd : GetForegroundWindow(); }
 void KeepFloatsAbove();
 void PaintBorders();
@@ -33392,11 +33399,29 @@ void KeepFloatsAbove() {
 }
 
 void ForceForeground(HWND h) {
-    if (!h || GetForegroundWindow() == h) return;
-    frontSoon = {h, GetTickCount64() + 150};
+    const HWND now = GetForegroundWindow();
+    if (!h || now == h) return;
+    const Node* before = FindNode(now);
+    // With a program running as administrator in front Windows refuses: no border ahead then.
+    frontSoon = {h, now, before && before->elevated ? 0 : GetTickCount64() + 150, 0};
     PaintBorders();
     SendMaskKey();  // gives this process the "last input" right
     SetForegroundWindow(h);
+    if (g_hwnd) SetTimer(g_hwnd, TIMER_FRONT, 60, nullptr);
+}
+// Did it come? If not it is asked for twice more, as long as nothing else came to the front. Then the border goes back.
+void FrontDue() {
+    const HWND h = frontSoon.hwnd, now = GetForegroundWindow();
+    if (h && now != h && (!now || now == frontSoon.from) && frontSoon.tries < 2 && IsWindowVisible(h)) {
+        frontSoon.tries++;
+        if (frontSoon.until) frontSoon.until = GetTickCount64() + 150;
+        SendMaskKey();
+        SetForegroundWindow(h);
+        return;
+    }
+    KillTimer(g_hwnd, TIMER_FRONT);
+    frontSoon.hwnd = nullptr;
+    if (h && now != h) PaintBorders();
 }
 
 // The workspace the user is changing to. Windows brings some other window to the front when the one in front is hidden,
@@ -35136,6 +35161,7 @@ bool TryManage(HWND h, bool startup, const POINT* launchPoint=nullptr) {
     }
     n->visTick = GetTickCount();
     n->utilityDrag=elevated || (utility && exe!=L"windhawk");
+    n->elevated=elevated && !SelfElevated();
     n->fixedSize=fixedSize;
     n->centerOnOpen=centerOnOpen;
     n->centerOnRestore=centerOnOpen && IsIconic(h);
@@ -37189,7 +37215,9 @@ void FfcTick() {
     Node* n = FindNode(h);
     if (!n || n->hiddenByWm || !IsDisplayed(n->ws)) return;
     if (fg == h) { given = false; from = pt; return; }
-    if (!FindNode(fg)) return;
+    // Only from a window of ours or the desktop: menus, dialogs and panels keep the focus. A program running as administrator
+    // gets it with a click only. While it has it Windows sends no keys here, and nothing but a click takes it away again.
+    if (n->elevated || (!FindNode(fg) && fg != GetShellWindow() && ClassOf(fg) != L"WorkerW")) return;
     asked = front = h;
     from = pt;
     given = false;
@@ -37311,6 +37339,7 @@ struct MouseDrag {
     RECT hintRect{};
     bool swapHint{},reflowDone{};
     Grip grip;
+    ULONGLONG keysLookedAt = 0;  // see WatchKeyDrag
 } drag;
 HWND DraggedWindow() { return drag.hwnd; }
 bool Dragging() { return drag.hwnd || g_msHwnd || slide.outgoing; }
@@ -37691,7 +37720,7 @@ void StopDrag(bool restore) {
 // The mouse hook runs on its own thread (with the keyboard hook's, see KbThread): a low-level mouse hook holds back
 // every pointer move until it returns, so on the window manager's thread any busy moment (a slide sampling the
 // screen) stuttered the whole pointer. The hook decides only from a copy of the window list and posts the work.
-struct NodeSnap { HWND hwnd; bool floating, tiling, soleTile, utility, eligible, fixedFloat; };
+struct NodeSnap { HWND hwnd; bool floating, tiling, soleTile, utility, eligible, fixedFloat, elevated; };
 std::mutex g_snapLock;
 std::vector<NodeSnap> g_snap;
 std::atomic<bool> hkDrag{false}, hkResize{false}, skipSoloRelease{false};
@@ -37706,7 +37735,7 @@ void RebuildSnapshot() {
         s.push_back({n->hwnd, floating, tiling,
                      tiling && n->parent == n->ws->root && n->parent->children.size() == 1, n->utilityDrag,
                      !n->hiddenByWm && IsDisplayed(n->ws) && (floating || tiling || n->maximized),
-                     n->fixedSize && floating});
+                     n->fixedSize && floating, n->elevated});
     }
     std::lock_guard<std::mutex> l(g_snapLock);
     g_snap = std::move(s);
@@ -37721,7 +37750,7 @@ Grab GrabAt(POINT pt, bool resize, bool byKey) {
         std::lock_guard<std::mutex> l(g_snapLock);
         for (auto& s : g_snap) if (s.hwnd == h) { n = s; found = true; break; }
     }
-    if (!found) return Grab::None;
+    if (!found || n.elevated) return Grab::None;
     if (resize && n.soleTile) return Grab::Used;
     // Elevated windows cannot be moved from explorer and no helper process is started.
     if (!resize && n.utility) return Grab::None;
@@ -37736,22 +37765,23 @@ void LetGoAt(POINT pt) {
     if (hkDrag.exchange(false)) PostMessageW(g_hwnd, WM_DRAG_END, 0, MAKELPARAM((short)pt.x, (short)pt.y));
 }
 // A key's release never comes when the lock screen, a permission prompt or a program running as administrator took the
-// keyboard meanwhile. All of them come to the front, which nothing else does during a drag.
-void WatchKeyDrag() {
-    static HWND front = nullptr;
-    static ULONGLONG next = 0;
-    static bool watching = false;
-    if (!keyDrag || !drag.hwnd || drag.ending) { watching = false; return; }
-    const ULONGLONG now = GetTickCount64();
-    if (!watching) { watching = true; front = nullptr; next = now + 400; return; }  // the window itself comes to the front first
-    if (now < next) return;
-    next = now + 250;
-    HWND is = GetForegroundWindow();
-    if (!front) { front = is; return; }
+// keyboard meanwhile. With any other window in front it does.
+bool KeysLost() {
     HDESK input = OpenInputDesktop(0, FALSE, DESKTOP_READOBJECTS);
-    const bool lost = !input || is != front;
-    if (input) CloseDesktop(input);
-    if (!lost || !keyDrag.exchange(false)) return;
+    if (!input) return true;
+    CloseDesktop(input);
+    const HWND front = GetForegroundWindow();
+    if (!front) return false;
+    BOOL elevated = FALSE;
+    const std::wstring name = Lower(ProcName(front, nullptr, &elevated));
+    return name.empty() || name == L"lockapp.exe" || (elevated && !SelfElevated());
+}
+void WatchKeyDrag() {
+    if (!keyDrag || !drag.hwnd || drag.ending) return;
+    const ULONGLONG now = GetTickCount64();
+    if (now < drag.keysLookedAt + 250) return;
+    drag.keysLookedAt = now;
+    if (!KeysLost() || !keyDrag.exchange(false)) return;
     POINT pt = drag.pt;
     GetCursorPos(&pt);
     LetGoAt(pt);
@@ -38364,6 +38394,9 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                             for (auto* n:g_wins) if (n->preview && n->preview->Pack()) break;  // one at a time
                     }
                     RebuildKeyTable();
+                    break;
+                case TIMER_FRONT:
+                    FrontDue();
                     break;
                 case TIMER_FFC:
                     if (!drag.hwnd) FfcTick();
