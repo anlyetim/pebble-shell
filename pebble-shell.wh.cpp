@@ -40,7 +40,7 @@
 /*
 # Pebble Shell
 
-**Version: v1.0r59**
+**Version: v1.0r60**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -2945,9 +2945,11 @@ bool KnownGame(const std::wstring& path, const wchar_t* cls, const std::wstring&
     std::wstring exe = path.substr(path.find_last_of(L'\\') + 1);
     if (GameList(never, exe)) return false;
     if (GameList(more, exe)) return true;
+    // League of Legends itself, whatever the folder is called. Its client has another class.
+    if (!wcscmp(cls, L"RiotWindowClass") || exe == L"league of legends.exe") return true;
     for (auto no : {L"\\wallpaper_engine\\", L"\\steamvr\\", L"\\riot client\\", L"\\launcher\\", L"\\leagueclient", L"\\steamworks shared\\"})
         if (path.find(no) != std::wstring::npos) return false;
-    for (auto c : {L"UnityWndClass", L"UnrealWindow", L"Valve001", L"RiotWindowClass", L"grcWindow", L"YYGameMakerYY", L"CryENGINE", L"LaunchUnrealUWindowsClient"})
+    for (auto c : {L"UnityWndClass", L"UnrealWindow", L"Valve001", L"grcWindow", L"YYGameMakerYY", L"CryENGINE", L"LaunchUnrealUWindowsClient"})
         if (!wcscmp(cls, c)) return true;
     for (auto in : {L"\\steamapps\\common\\", L"\\epic games\\", L"\\riot games\\", L"\\gog galaxy\\games\\", L"\\gog games\\", L"\\xboxgames\\", L"\\ea games\\", L"\\ubisoft game launcher\\games\\"})
         if (path.find(in) != std::wstring::npos) return true;
@@ -2982,15 +2984,28 @@ void NoteGame(const std::wstring& path, bool found) {
     if (seenGames.size() < 24) seenGames.push_back({path, found});
 }
 bool GameByItself(const std::wstring& path, const wchar_t* cls) { return KnownGame(path, cls, L"", L""); }
+std::wstring ProcessNameOf(DWORD pid) {
+    std::wstring name;
+    HANDLE all = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (all == INVALID_HANDLE_VALUE) return name;
+    PROCESSENTRY32W e{sizeof(e)};
+    for (BOOL ok = Process32FirstW(all, &e); ok; ok = Process32NextW(all, &e))
+        if (e.th32ProcessID == pid) { name = e.szExeFile; break; }
+    CloseHandle(all);
+    return name;
+}
 bool IsGameWindow(HWND h) {
     DWORD pid = 0;
     GetWindowThreadProcessId(h, &pid);
-    HANDLE p = pid ? OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid) : nullptr;
-    if (!p) return false;
+    if (!pid) return false;
     wchar_t path[1024]{}, cls[64]{};
     DWORD n = 1023;
-    QueryFullProcessImageNameW(p, 0, path, &n);
-    CloseHandle(p);
+    if (HANDLE p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid)) {
+        if (!QueryFullProcessImageNameW(p, 0, path, &n)) path[0] = 0;
+        CloseHandle(p);
+    }
+    // Some protect themselves from being opened. Windows' list of processes still has the name, without the folder.
+    if (!*path) wcscpy_s(path, ProcessNameOf(pid).c_str());
     for (auto c = path; *c; c++) *c = (wchar_t)towlower(*c);
     GetClassNameW(h, cls, 64);
     const bool game = KnownGame(path, cls, SettingOrEmpty(L"gameApps"), SettingOrEmpty(L"gameNever"));
@@ -7130,7 +7145,7 @@ struct Config {
     std::wstring swipes[6];  // three fingers sideways, up, down, then four
 } C;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0r59";
+constexpr wchar_t kRelease[] = L"v1.0r60";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -31465,6 +31480,9 @@ struct Node {
     RECT strayFrom{};         // its place, when it was found out of it
     int strays = 0;
     COLORREF border = kColorDefault;
+    ULONGLONG takenAt = 0;    // when it was taken in, and where it was then
+    RECT cameFrom{};
+    HMONITOR awayOn = nullptr;  // a floating one that was seen on another display
 };
 
 struct Monitor {
@@ -33461,30 +33479,52 @@ void PaintBorders() {
 }
 
 // Windows brings a window to the front when it gets the focus, over a dialog or a setup window that lies on the tiles. The
-// tiles go back under the floating windows. Only tiles are moved: a setup that runs as administrator would not let itself be.
+// tiles go back under the floating windows, whatever their size, also under one that belongs to another display and
+// reaches over. Only tiles are moved: a setup that runs as administrator would not let itself be. The one exception is a
+// floating window behind a maximized one or a game: a tile put under it would be gone as well, so the floating window comes forward.
 bool Dragging();
 void KeepFloatsAbove() {
     if (!S.floatsOnTop || S.floatAll || g_paused || Dragging()) return;
     if (std::none_of(g_wins.begin(), g_wins.end(), [](Node* n) { return n->state == State::Floating && !n->hiddenByWm; })) return;
-    std::vector<HWND> order;
-    EnumWindows([](HWND h, LPARAM p) WINAPI -> BOOL { reinterpret_cast<std::vector<HWND>*>(p)->push_back(h); return TRUE; }, (LPARAM)&order);
-    for (auto& m : g_mons) {
-        std::vector<HWND> tiles, over;
-        HWND lowest = nullptr;
-        for (HWND h : order) {
-            Node* n = FindNode(h);
-            if (!n || n->ws != m->active || n->hiddenByWm || !IsWindowVisible(h) || IsIconic(h)) continue;
-            if (n->state == State::Tiling) tiles.push_back(h);
-            if (n->state != State::Floating || (GetWindowLongW(h, GWL_EXSTYLE) & WS_EX_TOPMOST)) continue;
-            // One that fills the display would hide the tiles for good.
-            const RECT r = VisibleRect(h);
-            if (IsZoomed(h) || (RW(r) >= RW(m->work) * 9 / 10 && RH(r) >= RH(m->work) * 9 / 10)) continue;
-            lowest = h;
-            over = tiles;
+    struct Shown { Node* n; HMONITOR full; RECT at; bool behind; };  // full: a fullscreen program that is nobody's, on this display
+    std::vector<Shown> order;  // from the front to the back
+    EnumWindows([](HWND h, LPARAM p) WINAPI -> BOOL {
+        Node* n = FindNode(h);
+        if (n && IsDisplayed(n->ws) && !n->hiddenByWm && IsWindowVisible(h) && !IsIconic(h)) reinterpret_cast<std::vector<Shown>*>(p)->push_back({n});
+        BOOL cloaked = FALSE;
+        if (!n && NativeFullscreen(h) && !(SUCCEEDED(DwmGetWindowAttribute(h, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) && cloaked))
+            reinterpret_cast<std::vector<Shown>*>(p)->push_back({nullptr, MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST)});
+        return TRUE;
+    }, (LPARAM)&order);
+    auto floats = [](Node* n) { return n && n->state == State::Floating && !IsZoomed(n->hwnd) && !(GetWindowLongW(n->hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST); };
+    std::vector<std::pair<HWND, HWND>> forward;  // which one, and the tile it follows for now
+    for (size_t i = 0; i < order.size(); i++) {
+        Shown& f = order[i];
+        if (!floats(f.n)) continue;
+        f.at = VisibleRect(f.n->hwnd);
+        HWND tile = nullptr, before = nullptr;
+        for (size_t k = 0; k < i && !f.behind; k++) {
+            const Shown& o = order[k];
+            if (o.n ? o.n->ws != f.n->ws : o.full != f.n->ws->mon->h) continue;
+            if (o.n && o.n->state == State::Tiling) tile = o.n->hwnd;
+            else if ((!o.n || o.n->state == State::Fullscreen) && tile) { f.behind = true; before = tile; }
         }
-        for (auto it = over.rbegin(); it != over.rend(); ++it)
-            SetWindowPos(*it, lowest, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS);
+        if (f.behind && !f.n->elevated) forward.push_back({f.n->hwnd, before});
     }
+    for (size_t i = order.size(); i-- > 0;) {
+        Node* t = order[i].n;
+        if (!t || t->state != State::Tiling) continue;
+        HWND under = nullptr;
+        for (size_t k = i + 1; k < order.size(); k++) {
+            const Shown& f = order[k];
+            RECT both;
+            if (floats(f.n) && !f.behind && (f.n->ws == t->ws || IntersectRect(&both, &f.at, &t->rect))) under = f.n->hwnd;
+        }
+        if (under) SetWindowPos(t->hwnd, under, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS);
+    }
+    // Behind the tile first: Windows does not always let a window be put in front of the active one. The next look puts the tile under it.
+    for (auto it = forward.rbegin(); it != forward.rend(); ++it)
+        SetWindowPos(it->first, it->second, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS);
 }
 
 void ForceForeground(HWND h) {
@@ -35155,7 +35195,7 @@ bool Restless(HWND h) {
 // Steam and others draw their menus in ordinary windows without a frame. One that opens at the pointer is a menu: taken for
 // an app window it would be moved to the middle of the display.
 bool OpenedAsMenu(HWND h) {
-    if (GetWindowLongW(h,GWL_STYLE)&(WS_THICKFRAME|WS_SYSMENU) || (GetWindowLongW(h,GWL_STYLE)&WS_CAPTION)==WS_CAPTION) return false;
+    if (FixedClient(ProcName(h)) || GetWindowLongW(h,GWL_STYLE)&(WS_THICKFRAME|WS_SYSMENU) || (GetWindowLongW(h,GWL_STYLE)&WS_CAPTION)==WS_CAPTION) return false;
     POINT pt{};
     RECT r{};
     if (!GetCursorPos(&pt) || !GetWindowRect(h,&r)) return false;
@@ -35186,6 +35226,9 @@ bool TryManage(HWND h, bool startup, const POINT* launchPoint=nullptr) {
     std::wstring path;
     BOOL elevated=FALSE;
     std::wstring proc = ProcName(h,&path,&elevated), cls = ClassOf(h), title = TitleOf(h);
+    // Out of reach only for a process with fewer rights. Without User Account Control, or in Windows' own Administrator
+    // account, every program has them, this one too.
+    if (SelfElevated()) elevated=FALSE;
     if(Lower(proc)==L"dots.exe") return false;
     if(Lower(proc)==L"windowslandsettings.exe") return false;
     const auto exe=StripExe(proc);
@@ -35249,8 +35292,10 @@ bool TryManage(HWND h, bool startup, const POINT* launchPoint=nullptr) {
         n->minH=std::clamp(int(hint.ptMinTrackSize.y),1,RH(ws->mon->work));
     }
     n->visTick = GetTickCount();
+    n->takenAt = GetTickCount64();
+    if (!IsIconic(h) && !IsZoomed(h)) GetWindowRect(h, &n->cameFrom);
     n->utilityDrag=elevated || (utility && exe!=L"windhawk");
-    n->elevated=elevated && !SelfElevated();
+    n->elevated=elevated;
     n->fixedSize=fixedSize;
     n->centerOnOpen=centerOnOpen;
     n->centerOnRestore=centerOnOpen && IsIconic(h);
@@ -35390,6 +35435,18 @@ void Unmanage(HWND h) {
     }
 }
 
+// A window that turned out to be a game: let go, and where this window manager had put it, back to its own place and size.
+void LetGameGo(HWND h) {
+    Node* n = FindNode(h);
+    if (!n) return;
+    if (n->hiddenByWm) ShowNode(n);
+    const RECT own = n->cameFrom, now = VisibleRect(h);
+    const bool ours = n->state == State::Tiling || (n->state == State::Floating && EqualRect(&now, &n->floatRect));
+    Unmanage(h);
+    if (ours && !IsRectEmpty(&own) && !IsZoomed(h) && !IsIconic(h))
+        SetWindowPos(h, nullptr, own.left, own.top, RW(own), RH(own), SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS);
+}
+
 void ReleaseAreas();
 void UnmanageAll() {
     ReleaseAreas();
@@ -35453,6 +35510,12 @@ void Sweep() {
     std::vector<HWND> fullscreen;
     for (Node* n:g_wins) if (NativeFullscreen(n->hwnd)) fullscreen.push_back(n->hwnd);
     for (HWND h:fullscreen) LeaveFullscreenAlone(h);
+    // Windows may recognize a game only once it runs.
+    if (S.leaveGames) {
+        std::vector<HWND> games;
+        for (Node* n : g_wins) if (GetTickCount64() - n->takenAt < 90000 && IsGameWindow(n->hwnd)) games.push_back(n->hwnd);
+        for (HWND h : games) LetGameGo(h);
+    }
     g_ignored.erase(std::remove_if(g_ignored.begin(), g_ignored.end(),
                                    [](HWND h) { return !IsWindow(h); }),
                     g_ignored.end());
@@ -36124,10 +36187,7 @@ void ReloadConfig() {
         if (S.games != games) {
             std::vector<HWND> gone;
             if (S.leaveGames) for (Node* n : g_wins) if (IsGameWindow(n->hwnd)) gone.push_back(n->hwnd);
-            for (HWND h : gone) {
-                if (Node* n = FindNode(h); n && n->hiddenByWm) ShowNode(n);
-                Unmanage(h);
-            }
+            for (HWND h : gone) LetGameGo(h);
             EnumWindows([](HWND h, LPARAM) WINAPI -> BOOL { if (IsWindowVisible(h) && !FindNode(h)) TryManage(h, false); return TRUE; }, 0);
         }
     }
@@ -37374,6 +37434,27 @@ void DragDivider(Node* n, bool vertical, bool nearEdge, int delta) {
     ws->cuts[vertical].push_back({MulDiv(home, 10000, extent), offset});
 }
 
+// Programs with a title bar of their own (the Riot and League clients) move their window themselves, and Windows tells
+// nobody that a drag has ended. Once such a window rests on another display it belongs to the workspace there.
+void SettleFloats() {
+    if (g_paused || slide.outgoing || !glides.empty() || (GetAsyncKeyState(VK_LBUTTON) & 0x8000)) return;
+    for (Node* n : g_wins) {
+        if (n->state != State::Floating || n->hiddenByWm || !IsDisplayed(n->ws) || n->hwnd == g_msHwnd || n->animStart || n->checkCenterAt ||
+            !IsRectEmpty(&n->barOffset) || GetTickCount64() - n->takenAt < 1000 || !IsWindowVisible(n->hwnd) || IsIconic(n->hwnd) || IsZoomed(n->hwnd)) continue;
+        Monitor* m = MonFromHwnd(n->hwnd);
+        if (!m || m == n->ws->mon || !m->active) { n->awayOn = nullptr; continue; }
+        if (n->awayOn != m->h) { n->awayOn = m->h; continue; }  // seen there twice
+        n->awayOn = nullptr;
+        // Not when a display has just gone: Windows moved it then, and it goes back.
+        if (::DisplaysDiffer(g_mons, [](auto& d) { return std::pair(d->h, d->rc); })) return;
+        n->floatRect = VisibleRect(n->hwnd);
+        n->hasFloatRect = true;
+        MoveNodeToWs(n, m->active, Dir::None, true);
+        if (GetForegroundWindow() == n->hwnd) g_lastWs = n->ws;
+        return;  // the list may have changed
+    }
+}
+
 constexpr UINT_PTR TIMER_BADGE = 6;
 void CheckTileBounds() {
     if(g_msHwnd || g_paused || slide.outgoing || movingFrames)return;
@@ -38470,6 +38551,8 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                     SyncShellTrays();
                     FinishOpeningDialogs();
                     if (!drag.hwnd) CheckTileBounds();
+                    if (!drag.hwnd) SettleFloats();
+                    KeepFloatsAbove();  // a program can bring its window up without a word
                     SyncRings();  // something may have come between a window and its ring
                     break;
                 case TIMER_SWEEP:
