@@ -20,13 +20,14 @@ Everything the [Windhawk mod](../README.md) has:
 
 - The bar, on any edge and in six shapes, with other programs' tray icons; you drag its parts and buttons where you want them
 - Tiling or floating windows with smooth motion, thin or thick borders, transparency, workspaces and Alt+Tab
+- Hold Win+X or Win+Z to move or resize the window under the pointer; Win+V opens the clipboard history
 - Win + mouse wheel, and three- and four-finger touchpad swipes, for workspaces and panels
 - Search, Run, emoji and clipboard panels
 - Side panel with quick settings, calendar, tasks and timers, and Pebble's own notification cards
 - File Explorer, older windows, message boxes, Open and Save, right-click menus that slide open, Windows' Settings app and Task Manager in Pebble's colors
 - Music, system load, session screen, a sign for Caps, Num and Scroll Lock, nine color schemes, four included fonts and 12 languages
 
-The version inside is **1.0 · r56**, the same as [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) in this repository.
+This is **v1.0r58**, the same version as [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) in this repository.
 
 ## App or mod?
 
@@ -47,7 +48,7 @@ The two cannot run together. Turn the mod off in Windhawk before you install the
 
 **3.** To close it, use **Settings > About > Close Pebble Shell**. The taskbar, hidden windows and every colored program go back to how they were.
 
-**4.** To update, open a newer setup and press **Update**. Your settings stay.
+**4.** To update, open a newer setup and press **Update**. Your settings stay. The setup names the version it brings and the one you have; in the app it is under **Settings > About**.
 
 **5.** To remove it, press **Remove** in the setup, or use **Windows Settings > Apps > Pebble Shell**. This deletes its settings too.
 
@@ -59,6 +60,7 @@ Coming from the mod? Export your settings there under **Settings > Backup** and 
 - To color the programs, two small helpers load Pebble's coloring library into them, as Windhawk does for the mod. Games and anti-cheat programs are left alone. When Pebble Shell closes or crashes, the programs take their colors back.
 - Task Manager runs as administrator. To color it, turn on **Settings > System apps > Reach Task Manager**: Windows asks once and a scheduled task is set up. Removing Pebble Shell removes it.
 - Touchpad gestures are off at first (**Settings > Touchpad**). While they are on, Windows' own swipes for the same fingers are off; they come back when Pebble Shell closes, crashes or is removed.
+- Win+X, Win+Z and Win+V take the place of Windows' own. Change or empty them under **Settings > Shortcuts** to give them back; Win+V is Windows' while the shell's clipboard history is off.
 - Windows' taskbar is hidden by default; its tray icons are in the bar.
 - Windows that run as administrator cannot be moved or hidden, and shortcuts do not work while one is in front.
 - Settings are kept in `%LOCALAPPDATA%\PebbleShell`. There is no telemetry and no update check.
@@ -71,7 +73,7 @@ The files are not signed, and the app loads code into other programs, so SmartSc
 (Get-FileHash .\PebbleShellAppSetup.exe).Hash
 ```
 
-SHA-256: `7c62850eef9dbd6f2b16c787f9af3fe4e09d76755ab6d795b23cbc7e6e5f089e`
+SHA-256: `a2ab83d19757d86d68f8a160792e58778622647164fd9f0a2ec43af2c9be431b`
 
 ## Build it yourself
 

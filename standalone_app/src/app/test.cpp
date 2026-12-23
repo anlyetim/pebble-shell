@@ -74,6 +74,7 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
         case 33: SetOverride(L"gestures", L"1", true); ApplyConfigChange(); return C.gestures;
         case 34: SetOverride(L"gestures", L"0", true); ApplyConfigChange(); return !C.gestures;
         case 35: SetOverride(L"transparentMode", L"1", true); ApplyConfigChange(); return C.transparentMode;
+        case 36: { auto s = Utf8(ProblemReport()); TestWorld::Put(TestWorld::File(L"report.txt"), s.data(), s.size()); return LRESULT(s.size()); }
         default: if (v >= 200) { SS.page = int(v - 200); if (g_settings) g_settings->dirty = true; return 1; }
     }
     return 0;

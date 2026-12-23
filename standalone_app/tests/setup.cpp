@@ -84,6 +84,34 @@ static bool Shot(HWND h, const wstring& file) {
     DeleteObject(bmp);
     return ok;
 }
+// The exact version ("v1.0r57") as a file's properties show it.
+static wstring FileVersion(const wstring& path) {
+    DWORD none, n = GetFileVersionInfoSizeW(path.c_str(), &none);
+    std::string b(n, 0);
+    wchar_t* s = nullptr;
+    UINT len = 0;
+    return n && GetFileVersionInfoW(path.c_str(), 0, n, b.data()) && VerQueryValueW(b.data(), L"\\StringFileInfo\\040904B0\\ProductVersion", (void**)&s, &len) ? s : L"";
+}
+static bool Shows(HWND h, const wstring& what) {
+    std::pair<const wstring*, bool> p{&what, false};
+    EnumChildWindows(h, [](HWND c, LPARAM l) -> BOOL { auto& p = *(std::pair<const wstring*, bool>*)l; if (Text(c).find(*p.first) != wstring::npos) p.second = true; return TRUE; }, (LPARAM)&p);
+    return p.second;
+}
+static void Press(HWND h, int id);
+// The first page over an installed copy that says it is `version`.
+static void Over(const wchar_t* version, const wchar_t* title, const wchar_t* now, const char* what) {
+    RegSetKeyValueW(HKEY_CURRENT_USER, L"Software\\PebbleShellAppSetupTest\\Uninstall", L"DisplayVersion", REG_SZ, version, DWORD(wcslen(version) + 1) * 2);
+    HANDLE p;
+    Run(L"--window --lang=en", 0, &p);
+    HWND h = nullptr;
+    Until([&] { return (h = Find(GetProcessId(p))) != nullptr; }, 8000);
+    Sleep(400);
+    Say(h && Shows(h, title + FileVersion(exe)) && Shows(h, now), what);
+    if (h) Shot(h, dir + L"\\over-" + version + L".png");
+    Press(h, 103);
+    WaitForSingleObject(p, 5000);
+    CloseHandle(p);
+}
 static void Press(HWND h, int id) { PostMessageW(h, WM_COMMAND, MAKEWPARAM(id, 0), (LPARAM)GetDlgItem(h, id)); }
 static bool Ended(HWND h) { auto t = Text(GetDlgItem(h, 103)); return (t == L"Close" || t == L"Kapat") && IsWindowEnabled(GetDlgItem(h, 103)) && !IsWindowVisible(GetDlgItem(h, 101)); }
 static void Window(const wchar_t* lang) {
@@ -160,6 +188,16 @@ int wmain(int argc, wchar_t** argv) {
     Say(all, "all five files are there (the shell, both helpers, both libraries)");
     Say(Exists(root + L"\\Pebble Shell.lnk"), "a Start menu shortcut");
     Say(_wcsicmp(Reg(L"Uninstall", L"InstallLocation").c_str(), folder.c_str()) == 0, "it is listed in Settings > Apps with its folder");
+    const wstring version = FileVersion(exe);
+    printf("      version %ls\n", version.c_str());
+    all = version.size() > 5 && version[0] == L'v' && version.find(L'r') != wstring::npos;
+    for (auto f : files) all &= FileVersion(folder + L"\\" + f) == version;
+    Say(all, "the setup and the five files carry the same exact version");
+    Say(Reg(L"Uninstall", L"DisplayVersion") == version, "Settings > Apps shows it");
+    Over(L"1.0", L"Update to Pebble Shell ", L"a version before v1.0r57", "over r49 or r56: says what it brings and that an older one is there");
+    Over(version.c_str(), L"Reinstall Pebble Shell ", version.c_str(), "over the same version: reinstall");
+    Over(L"v1.0r9999", L"Go back to Pebble Shell ", L"v1.0r9999", "over a newer one: says so");
+    RegSetKeyValueW(HKEY_CURRENT_USER, L"Software\\PebbleShellAppSetupTest\\Uninstall", L"DisplayVersion", REG_SZ, L"1.0", 8);
     Say(Reg(L"Uninstall", L"UninstallString").find(L"--uninstall") != wstring::npos, "Settings > Apps can remove it");
     Say(Reg(L"Run", L"PebbleShell").empty(), "start with Windows stays off unless chosen");
     Say(PackagesMayRead(folder), "programs in app containers may read the folder (Windows' notification pop-ups)");
@@ -171,6 +209,7 @@ int wmain(int argc, wchar_t** argv) {
     Say(Run(L"--install --autostart") == 0, "updates while a library is in use");
     WIN32_FIND_DATAW fd;
     HANDLE fh = FindFirstFileW((folder + L"\\*.old").c_str(), &fd);
+    Say(Reg(L"Uninstall", L"DisplayVersion") == version, "an update from 1.0 notes the new version");
     Say(fh != INVALID_HANDLE_VALUE, "the library in use was moved aside instead");
     if (fh != INVALID_HANDLE_VALUE) FindClose(fh);
     Say(Exists(folder + L"\\PebbleShellHost64.dll"), "and the new one is in place");

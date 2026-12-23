@@ -97,11 +97,12 @@ static int Swipe3() { DWORD v = 0, n = sizeof(v); return RegGetValueW(HKEY_CURRE
 static void Swipe3(int v) { DWORD d = v; if (v < 0) RegDeleteKeyValueW(HKEY_CURRENT_USER, L"Software\\PebbleShellTest\\PrecisionTouchPad", L"ThreeFingerSlideEnabled"); else RegSetKeyValueW(HKEY_CURRENT_USER, L"Software\\PebbleShellTest\\PrecisionTouchPad", L"ThreeFingerSlideEnabled", REG_DWORD, &d, 4); }
 static void Touchpad(const std::wstring& what, HANDLE& p, DWORD& pid, HWND& t, HANDLE& g) {
     if (what != L"touchpad") return;
-    Swipe3(2); Say(Cmd(100, 33) == 1 && Swipe3() == 0, "gestures on: Windows' own three-finger swipe is off"); Say(Cmd(100, 34) == 1 && Swipe3() == 2, "gestures off: it is back");
-    Cmd(100, 33); Start(exe, L"--exit"); WaitForSingleObject(p, 20000); Say(Swipe3() == 2, "given back when the app closes");
-    p = Shell(&pid, &t); Say(Until([] { return Swipe3() == 0; }, 5000), "taken again at the next start"); Sleep(1000); PostMessageW(Msg(), WM_APP + 390, 100, 17); WaitForSingleObject(p, 20000); Say(Until([] { return Swipe3() == 2; }, 8000), "given back after a crash");
+    Swipe3(2); auto becomes = [](int v) { return Until([&] { return Swipe3() == v; }, 5000); }; auto told = [] { std::string s = File(L"world.log"); size_t a = s.rfind("explorer told "); return a == s.npos ? std::string() : s.substr(a + 14, s.find('\r', a) - a - 14); };
+    Say(Cmd(100, 33) == 1 && becomes(0), "gestures on: Windows' own three-finger swipe is off"); Sleep(300); Say(told().starts_with("0 "), "and Explorer is told"); Say(Cmd(100, 34) == 1 && becomes(2), "gestures off: it is back"); Sleep(300); Say(told().starts_with("2 "), "and Explorer is told again");
+    Cmd(100, 33); becomes(0); Start(exe, L"--exit"); WaitForSingleObject(p, 20000); Say(Swipe3() == 2 && told().starts_with("2 "), "given back when the app closes");
+    p = Shell(&pid, &t); Say(Until([] { return Swipe3() == 0; }, 5000), "taken again at the next start"); Sleep(1000); PostMessageW(Msg(), WM_APP + 390, 100, 17); WaitForSingleObject(p, 20000); Say(Until([] { return Swipe3() == 2; }, 8000), "given back after a crash"); Say(Until([&] { return told().starts_with("2 "); }, 3000), "the guard tells Explorer too");
     Swipe3(-1); Sleep(500); p = Shell(&pid, &t); Until([] { return Swipe3() == 0; }, 5000); Sleep(1000); g = GuardOf(pid); TerminateProcess(g, 1); TerminateProcess(p, 1); WaitForSingleObject(p, 5000); Sleep(500); Say(Swipe3() == 0, "app and guard both killed: still off");
-    p = Shell(&pid, &t); Cmd(100, 34); Say(Swipe3() == -1, "the next start still knows there was no value"); Start(exe, L"--exit"); WaitForSingleObject(p, 20000); p = nullptr; RegDeleteTreeW(HKEY_CURRENT_USER, L"Software\\PebbleShellTest");
+    p = Shell(&pid, &t); Cmd(100, 34); Say(becomes(-1), "the next start still knows there was no value"); Start(exe, L"--exit"); WaitForSingleObject(p, 20000); p = nullptr; RegDeleteTreeW(HKEY_CURRENT_USER, L"Software\\PebbleShellTest");
 }
 static int Alpha(HWND h) { COLORREF c; BYTE a = 255; DWORD f = 0; return (GetWindowLongW(h, GWL_EXSTYLE) & WS_EX_LAYERED) && GetLayeredWindowAttributes(h, &c, &a, &f) ? a : 255; }
 static void Glass(const std::wstring& what, DWORD pid) {
@@ -112,11 +113,11 @@ static void Glass(const std::wstring& what, DWORD pid) {
         ULONGLONG took = 999; for (int n = 0; n < 3 && took >= 150; n++) { NotifyWinEvent(EVENT_SYSTEM_FOREGROUND, s[i], OBJID_WINDOW, CHILDID_SELF); ULONGLONG at = GetTickCount64(); while (Alpha(s[i]) != 242 && GetTickCount64() - at < 150) Sleep(1); took = GetTickCount64() - at; }
         printf("      window %d: %llu ms\n", i, took); Say(took < 150, "the focused window changes at once"); Sleep(300); }
 }
-static void Update(const std::wstring& what, HANDLE& p, DWORD& pid, HWND& t) {  // out/r49: the version before
+static void Update(const std::wstring& what, HANDLE& p, DWORD& pid, HWND& t) {  // out/r49, out/r56: versions before
     if (what != L"update") return;
     auto swap = [](std::string& s, const char* key, const char* v) { std::string k = "\"" + std::string(key) + "\":\""; size_t a = s.find(k); if (a == s.npos) { printf("      no %s in the old profile\n", key); return; } a += k.size(); s.replace(a, s.find('"', a) - a, v); };
     Start(exe, L"--exit"); WaitForSingleObject(p, 20000); DeleteFileW((dir + L"\\state.dat").c_str()); DeleteFileW((dir + L"\\state.bak").c_str());
-    auto now = exe; exe = now.substr(0, now.rfind(L'\\') + 1) + L"r49" + now.substr(now.rfind(L'\\')); Sleep(1500); p = Shell(&pid, &t); Cmd(100, 15); auto in = File(L"profile.json");
+    auto now = exe; exe = now.substr(0, now.rfind(L'\\') + 1) + (_wgetenv(L"PEBBLE_OLD") ? _wgetenv(L"PEBBLE_OLD") : L"r49") + now.substr(now.rfind(L'\\')); Sleep(1500); p = Shell(&pid, &t); Cmd(100, 15); auto in = File(L"profile.json");
     for (auto [k, v] : {std::pair{"innerGap", "30"}, {"skipAgy", "1"}, {"workspaceBadge", "0"}, {"badgeX1", "40"}, {"badgeY1", "50"}, {"badgeX2", "60"}, {"badgeY2", "70"}, {"workspaceBackAndForth", "1"}, {"theme", "light"}, {"explorerEnabled", "0"}, {"gameApps", "mine.exe"}}) { auto one = in; swap(one, k, v); Put(L"import.json", one); if (Cmd(100, 16) == 1) in = one; else printf("      the old version refuses %s = %s\n", k, v); }
     Put(L"import.json", in);
     Say(Cmd(100, 16) == 1, "settings are chosen in the old version"); Cmd(100, 15); auto old = File(L"profile.json"); Put(L"old.json", old); Start(exe, L"--exit"); WaitForSingleObject(p, 20000); Sleep(1500);

@@ -373,8 +373,14 @@ void ShowState() {
     if (!g_installed.empty()) { g_target = g_installed; g_autostart = Package::StartsWithWindows(g_places); }
     g_modOn = ModOn();
     bool update = !g_installed.empty(), runs = AppRuns();
-    SetWindowTextW(g_title, (wstring(update ? T(L"Update to Pebble Shell ", L"Güncelle: Pebble Shell ") : T(L"Install Pebble Shell ", L"Kur: Pebble Shell ")) + SETUP_VERSION).c_str());
+    wstring there = update ? Package::InstalledVersion(g_places) : L"";
+    int have = Package::ReleaseNumber(there), bring = Package::ReleaseNumber(SETUP_VERSION);
+    bool again = update && there == SETUP_VERSION, older = update && have > bring;
+    SetWindowTextW(g_title, (wstring(again ? T(L"Reinstall Pebble Shell ", L"Yeniden kur: Pebble Shell ") : older ? T(L"Go back to Pebble Shell ", L"Eskiye dön: Pebble Shell ")
+                             : update ? T(L"Update to Pebble Shell ", L"Güncelle: Pebble Shell ") : T(L"Install Pebble Shell ", L"Kur: Pebble Shell ")) + SETUP_VERSION).c_str());
     wstring text = T(L"•  Runs on its own: Windhawk is not needed, nor administrator rights.\n", L"•  Kendi başına çalışır: Windhawk ve yönetici izni gerekmez.\n");
+    if (update) text += T(L"•  Installed now: ", L"•  Şu an kurulu: ") + (have ? there : wstring(T(L"a version before v1.0r57", L"v1.0r57'den eski bir sürüm"))) +
+                        (again ? T(L", the same one.\n", L", aynı sürüm.\n") : older ? T(L", which is newer.\n", L", bu daha yeni.\n") : L".\n");
     text += update ? T(L"•  Your settings stay.\n", L"•  Ayarlarınız kalır.\n") : L"";
     text += runs ? T(L"•  Pebble Shell is closed first and opens again at the end.", L"•  Açık olan Pebble Shell önce kapatılır, sonunda yeniden açılır.")
                  : T(L"•  Pebble Shell opens when it is done.", L"•  Kurulum bitince Pebble Shell açılır.");
@@ -386,7 +392,7 @@ void ShowState() {
     SetText(g_folder, T(L"Change", L"Değiştir"));
     SetText(g_auto, T(L"Start with Windows", L"Windows açılınca başlat"));
     if (!g_warn) SetWindowTextW(g_status, (wstring(T(L"Windows app  ·  ", L"Windows uygulaması  ·  ")) + Megabytes(PayloadBytes())).c_str());
-    SetText(g_main, update ? T(L"Update", L"Güncelle") : T(L"Install", L"Kur"));
+    SetText(g_main, update && !again && !older ? T(L"Update", L"Güncelle") : T(L"Install", L"Kur"));
     SetText(g_close, T(L"Close", L"Kapat"));
     EnableWindow(g_main, TRUE);
     ShowWindow(g_main, SW_SHOWNA);
@@ -422,7 +428,7 @@ void Start(Task t) {
     g_task = t;
     g_progress = 0;
     g_shown = 0;
-    SetWindowTextW(g_title, t == Task::Install ? T(L"Installing Pebble Shell", L"Pebble Shell kuruluyor") : T(L"Removing Pebble Shell", L"Pebble Shell kaldırılıyor"));
+    SetWindowTextW(g_title, t == Task::Install ? T(L"Installing Pebble Shell " SETUP_VERSION, L"Pebble Shell " SETUP_VERSION L" kuruluyor") : T(L"Removing Pebble Shell", L"Pebble Shell kaldırılıyor"));
     SetWindowTextW(g_body, L"");
     ShowWindow(g_main, SW_HIDE);
     ShowWindow(g_remove, SW_HIDE);
@@ -445,7 +451,7 @@ void Finished(Result* r) {
                   : wstring(T(L"•  You find it in the Start menu as Pebble Shell.\n•  Its settings: open it again, or the gear in its side panel.\n•  To remove it: Windows Settings > Apps.",
                               L"•  Başlat menüsünde: Pebble Shell.\n•  Ayarları için uygulamayı bir daha açın ya da yan paneldeki dişliye tıklayın.\n•  Kaldırmak için: Windows Ayarları > Uygulamalar."));
     SetWindowTextW(g_title, !r->ok ? T(L"Not completed", L"Tamamlanmadı") : removed ? T(L"Pebble Shell was removed", L"Pebble Shell kaldırıldı")
-                            : g_launch ? T(L"Pebble Shell is on", L"Pebble Shell açıldı") : T(L"Pebble Shell is installed", L"Pebble Shell kuruldu"));
+                            : g_launch ? T(L"Pebble Shell " SETUP_VERSION L" is on", L"Pebble Shell " SETUP_VERSION L" açıldı") : T(L"Pebble Shell " SETUP_VERSION L" is installed", L"Pebble Shell " SETUP_VERSION L" kuruldu"));
     SetWindowTextW(g_body, text.c_str());
     SetWindowTextW(g_status, r->ok ? T(L"Done.", L"Bitti.") : L"");
     SetText(g_close, T(L"Close", L"Kapat"));
@@ -639,6 +645,7 @@ void Print(const wstring& s) {
 }
 
 const wchar_t* kHelp =
+    L"Pebble Shell " SETUP_VERSION L"\r\n"
     L"PebbleShellAppSetup.exe                         open the window\r\n"
     L"  --install [--dir=<folder>] [--autostart] [--no-launch]   install without a window\r\n"
     L"  --remove                                      remove without a window\r\n"
