@@ -68,19 +68,13 @@ int Run(bool startup) {
     g_modHold = CreateMutexW(nullptr, TRUE, kModMutex);  // kept until the end: the mod's shell does not start next to this one
     if (GetLastError() == ERROR_ALREADY_EXISTS) return 3;
 #endif
-    if (!startup && _wcsicmp(OwnPath().c_str(), InstalledExe().c_str()) && !Storage().Has(L"appPortable")) {
-        int answer = Ask(L"Install Pebble Shell for your account? It is added to the Start menu and needs no administrator rights. \"No\" runs it from where it is.",
-                         MB_YESNOCANCEL | MB_ICONQUESTION);
-        if (answer == IDCANCEL) return 0;
-        if (answer == IDYES) return 100;  // the caller installs, once the mutexes are free
-        Storage().SetText(L"appPortable", L"1");
-    }
     g_exitEvent = CreateEventW(nullptr, TRUE, FALSE, kExit);
     ResetEvent(g_exitEvent);
     SetUnhandledExceptionFilter(Crashed);
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     if (Storage().Text(kRunning) == L"1") RecoverAll();
     Storage().SetText(kRunning, L"1");
+    { auto self = OwnPath(); Package::CleanOld(self.substr(0, self.rfind(L'\\'))); }  // copies an update had to move aside
     StartGuard();
 
     WNDCLASSW wc{};
@@ -130,23 +124,9 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
 #ifndef PEBBLE_TEST
     if (has(L"--admin-task-install") || has(L"--admin-task-remove")) ExitProcess(AdminTask(has(L"--admin-task-install")));
 #endif
-    if (has(L"--uninstall") || has(L"--install")) {
+    if (has(L"--uninstall")) {
         CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-        if (has(L"--uninstall")) ExitProcess(Uninstall(has(L"--quiet")));
-        ExitProcess(Install() ? 0 : 1);
+        ExitProcess(Uninstall(has(L"--quiet")));
     }
-    int code = Run(has(L"--startup"));
-    if (code == 100) {
-        ReleaseMutex(g_owner);
-        CloseHandle(g_owner);
-        if (g_modHold) CloseHandle(g_modHold);
-        CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-        if (!Install()) {
-            Ask(L"Pebble Shell could not be installed.", MB_ICONERROR);
-            ExitProcess(1);
-        }
-        ShellExecuteW(nullptr, L"open", InstalledExe().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
-        code = 0;
-    }
-    ExitProcess(code);
+    ExitProcess(Run(has(L"--startup")));
 }

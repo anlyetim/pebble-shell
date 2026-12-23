@@ -35,21 +35,6 @@ std::wstring KnownFolder(REFKNOWNFOLDERID id) {
     CoTaskMemFree(p);
     return s;
 }
-std::wstring InstallFolder() {
-#ifdef PEBBLE_TEST
-    return DataFolder() + L"\\programs\\PebbleShell";
-#else
-    return KnownFolder(FOLDERID_LocalAppData) + L"\\Programs\\PebbleShell";
-#endif
-}
-std::wstring InstalledExe() { return InstallFolder() + L"\\PebbleShell.exe"; }
-std::wstring Shortcut() {
-#ifdef PEBBLE_TEST
-    return DataFolder() + L"\\Pebble Shell.lnk";
-#else
-    return KnownFolder(FOLDERID_Programs) + L"\\Pebble Shell.lnk";
-#endif
-}
 int Ask(const wchar_t* text, UINT kind) {
 #ifdef PEBBLE_TEST
     TestWorld::Log(("asked: " + Utf8(text)).c_str());
