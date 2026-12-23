@@ -390,7 +390,7 @@ int Window(Task start, bool background) {
     RegisterClassExW(&b);
     g_dpi = g_opt.testDpi ? g_opt.testDpi : GetDpiForSystem();
     int cx = Px(560), cy = Px(440);
-    const wchar_t* name = T(L"Pebble Shell Setup", L"Pebble Shell Kurulumu");
+    const wchar_t* name = T(L"Pebble Shell Windhawk Installer", L"Pebble Shell Windhawk Installer");
     g_wnd = CreateWindowExW(WS_EX_CONTROLPARENT, c.lpszClassName, name, WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN,
                             background ? -4000 : (GetSystemMetrics(SM_CXSCREEN) - cx) / 2, (GetSystemMetrics(SM_CYSCREEN) - cy) / 2, cx, cy, nullptr, nullptr, g_app, nullptr);
     auto child = [&](const wchar_t* cls, const wchar_t* text, DWORD s, int id) {

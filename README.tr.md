@@ -9,7 +9,7 @@
 
 [English](README.md) · **Türkçe** · [Sürüm geçmişi](CHANGELOG.md)
 
-<a href="installer/README.tr.md"><img src="installer/images/button-tr.svg" height="48" alt="Kurulum programı, kendi sayfasını açar"></a>
+<a href="installer/README.tr.md"><img src="installer/images/button-tr.svg" height="48" alt="Pebble Shell Windhawk Installer, kendi sayfasını açar"></a>
 <a href="standalone_app/README.tr.md"><img src="standalone_app/images/button-tr.svg" height="48" alt="Bağımsız uygulama, kendi sayfasını açar"></a>
 
 <img src="preview/explorer-transparent-teal.webp" width="900" alt="Yan yana, saydam ve temalı Dosya Gezgini pencereleri">
@@ -38,7 +38,7 @@
 
 ## Kurulum
 
-**Kolay yol:** [Kurulum programı](installer/README.tr.md) tek tıkla kurar ya da günceller. Önce Windhawk kurulu olmalı.
+**Kolay yol:** [Pebble Shell Windhawk Installer](installer/README.tr.md), modu Windhawk'a tek tıkla kurar ya da günceller. Önce Windhawk kurulu olmalı.
 
 **Windhawk olmadan:** [bağımsız uygulama](standalone_app/README.tr.md) tek başına çalışır.
 

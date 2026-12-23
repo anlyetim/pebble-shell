@@ -1,10 +1,10 @@
-**Download `PebbleShellSetup.exe` below.** It installs Pebble Shell in [Windhawk](https://windhawk.net), or updates it and keeps your settings. Windhawk must be installed first.
+**Download `PebbleShellWindhawkInstaller.exe` below.** It installs Pebble Shell in [Windhawk](https://windhawk.net), or updates it and keeps your settings. Windhawk must be installed first.
 
-### What changed since r44
+### What changed since r47
 
-- **r47:** Moving and resizing tiled windows follows the mouse and stops when you let go. Programs that draw slowly no longer lag behind, and the bar is not redrawn with every step.
-- **r46:** Focus frames in older windows go away again. A drag whose release was missed ends with the next click. The auto-hiding bar no longer locks the work area. A failed settings import leaves nothing behind. Prepared for Windhawk 2.0.
-- **r45:** File Explorer no longer keeps old copies of the mod. Up to r43 every update left one behind, and turning the mod off and on could crash Explorer.
+- **r49:** Changing the workspace no longer moves the focus to another display. New windows open on the display and at the place of the pointer. Programs that set their own size while starting (Zen, Firefox) go back into their tile at once.
+- **r48:** A display that is connected later gets its workspaces in the bar, and one that comes back shows the workspace it had. Win + drag to another display puts the window beside the ones there.
+- The setup is now called **Pebble Shell Windhawk Installer**, so it is not mistaken for the standalone app.
 
 This is a pre-release: a full installation with administrator access has not been tested yet. The file is not signed, so Windows may warn about it.
 
@@ -12,13 +12,13 @@ This is a pre-release: a full installation with administrator access has not bee
 
 ---
 
-**Aşağıdan `PebbleShellSetup.exe` dosyasını indir.** Pebble Shell'i [Windhawk](https://windhawk.net)'a kurar ya da ayarlarını koruyarak günceller. Önce Windhawk kurulu olmalı.
+**Aşağıdan `PebbleShellWindhawkInstaller.exe` dosyasını indir.** Pebble Shell'i [Windhawk](https://windhawk.net)'a kurar ya da ayarlarını koruyarak günceller. Önce Windhawk kurulu olmalı.
 
-### r44'ten beri değişenler
+### r47'den beri değişenler
 
-- **r47:** Yan yana pencereleri taşımak ve boyutlandırmak fareyi takip ediyor, bırakınca duruyor. Yavaş çizen programlar artık geride kalmıyor, çubuk her adımda yeniden çizilmiyor.
-- **r46:** Eski pencerelerde odak çerçevesi artık siliniyor. Bırakma anı kaçan sürükleme bir sonraki tıklamada bitiyor. Otomatik gizlenen çubuk çalışma alanını kilitlemiyor. Yarım kalan ayar içe aktarma iz bırakmıyor. Windhawk 2.0'a hazırlandı.
-- **r45:** Dosya Gezgini modun eski kopyalarını artık tutmuyor. r43'e kadar her güncelleme bir kopya bırakıyordu ve modu kapatıp açmak Gezgin'i çökertebiliyordu.
+- **r49:** Çalışma alanı değiştirince odak öbür monitöre kaymıyor. Yeni pencereler farenin olduğu monitörde ve yerde açılıyor. Açılırken kendi boyutunu ayarlayan programlar (Zen, Firefox) hemen yerine geri konuyor.
+- **r48:** Sonradan bağlanan monitörün çalışma alanları çubukta çıkıyor, geri gelen monitör önceki çalışma alanını açıyor. Win + sürükle ile öbür monitöre bırakılan pencere oradakilerin yanına giriyor.
+- Kurulum programının adı artık **Pebble Shell Windhawk Installer**, bağımsız uygulamayla karışmasın diye.
 
 Bu bir ön sürüm: yönetici izniyle tam kurulum henüz denenmedi. Dosya imzasız olduğu için Windows uyarı verebilir.
 

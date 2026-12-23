@@ -22,7 +22,7 @@ public static class W{
 }
 '@
 [void][W]::SetProcessDPIAware()
-$exe=(Resolve-Path "$PSScriptRoot\..\dist\PebbleShellSetup.exe").Path
+$exe=(Resolve-Path "$PSScriptRoot\..\dist\PebbleShellWindhawkInstaller.exe").Path
 $root="$env:TEMP\PebbleShellSetupWindow";$src="$env:TEMP\PebbleShellSetupSrc"
 New-Item $Out -ItemType Directory -Force|Out-Null
 # Rounded corners and the thin border that Windows draws around the real window.

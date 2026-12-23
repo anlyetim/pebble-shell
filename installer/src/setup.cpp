@@ -1,4 +1,4 @@
-// Pebble Shell Setup: window and command line.
+// Pebble Shell Windhawk Installer: window and command line.
 // SPDX-License-Identifier: GPL-3.0-only
 #include "installer.h"
 #include "look.h"
@@ -72,7 +72,7 @@ wstring Explain(const Failure& f) {
 #include "window.h"
 
 const wchar_t* kHelp =
-    L"PebbleShellSetup.exe                       open the window\r\n"
+    L"PebbleShellWindhawkInstaller.exe                       open the window\r\n"
     L"  --dry-run [--remove]                     list what would happen, change nothing\r\n"
     L"  --install | --remove                     run without a window (needs administrator)\r\n"
     L"  --lang=en|tr\r\n"

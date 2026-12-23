@@ -2,13 +2,14 @@
 
 <img src="../logo.svg" width="110" alt="Pebble Shell">
 
-# Pebble Shell Kurulumu
+# Pebble Shell Windhawk Installer
 
-**Pebble Shell'i tek tıkla kurar ya da günceller.**
+**Pebble Shell'in Windhawk sürümünü tek tıkla kurar ya da günceller.**<br>
+**Windhawk istemiyorsan [bağımsız uygulamayı](../standalone_app/README.tr.md) kullan.**
 
 [English](README.md) · **Türkçe** · [Pebble Shell'e dön](../README.tr.md)
 
-### [PebbleShellSetup.exe dosyasını indir](https://github.com/anlyetim/pebble-shell/raw/main/installer/PebbleShellSetup.exe)
+### [PebbleShellWindhawkInstaller.exe dosyasını indir](https://github.com/anlyetim/pebble-shell/raw/main/installer/PebbleShellWindhawkInstaller.exe)
 
 <img src="images/ready-tr.png" width="560" alt="Kur düğmesi olan kurulum penceresi">
 
@@ -20,7 +21,7 @@
 - **Zaten varsa:** bu kurulumun içindeki sürüme günceller. Ayarların kalır, yalnızca yeni ayarlar eklenir.
 - **Kodu Windhawk'a elle yapıştırdıysan:** o kopyayı kapatır, ayarlarını alır.
 
-İçindeki sürüm **1.0 · r47**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) ile aynı.
+İçindeki sürüm **1.0 · r49**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) ile aynı.
 
 ## Nasıl kullanılır
 
@@ -28,7 +29,7 @@
 
 <img src="images/windhawk-tr.png" width="420" alt="Önce Windhawk gerekli">
 
-**2.** `PebbleShellSetup.exe` dosyasını aç, **Kur** ya da **Güncelle** düğmesine bas ve yönetici iznini ver. Kod bilgisayarında derlenir, yaklaşık yarım dakika sürer.
+**2.** `PebbleShellWindhawkInstaller.exe` dosyasını aç, **Kur** ya da **Güncelle** düğmesine bas ve yönetici iznini ver. Kod bilgisayarında derlenir, yaklaşık yarım dakika sürer.
 
 <img src="images/working-tr.png" width="420" alt="Derleniyor"> <img src="images/done-tr.png" width="420" alt="Pebble Shell açıldı">
 
@@ -48,10 +49,10 @@
 Dosya imzasız olduğu için SmartScreen ya da antivirüs uyarı verebilir. Doğru dosya olduğunu şöyle kontrol edebilirsin:
 
 ```powershell
-(Get-FileHash .\PebbleShellSetup.exe).Hash
+(Get-FileHash .\PebbleShellWindhawkInstaller.exe).Hash
 ```
 
-SHA-256: `90bd3c2de5376e7835b352ee1005555af313f0ab4237067ec045551bb132890c`
+SHA-256: `67908f8f593874dbc939ddcf4c9bd75c8ac2620ce2463dc322d725334829241d`
 
 ## Kendin derle
 

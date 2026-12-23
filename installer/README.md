@@ -2,13 +2,14 @@
 
 <img src="../logo.svg" width="110" alt="Pebble Shell">
 
-# Pebble Shell Setup
+# Pebble Shell Windhawk Installer
 
-**Installs or updates Pebble Shell with one click.**
+**Installs or updates the Windhawk version of Pebble Shell with one click.**<br>
+**No Windhawk? Use the [standalone app](../standalone_app/README.md) instead.**
 
 **English** · [Türkçe](README.tr.md) · [Back to Pebble Shell](../README.md)
 
-### [Download PebbleShellSetup.exe](https://github.com/anlyetim/pebble-shell/raw/main/installer/PebbleShellSetup.exe)
+### [Download PebbleShellWindhawkInstaller.exe](https://github.com/anlyetim/pebble-shell/raw/main/installer/PebbleShellWindhawkInstaller.exe)
 
 <img src="images/ready-en.png" width="560" alt="The setup window with an Install button">
 
@@ -20,7 +21,7 @@
 - **It is already there:** updates it to the version in this setup. Your settings stay, only new ones are added.
 - **You pasted the code into Windhawk by hand:** that copy is turned off and its settings are taken over.
 
-The version inside is **1.0 · r47**, the same as [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) in this repository.
+The version inside is **1.0 · r49**, the same as [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) in this repository.
 
 ## How to use it
 
@@ -28,7 +29,7 @@ The version inside is **1.0 · r47**, the same as [pebble-shell.wh.cpp](../pebbl
 
 <img src="images/windhawk-en.png" width="420" alt="Windhawk comes first">
 
-**2.** Open `PebbleShellSetup.exe`, press **Install** or **Update**, and allow administrator access. The code is compiled on your computer, in about half a minute.
+**2.** Open `PebbleShellWindhawkInstaller.exe`, press **Install** or **Update**, and allow administrator access. The code is compiled on your computer, in about half a minute.
 
 <img src="images/working-en.png" width="420" alt="Compiling"> <img src="images/done-en.png" width="420" alt="Pebble Shell is on">
 
@@ -48,10 +49,10 @@ The version inside is **1.0 · r47**, the same as [pebble-shell.wh.cpp](../pebbl
 The file is not signed, so SmartScreen or an antivirus may warn about it. To check that you have the right file:
 
 ```powershell
-(Get-FileHash .\PebbleShellSetup.exe).Hash
+(Get-FileHash .\PebbleShellWindhawkInstaller.exe).Hash
 ```
 
-SHA-256: `90bd3c2de5376e7835b352ee1005555af313f0ab4237067ec045551bb132890c`
+SHA-256: `67908f8f593874dbc939ddcf4c9bd75c8ac2620ce2463dc322d725334829241d`
 
 ## Build it yourself
 
