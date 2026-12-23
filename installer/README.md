@@ -21,7 +21,7 @@
 - **It is already there:** updates it to the version in this setup. Your settings stay, only new ones are added.
 - **You pasted the code into Windhawk by hand:** that copy is turned off and its settings are taken over.
 
-The version inside is **1.0 · r56**, the same as [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) in this repository.
+The version inside is **v1.0r57**, the same as [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) in this repository.
 
 ## How to use it
 
@@ -52,7 +52,7 @@ The file is not signed, so SmartScreen or an antivirus may warn about it. To che
 (Get-FileHash .\PebbleShellWindhawkInstaller.exe).Hash
 ```
 
-SHA-256: `369f5ade4cfd9f2b20e18187fbc0023aa60742930a067ff76d355f5c6c4f06c4`
+SHA-256: `045d0afd2a9160c71ae0374e841f1e20de9facfc26deb120b377203263af3552`
 
 ## Build it yourself
 
