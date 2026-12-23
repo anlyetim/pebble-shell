@@ -1,4 +1,4 @@
-# A tag like v1.0-r49 publishes the Windhawk installer, the standalone app's setup and the mod's
+# A tag like v1.0r57 (before r57: v1.0-r49) publishes the Windhawk installer, the standalone app's setup and the mod's
 # source under Releases, with the notes in .github/release-notes/<tag>.md. Changing the notes on
 # main later also changes them on the published release; the files are only renewed for the
 # version CHANGELOG.md calls current, so older releases keep theirs.
@@ -30,7 +30,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          current=$(sed -n 's/.*Güncel: Pebble Shell \([0-9.]*\) · \(r[0-9]*\).*/v\1-\2/p' CHANGELOG.md | head -1)
+          # "Güncel: Pebble Shell v1.0r57" (from r57 on) or "Güncel: Pebble Shell 1.0 · r56" (before).
+          current=$(sed -n -e 's/.*Güncel: Pebble Shell \(v[0-9.]*r[0-9]*\).*/\1/p' -e 's/.*Güncel: Pebble Shell \([0-9.]*\) · \(r[0-9]*\).*/v\1-\2/p' CHANGELOG.md | head -1)
           echo "Current version: $current"
           for file in .github/release-notes/*.md; do
             tag=$(basename "$file" .md)

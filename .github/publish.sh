@@ -10,7 +10,11 @@ cd - >/dev/null
 # The two programs must be the ones their READMEs describe.
 grep -q "$(sha256sum < installer/PebbleShellWindhawkInstaller.exe | cut -c1-64)" installer/README.md
 grep -q "$(sha256sum < standalone_app/PebbleShellAppSetup.exe | cut -c1-64)" standalone_app/README.md
-title="Pebble Shell $(echo "${tag#v}" | tr '-' ' ')"
+# v1.0r57 and later: "Pebble Shell v1.0r57". Older tags like v1.0-r56 keep "Pebble Shell 1.0 r56".
+case "$tag" in
+  v*-r*) title="Pebble Shell $(echo "${tag#v}" | tr '-' ' ')" ;;
+  *)     title="Pebble Shell $tag" ;;
+esac
 notes=.github/release-notes/$tag.md
 if gh release view "$tag" >/dev/null 2>&1; then
   gh release upload "$tag" "$files"/* --clobber

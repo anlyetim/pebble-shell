@@ -24,7 +24,7 @@ struct Windhawk {
     wstring message;  // why it stopped
     wstring version, dir, exe, data, engine, compiler;
     RegPath reg;
-    wstring installedDll;
+    wstring installedDll, installedRelease;  // installedRelease: v1.0r56, or words for an unknown one
     bool localCopyOn = false, interrupted = false;
 };
 
@@ -117,6 +117,7 @@ public:
             return w;
         }
         w.installedDll = GetText(Mod(w), L"LibraryFileName");
+        if (!w.installedDll.empty()) w.installedRelease = InstalledRelease(w);
         w.localCopyOn = !GetText(Local(w), L"LibraryFileName").empty() && !GetNumber(Local(w), L"Disabled", 0);
         w.interrupted = Exists(Join(BackupDir(), L"pending"));
         w.state = State::Ready;
@@ -153,8 +154,8 @@ public:
             return;
         }
         auto plan = PlanSettings(w);
-        say(wstring(L"Pebble Shell ") + modsource::Widen(meta_.version) +
-            (w.installedDll.empty() ? L": new install" : L": update, active file is " + w.installedDll));
+        say(wstring(L"Pebble Shell ") + PEBBLE_RELEASE +
+            (w.installedDll.empty() ? L": new install" : L": update from " + w.installedRelease + L", active file is " + w.installedDll));
         say(L"1. Compile for 32 and 64 bit in " + WorkDir());
         say(L"2. Back up the registry keys and the source to " + BackupDir());
         for (auto& l : PlanLibs(w)) say(L"   Compiler library to copy: " + l.second);
@@ -328,6 +329,44 @@ private:
     RegPath Mod(const Windhawk& w) const { return w.reg / L"Engine" / L"Mods" / id_; }
     RegPath Local(const Windhawk& w) const { return w.reg / L"Engine" / L"Mods" / (L"local@" + id_); }
     RegPath Writable(const Windhawk& w) const { return w.reg / L"Engine" / L"ModsWritable" / id_; }
+    // The release written in a source: constexpr wchar_t kRelease[] = L"v1.0r57";
+    static string ReleaseIn(const string& src) {
+        static const string key = "kRelease[] = L\"";
+        size_t a = src.find(key);
+        if (a == string::npos) return {};
+        a += key.size();
+        size_t b = src.find('"', a);
+        return b == string::npos || b - a > 32 ? string() : src.substr(a, b - a);
+    }
+    static string Sha256(const string& d) {
+        BCRYPT_ALG_HANDLE alg = nullptr;
+        BCRYPT_HASH_HANDLE h = nullptr;
+        unsigned char out[32] = {};
+        string hex;
+        if (BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr, 0) == 0) {
+            if (BCryptCreateHash(alg, &h, nullptr, 0, nullptr, 0, 0) == 0) {
+                if (BCryptHashData(h, (PUCHAR)d.data(), (ULONG)d.size(), 0) == 0 && BCryptFinishHash(h, out, 32, 0) == 0)
+                    for (unsigned char c : out) { hex += "0123456789abcdef"[c >> 4]; hex += "0123456789abcdef"[c & 15]; }
+                BCryptDestroyHash(h);
+            }
+            BCryptCloseAlgorithmProvider(alg, 0);
+        }
+        return hex;
+    }
+    // Which release is installed: its kRelease line, else a published source with the same SHA-256.
+    wstring InstalledRelease(const Windhawk& w) const {
+        const wchar_t* older = T(L"an older version", L"eski bir sürüm");
+        string s;
+        if (!ReadAll(SourcePath(w), s)) return older;
+        string r = ReleaseIn(s);
+        if (!r.empty()) return modsource::Widen(r);
+        s.erase(std::remove(s.begin(), s.end(), '\r'), s.end());
+        string hash = Sha256(s), known = kKnownReleases;
+        size_t at = hash.empty() ? string::npos : known.find(hash + " ");
+        if (at == string::npos) return older;
+        at += hash.size() + 1;
+        return modsource::Widen(known.substr(at, known.find('\n', at) - at));
+    }
     wstring SourcePath(const Windhawk& w) const { return Join(w.data, L"ModsSource\\" + id_ + L".wh.cpp"); }
     wstring DllPath(const Windhawk& w, const wstring& bits, const wstring& n) const { return Join(w.data, L"Engine\\Mods\\" + bits + L"\\" + n); }
     static wstring Pipe(const vector<string>& v) {
@@ -543,6 +582,7 @@ private:
         DeleteFileW(LogPath().c_str());
         logging_ = true;
         Log(wstring(L"Pebble Shell Windhawk Installer, ") + what + (opt_.test ? L" (trial mode)" : L""));
+        Log(wstring(L"Pebble Shell ") + PEBBLE_RELEASE + L", installed: " + (w.installedDll.empty() ? L"none" : w.installedRelease));
         Log(L"Windhawk " + w.version + L", active file: " + (w.installedDll.empty() ? L"none" : w.installedDll));
         if (w.interrupted) {
             step(-1, T(L"Undoing the setup that was interrupted…", L"Yarıda kalan kurulum geri alınıyor…"));

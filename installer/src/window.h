@@ -185,14 +185,15 @@ void ShowState() {
     if (g_task != Task::None || g_finished) return;
     g_confirm = false;
     g_found = g_setup->Detect();
-    wstring version = modsource::Widen(g_setup->Meta().version), text, title;
+    wstring version = PEBBLE_RELEASE, text, title;
     bool ready = g_found.state == State::Ready, installed = ready && !g_found.installedDll.empty(), site = g_found.state == State::NoWindhawk;
     if (!ready) {
         title = site ? T(L"Windhawk comes first", L"Önce Windhawk gerekli") : T(L"This computer is not supported", L"Bu bilgisayar desteklenmiyor");
         text = g_found.message;
     } else {
         title = wstring(installed ? T(L"Update to Pebble Shell ", L"Güncelle: Pebble Shell ") : T(L"Install Pebble Shell ", L"Kur: Pebble Shell ")) + version;
-        text = T(L"•  The code is compiled on this computer, in about half a minute.\n", L"•  Kod bu bilgisayarda derlenir, yaklaşık yarım dakika sürer.\n");
+        text = installed ? T(L"•  Installed now: ", L"•  Şu an kurulu: ") + g_found.installedRelease + L"\n" : wstring();
+        text += T(L"•  The code is compiled on this computer, in about half a minute.\n", L"•  Kod bu bilgisayarda derlenir, yaklaşık yarım dakika sürer.\n");
         text += installed ? T(L"•  Your settings stay. Only new settings are added.\n", L"•  Ayarlarınız kalır. Yalnızca yeni ayarlar eklenir.\n") : L"";
         text += T(L"•  If something goes wrong, everything is put back as it was.\n", L"•  Bir sorun çıkarsa her şey eski haline döner.\n");
         text += T(L"•  Windhawk restarts at the end.", L"•  Sonunda Windhawk yeniden başlar.");
@@ -275,7 +276,7 @@ void Finished(Result* r) {
                       L"Windhawk ve diğer modlarınız duruyor. Hâlâ kullanılan dosyalar Windows yeniden başlayınca silinir.")
                   : T(L"Programs that are open now change when you open them again. You can find its settings in Windhawk.",
                       L"Şu an açık olan programlar yeniden açılınca değişir. Ayarlarını Windhawk'ta bulabilirsiniz.");
-    SetWindowTextW(g_title, !r->ok ? T(L"Not completed", L"Tamamlanmadı") : removed ? T(L"Pebble Shell was removed", L"Pebble Shell kaldırıldı") : T(L"Pebble Shell is on", L"Pebble Shell açıldı"));
+    SetWindowTextW(g_title, !r->ok ? T(L"Not completed", L"Tamamlanmadı") : removed ? T(L"Pebble Shell was removed", L"Pebble Shell kaldırıldı") : (wstring(L"Pebble Shell ") + PEBBLE_RELEASE + T(L" is on", L" açıldı")).c_str());
     SetWindowTextW(g_body, text.c_str());
     SetWindowTextW(g_status, r->ok ? T(L"Done.", L"Bitti.") : L"");
     SetText(g_close, T(L"Close", L"Kapat"));
