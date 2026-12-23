@@ -25,6 +25,8 @@
 - Dosya Gezgini, eski pencereler, mesaj kutuları, Aç ve Kaydet, sağ tık menüsü, Windows'un Ayarlar uygulaması ve Görev Yöneticisi Pebble'ın renklerinde
 - Müzik, sistem yükü, oturum ekranı, dokuz renk şeması ve 12 dil
 
+İçindeki sürüm **1.0 · r49**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) ile aynı.
+
 ## Uygulama mı, mod mu?
 
 | | Uygulama | [Windhawk modu](../README.tr.md) |
@@ -67,7 +69,7 @@ Dosyalar imzasız ve uygulama diğer programlara kod yüklediği için SmartScre
 (Get-FileHash .\PebbleShellAppSetup.exe).Hash
 ```
 
-SHA-256: `79611c953c4e07a6794727e6481e7cac33aa152cac6f7383497875f156f55df6`
+SHA-256: `e96e3ae287888c195f0c9ad8d99ab14d27507eb2c456402a92bc08e4e8f9ac1a`
 
 ## Kendin derle
 
@@ -79,4 +81,4 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) dosyasını okur, [src/patches.txt](src/patches.txt) içindeki küçük değişiklikleri uygular ve `out` klasörüne yazar: `PebbleShell.exe`, iki yardımcı, iki kütüphane ve hepsini taşıyan `PebbleShellAppSetup.exe`. Yukarıdaki indirme, bu depodaki modla bu şekilde derlendi.
 
-Lisans: [GPL-3.0](../LICENSE). Kancalar için [MinHook](third_party/minhook/LICENSE.txt) kullanılır. Kurulum penceresinin görünüşü [Pebble Shell Kurulumu](../installer/README.tr.md)'ndan gelir. Emeği geçen herkese [teşekkürler](../README.tr.md#teşekkürler).
+Lisans: [GPL-3.0](../LICENSE). Kancalar için [MinHook](third_party/minhook/LICENSE.txt) kullanılır. Kurulum penceresinin görünüşü [Pebble Shell Windhawk Installer](../installer/README.tr.md)'dan gelir. Emeği geçen herkese [teşekkürler](../README.tr.md#teşekkürler).

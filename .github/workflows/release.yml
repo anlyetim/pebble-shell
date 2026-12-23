@@ -1,6 +1,7 @@
-# A tag like v1.0-r49 publishes installer/PebbleShellWindhawkInstaller.exe under Releases,
-# with the notes in .github/release-notes/<tag>.md. Changing the notes on main later
-# also changes them on the published release.
+# A tag like v1.0-r49 publishes the Windhawk installer, the standalone app's setup and the mod's
+# source under Releases, with the notes in .github/release-notes/<tag>.md. Changing the notes on
+# main later also changes them on the published release; the files are only renewed for the
+# version CHANGELOG.md calls current, so older releases keep theirs.
 name: Release
 on:
   push:
@@ -15,31 +16,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check the file against the README
-        run: |
-          cd installer
-          sha256sum PebbleShellWindhawkInstaller.exe | tee PebbleShellWindhawkInstaller.exe.sha256
-          grep -q "$(cut -c1-64 PebbleShellWindhawkInstaller.exe.sha256)" README.md
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: |
-          title="Pebble Shell Windhawk Installer $(echo "${TAG#v}" | tr '-' ' ')"
-          gh release create "$TAG" installer/PebbleShellWindhawkInstaller.exe installer/PebbleShellWindhawkInstaller.exe.sha256 \
-            --verify-tag --title "$title" --notes-file ".github/release-notes/$TAG.md"
+        run: bash .github/publish.sh "$TAG"
   notes:
     if: github.ref_type == 'branch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Update the notes of published releases
+      - name: Update published releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          current=$(sed -n 's/.*Güncel: Pebble Shell \([0-9.]*\) · \(r[0-9]*\).*/v\1-\2/p' CHANGELOG.md | head -1)
+          echo "Current version: $current"
           for file in .github/release-notes/*.md; do
             tag=$(basename "$file" .md)
-            if gh release view "$tag" >/dev/null 2>&1; then
-              gh release edit "$tag" --prerelease=false --notes-file "$file"
+            gh release view "$tag" >/dev/null 2>&1 || continue
+            if [ "$tag" = "$current" ]; then
+              bash .github/publish.sh "$tag"
+            else
+              gh release edit "$tag" --notes-file "$file"
             fi
           done

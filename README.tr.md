@@ -38,11 +38,17 @@
 
 ## Kurulum
 
-**Kolay yol:** [Pebble Shell Windhawk Installer](installer/README.tr.md), modu Windhawk'a tek tıkla kurar ya da günceller. Önce Windhawk kurulu olmalı.
+Hepsi [son sürümün](https://github.com/anlyetim/pebble-shell/releases/latest) sayfasında. Sana uyanı seç:
 
-**Windhawk olmadan:** [bağımsız uygulama](standalone_app/README.tr.md) tek başına çalışır.
+| İndir | Kimin için |
+| :---: | :---: |
+| [PebbleShellAppSetup.exe](https://github.com/anlyetim/pebble-shell/releases/latest/download/PebbleShellAppSetup.exe) | **Bağımsız uygulama**, Windhawk gerekmez. [Ayrıntılar](standalone_app/README.tr.md) |
+| [PebbleShellWindhawkInstaller.exe](https://github.com/anlyetim/pebble-shell/releases/latest/download/PebbleShellWindhawkInstaller.exe) | **Windhawk modu**, tek tıkla kurar ya da günceller. Önce Windhawk kurulu olmalı. [Ayrıntılar](installer/README.tr.md) |
+| [pebble-shell.wh.cpp](https://github.com/anlyetim/pebble-shell/releases/latest/download/pebble-shell.wh.cpp) | **Elle kurulan Windhawk modu**, aşağıya bak |
 
-**Elle:** mod, Windhawk mağazasında [inceleme bekliyor](https://github.com/ramensoftware/windhawk-mods/pull/8997). O zamana kadar:
+Uygulama ile mod birlikte çalışmaz. Mod ayrıca Windhawk mağazasında [inceleme bekliyor](https://github.com/ramensoftware/windhawk-mods/pull/8997).
+
+**Modu elle kurmak için:**
 
 | | |
 | :---: | :---: |
@@ -51,7 +57,7 @@
 | **3** | Düzenleyicideki her şeyi silip [pebble-shell.wh.cpp](pebble-shell.wh.cpp) içeriğini yapıştır |
 | **4** | **Compile Mod** ile derle, bir dakika kadar sürebilir |
 
-Hepsini kapatmak için modu Windhawk'ta devre dışı bırakman yeterli.
+Hepsini kapatmak için modu Windhawk'ta devre dışı bırak ya da uygulamayı **Ayarlar > Hakkında** sayfasından kapat.
 
 <br>
 

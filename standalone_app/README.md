@@ -25,6 +25,8 @@ Everything the [Windhawk mod](../README.md) has:
 - File Explorer, older windows, message boxes, Open and Save, the right-click menu, Windows' Settings app and Task Manager in Pebble's colors
 - Music, system load, session screen, nine color schemes and 12 languages
 
+The version inside is **1.0 · r49**, the same as [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) in this repository.
+
 ## App or mod?
 
 | | App | [Windhawk mod](../README.md) |
@@ -67,7 +69,7 @@ The files are not signed, and the app loads code into other programs, so SmartSc
 (Get-FileHash .\PebbleShellAppSetup.exe).Hash
 ```
 
-SHA-256: `79611c953c4e07a6794727e6481e7cac33aa152cac6f7383497875f156f55df6`
+SHA-256: `e96e3ae287888c195f0c9ad8d99ab14d27507eb2c456402a92bc08e4e8f9ac1a`
 
 ## Build it yourself
 
@@ -79,4 +81,4 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 It reads [pebble-shell.wh.cpp](../pebble-shell.wh.cpp), applies the small changes in [src/patches.txt](src/patches.txt) and writes to `out`: `PebbleShell.exe`, the two helpers, the two libraries and `PebbleShellAppSetup.exe`, which carries them. The download above was built this way from the mod in this repository.
 
-License: [GPL-3.0](../LICENSE). Hooking uses [MinHook](third_party/minhook/LICENSE.txt). The setup's look comes from [Pebble Shell Setup](../installer/README.md). [Thanks](../README.md#thanks) to everyone whose work helped.
+License: [GPL-3.0](../LICENSE). Hooking uses [MinHook](third_party/minhook/LICENSE.txt). The setup's look comes from [Pebble Shell Windhawk Installer](../installer/README.md). [Thanks](../README.md#thanks) to everyone whose work helped.

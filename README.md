@@ -38,11 +38,17 @@
 
 ## Install
 
-**The easy way:** [Pebble Shell Windhawk Installer](installer/README.md) installs or updates it with one click. Windhawk must be there first.
+Everything is in the [latest release](https://github.com/anlyetim/pebble-shell/releases/latest). Pick one:
 
-**Without Windhawk:** the [standalone app](standalone_app/README.md) runs on its own.
+| Download | For whom |
+| :---: | :---: |
+| [PebbleShellAppSetup.exe](https://github.com/anlyetim/pebble-shell/releases/latest/download/PebbleShellAppSetup.exe) | **Standalone app**, no Windhawk needed. [More](standalone_app/README.md) |
+| [PebbleShellWindhawkInstaller.exe](https://github.com/anlyetim/pebble-shell/releases/latest/download/PebbleShellWindhawkInstaller.exe) | **Windhawk mod**, installed or updated with one click. Windhawk must be there first. [More](installer/README.md) |
+| [pebble-shell.wh.cpp](https://github.com/anlyetim/pebble-shell/releases/latest/download/pebble-shell.wh.cpp) | **Windhawk mod by hand**, see below |
 
-**By hand:** the mod is [waiting for review](https://github.com/ramensoftware/windhawk-mods/pull/8997) in the Windhawk store. Until then:
+The app and the mod cannot run together. The mod is also [waiting for review](https://github.com/ramensoftware/windhawk-mods/pull/8997) in the Windhawk store.
+
+**The mod by hand:**
 
 | | |
 | :---: | :---: |
@@ -51,7 +57,7 @@
 | **3** | Replace everything in the editor with [pebble-shell.wh.cpp](pebble-shell.wh.cpp) |
 | **4** | Choose **Compile Mod**, which can take a minute |
 
-To turn everything off again, disable the mod in Windhawk.
+To turn everything off again, disable the mod in Windhawk, or close the app under **Settings > About**.
 
 <br>
 
