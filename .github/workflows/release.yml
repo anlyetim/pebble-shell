@@ -1,12 +1,17 @@
-# A tag like v1.0-r44 publishes installer/PebbleShellWindhawkInstaller.exe under Releases.
+# A tag like v1.0-r49 publishes installer/PebbleShellWindhawkInstaller.exe under Releases,
+# with the notes in .github/release-notes/<tag>.md. Changing the notes on main later
+# also changes them on the published release.
 name: Release
 on:
   push:
     tags: ['v*']
+    branches: [main]
+    paths: ['.github/release-notes/**']
 permissions:
   contents: write
 jobs:
-  release:
+  publish:
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,4 +27,19 @@ jobs:
         run: |
           title="Pebble Shell Windhawk Installer $(echo "${TAG#v}" | tr '-' ' ')"
           gh release create "$TAG" installer/PebbleShellWindhawkInstaller.exe installer/PebbleShellWindhawkInstaller.exe.sha256 \
-            --verify-tag --prerelease --title "$title" --notes-file .github/release-notes.md
+            --verify-tag --title "$title" --notes-file ".github/release-notes/$TAG.md"
+  notes:
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update the notes of published releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for file in .github/release-notes/*.md; do
+            tag=$(basename "$file" .md)
+            if gh release view "$tag" >/dev/null 2>&1; then
+              gh release edit "$tag" --prerelease=false --notes-file "$file"
+            fi
+          done

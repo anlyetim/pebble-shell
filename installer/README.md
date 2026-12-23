@@ -39,7 +39,7 @@ The version inside is **1.0 · r49**, the same as [pebble-shell.wh.cpp](../pebbl
 
 ## Good to know
 
-- **It is new.** Installing, updating, failing half way and removing were tried in a separate test area. A full installation with administrator access has not been tested yet. Details: [TESTING.md](TESTING.md). Please [report problems](https://github.com/anlyetim/pebble-shell/issues).
+- **It is new.** A full update with administrator access went well on one Windows 11 computer. Other computers are not tested yet. Details: [TESTING.md](TESTING.md). Please [report problems](https://github.com/anlyetim/pebble-shell/issues).
 - Everything is backed up first. If a step fails, or the power goes out, the setup puts it back.
 - It needs Windows 11, a 64-bit Intel or AMD computer and a normal (not portable) Windhawk 1.x. Otherwise it says so and stops.
 - It downloads nothing and sends nothing. The log is `C:\ProgramData\PebbleShellSetup\setup.log` and does not contain your user name.
