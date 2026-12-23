@@ -1,6 +1,11 @@
 # What was tested
 
-22 and 23 December 2026, Windows 11 build 28000, Windhawk 1.7.3, x64. Without administrator access; the real Windhawk data was only read.
+22 and 23 December 2026, Windows 11 build 28000, Windhawk 1.7.3, x64. One computer.
+
+## Tested on a real Windhawk
+
+- An update from r49 to r49 with administrator access, 23 December 2026: compiled in 25 seconds, 209 settings kept, 51 added, Windhawk restarted, and the new files run in Explorer and other programs.
+- `--dry-run`.
 
 ## Tested, in a separate folder and under `HKCU\Software\PebbleShellSetupTest`
 
@@ -11,13 +16,11 @@
 - `tests/compare-exports.js`: the compiled DLLs offer Windhawk the same entry points as the hand-built r49.
 - `tests/compare-settings.js`: the settings reader against js-yaml on 45 mods. 41 equal, 0 different, 4 refused because of a notation it does not support (Pebble Shell is not one of them).
 - `tests/window.ps1`: all states of the window, its buttons, the removal question and cancelling, in English and Turkish.
-- `--dry-run` on a real Windhawk.
 - Taking over from the r47 setup under its old name: undoing an install it left half done, updating and removing.
 
 ## Not tested
 
-- A real installation: administrator access, writing to `C:\ProgramData` and HKLM, restarting Windhawk, and the DLLs compiled by this setup running in Windhawk.
-- Going back after a real failed restart of Windhawk.
+- On a real Windhawk: a first installation, removal, and going back after a failure.
 - A clean computer with a fresh Windhawk, real ARM64, a real portable Windhawk.
 - A display really set to 125 % or more, screen readers, high contrast themes.
 - How SmartScreen and antivirus programs react.

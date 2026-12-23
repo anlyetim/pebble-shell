@@ -39,7 +39,7 @@
 
 ## Bilmen iyi olur
 
-- **Yeni bir program.** Kurma, güncelleme, yarıda bozulma ve kaldırma ayrı bir deneme alanında denendi. Yönetici izniyle tam kurulum henüz denenmedi. Ayrıntılar: [TESTING.md](TESTING.md). Sorun olursa [bildir](https://github.com/anlyetim/pebble-shell/issues).
+- **Yeni bir program.** Yönetici izniyle tam güncelleme bir Windows 11 bilgisayarda sorunsuz geçti. Başka bilgisayarlarda henüz denenmedi. Ayrıntılar: [TESTING.md](TESTING.md). Sorun olursa [bildir](https://github.com/anlyetim/pebble-shell/issues).
 - Önce her şey yedeklenir. Bir adım bozulursa ya da elektrik kesilirse kurulum eski haline döndürür.
 - Windows 11, 64 bit Intel ya da AMD bilgisayar ve normal (taşınabilir olmayan) Windhawk 1.x gerekir. Değilse bunu söyleyip durur.
 - Hiçbir şey indirmez, hiçbir şey göndermez. Günlük dosyası `C:\ProgramData\PebbleShellSetup\setup.log`, içinde kullanıcı adın geçmez.
