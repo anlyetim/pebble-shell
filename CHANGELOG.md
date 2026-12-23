@@ -1,6 +1,6 @@
 # Changelog · Sürüm Geçmişi
 
-**Current / Güncel: Pebble Shell 1.0 · r49** (2026-12-23)
+**Current / Güncel: Pebble Shell 1.0 · r56** (2026-12-23)
 
 **English:** The store version stays **1.0** until the submission is accepted; the r numbers are our local releases.
 
