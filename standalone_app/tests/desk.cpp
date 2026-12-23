@@ -98,7 +98,7 @@ int wmain(int argc, wchar_t** argv) {
     DWORD pid = 0; HWND t = nullptr; HANDLE p = Shell(&pid, &t); Sleep(2500); HANDLE g = GuardOf(pid); Say(g != nullptr, "the guard runs");
     if (what == L"look") {
         auto keep = [](const wchar_t* as) { Cmd(101); WIN32_FIND_DATAW f; HANDLE h = FindFirstFileW((dir + L"\\shot-8-*.png").c_str(), &f); if (h == INVALID_HANDLE_VALUE) { Say(false, "the settings window is drawn"); return; } FindClose(h); MoveFileExW((dir + L"\\" + f.cFileName).c_str(), (dir + L"\\" + as).c_str(), MOVEFILE_REPLACE_EXISTING); };
-        Sleep(600); keep(L"welcome.png"); Cmd(100, 18); Sleep(500); keep(L"settings.png"); Cmd(100, 13); Sleep(700); keep(L"about.png"); Cmd(100, 30); Sleep(700); keep(L"bar.png"); Cmd(100, 31); Sleep(700); keep(L"notify.png"); Cmd(100, 4); Sleep(400);
+        Sleep(600); keep(L"welcome.png"); Cmd(100, 18); Sleep(500); keep(L"settings.png"); Cmd(100, 13); Sleep(700); keep(L"about.png"); Cmd(100, 30); Sleep(700); keep(L"bar.png"); Cmd(100, 31); Sleep(700); keep(L"notify.png"); for (int k = 0; k < 12; k++) { Cmd(100, 200 + k); Sleep(700); keep((L"page-" + std::to_wstring(k) + L".png").c_str()); } Cmd(100, 4); Sleep(400);
         for (int k : {1, 2, 5, 6, 7, 11, 3}) { Cmd(100, k); Sleep(900); LRESULT n = Cmd(101); printf("      panel %d: %lld surfaces drawn\n", k, (long long)n); Cmd(100, k); Sleep(500); }
         printf("      notification access %lld (1 allowed, 2 not)\n", (long long)Cmd(100, 21));
     }
@@ -125,6 +125,9 @@ int wmain(int argc, wchar_t** argv) {
     if (what == L"tray" || what == L"dnd" || what == L"cards") Extras(what, p, pid, t);
     Inject(what, p, pid, t);
     Admin(what, p, pid, t);
+    Touchpad(what, p, pid, t, g);
+    Glass(what, pid);
+    Update(what, p, pid, t);
     if (what == L"stress") {
         auto s = Samples(); LRESULT n = Ask(t, WM_APP + 170, 0, 0); Cmd(100, 4); Cmd(100, 18); Cmd(100, 4); Drop(t, s[0], 1); Drop(t, s[1], 2); srand(argc > 4 ? _wtoi(argv[4]) : 1); ULONGLONG end = GetTickCount64() + 45000; int steps = 0; std::string last;
         while (GetTickCount64() < end && WaitForSingleObject(p, 0) == WAIT_TIMEOUT) { int k = rand() % 14; last += " " + std::to_string(k); steps++; if (k < 9) { static const int panels[] = {1, 2, 3, 4, 5, 6, 7, 11, 9}; Cmd(100, panels[k]); if (k == 8) { Sleep(150); Cmd(100, 10); } } else SwitchTo(t, rand() % (int)n); Sleep(rand() % 5 * 40); }

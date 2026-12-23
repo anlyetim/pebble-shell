@@ -1,5 +1,6 @@
 // A tiny GUI-subsystem program with one classic dialog-class window, for the injection tests. On the desktop it is told.
 #include <windows.h>
+#include <initializer_list>
 int WINAPI wWinMain(HINSTANCE h, HINSTANCE, PWSTR cmd, int) {
     const wchar_t* desk = L"PebbleTest";
     if (wcsstr(cmd, L"probe")) desk = L"PebbleProbe";
@@ -11,6 +12,15 @@ int WINAPI wWinMain(HINSTANCE h, HINSTANCE, PWSTR cmd, int) {
     CreateWindowExW(0, L"Button", L"OK", WS_CHILD | WS_VISIBLE, 220, 240, 80, 28, w, (HMENU)(ULONG_PTR)IDOK, h, nullptr);
     CreateWindowExW(0, L"Button", L"Cancel", WS_CHILD | WS_VISIBLE, 310, 240, 80, 28, w, (HMENU)(ULONG_PTR)IDCANCEL, h, nullptr);
     MSG m;
-    while (GetMessageW(&m, nullptr, 0, 0) > 0) { TranslateMessage(&m); DispatchMessageW(&m); }
+    while (GetMessageW(&m, nullptr, 0, 0) > 0) {
+        if (m.message == WM_APP + 20) {  // the tests ask for its menu
+            HMENU menu = CreatePopupMenu();
+            for (auto t : {L"View", L"Refresh", L"Properties"}) AppendMenuW(menu, MF_STRING, 1, t);
+            TrackPopupMenuEx(menu, TPM_RETURNCMD, 200, 200, w, nullptr);
+            DestroyMenu(menu);
+            continue;
+        }
+        TranslateMessage(&m); DispatchMessageW(&m);
+    }
     return 0;
 }

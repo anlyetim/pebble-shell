@@ -71,6 +71,10 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
         case 29: { ICONINFO i{}; bool ok = !g_tray.empty() && GetIconInfo(g_tray[0].icon, &i); if (ok) { DeleteObject(i.hbmColor); DeleteObject(i.hbmMask); } return ok; }
         case 30: SS.page = 1; if (g_settings) g_settings->dirty = true; return 1;
         case 31: SS.page = 5; if (g_settings) g_settings->dirty = true; return 1;
+        case 33: SetOverride(L"gestures", L"1", true); ApplyConfigChange(); return C.gestures;
+        case 34: SetOverride(L"gestures", L"0", true); ApplyConfigChange(); return !C.gestures;
+        case 35: SetOverride(L"transparentMode", L"1", true); ApplyConfigChange(); return C.transparentMode;
+        default: if (v >= 200) { SS.page = int(v - 200); if (g_settings) g_settings->dirty = true; return 1; }
     }
     return 0;
 }
