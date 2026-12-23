@@ -40,7 +40,7 @@
 /*
 # Pebble Shell
 
-**Version: v1.0r65**
+**Version: v1.0r66**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -7145,7 +7145,7 @@ struct Config {
     std::wstring swipes[6];  // three fingers sideways, up, down, then four
 } C;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0r65";
+constexpr wchar_t kRelease[] = L"v1.0r66";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -12757,9 +12757,66 @@ void RestoreInterruptedGamma() {
     }
 }
 #endif
+struct { std::atomic<int> quiet{0}, raised{0}, repairs{0}, longest{0}; } focusNotes;  // for the problem report
 #if !defined(WP_TEST) && !defined(WP_STANDALONE)
 // While Windows' taskbar is hidden its strip is given to maximized windows by changing the work area. The note holds
 // "changed>original" for each display, so the shell's next start or Explorer can undo it after a crash.
+// Focus without raising. Windows can give the focus to the window under the pointer by itself and leave it where it lies. That
+// is a setting for the whole session, so it is on only for the moment in which a window is to get the focus. It is never
+// written to the user's profile, and what it was before is noted, in case this process ends in just that moment.
+constexpr wchar_t kQuiet[] = L"quietFocus";
+long BootMinute() {
+    FILETIME t;
+    GetSystemTimeAsFileTime(&t);
+    return long(((ULONGLONG(t.dwHighDateTime) << 32 | t.dwLowDateTime) / 10000 - GetTickCount64()) / 60000);
+}
+struct QuietFocus {
+    bool on = false, noted = false;
+    BOOL raise = FALSE;
+    DWORD delay = 0;
+    bool On() {
+        if (on) return true;
+        BOOL track = FALSE;
+        if (!SystemParametersInfoW(SPI_GETACTIVEWINDOWTRACKING, 0, &track, 0) || track) return false;  // the user has it on: theirs
+        if (!SystemParametersInfoW(SPI_GETACTIVEWNDTRKZORDER, 0, &raise, 0) || !SystemParametersInfoW(SPI_GETACTIVEWNDTRKTIMEOUT, 0, &delay, 0)) return false;
+        wchar_t note[80];
+        swprintf(note, 80, L"%ld %d %lu", BootMinute(), raise ? 1 : 0, delay);
+        if (!noted) noted = Wh_SetStringValue(kQuiet, note);
+        if (!noted) return false;  // it could not be put back after a crash
+        on = true;
+        if ((!raise || SystemParametersInfoW(SPI_SETACTIVEWNDTRKZORDER, 0, nullptr, 0)) &&
+            (!delay || SystemParametersInfoW(SPI_SETACTIVEWNDTRKTIMEOUT, 0, nullptr, 0)) &&
+            SystemParametersInfoW(SPI_SETACTIVEWINDOWTRACKING, 0, (void*)TRUE, 0)) return true;
+        Off();
+        return false;
+    }
+    void Off() {
+        if (!on) return;
+        on = false;
+        SystemParametersInfoW(SPI_SETACTIVEWINDOWTRACKING, 0, nullptr, 0);
+        if (raise) SystemParametersInfoW(SPI_SETACTIVEWNDTRKZORDER, 0, (void*)TRUE, 0);
+        if (delay) SystemParametersInfoW(SPI_SETACTIVEWNDTRKTIMEOUT, 0, (void*)(UINT_PTR)delay, 0);
+    }
+    void End() {
+        Off();
+        if (noted) Wh_DeleteValue(kQuiet);
+        noted = false;
+    }
+};
+// After a crash. A note from before the last start of Windows says nothing any more: the setting ended with it.
+void RecoverQuietFocus() {
+    wchar_t note[80]{};
+    if (!Wh_GetStringValue(kQuiet, note, ARRAYSIZE(note)) || !note[0]) return;
+    long boot = 0;
+    int raise = 0;
+    unsigned long delay = 0;
+    if (swscanf(note, L"%ld %d %lu", &boot, &raise, &delay) == 3 && labs(boot - BootMinute()) <= 2) {
+        SystemParametersInfoW(SPI_SETACTIVEWINDOWTRACKING, 0, nullptr, 0);
+        SystemParametersInfoW(SPI_SETACTIVEWNDTRKZORDER, 0, (void*)(UINT_PTR)(raise != 0), 0);
+        SystemParametersInfoW(SPI_SETACTIVEWNDTRKTIMEOUT, 0, (void*)(UINT_PTR)delay, 0);
+    }
+    Wh_DeleteValue(kQuiet);
+}
 constexpr wchar_t kAreas[] = L"workAreas";
 void RecoverWorkAreas() {
     wchar_t note[2048]{};
@@ -21871,6 +21928,8 @@ std::wstring ProblemReport() {
     if (auto get = (Counters)(void*)GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "K32GetProcessMemoryInfo"); get && get(GetCurrentProcess(), &pm, sizeof(pm)))
         line(L"Shell: " + std::to_wstring(pm.value[6] >> 20) + L" MB, most " + std::to_wstring(pm.value[7] >> 20) + L" MB, running " + std::to_wstring((wide(t) - wide(made)) / 600000000) + L" min, processor " +
              std::to_wstring((wide(b) + wide(c)) / 10000000) + L" s, " + std::to_wstring(GetGuiResources(GetCurrentProcess(), GR_USEROBJECTS)) + L"/" + std::to_wstring(GetGuiResources(GetCurrentProcess(), GR_GDIOBJECTS)) + L" objects");
+    line(L"Focus under the pointer: " + std::to_wstring(focusNotes.quiet) + L" without raising, " + std::to_wstring(focusNotes.raised) + L" the other way; order put right " +
+         std::to_wstring(focusNotes.repairs) + L" times, a tile in front for up to " + std::to_wstring(focusNotes.longest) + L" ms");
     size_t windows = 0, shown = 0;
     for (auto& w : g_tiling.ws) { windows += w.wins.size(); shown += w.shown; }
     line(std::wstring(L"Window manager: ") + (g_tiling.ok ? L"running" : L"NOT ANSWERING") + L", " + std::to_wstring(g_tiling.ws.size()) + L" workspaces, " + std::to_wstring(shown) + L" shown, " + std::to_wstring(windows) + L" windows");
@@ -30988,6 +31047,7 @@ void RecoverLostShell() {
     PebbleGlass::Recover();
     RestoreInterruptedGamma();
     RecoverWorkAreas();
+    RecoverQuietFocus();
 }
 
 DWORD WINAPI TrayWorker(LPVOID) {
@@ -33462,7 +33522,8 @@ void MonitorBorders(HMONITOR mon) {
 
 // The window that is about to get the focus: changing it takes a moment, and the border goes ahead.
 // from: what was in front when it was asked for.
-struct { HWND hwnd = nullptr, from = nullptr; ULONGLONG until = 0; int tries = 0; } frontSoon;
+struct { HWND hwnd = nullptr, from = nullptr; ULONGLONG until = 0; int tries = 0; bool quiet = false; } frontSoon;
+QuietFocus quietFocus;
 constexpr UINT_PTR TIMER_FRONT = 13;
 HWND FrontWindow() { return frontSoon.hwnd && GetTickCount64() < frontSoon.until ? frontSoon.hwnd : GetForegroundWindow(); }
 void KeepFloatsAbove();
@@ -33489,7 +33550,7 @@ void PaintBorders() {
 
 // Windows brings a window to the front when it gets the focus, over a dialog or a setup window that lies on the tiles. The
 // tiles go back under the floating windows, whatever their size, also under one that belongs to another display and
-// reaches over. A floating window behind a maximized one or a game comes forward: a tile put under it would be gone as well.
+// reaches over. Of floating windows that lie on each other the larger one goes back under the smaller one. A floating window behind a maximized one or a game comes forward: a tile put under it would be gone as well.
 // Never moved are windows that belong to another one, such as dialogs, and those that have such a window open: Windows keeps
 // these together itself. Nor are windows of programs running as administrator, which would not let themselves be.
 // What to do is worked out here without touching a window. PLAN BEGIN
@@ -33509,6 +33570,7 @@ std::vector<std::pair<int, int>> PlanOrder(const std::vector<Lying>& w) {  // wh
         seq.insert(std::find(seq.begin(), seq.end(), after) + 1, which);
     };
     auto meet = [&](int a, int b) { RECT both; return IntersectRect(&both, &w[a].at, &w[b].at) != FALSE; };
+    auto size = [&](int a) { return double(w[a].at.right - w[a].at.left) * (w[a].at.bottom - w[a].at.top); };
     auto free = [&](int a) { return !w[a].owned && !w[a].owns && !w[a].fixed; };
     // Behind something big that has a tile before it: after that tile.
     std::vector<bool> behind(w.size());
@@ -33524,6 +33586,22 @@ std::vector<std::pair<int, int>> PlanOrder(const std::vector<Lying>& w) {  // wh
         if (before < 0) continue;
         if (free(f)) put(f, before);
         else behind[f] = true;
+    }
+    // The larger one behind the smaller one. About the same size: they stay as they are, the one last used in front.
+    for (size_t round = 0; round < w.size() * w.size(); round++) {
+        bool again = false;
+        for (size_t i = 0; i < seq.size() && !again; i++) {
+            const int f = seq[i];
+            if (w[f].kind != Lying::Float || !free(f)) continue;
+            int after = -1;
+            for (size_t k = i + 1; k < seq.size(); k++) {
+                const int x = seq[k];
+                if (w[x].kind == Lying::Big && (w[x].place == w[f].place || meet(x, f))) break;  // it would come forward again
+                if (w[x].kind == Lying::Float && !w[x].owned && !behind[x] && meet(x, f) && size(x) * 1.05 < size(f)) after = x;
+            }
+            if (after >= 0) { put(f, after); again = true; }
+        }
+        if (!again) break;
     }
     // The tiles behind them all.
     for (int t : [&] { std::vector<int> back(seq.rbegin(), seq.rend()); return back; }()) {
@@ -33609,6 +33687,14 @@ void KeepFloatsAbove() {
     for (auto& move : plan) wrong.push_back(found.windows[move.first]);
     const auto now = GetTickCount64();
     requests.Look(wrong, now);
+    static ULONGLONG wrongSince = 0;
+    if (!wrong.empty()) {
+        if (!wrongSince) { wrongSince = now; focusNotes.repairs++; }
+        focusNotes.longest = std::max<int>(focusNotes.longest, int(std::min<ULONGLONG>(now - wrongSince, 60000)));
+    } else if (wrongSince) {
+        focusNotes.longest = std::max<int>(focusNotes.longest, int(std::min<ULONGLONG>(now - wrongSince, 60000)));
+        wrongSince = 0;
+    }
     for (auto [which, after] : plan)
         if (requests.Send(found.windows[which], found.windows[after], now))
             SetWindowPos(found.windows[which], found.windows[after], 0, 0, 0, 0,
@@ -33627,6 +33713,7 @@ void LookAtOrderSoon(HWND h) {
 void ForceForeground(HWND h) {
     const HWND now = GetForegroundWindow();
     if (!h || now == h) return;
+    quietFocus.Off();
     const Node* before = FindNode(now);
     // With a program running as administrator in front Windows refuses: no border ahead then.
     frontSoon = {h, now, before && before->elevated ? 0 : GetTickCount64() + 150, 0};
@@ -33635,9 +33722,52 @@ void ForceForeground(HWND h) {
     SetForegroundWindow(h);
     if (g_hwnd) SetTimer(g_hwnd, TIMER_FRONT, 60, nullptr);
 }
+// The same for the window under the pointer, without bringing it to the front. Windows looks when the pointer moves, so it is
+// moved by nothing. If the focus has not come after two looks it is asked for in the other way.
+void Nudge() {
+    INPUT in{};
+    in.type = INPUT_MOUSE;
+    in.mi.dwFlags = MOUSEEVENTF_MOVE;
+    SendInput(1, &in, sizeof(in));
+}
+void FocusQuietly(HWND h) {
+    const Node* before = FindNode(GetForegroundWindow());  // see ForceForeground
+    if (!g_hwnd || (before && before->elevated) || !quietFocus.On()) {
+        focusNotes.raised++;
+        ForceForeground(h);
+        return;
+    }
+    const HWND now = GetForegroundWindow();
+    frontSoon = {h, now, GetTickCount64() + 150, 0, true};
+    PaintBorders();
+    Nudge();
+    SetTimer(g_hwnd, TIMER_FRONT, 40, nullptr);
+}
+void StopQuietly() {
+    quietFocus.Off();
+    if (frontSoon.quiet) {
+        frontSoon = {};
+        KillTimer(g_hwnd, TIMER_FRONT);
+        PaintBorders();
+    }
+}
 // Did it come? If not it is asked for twice more, as long as nothing else came to the front. Then the border goes back.
 void FrontDue() {
     const HWND h = frontSoon.hwnd, now = GetForegroundWindow();
+    if (frontSoon.quiet) {
+        if (h && now != h && now == frontSoon.from && frontSoon.tries < 1) {
+            frontSoon.tries++;
+            Nudge();
+            return;
+        }
+        quietFocus.Off();
+        if (h && now != h && now == frontSoon.from && IsWindowVisible(h)) {
+            focusNotes.raised++;
+            ForceForeground(h);
+            return;
+        }
+        frontSoon.quiet = false;
+    }
     if (h && now != h && (!now || now == frontSoon.from) && frontSoon.tries < 2 && IsWindowVisible(h)) {
         frontSoon.tries++;
         if (frontSoon.until) frontSoon.until = GetTickCount64() + 150;
@@ -35551,6 +35681,8 @@ void UnmanageAll() {
     ClearClose(); TickMotion(true);
     StopDrag(true);
     EndSlide();
+    StopQuietly();
+    quietFocus.End();
     SyncTaskbar(true);
     for (Node* n : g_wins) {
         if (IsWindow(n->hwnd)) {
@@ -36149,6 +36281,7 @@ void TogglePause() {
     }
     ClearClose(); TickMotion(true);
     g_paused = !g_paused;
+    if (g_paused) { StopQuietly(); quietFocus.End(); }
     if (g_paused) SetPropW(g_hwnd,L"GlazePaused",(HANDLE)1);
     else RemovePropW(g_hwnd,L"GlazePaused");
     SyncTaskbar();
@@ -36290,6 +36423,7 @@ void ReloadConfig() {
     }
     if (g_hwnd) {
         KillTimer(g_hwnd, TIMER_FFC);
+        if (!S.focusFollowsCursor) { StopQuietly(); quietFocus.End(); }
         if (S.focusFollowsCursor) SetTimer(g_hwnd, TIMER_FFC, 100, nullptr);
     }
     RebuildKeyTable();
@@ -36832,6 +36966,10 @@ void InitWorld() {
 
 void OnForeground(HWND h) {
     LookAtOrderSoon(h);
+    if (quietFocus.on) {
+        quietFocus.Off();
+        if (h == frontSoon.hwnd) focusNotes.quiet++;
+    }
     if (h != frontSoon.hwnd) frontSoon.hwnd = nullptr;
     Node* n = FindNode(h);
     if (!n && TryManage(h, false)) n = FindNode(h);
@@ -37445,6 +37583,8 @@ void FfcTick() {
     static POINT from{};
     static ULONGLONG since = 0;
     static bool given = false;  // the front window was not chosen with the pointer
+    // Whatever ends this look without a wish for another window also ends one that is still under way.
+    struct Leave { bool keep = false; ~Leave() { if (!keep && (quietFocus.on || frontSoon.quiet)) StopQuietly(); } } leave;
     if (g_paused || slide.outgoing || !S.focusFollowsCursor || NativeFullscreen(GetForegroundWindow())) return;
     if ((GetAsyncKeyState(VK_LBUTTON) | GetAsyncKeyState(VK_RBUTTON) |
          GetAsyncKeyState(VK_MBUTTON)) &
@@ -37459,21 +37599,27 @@ void FfcTick() {
         since = GetTickCount64();
         given = fg != asked;
     }
-    if (abs(pt.x - from.x) + abs(pt.y - from.y) < (given ? 24 : 1) || (given && GetTickCount64() - since < 400)) return;
     HWND h = WindowFromPoint(pt);
+    h = h ? GetAncestor(h, GA_ROOT) : nullptr;
+    if (frontSoon.quiet && h && h == frontSoon.hwnd) { leave.keep = true; return; }  // under way
+    if (abs(pt.x - from.x) + abs(pt.y - from.y) < (given ? 24 : 1) || (given && GetTickCount64() - since < 400)) return;
     if (!h) return;
-    h = GetAncestor(h, GA_ROOT);
     Node* n = FindNode(h);
     if (!n || n->hiddenByWm || !IsDisplayed(n->ws)) return;
     if (fg == h) { given = false; from = pt; return; }
     // Only from a window of ours or the desktop: menus, dialogs and panels keep the focus. A program running as administrator
     // gets it with a click only. While it has it Windows sends no keys here, and nothing but a click takes it away again.
     if (n->elevated || (!FindNode(fg) && fg != GetShellWindow() && ClassOf(fg) != L"WorkerW")) return;
+    // Nor while a menu of its is open or it is being moved. One that waits for its dialog could not use the focus.
+    GUITHREADINFO doing{sizeof(doing)};
+    if (!IsWindowEnabled(h) || (GetGUIThreadInfo(GetWindowThreadProcessId(fg, nullptr), &doing) &&
+                                (doing.flags & (GUI_INMENUMODE | GUI_POPUPMENUMODE | GUI_SYSTEMMENUMODE | GUI_INMOVESIZE)))) return;
+    leave.keep = true;
     asked = front = h;
     from = pt;
     given = false;
-    ForceForeground(h);
-    KeepFloatsAbove();
+    FocusQuietly(h);
+    if (!frontSoon.quiet) KeepFloatsAbove();
 }
 
 // ============================================================================
@@ -38749,6 +38895,7 @@ DWORD WINAPI WmThread(LPVOID) {
 
     EnumWindows(RecoverWindow, 0);
     RecoverWorkAreas();
+    RecoverQuietFocus();
     InitWorld();
     RequestRefresh(WindowsChanged);
 
