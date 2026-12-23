@@ -12,7 +12,7 @@
 <a href="installer/README.md"><img src="installer/images/button-en.svg" height="48" alt="Pebble Shell Windhawk Installer, opens its page"></a>
 <a href="standalone_app/README.md"><img src="standalone_app/images/button-en.svg" height="48" alt="Standalone app, opens its page"></a>
 
-<img src="preview/explorer-transparent-teal.webp" width="900" alt="Themed, transparent File Explorer windows side by side">
+<img src="preview/orchid-english.webp" width="900" alt="Settings and side panel, Orchid theme">
 
 <br>
 
@@ -30,9 +30,10 @@
 
 | | |
 | :---: | :---: |
-| <img src="preview/rose-settings-and-notifications.webp" alt="Bar settings and notifications, Rose"><br>Bar settings and notifications, Rose | <img src="preview/amoled-menu-and-settings.webp" alt="Right-click menu, AMOLED"><br>Right-click menu, AMOLED |
-| <img src="preview/overview-light.png" alt="Workspace overview, light theme"><br>Workspace overview, light theme | <img src="preview/search-light.webp" alt="Search"><br>Search |
-| <img src="preview/music-panel-orchid.webp" alt="Music panel, Orchid"><br>Music panel, Orchid | <img src="preview/settings-system-apps-teal.png" alt="Settings for File Explorer, Teal"><br>Settings for File Explorer, Teal |
+| <img src="preview/amoled-japanese.webp" alt="AMOLED, Japanese: 12 languages"><br>AMOLED, Japanese: 12 languages | <img src="preview/ocean-german.webp" alt="Ocean, German: bar shapes and emoji panel"><br>Ocean, German: bar shapes and emoji panel |
+| <img src="preview/forest-french.webp" alt="Forest, French: window layout and side panel"><br>Forest, French: window layout and side panel | <img src="preview/sunset-light-spanish.webp" alt="Sunset light, Spanish: looks for Alt+Tab"><br>Sunset light, Spanish: looks for Alt+Tab |
+| <img src="preview/rose-turkish.webp" alt="Rose, Turkish: night light and keep awake"><br>Rose, Turkish: night light and keep awake | <img src="preview/teal-light-italian.webp" alt="Teal light, Italian: languages and emoji panel"><br>Teal light, Italian: languages and emoji panel |
+| <img src="preview/crimson-korean.webp" alt="Crimson, Korean: shortcuts and emoji panel"><br>Crimson, Korean: shortcuts and emoji panel | <img src="preview/explorer-transparent-teal.webp" alt="Teal: themed, transparent File Explorer"><br>Teal: themed, transparent File Explorer |
 
 <br>
 

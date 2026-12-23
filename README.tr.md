@@ -12,7 +12,7 @@
 <a href="installer/README.tr.md"><img src="installer/images/button-tr.svg" height="48" alt="Pebble Shell Windhawk Installer, kendi sayfasını açar"></a>
 <a href="standalone_app/README.tr.md"><img src="standalone_app/images/button-tr.svg" height="48" alt="Bağımsız uygulama, kendi sayfasını açar"></a>
 
-<img src="preview/explorer-transparent-teal.webp" width="900" alt="Yan yana, saydam ve temalı Dosya Gezgini pencereleri">
+<img src="preview/orchid-english.webp" width="900" alt="Ayarlar ve yan panel, Orchid teması">
 
 <br>
 
@@ -30,9 +30,10 @@
 
 | | |
 | :---: | :---: |
-| <img src="preview/rose-settings-and-notifications.webp" alt="Çubuk ayarları ve bildirimler, Rose"><br>Çubuk ayarları ve bildirimler, Rose | <img src="preview/amoled-menu-and-settings.webp" alt="Sağ tık menüsü, AMOLED"><br>Sağ tık menüsü, AMOLED |
-| <img src="preview/overview-light.png" alt="Çalışma alanları, açık tema"><br>Çalışma alanları, açık tema | <img src="preview/search-light.webp" alt="Arama"><br>Arama |
-| <img src="preview/music-panel-orchid.webp" alt="Müzik paneli, Orchid"><br>Müzik paneli, Orchid | <img src="preview/settings-system-apps-teal.png" alt="Dosya Gezgini ayarları, Teal"><br>Dosya Gezgini ayarları, Teal |
+| <img src="preview/amoled-japanese.webp" alt="AMOLED, Japonca: 12 dil"><br>AMOLED, Japonca: 12 dil | <img src="preview/ocean-german.webp" alt="Ocean, Almanca: çubuk biçimleri ve emoji paneli"><br>Ocean, Almanca: çubuk biçimleri ve emoji paneli |
+| <img src="preview/forest-french.webp" alt="Forest, Fransızca: pencere düzeni ve yan panel"><br>Forest, Fransızca: pencere düzeni ve yan panel | <img src="preview/sunset-light-spanish.webp" alt="Sunset açık, İspanyolca: Alt+Tab görünümleri"><br>Sunset açık, İspanyolca: Alt+Tab görünümleri |
+| <img src="preview/rose-turkish.webp" alt="Rose, Türkçe: gece ışığı ve uyanık tutma"><br>Rose, Türkçe: gece ışığı ve uyanık tutma | <img src="preview/teal-light-italian.webp" alt="Teal açık, İtalyanca: diller ve emoji paneli"><br>Teal açık, İtalyanca: diller ve emoji paneli |
+| <img src="preview/crimson-korean.webp" alt="Crimson, Korece: kısayollar ve emoji paneli"><br>Crimson, Korece: kısayollar ve emoji paneli | <img src="preview/explorer-transparent-teal.webp" alt="Teal: temalı, saydam Dosya Gezgini"><br>Teal: temalı, saydam Dosya Gezgini |
 
 <br>
 
