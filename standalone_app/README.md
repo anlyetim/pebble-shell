@@ -27,9 +27,9 @@ Everything the [Windhawk mod](../README.md) has:
 - Search, Run, emoji and clipboard panels
 - Side panel with quick settings, calendar, tasks and timers, and Pebble's own notification cards
 - File Explorer, older windows, message boxes, Open and Save, right-click menus that slide open, Windows' Settings app and Task Manager in Pebble's colors, and Terminal, PowerShell and cmd too if you turn that on
-- Music, system load, session screen, a sign for Caps, Num and Scroll Lock, nine color schemes, four included fonts and 12 languages
+- Music, system load, session screen, a sign for Caps, Num and Scroll Lock, a button for the input language, nine color schemes, four included fonts and 12 languages
 
-This is **v1.0.1r1**, the same version as [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) in this repository.
+This is **v1.0.1r2**, the same version as [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) in this repository.
 
 ## App or mod?
 
@@ -86,7 +86,7 @@ The files are not signed, and the app loads code into other programs, so SmartSc
 (Get-FileHash .\PebbleShellAppSetup.exe).Hash
 ```
 
-SHA-256: `e778b67495b6a3d27d80f2469bd4c3802cf59c476e154973ccfbc0299cd795a5`
+SHA-256: `b43bd495b5c10e5384390849ca0b33acbc707754328544788ccd36cd9f7295c3`
 
 ## Build it yourself
 

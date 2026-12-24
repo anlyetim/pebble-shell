@@ -19,6 +19,10 @@ static void Picture(int kind, const wchar_t* as) { Sleep(700); Cmd(101); WIN32_F
 static void Mouse(HWND h, int x0, int x1, int y) { PostMessageW(h, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(x0, y)); Sleep(120); if (x1 != x0) { PostMessageW(h, WM_MOUSEMOVE, MK_LBUTTON, MAKELPARAM((x0 + x1) / 2, y)); Sleep(80); PostMessageW(h, WM_MOUSEMOVE, MK_LBUTTON, MAKELPARAM(x1, y)); Sleep(120); } PostMessageW(h, WM_LBUTTONUP, 0, MAKELPARAM(x1, y)); Sleep(80); PostMessageW(h, WM_MOUSELEAVE, 0, 0); }
 static DWORD ShellPid() { DWORD id = 0; GetWindowThreadProcessId(Msg(), &id); return id; }
 static int Downloads() { int n = 0; WIN32_FIND_DATAW f; HANDLE h = FindFirstFileW((dir + L"\\PebbleShellUpdate-*").c_str(), &f); if (h != INVALID_HANDLE_VALUE) { do n++; while (FindNextFileW(h, &f)); FindClose(h); } return n; }
+static std::vector<std::pair<std::string, std::string>> Settings() {  // "name":"value" of an export
+    Cmd(100, 15); auto s = File(L"profile.json"); std::vector<std::pair<std::string, std::string>> all;
+    for (size_t a = 0; (a = s.find("\":\"", a)) != s.npos; a += 3) { size_t n = s.rfind('"', a - 1), e = s.find('"', a + 3); if (n != s.npos && e != s.npos) all.push_back({s.substr(n + 1, a - n - 1), s.substr(a + 3, e - a - 3)}); } return all;
+}
 static void Fresh(const std::wstring& what, HANDLE& p, DWORD& pid, HWND& t, HANDLE& g) {
     if (what != L"fresh") return;
     const auto good = GitHub::Load(NextSetup()), hash = GitHub::Sha(good), sums = GitHub::Sums(hash); const std::string bad(64, 'a'); Say(good.size() > 1000000, V("(there is a v1.0.1r1 to update to)"));
@@ -38,6 +42,7 @@ static void Fresh(const std::wstring& what, HANDLE& p, DWORD& pid, HWND& t, HAND
     LookNow(); Sleep(11000); Say((Stage() & 87) == 1, "the same version does not come up again");
     Cmd(100, 18); Sleep(500); Cmd(100, 13); Picture(8, L"about-ready.png"); Put(L"set.txt", "language = tr\n"); Cmd(100, 37); Picture(8, L"about-ready-tr.png"); Put(L"set.txt", "language = en\n"); Cmd(100, 37); Cmd(100, 4);
     Cmd(100, 14);  // a changed setting, to see that it stays
+    Set("barStyle = floatGlass\npanelLink = 0\npanelStyle = transparent\nshowKeys = 0\ntimeFormat = H:mm:ss\nnightLightKelvin = 3300\n"); const auto mine = Settings();
     before = GitHub::count; Start(exe, L"--exit"); WaitForSingleObject(p, 20000); p = Shell(&pid, &t); Sleep(11000); Say((Stage() & 87) == 1 && GitHub::count == before, "after a restart the button is there, without a card or a question");
     // downloads that must not be used
     GitHub::Offer(V("v1.0.1r1"), good, GitHub::Sums(bad)); Cmd(7); Say(Until([] { return (Stage() & 7) == 3; }, 20000), "wrong hash: the update fails"); Say(ShellPid() == pid && !Downloads() && FileVersion(exe) == V(L"v1.0.1"), "the file is deleted, the old version runs on"); Until([] { return CardWindow() != nullptr; }, 3000); Picture(12, L"card-damaged.png"); Put(L"set.txt", "language = tr\n"); Cmd(100, 37); Picture(12, L"card-damaged-tr.png"); Put(L"set.txt", "language = en\n"); Cmd(100, 37);
@@ -53,6 +58,7 @@ static void Fresh(const std::wstring& what, HANDLE& p, DWORD& pid, HWND& t, HAND
     HWND front = GetForegroundWindow(); (void)front; Say(Until([&] { DWORD id = ShellPid(); return id && id != first; }, 90000), "the app closes and opens again by itself"); pid = ShellPid(); p = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_INFORMATION | PROCESS_VM_READ | PROCESS_TERMINATE, FALSE, pid); t = FindWindowW(L"PebbleShellTiling", nullptr); Sleep(4000);
     wchar_t v[100]{}; DWORD n = sizeof(v); RegGetValueW(HKEY_CURRENT_USER, L"Software\\PebbleShellAppSetupTest\\Uninstall", L"DisplayVersion", RRF_RT_REG_SZ, nullptr, v, &n); Say(FileVersion(exe) == V(L"v1.0.1r1") && !wcscmp(v, V(L"v1.0.1r1")), V("it is v1.0.1r1 now, in Settings > Apps too"));
     Cmd(100, 36); Say(File(L"report.txt").find(V("Version: v1.0.1r1")) != std::string::npos, "the running shell says so as well"); Cmd(100, 15); Say(File(L"profile.json").find("\"innerGap\":\"24\"") != std::string::npos, "the settings stayed"); Sleep(8000); Say(Stage() == 0 && LookNow() == 0, "nothing more to update to");
+    { const auto now = Settings(); int lost = 0; for (auto& [n, v] : mine) if (n != "version" && std::find(now.begin(), now.end(), std::pair{n, v}) == now.end()) { lost++; printf("      changed: %s = %s\n", n.c_str(), v.c_str()); } printf("      %d settings before, %d now\n", (int)mine.size(), (int)now.size()); for (auto& x : now) if (std::none_of(mine.begin(), mine.end(), [&](auto& o) { return o.first == x.first; })) printf("      new: %s = %s\n", x.first.c_str(), x.second.c_str()); Say(mine.size() > 5 && !lost, "every setting is as it was"); }
     // the switch
     GitHub::Offer("v1.0.1r99", good, sums); Cmd(10); before = GitHub::count; Cmd(100, 40); Sleep(1500); Say(Stage() == 0 && GitHub::count == before, "switched off: nothing is asked"); Cmd(10); Cmd(100, 40); Say(Until([&] { return GitHub::count > before; }, 5000), "switched on again: it is"); Until([] { return !(Stage() & 32); });
     auto all = GitHub::Asked(); std::string heads = all.substr(0, all.find("\r\n\r\n")); for (size_t a = 0; (a = heads.find("\r\n", a)) != heads.npos; a += 9) heads.replace(a, 2, "\n      "); printf("      a whole question:\n      %s\n", heads.c_str());

@@ -44,6 +44,8 @@ static void Indicators(const std::wstring& what, HANDLE p) {
     for (auto s : {"floatGlass", "rectGlass", "pillsGlass"}) Say(at(s).fill && at(s).fill != at("float").fill, (std::string(s) + ": not the solid background").c_str());
     Say(WaitForSingleObject(p, 0) == WAIT_TIMEOUT, "alive after every indicator in every look"); printf("%s", File(L"crash.txt").c_str());
 }
+static LRESULT CALLBACK TypedProc(HWND h, UINT m, WPARAM w, LPARAM l) { if (m == WM_APP + 1) Sleep(INFINITE); return DefWindowProcW(h, m, w, l); }  // then it answers nobody any more
+static int Typed() { WNDCLASSW c{}; c.lpfnWndProc = TypedProc; c.lpszClassName = L"PebbleTestTyped"; c.hInstance = GetModuleHandleW(nullptr); RegisterClassW(&c); CreateWindowExW(WS_EX_TOOLWINDOW, c.lpszClassName, L"", WS_POPUP | WS_VISIBLE, 0, 0, 10, 10, nullptr, nullptr, c.hInstance, nullptr); MSG m; while (GetMessageW(&m, nullptr, 0, 0) > 0) DispatchMessageW(&m); return 0; }
 static int Threads(DWORD pid) { int n = 0; HANDLE s = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0); THREADENTRY32 e{sizeof(e)}; for (BOOL ok = Thread32First(s, &e); ok; ok = Thread32Next(s, &e)) n += e.th32OwnerProcessID == pid; CloseHandle(s); return n; }
 static void Language(const std::wstring& what, HANDLE& p, DWORD& pid, HWND& t) {
     if (what != L"language") return;
@@ -55,5 +57,11 @@ static void Language(const std::wstring& what, HANDLE& p, DWORD& pid, HWND& t) {
     for (int i = 0; i < 10; i++) { Set(std::string("showLanguage = ") + (i % 2 ? "1" : "0") + "\n"); Sleep(150); } Say(WaitForSingleObject(p, 0) == WAIT_TIMEOUT, "switched off and on ten times");
     ULONGLONG at = GetTickCount64(); Start(exe, L"--exit"); bool ended = WaitForSingleObject(p, 20000) == WAIT_OBJECT_0; DWORD code = 99; GetExitCodeProcess(p, &code); printf("      ended after %llu ms, code %lu\n", GetTickCount64() - at, code); Say(ended && !code && GetTickCount64() - at < 3000, "closing the app ends everything, without a wait");
     for (int i = 0; i < 3; i++) { p = Shell(&pid, &t); at = GetTickCount64(); Start(exe, L"--exit"); WaitForSingleObject(p, 20000); code = 99; GetExitCodeProcess(p, &code); Say(!code, "closed right after the start: a clean end"); }
+    // the real thread, with a window that is typed in; then closed while that window hangs and the thread waits for its answer
+    for (int i = 0; i < 5; i++) {
+        p = Shell(&pid, &t); HANDLE q = Start(self, L"--typed"); bool found = Until([] { return Cmd(100, 58) == MAKELONG(MAKEWORD(0x4a, 0x41), 1); }, 8000); if (!i || !found) Say(found, "the thread finds the language by itself: JA");
+        HWND h = FindWindowW(L"PebbleTestTyped", nullptr); PostMessageW(h, WM_APP + 1, 0, 0); Sleep(300 + 70 * i); at = GetTickCount64(); Say(Cmd(102) > 0 && GetTickCount64() - at < 500, "a window that hangs does not hold up the bar");
+        at = GetTickCount64(); Start(exe, L"--exit"); WaitForSingleObject(p, 20000); code = 99; GetExitCodeProcess(p, &code); at = GetTickCount64() - at; printf("      ended after %llu ms\n", at); Say(!code && at < 3000, "closed while the thread asks: a clean end"); TerminateProcess(q, 0); Sleep(300);
+    }
     printf("%s", File(L"crash.txt").c_str()); Say(File(L"crash.txt").empty(), "no crash");
 }
