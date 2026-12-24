@@ -71,7 +71,8 @@ $repo=if(Test-Path "$PSScriptRoot\..\..\.git"){"$PSScriptRoot\..\.."}else{"$PSSc
 if($LASTEXITCODE -eq 0){[IO.File]::WriteAllText($ms,([IO.File]::ReadAllText($ms) -replace "`r?`n","`r`n"));Run --dry-run --install;Ok 'names r49 by its hash, also with CRLF' ($out -match 'update from v1\.0r49')}else{'  skip  r49 by hash (no pebble-shell repository beside)'}
 [IO.File]::WriteAllText($ms,"x`nconstexpr wchar_t kRelease[] = L""v1.0r99"";`n");Run --dry-run --install;Ok 'names it by its kRelease line' ($out -match 'update from v1\.0r99')
 [IO.File]::WriteAllText($ms,"x`nconstexpr wchar_t kRelease[] = L""$rel"";`n");Run --dry-run --install;Ok 'same release is installed already' ($out -match 'installed already, install again over')
-[IO.File]::WriteAllText($ms,"x`nconstexpr wchar_t kRelease[] = L""v9.9.9"";`n");Run --dry-run --install;Ok 'newer installed release is named' ($out -match 'older than the installed v9\.9\.9')
+[IO.File]::WriteAllText($ms,"x`nconstexpr wchar_t kRelease[] = L""v9.9.9"";`n");Run --dry-run --install;Ok 'newer installed release is named' ($out -match 'older than the installed v9\.9\.9')
+[IO.File]::WriteAllText($ms,"x`nconstexpr wchar_t kRelease[] = L""v1.0.1r1"";`n");Run --dry-run --install;Ok 'v1.0.1r1 is newer than v1.0.1' ($rel -ne 'v1.0.1' -or $out -match 'older than the installed v1\.0\.1r1')
 [IO.File]::WriteAllText($ms,"unknown");Run --dry-run --install;Ok 'unknown source is an older version' ($out -match 'update from an older version')
 [IO.File]::WriteAllBytes($ms,$keep)
 Ok 'settings' ($s.GetValue('on') -eq 1 -and $s.GetValueKind('on') -eq 'DWord' -and $s.GetValue('size') -eq 10 -and $s.GetValue('name') -eq "A `"b`" $([char]0xe7)" -and $s.GetValue('list[0].app') -eq 'x' -and $s.GetValue('list[0].show') -eq 1 -and $s.ValueCount -eq 5)
