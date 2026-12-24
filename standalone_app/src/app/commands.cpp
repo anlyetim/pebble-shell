@@ -7,6 +7,7 @@ LRESULT OnCommand(WPARAM what, LPARAM value) {
         case CmdQuit: SetEvent(g_exitEvent); return 1;
         case CmdAutostart: SetAutostart(!StartsWithWindows()); if (g_settings) g_settings->dirty = true; return 1;
         case CmdFolder: OpenDataFolder(); return 1;
+        case CmdTick: case CmdLooked: case CmdUpdate: case CmdUpdateStep: case CmdUpdateFailed: case CmdUpdateCheck: return UpdateCommand(what, value);
     }
 #ifdef PEBBLE_TEST
     return TestCommand(what, value);

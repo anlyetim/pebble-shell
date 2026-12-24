@@ -38,19 +38,20 @@ This is **v1.0.1**, the same version as [pebble-shell.wh.cpp](../pebble-shell.wh
 | Needs Windhawk | No | Yes |
 | Everything above | Yes | Yes |
 | Its do not disturb turns on Windows' own as well | Yes, can be switched off | No |
+| Looks for a newer version by itself | Yes, can be switched off | No |
 | Task Manager in Pebble's colors | After one administrator prompt | Yes |
 
 The two cannot run together. Turn the mod off in Windhawk before you install the app.
 
 ## How to use it
 
-**1.** Open `PebbleShellAppSetup.exe`. Choose where to install it (your own `AppData\Local\Programs\PebbleShell` at first) and whether it starts with Windows, then press **Install**. It needs no administrator rights.
+**1.** Open `PebbleShellAppSetup.exe`. Choose where to install it (your own `AppData\Local\Programs\PebbleShell` at first) and whether it starts with Windows, then press **Install**. It needs no administrator rights. The setup looks for the newest release on GitHub and installs that one, even if the file you opened is older. Without a connection it installs the version inside it.
 
 **2.** For the settings, open Pebble Shell a second time or use the gear in the side panel.
 
 **3.** To close it, use **Settings > About > Close Pebble Shell**. The taskbar, hidden windows and every colored program go back to how they were.
 
-**4.** To update, open a newer setup and press **Update**. Your settings stay. The setup names the version it brings and the one you have; in the app it is under **Settings > About**.
+**4.** When there is a newer version, Pebble Shell tells you once with a notification. Click it: the new version is downloaded, checked and installed, and Pebble Shell opens again. Your settings stay. If you put the notification away, the **Update** button waits under **Settings > About**. Opening the setup and pressing **Update** does the same. The app has this from v1.0.1r1 on; to come from v1.0.1 or older, open the new setup once.
 
 **5.** To remove it, press **Remove** in the setup, or use **Windows Settings > Apps > Pebble Shell**. This deletes its settings too.
 
@@ -68,7 +69,14 @@ Coming from the mod? Export your settings there under **Settings > Backup** and 
 - League of Legends is meant to be left alone, but this was not tried with the real game.
 - Windows' taskbar is hidden by default; its tray icons are in the bar.
 - Windows that run as administrator cannot be moved or hidden, and shortcuts do not work while one is in front.
-- Settings are kept in `%LOCALAPPDATA%\PebbleShell`. There is no telemetry and no update check.
+- Settings are kept in `%LOCALAPPDATA%\PebbleShell`. There is no telemetry.
+
+## Looking for updates
+
+- **When:** the app asks a few minutes after it starts and then about once a day, never while a game or a full-screen program is in front. Turn it off under **Settings > About > Look for updates**. The setup asks each time you open its window.
+- **What is asked:** the address `github.com/anlyetim/pebble-shell/releases/latest`, which answers with the newest version, and that release's `SHA256SUMS.txt`. The setup itself is downloaded only after you click. Nothing about you, your computer or your version is sent. As with any web page, GitHub sees your IP address.
+- **What is checked:** the file must have the SHA-256 from that release and carry its version number. Otherwise it is deleted without being opened. An older version is never installed. If an update fails, the version you have goes on and tells you.
+- **What this cannot do:** the SHA-256 comes from the same place as the file. It finds a broken download. It does not protect you if someone takes over the GitHub account of this project.
 
 ## The warning from Windows
 

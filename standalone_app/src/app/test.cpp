@@ -103,6 +103,10 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
             SystemParametersInfoW(SPI_SETACTIVEWINDOWTRACKING, 0, (void*)TRUE, 0);
             return 1;
         }
+        case 40: U.next = GetTickCount64(); Storage().SetText(kLooked, L""); Tick(); return U.looking;   // as if a day had passed
+        case 41: return LRESULT(U.stage) | (U.open ? 16 : 0) | (U.looking ? 32 : 0) | (U.wanted ? 64 : 0);
+        case 42: return U.card && U.card->shown ? (LRESULT)U.card->hwnd : 0;
+        case 43: return U.next > GetTickCount64() ? LRESULT((U.next - GetTickCount64()) / 1000) : 0;
         default: if (v >= 200) { SS.page = int(v - 200); if (g_settings) g_settings->dirty = true; return 1; }
     }
     return 0;

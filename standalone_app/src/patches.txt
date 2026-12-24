@@ -89,16 +89,25 @@ Not set|Nicht festgelegt|
 @@@ replace
     // Drawing only asks; the work is done between two frames.
     auto ask = [](PebbleApp::Command what) { PostMessageW(g_msgWnd, PebbleApp::kCommand, what, 0); };
+    if (float used = PebbleApp::UpdateRow(x, at, w)) { at += used; card = R(x, at, w, 64); }
     if (Button(card, 18, T.layer2, T.onLayer2)) ask(PebbleApp::CmdAutostart);
     Icon(ic::schedule, x + 30, at + 32, 22, T.primary);
     Text(L"Start with Windows", R(x + 58, at, w - 140, 64), 16, T.onLayer2, 600);
-    {
-        float on = std::clamp(Animate(Key("autostart"), PebbleApp::StartsWithWindows() ? 1.f : 0.f, 300, kExprFast), 0.f, 1.f);
+    auto toggle = [&](const char* id, bool is) {
+        float on = std::clamp(Animate(Key(id), is ? 1.f : 0.f, 300, kExprFast), 0.f, 1.f);
         D2D1_RECT_F track = R(x + w - 72, at + 18, 52, 28);
         Fill(track, 14, Mix(T.primary, T.surfaceHighest, on));
         if (on < .99f) Stroke(track, 14, T.outline.alpha(1 - on), 2);
         Circle(track.left + 14 + 24 * on, at + 32, 8 + 4 * on, Mix(T.onPrimary, T.outline, on));
-    }
+    };
+    toggle("autostart", PebbleApp::StartsWithWindows());
+    at += 74;
+    D2D1_RECT_F look = R(x, at, w, 64);
+    if (Button(look, 18, T.layer2, T.onLayer2)) ask(PebbleApp::CmdUpdateCheck);
+    Icon(ic::upgrade, x + 30, at + 32, 22, T.primary);
+    Text(L"Look for updates", R(x + 58, at + 9, w - 140, 24), 16, T.onLayer2, 600);
+    Text(L"Asks GitHub once a day. Nothing about you or this computer is sent.", R(x + 58, at + 33, w - 140, 22), 13, T.subtext);
+    toggle("updates", PebbleApp::LooksForUpdates());
     at += 74;
     D2D1_RECT_F folder = R(x, at, w, 64);
     if (Button(folder, 18, T.layer2, T.onLayer2)) ask(PebbleApp::CmdFolder);
@@ -343,4 +352,27 @@ std::mutex lock;
 #pragma pop_macro("HKEY_CURRENT_USER")
 #endif
 #endif
+@@@ end
+
+
+@@@ a card of the app's own, for updates
+@@@ find
+enum class Kind { Bar, Corner, Popup, Sidebar, Overview, Session, Osd, Picker, Settings, Run, AltTab, Emoji };
+@@@ replace
+enum class Kind { Bar, Corner, Popup, Sidebar, Overview, Session, Osd, Picker, Settings, Run, AltTab, Emoji, Notice };
+@@@ end
+
+@@@ drawn by src/app/update.cpp
+@@@ find
+        case Kind::Osd: DrawOsd(s); break;
+@@@ replace
+        case Kind::Osd: DrawOsd(s); break;
+        case Kind::Notice: PebbleApp::DrawNotice(&s); break;
+@@@ end
+
+@@@ a click on it leaves the front window alone
+@@@ find
+s->kind == Kind::Osd || s->kind == Kind::AltTab) return MA_NOACTIVATE;
+@@@ replace
+s->kind == Kind::Osd || s->kind == Kind::Notice || s->kind == Kind::AltTab) return MA_NOACTIVATE;
 @@@ end

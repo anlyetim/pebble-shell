@@ -8,6 +8,7 @@
 #include "app/theme_host.cpp"
 #include "app/theme_admin.cpp"
 #include "app/install.cpp"
+#include "app/update.cpp"
 #ifdef PEBBLE_TEST
 #include "app/test.cpp"
 #endif

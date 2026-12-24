@@ -6,7 +6,8 @@ param(
     [string]$Source = "$PSScriptRoot\..\pebble-shell.wh.cpp",
     [string]$Compiler = "$env:ProgramFiles\Windhawk\Compiler",
     [ValidateSet('x64', 'x86')][string]$Arch = 'x86',
-    [switch]$Test
+    [switch]$Test,
+    [string]$As   # trials only: the same code under another version, in a folder of its own, to have something to update to
 )
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
@@ -17,15 +18,19 @@ function Write-Text($path, $text) { [IO.File]::WriteAllText($path, $text, (New-O
 $name = 'PebbleShell' + $(if ($Test) { 'Test' }) + $(if ($Arch -eq 'x64') { '64' })
 $gen = Join-Path $root "build\$name"
 $out = Join-Path $root 'out'
+if ($As) {
+    $gen += "-as-$As"; $out += "\as-$As"
+}
 [void](New-Item -ItemType Directory -Force $gen, $out)
 $code = Read-Text $Source
 # The exact version, "v1.0.1", stands once in the mod's source. Everything that shows a version here gets it from there.
 $release = [regex]::Matches($code, '(?m)^\s*constexpr wchar_t kRelease\[\] = L"([^"\n]*)";')
 if ($release.Count -ne 1) { throw "The source must have one line like: constexpr wchar_t kRelease[] = L`"v1.0.1`";   ($($release.Count) found in $Source)" }
 $version = $release[0].Groups[1].Value
-if ($version -notmatch '^v(\d+)\.(\d+)(?:r(\d+)|\.(\d+))$') { throw "kRelease in the source is '$version'; it must look like v1.0.1 (before: v1.0r57)" }
-# Windows' own four numbers, in the same order as the releases: v1.0r58 is 1.0.0.58, v1.0.1 is 1.0.1.0
-$v = [int]$Matches[1], [int]$Matches[2], [int]('0' + $Matches[4]), [int]('0' + $Matches[3])
+if ($As) { $code = $code.Replace("kRelease[] = L`"$version`"", "kRelease[] = L`"$As`""); $version = $As }
+if ($version -notmatch '^v(\d+)\.(\d+)(?:\.(\d+))?(?:r(\d+))?$' -or !($Matches[3] -or $Matches[4])) { throw "kRelease in the source is '$version'; it must look like v1.0.1 or v1.0.1r1 (before: v1.0r57)" }
+# Windows' own four numbers, in the same order as the releases: v1.0r58 is 1.0.0.58, v1.0.1 is 1.0.1.0, v1.0.1r1 is 1.0.1.1
+$v = [int]$Matches[1], [int]$Matches[2], [int]('0' + $Matches[3]), [int]('0' + $Matches[4])
 if ($code -notmatch '(?m)^// @compilerOptions\s+(.+)$') { throw 'The source has no @compilerOptions' }
 $options = $Matches[1].Trim().Replace('-Wl,--export-all-symbols,', '-Wl,') -split '\s+'
 
@@ -61,8 +66,8 @@ function Get-Defaults($code) {
 }
 $defaults = Get-Defaults $code
 if ($defaults.Count -lt 100) { throw "Only $($defaults.Count) settings were read" }
-# The one setting the app adds: turn Windows' own do not disturb on along with the shell's.
-foreach ($add in @(('windowsDnd', 'true'), ('appThemeTaskmgr', 'false'))) {
+# The settings the app adds: Windows' own do not disturb along with the shell's, looking for updates, reaching Task Manager.
+foreach ($add in @(('windowsDnd', 'true'), ('updateCheck', 'true'), ('appThemeTaskmgr', 'false'))) {
     if ($defaults.name -contains $add[0]) { throw "The mod now has a setting $($add[0]) of its own" }
     $defaults.Add([pscustomobject]@{ name = $add[0]; value = $add[1] })
 }
@@ -236,7 +241,7 @@ $other = if ($Arch -eq 'x64') { 'i686' } else { 'x86_64' }
 
 # The shell exe.
 $exe = "$out\$name.exe"
-Build-One 'app' $target (@('-mwindows', '-DPEBBLE_APP') + $inc) @($cpp, "$gen\app.res") (@($options) + '-lole32 -lunwind -lkernel32'.Split()) $exe | Out-Null
+Build-One 'app' $target (@('-mwindows', '-DPEBBLE_APP') + $inc) @($cpp, "$gen\app.res") (@($options) + '-lole32 -lwinhttp -lbcrypt -Wl,--delayload=winhttp.dll -lunwind -lkernel32'.Split()) $exe | Out-Null
 
 # The library that dresses other programs, one per bitness, and a helper exe of the other bitness to reach it.
 $hostLibs = ($options + '-lole32 -lunwind -lkernel32 -lshlwapi -luser32 -ldbghelp'.Split())
@@ -246,8 +251,9 @@ foreach ($a in @('x86_64', 'i686')) {
     Build-One "helper$bits" $a @('-mwindows', '-DPEBBLE_APP', '-I', "$root\src\theme", '-I', $gen) @("$root\src\theme\helper.cpp", "$gen\helper$bits.res") '-lshlwapi -luser32 -ldbghelp -lwinhttp -lole32'.Split() "$out\$($helperName)$bits.exe" | Out-Null
 }
 
-# The setup, carrying the five files above (release build only). Its window is the one of the mod's installer.
-if (!$Test -and $Arch -eq 'x86') {
+# The setup, carrying the five files above. Its window is the one of the mod's installer.
+$setupName = "${name}AppSetup.exe"
+if ($Arch -eq 'x86') {
     Start-Resources
     $ico = [IO.File]::ReadAllBytes("$root\src\setup\setup.ico")
     $count = [BitConverter]::ToUInt16($ico, 4)
@@ -262,12 +268,12 @@ if (!$Test -and $Arch -eq 'x86') {
     Add-Resource 14 1 $group.ToArray()
     Add-Version 'Pebble Shell Setup' 'PebbleShellAppSetup.exe'
     Add-Resource 24 1 ([IO.File]::ReadAllBytes("$root\src\setup\setup.manifest"))
-    $carried = 'PebbleShell.exe', 'PebbleShellHelper64.exe', 'PebbleShellHelper32.exe', 'PebbleShellHost64.dll', 'PebbleShellHost32.dll'  # as kFiles in package.h
+    $carried = 'PebbleShell.exe', 'PebbleShellHelper64.exe', 'PebbleShellHelper32.exe', 'PebbleShellHost64.dll', 'PebbleShellHost32.dll' | ForEach-Object { $_ -replace '^PebbleShell', $name }  # as kFiles in package.h
     for ($i = 0; $i -lt $carried.Count; $i++) { Add-Resource 10 (101 + $i) ([IO.File]::ReadAllBytes("$out\$($carried[$i])")) }
     [IO.File]::WriteAllBytes("$gen\setup.res", $res.ToArray())
     Build-One 'setup' 'x86_64' @('-mwindows', "-DSETUP_VERSION=L`"$version`"", '-I', "$root\src\setup") @("$root\src\setup\setup.cpp", "$gen\setup.res") `
-        '-lcomctl32 -lshell32 -lole32 -luuid -ladvapi32 -luser32 -lgdi32 -ld2d1 -ldwrite -ldwmapi -lunwind -lkernel32'.Split() "$out\PebbleShellAppSetup.exe" | Out-Null
-    Write-Text "$out\PebbleShellAppSetup.exe.sha256" ((Get-FileHash "$out\PebbleShellAppSetup.exe" -Algorithm SHA256).Hash.ToLower() + "  PebbleShellAppSetup.exe`n")
+        '-lcomctl32 -lshell32 -lole32 -luuid -ladvapi32 -luser32 -lgdi32 -ld2d1 -ldwrite -ldwmapi -lwinhttp -lbcrypt -lversion -lunwind -lkernel32'.Split() "$out\$setupName" | Out-Null
+    if (!$Test) { Write-Text "$out\PebbleShellAppSetup.exe.sha256" ((Get-FileHash "$out\PebbleShellAppSetup.exe" -Algorithm SHA256).Hash.ToLower() + "  PebbleShellAppSetup.exe`n") }
 }
 
 $files = Get-ChildItem $out -Filter "$name*.exe"

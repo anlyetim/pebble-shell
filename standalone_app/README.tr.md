@@ -38,19 +38,20 @@ Bu sürüm **v1.0.1**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp)
 | Windhawk gerekir | Hayır | Evet |
 | Yukarıdakilerin hepsi | Var | Var |
 | "Rahatsız etme" Windows'unkini de açar | Evet, kapatılabilir | Hayır |
+| Yeni sürüme kendisi bakar | Evet, kapatılabilir | Hayır |
 | Görev Yöneticisi Pebble'ın renklerinde | Bir kez yönetici izni verince | Var |
 
 İkisi birlikte çalışmaz. Uygulamayı kurmadan önce modu Windhawk'ta kapat.
 
 ## Nasıl kullanılır
 
-**1.** `PebbleShellAppSetup.exe` dosyasını aç. Nereye kurulacağını (ilk başta kendi `AppData\Local\Programs\PebbleShell` klasörün) ve Windows açılınca başlayıp başlamayacağını seç, sonra **Kur**'a bas. Yönetici izni istemez.
+**1.** `PebbleShellAppSetup.exe` dosyasını aç. Nereye kurulacağını (ilk başta kendi `AppData\Local\Programs\PebbleShell` klasörün) ve Windows açılınca başlayıp başlamayacağını seç, sonra **Kur**'a bas. Yönetici izni istemez. Kurulum programı GitHub'daki en yeni sürüme bakar ve açtığın dosya eski olsa bile onu kurar. Bağlantı yoksa kendi içindeki sürümü kurar.
 
 **2.** Ayarlar için Pebble Shell'i ikinci kez aç ya da yan paneldeki dişliye bas.
 
 **3.** Kapatmak için **Ayarlar > Hakkında > Pebble Shell'i kapat**. Görev çubuğu, gizli pencereler ve renklenen bütün programlar eski haline döner.
 
-**4.** Güncellemek için daha yeni kurulum programını aç ve **Güncelle**'ye bas. Ayarların kalır. Kurulum programı hangi sürümü kuracağını ve sende hangisinin olduğunu yazar; uygulamada **Ayarlar > Hakkında** sayfasında görünür.
+**4.** Yeni sürüm çıkınca Pebble Shell bir kez bildirim gösterir. Tıklayınca yeni sürüm indirilir, denetlenir ve kurulur, sonra Pebble Shell yeniden açılır. Ayarların kalır. Bildirimi kapatırsan **Güncelle** düğmesi **Ayarlar > Hakkında** sayfasında bekler. Kurulum programını açıp **Güncelle**'ye basmak da aynı işi görür. Uygulamada bu özellik v1.0.1r1 ile başlar; v1.0.1 ya da daha eskisinden geçmek için yeni kurulum programını bir kez aç.
 
 **5.** Kaldırmak için kurulum programında **Kaldır**'a bas ya da **Windows Ayarları > Uygulamalar > Pebble Shell**. Ayarlarını da siler.
 
@@ -68,7 +69,14 @@ Moddan mı geçiyorsun? Orada **Ayarlar > Yedek** bölümünden ayarlarını dı
 - League of Legends'a dokunulmaması amaçlanıyor, ama gerçek oyunla denenmedi.
 - Windows görev çubuğu varsayılan olarak gizlenir; tepsi simgeleri çubukta durur.
 - Yönetici olarak çalışan pencereler taşınamaz ve gizlenemez. Böyle bir pencere öndeyken kısayollar çalışmaz.
-- Ayarlar `%LOCALAPPDATA%\PebbleShell` klasöründe durur. Telemetri ve güncelleme denetimi yoktur.
+- Ayarlar `%LOCALAPPDATA%\PebbleShell` klasöründe durur. Telemetri yoktur.
+
+## Güncelleme denetimi
+
+- **Ne zaman:** Uygulama açıldıktan birkaç dakika sonra, ardından günde bir kez sorar; oyun ya da tam ekran bir program öndeyken sormaz. **Ayarlar > Hakkında > Güncellemelere bak** anahtarıyla kapatılır. Kurulum programı, penceresi her açıldığında sorar.
+- **Ne sorulur:** En yeni sürümü söyleyen `github.com/anlyetim/pebble-shell/releases/latest` adresi ve o sürümün `SHA256SUMS.txt` dosyası. Kurulum dosyası ancak sen tıklayınca indirilir. Sen, bilgisayarın ya da sürümün hakkında bir şey gönderilmez. Her web sayfasında olduğu gibi GitHub IP adresini görür.
+- **Ne denetlenir:** Dosyanın SHA-256 değeri o sürümünkiyle, içindeki sürüm numarası da adıyla aynı olmalıdır. Değilse dosya açılmadan silinir. Daha eski bir sürüm hiçbir zaman kurulmaz. Güncelleme olmazsa elindeki sürüm çalışmaya devam eder ve sana söyler.
+- **Neye yetmez:** SHA-256 değeri dosyayla aynı yerden gelir. Bozuk indirmeyi yakalar, ama biri bu projenin GitHub hesabını ele geçirirse seni korumaz.
 
 ## Windows'un uyarısı
 

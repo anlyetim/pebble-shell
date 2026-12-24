@@ -1,6 +1,7 @@
 // PebbleShellAppSetup.exe: installs the Pebble Shell app (no Windhawk needed). Its window is the one of Pebble Shell
 // Setup, the mod's installer, with two more rows: where to install, and whether to start with Windows.
-// The five files it puts in place are carried inside it (resources 101 to 105, see build.ps1).
+// The five files it puts in place are carried inside it (resources 101 to 105, see build.ps1). When its window opens it
+// looks for a newer release; if there is one, that release's setup is downloaded, checked and does the installing.
 // SPDX-License-Identifier: GPL-3.0-only
 #include <windows.h>
 #include <windowsx.h>
@@ -12,11 +13,12 @@
 #include <string>
 #include "look.h"
 #include "package.h"
+#include "update.h"
 
 using std::wstring;
 
 namespace {
-enum { IDC_MAIN = 101, IDC_REMOVE, IDC_CLOSE, IDC_X, IDC_FOLDER, IDC_AUTO, WM_STEP = WM_APP + 1, WM_FINISHED };
+enum { IDC_MAIN = 101, IDC_REMOVE, IDC_CLOSE, IDC_X, IDC_FOLDER, IDC_AUTO, WM_STEP = WM_APP + 1, WM_FINISHED, WM_LOOKED };
 enum class Task { None, Install, Remove };
 
 HINSTANCE g_app;
@@ -37,11 +39,20 @@ bool g_autostart = false, g_launch = true, g_modOn = false;
 Task g_task = Task::None;
 bool g_finished = false, g_confirm = false, g_warn = false;
 int g_progress = 0;
+bool g_choseAuto = false;          // the switch was used: the installed copy's choice no longer counts
+
+// The newest release. The looking thread writes g_new before it sets g_found; nobody else writes g_new.
+enum class Found { Off, Looking, Newest, Newer, Offline, Damaged };
+std::atomic<Found> g_found{Found::Off};
+Update::Release g_new;
+HANDLE g_looker = nullptr;
+std::atomic<bool> g_loading{false};  // a download can still be called off: nothing has been changed yet
+wstring Bring() { return g_found == Found::Newer ? g_new.version : SETUP_VERSION; }  // the version a click installs
 float g_shown = 0;
 
 const wchar_t* T(const wchar_t* en, const wchar_t* tr) { return g_turkish ? tr : en; }
 int Px(int v) { return MulDiv(v, g_dpi, 96); }
-struct Failure { wstring text; };
+struct Failure { wstring text; bool again = false; };  // again: back to the first page, with the version inside
 
 // ---------------------------------------------------------------- what is installed
 
@@ -92,6 +103,16 @@ void Step(int percent, const wchar_t* en, const wchar_t* tr) {
     if (g_wnd) PostMessageW(g_wnd, WM_STEP, percent, (LPARAM) new wstring(T(en, tr)));
 }
 
+bool StartApp(const wstring& folder, const wchar_t* args) {
+    wstring exe = folder + L"\\" PEBBLE_EXE, line = L"\"" + exe + L"\" " + args;
+    STARTUPINFOW si{sizeof(si)};
+    PROCESS_INFORMATION pi{};
+    if (!CreateProcessW(exe.c_str(), line.data(), nullptr, nullptr, FALSE, 0, nullptr, folder.c_str(), &si, &pi)) return false;
+    CloseHandle(pi.hProcess);
+    CloseHandle(pi.hThread);
+    return true;
+}
+
 void Install() {
     wstring folder = g_target;
     Step(5, L"Closing Pebble Shell", L"Pebble Shell kapatılıyor");
@@ -115,17 +136,68 @@ void Install() {
     Step(80, L"Start menu and Windows settings", L"Başlat menüsü ve Windows ayarları");
     Package::MakeShortcut(g_places, folder);
     Package::Register(g_places, folder, SETUP_VERSION);
-    Package::SetAutostart(g_places, folder + L"\\PebbleShell.exe", g_autostart);
+    Package::SetAutostart(g_places, folder + L"\\" PEBBLE_EXE, g_autostart);
     Step(90, L"Settings folder", L"Ayar klasörü");
     wstring data_ = g_places.DataFolder();
     SHCreateDirectoryExW(nullptr, data_.c_str(), nullptr);
     Package::AllowPackages(data_, GENERIC_READ);  // the programs in app containers read the colors' settings too
     if (g_launch) {
         Step(97, L"Starting Pebble Shell", L"Pebble Shell başlatılıyor");
-        wstring exe = folder + L"\\PebbleShell.exe", line = L"\"" + exe + L"\"";
-        STARTUPINFOW si{sizeof(si)};
-        PROCESS_INFORMATION pi{};
-        if (CreateProcessW(exe.c_str(), line.data(), nullptr, nullptr, FALSE, 0, nullptr, folder.c_str(), &si, &pi)) { CloseHandle(pi.hProcess); CloseHandle(pi.hThread); }
+        StartApp(folder, L"");
+    }
+    Step(100, L"Done.", L"Bitti.");
+}
+
+DWORD WINAPI Looker(void*) {
+    CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    Update::Sweep();
+    g_new = Update::Look(SETUP_VERSION);
+    g_found = g_new.answer == Update::Answer::Newer ? Found::Newer : g_new.answer == Update::Answer::Current ? Found::Newest : Found::Offline;
+    PostMessageW(g_wnd, WM_LOOKED, 0, 0);
+    CoUninitialize();
+    return 0;
+}
+// The newest version: this file's own, or the setup of a newer release. That one does the whole installing (it brings its
+// own files and steps) without a window of its own and without looking again; this window stays and shows how it went.
+void InstallNewest() {
+    if (g_found == Found::Looking && g_looker) {
+        Step(1, L"Looking for the newest version", L"En yeni sürüme bakılıyor");
+        WaitForSingleObject(g_looker, 30000);
+    }
+    if (g_found != Found::Newer) { Install(); return; }
+    SetWindowTextW(g_title, (g_turkish ? L"Pebble Shell " + g_new.version + L" kuruluyor" : L"Installing Pebble Shell " + g_new.version).c_str());
+    Step(2, L"Downloading from GitHub", L"GitHub'dan indiriliyor");
+    Update::Setup next;
+    g_loading = true;
+    for (HWND w : {g_close, g_x}) EnableWindow(w, TRUE);
+    const auto fault = next.Fetch(g_new, [](int percent) { Step(2 + percent * 68 / 100, L"Downloading from GitHub", L"GitHub'dan indiriliyor"); });
+    for (HWND w : {g_close, g_x}) EnableWindow(w, FALSE);
+    if (!g_loading.exchange(false)) throw Failure{L"", true};  // the window was closed
+    if (fault != Update::Fault::None) {
+        g_found = fault == Update::Fault::Damaged ? Found::Damaged : Found::Offline;
+        throw Failure{L"", true};
+    }
+    Step(75, L"Installing", L"Kuruluyor");
+    wstring args = L"--install --child --dir=\"" + g_target + L"\" --lang=" + (g_turkish ? L"tr" : L"en");
+    if (g_autostart) args += L" --autostart";
+    if (!g_launch) args += L" --no-launch";
+    if (!g_places.testRoot.empty()) args += L" --test-root=\"" + g_places.testRoot + L"\"";
+    SECURITY_ATTRIBUTES pass{sizeof(pass), nullptr, TRUE};
+    HANDLE in = nullptr, out = nullptr;
+    if (CreatePipe(&in, &out, &pass, 0)) SetHandleInformation(in, HANDLE_FLAG_INHERIT, 0);
+    HANDLE p = next.Start(args, out);
+    if (out) CloseHandle(out);
+    std::string said;
+    char part[512];
+    DWORD n = 0, code = 1;
+    while (p && in && ReadFile(in, part, sizeof(part), &n, nullptr) && n) if (said.size() < 4096) said.append(part, n);
+    if (in) CloseHandle(in);
+    if (p) { WaitForSingleObject(p, INFINITE); GetExitCodeProcess(p, &code); CloseHandle(p); }
+    if (code) {  // it says why, in this window's language
+        while (!said.empty() && (said.back() == '\r' || said.back() == '\n')) said.pop_back();
+        wstring why(MultiByteToWideChar(CP_UTF8, 0, said.data(), int(said.size()), nullptr, 0), 0);
+        MultiByteToWideChar(CP_UTF8, 0, said.data(), int(said.size()), why.data(), int(why.size()));
+        throw Failure{!why.empty() ? why : T(L"The downloaded setup did not finish.", L"İndirilen kurulum tamamlanmadı.")};
     }
     Step(100, L"Done.", L"Bitti.");
 }
@@ -153,7 +225,7 @@ void Remove() {
         throw Failure{T(L"Pebble Shell did not close. Close it from its settings, then try again.", L"Pebble Shell kapanmadı. Ayarlarından kapatın, sonra yeniden deneyin.")};
     if (g_places.testRoot.empty() && !folder.empty() && AdminTaskExists()) {
         Step(30, L"Removing Task Manager's task (Windows asks once)", L"Görev Yöneticisi görevi kaldırılıyor (Windows bir kez sorar)");
-        wstring exe = folder + L"\\PebbleShell.exe";
+        wstring exe = folder + L"\\" PEBBLE_EXE;
         SHELLEXECUTEINFOW e{sizeof e};
         e.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_FLAG_NO_UI;
         e.hwnd = g_wnd;
@@ -371,15 +443,18 @@ void ShowState() {
     if (g_task != Task::None || g_finished) return;
     g_confirm = false;
     g_installed = Package::Installed(g_places);
-    if (!g_installed.empty()) { g_target = g_installed; g_autostart = Package::StartsWithWindows(g_places); }
+    if (!g_installed.empty()) { g_target = g_installed; if (!g_choseAuto) g_autostart = Package::StartsWithWindows(g_places); }
     g_modOn = ModOn();
     bool update = !g_installed.empty(), runs = AppRuns();
     wstring there = update ? Package::InstalledVersion(g_places) : L"";
-    ULONGLONG have = Package::ReleaseNumber(there), bring = Package::ReleaseNumber(SETUP_VERSION);
-    bool again = update && there == SETUP_VERSION, older = update && have > bring;
+    const wstring version = Bring();
+    const Found found = g_found;
+    ULONGLONG have = Package::ReleaseNumber(there), bring = Package::ReleaseNumber(version);
+    bool again = update && there == version, older = update && have > bring;
     SetWindowTextW(g_title, (wstring(again ? T(L"Reinstall Pebble Shell ", L"Yeniden kur: Pebble Shell ") : older ? T(L"Go back to Pebble Shell ", L"Eskiye dön: Pebble Shell ")
-                             : update ? T(L"Update to Pebble Shell ", L"Güncelle: Pebble Shell ") : T(L"Install Pebble Shell ", L"Kur: Pebble Shell ")) + SETUP_VERSION).c_str());
+                             : update ? T(L"Update to Pebble Shell ", L"Güncelle: Pebble Shell ") : T(L"Install Pebble Shell ", L"Kur: Pebble Shell ")) + version).c_str());
     wstring text = T(L"•  Runs on its own: Windhawk is not needed, nor administrator rights.\n", L"•  Kendi başına çalışır: Windhawk ve yönetici izni gerekmez.\n");
+    if (found == Found::Newer) text += T(L"•  The newest version. It is downloaded from GitHub.\n", L"•  En yeni sürüm. GitHub'dan indirilir.\n");
     if (update) text += T(L"•  Installed now: ", L"•  Şu an kurulu: ") + (have ? there : wstring(T(L"a version before v1.0r57", L"v1.0r57'den eski bir sürüm"))) +
                         (again ? T(L", the same one.\n", L", aynı sürüm.\n") : older ? T(L", which is newer.\n", L", bu daha yeni.\n") : L".\n");
     text += update ? T(L"•  Your settings stay.\n", L"•  Ayarlarınız kalır.\n") : L"";
@@ -392,7 +467,14 @@ void ShowState() {
     SetText(g_path, g_target);
     SetText(g_folder, T(L"Change", L"Değiştir"));
     SetText(g_auto, T(L"Start with Windows", L"Windows açılınca başlat"));
-    if (!g_warn) SetWindowTextW(g_status, (wstring(T(L"Windows app  ·  ", L"Windows uygulaması  ·  ")) + Megabytes(PayloadBytes())).c_str());
+    const wstring inside = SETUP_VERSION, size = Megabytes(PayloadBytes());
+    wstring status = found == Found::Looking ? wstring(T(L"Looking for the newest version…", L"En yeni sürüme bakılıyor…"))
+                     : found == Found::Newest ? T(L"This is the newest version  ·  ", L"En yeni sürüm bu  ·  ") + size
+                     : found == Found::Newer ? (g_turkish ? L"Bu dosyadaki sürüm " + inside : L"This file itself holds " + inside)
+                     : found == Found::Offline ? (g_turkish ? L"GitHub'a ulaşılamadı. Bu dosyadaki " + inside + L" kurulur." : L"GitHub could not be reached. This file installs " + inside + L".")
+                     : found == Found::Damaged ? (g_turkish ? L"İndirilen dosya bozuktu, açılmadı. Bu dosyadaki " + inside + L" kurulur." : L"The download was damaged and not opened. This file installs " + inside + L".")
+                     : T(L"Windows app  ·  ", L"Windows uygulaması  ·  ") + size;
+    if (!g_warn) SetText(g_status, status);
     SetText(g_main, update && !again && !older ? T(L"Update", L"Güncelle") : T(L"Install", L"Kur"));
     SetText(g_close, T(L"Close", L"Kapat"));
     EnableWindow(g_main, TRUE);
@@ -402,12 +484,12 @@ void ShowState() {
     Layout();
 }
 
-struct Result { bool ok; wstring text; };
+struct Result { bool ok; wstring text; bool again = false; };
 DWORD WINAPI Worker(void*) {
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     auto r = new Result{true, {}};
-    try { g_task == Task::Install ? Install() : Remove(); }
-    catch (const Failure& f) { *r = {false, f.text}; }
+    try { g_task == Task::Install ? InstallNewest() : Remove(); }
+    catch (const Failure& f) { *r = {false, f.text, f.again}; }
     PostMessageW(g_wnd, WM_FINISHED, 0, (LPARAM)r);
     CoUninitialize();
     return 0;
@@ -429,7 +511,7 @@ void Start(Task t) {
     g_task = t;
     g_progress = 0;
     g_shown = 0;
-    SetWindowTextW(g_title, t == Task::Install ? T(L"Installing Pebble Shell " SETUP_VERSION, L"Pebble Shell " SETUP_VERSION L" kuruluyor") : T(L"Removing Pebble Shell", L"Pebble Shell kaldırılıyor"));
+    SetWindowTextW(g_title, t == Task::Install ? (g_turkish ? L"Pebble Shell " + Bring() + L" kuruluyor" : L"Installing Pebble Shell " + Bring()).c_str() : T(L"Removing Pebble Shell", L"Pebble Shell kaldırılıyor"));
     SetWindowTextW(g_body, L"");
     ShowWindow(g_main, SW_HIDE);
     ShowWindow(g_remove, SW_HIDE);
@@ -443,6 +525,14 @@ void Start(Task t) {
 void Finished(Result* r) {
     bool removed = g_task == Task::Remove;
     g_task = Task::None;
+    if (r->again) {  // nothing was changed: the first page again, which says what happened
+        EnableWindow(g_close, TRUE);
+        EnableWindow(g_x, TRUE);
+        ShowState();
+        delete r;
+        return;
+    }
+    const wstring version = Bring();
     g_finished = true;
     g_progress = 100;
     if (!r->ok) ShowWindow(g_bar, SW_HIDE);
@@ -452,7 +542,7 @@ void Finished(Result* r) {
                   : wstring(T(L"•  You find it in the Start menu as Pebble Shell.\n•  Its settings: open it again, or the gear in its side panel.\n•  To remove it: Windows Settings > Apps.",
                               L"•  Başlat menüsünde: Pebble Shell.\n•  Ayarları için uygulamayı bir daha açın ya da yan paneldeki dişliye tıklayın.\n•  Kaldırmak için: Windows Ayarları > Uygulamalar."));
     SetWindowTextW(g_title, !r->ok ? T(L"Not completed", L"Tamamlanmadı") : removed ? T(L"Pebble Shell was removed", L"Pebble Shell kaldırıldı")
-                            : g_launch ? T(L"Pebble Shell " SETUP_VERSION L" is on", L"Pebble Shell " SETUP_VERSION L" açıldı") : T(L"Pebble Shell " SETUP_VERSION L" is installed", L"Pebble Shell " SETUP_VERSION L" kuruldu"));
+                            : g_launch ? (L"Pebble Shell " + version + T(L" is on", L" açıldı")).c_str() : (L"Pebble Shell " + version + T(L" is installed", L" kuruldu")).c_str());
     SetWindowTextW(g_body, text.c_str());
     SetWindowTextW(g_status, r->ok ? T(L"Done.", L"Bitti.") : L"");
     SetText(g_close, T(L"Close", L"Kapat"));
@@ -509,7 +599,7 @@ LRESULT CALLBACK Proc(HWND h, UINT m, WPARAM w, LPARAM l) {
             }
             if (id == IDC_MAIN) MainButton();
             else if (id == IDC_FOLDER && Choices() && g_installed.empty()) ChooseFolder();
-            else if (id == IDC_AUTO && Choices()) { g_autostart = !g_autostart; InvalidateRect(g_auto, nullptr, FALSE); }
+            else if (id == IDC_AUTO && Choices()) { g_autostart = !g_autostart; g_choseAuto = true; InvalidateRect(g_auto, nullptr, FALSE); }
             else if (id == IDC_REMOVE && g_task == Task::None && !g_finished && !g_installed.empty()) AskRemove();
             else if (id == IDC_X || id == IDC_CLOSE || id == IDCANCEL) {
                 if (g_confirm && id != IDC_X) ShowState();
@@ -527,8 +617,9 @@ LRESULT CALLBACK Proc(HWND h, UINT m, WPARAM w, LPARAM l) {
             return 0;
         }
         case WM_FINISHED: Finished((Result*)l); return 0;
+        case WM_LOOKED: if (!g_confirm) ShowState(); return 0;  // does nothing once the work has begun
         case WM_CLOSE:
-            if (g_task != Task::None) return 0;  // the files are being swapped: never half done
+            if (g_task != Task::None && !g_loading.exchange(false)) return 0;  // the files are being swapped: never half done
             DestroyWindow(h);
             return 0;
         // No Windows title bar: the whole window is ours, and its top moves it.
@@ -577,7 +668,7 @@ LRESULT CALLBACK Proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     return DefWindowProcW(h, m, w, l);
 }
 
-int Window(bool background) {
+int Window(bool background, bool look) {
     if (!g_canvas.Init()) { MessageBoxW(nullptr, T(L"The window could not be drawn (Direct2D).", L"Pencere çizilemedi (Direct2D)."), L"Pebble Shell", MB_ICONERROR); return 1; }
     WNDCLASSEXW c{sizeof c};
     c.lpfnWndProc = Proc;
@@ -615,6 +706,11 @@ int Window(bool background) {
     g_close = child(L"BUTTON", L"", WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW, IDC_CLOSE);
     g_x = child(L"BUTTON", T(L"Close window", L"Pencereyi kapat"), WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW, IDC_X);
     LoadLook();
+    if (look) {
+        g_found = Found::Looking;
+        g_looker = CreateThread(nullptr, 0, Looker, nullptr, 0, nullptr);
+        if (!g_looker) g_found = Found::Offline;
+    }
     ShowState();
     SetWindowPos(g_wnd, nullptr, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     Layout();
@@ -650,6 +746,8 @@ const wchar_t* kHelp =
     L"PebbleShellAppSetup.exe                         open the window\r\n"
     L"  --install [--dir=<folder>] [--autostart] [--no-launch]   install without a window\r\n"
     L"  --remove                                      remove without a window\r\n"
+    L"  --update                                      put this version over the installed one, without a window; its choices stay\r\n"
+    L"  --no-look                                     the window does not look for a newer version (the others never do)\r\n"
     L"  --lang=en|tr\r\n"
     L"Trial mode, never touches the real places:\r\n"
     L"  --test-root=<folder>                          files, data, shortcut under it; registry under HKCU\\Software\\PebbleShellAppSetupTest\r\n"
@@ -661,7 +759,7 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, PWSTR, int) {
     SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32);
     g_app = app;
     g_turkish = PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_TURKISH;
-    bool install = false, remove = false, window = false, background = false;
+    bool install = false, remove = false, update = false, window = false, background = false, look = true, child = false;
     wstring dir;
     int argc = 0;
     LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
@@ -670,6 +768,9 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, PWSTR, int) {
         if (size_t e = a.find(L'='); e != wstring::npos) { v = a.substr(e + 1); a.resize(e); }
         if (a == L"--install") install = true;
         else if (a == L"--remove") remove = true;
+        else if (a == L"--update") update = true;
+        else if (a == L"--no-look") look = false;
+        else if (a == L"--child") child = true;  // started by an older setup, whose window is open and waits
         else if (a == L"--window") window = true;
         else if (a == L"--background") window = background = true;
         else if (a == L"--autostart") g_autostart = true;
@@ -680,19 +781,45 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, PWSTR, int) {
         else { Print(kHelp); return a == L"--help" ? 0 : 2; }
     }
     if (!g_places.testRoot.empty()) g_launch = false;  // a trial never starts the app
+#ifdef PEBBLE_TEST
+    // The test build installs the test build of the app, next to its settings, and only starts it on a hidden desktop.
+    if (wchar_t own[MAX_PATH]{}; g_places.testRoot.empty()) {
+        wchar_t desk[64]{};
+        DWORD n = 0;
+        GetUserObjectInformationW(GetThreadDesktop(GetCurrentThreadId()), UOI_NAME, desk, sizeof(desk), &n);
+        if (!GetEnvironmentVariableW(L"PEBBLE_TEST_DIR", own, MAX_PATH) || !*desk || !_wcsicmp(desk, L"Default")) return 9;
+        g_places.data = own;
+        g_places.testRoot = g_places.data + L"\\setup";
+        g_places.suffix = L"Test";
+    }
+#endif
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     g_target = dir.empty() ? g_places.DefaultFolder() : dir;
     g_installed = Package::Installed(g_places);
     if (!g_installed.empty() && dir.empty()) g_target = g_installed;
 
-    HANDLE one = CreateMutexW(nullptr, FALSE, g_places.testRoot.empty() ? L"Local\\PebbleShellAppSetup" : L"Local\\PebbleShellAppSetupTest");
+    HANDLE one = child ? nullptr : CreateMutexW(nullptr, FALSE, g_places.testRoot.empty() ? L"Local\\PebbleShellAppSetup" : L"Local\\PebbleShellAppSetupTest");
     DWORD got = one ? WaitForSingleObject(one, 3000) : WAIT_FAILED;
-    if (got != WAIT_OBJECT_0 && got != WAIT_ABANDONED) {
+    if (!child && got != WAIT_OBJECT_0 && got != WAIT_ABANDONED) {
         if (HWND w = FindWindowW(L"PebbleShellAppSetup", nullptr)) SetForegroundWindow(w);
         return 1;
     }
+    if (update) {
+        // Started by the running app after the click on its card. It never goes back to an older version, and if anything
+        // fails the old files are back in place (see PutFiles) and the old app is started again; it then tells the user.
+        if (g_installed.empty() || Package::ReleaseNumber(Package::InstalledVersion(g_places)) > Package::ReleaseNumber(SETUP_VERSION)) return 1;
+        g_target = g_installed;
+        g_autostart = Package::StartsWithWindows(g_places);
+        try { Install(); }
+        catch (const Failure& f) {
+            Print(f.text);
+            StartApp(g_installed, L"--update-failed");
+            return 1;
+        }
+        return 0;
+    }
     bool console = (install || remove) && !window;
-    if (!console) return Window(background);
+    if (!console) return Window(background, look);
     try {
         if (install) Install();
         else {
