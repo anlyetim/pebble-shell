@@ -40,7 +40,7 @@
 /*
 # Pebble Shell
 
-**Version: v1.0r70**
+**Version: v1.0r71**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -915,6 +915,28 @@ Licensed under GPL-3.0.
   $name:tr: Diğer pencerelerin görünürlüğü (%)
   $description: 30 to 100. 100 is solid.
   $description:tr: 30 ile 100 arası. 100 tamamen opak.
+- transparentBlur: false
+  $name: Blur what is behind transparent windows
+  $name:tr: Saydam pencerelerin arkasını bulanıklaştır
+  $description: Shows the desktop blurred behind them, so that text there no longer disturbs. Off while the battery saver is on.
+  $description:tr: Arkalarında masaüstünü bulanık gösterir, arkadaki yazılar dikkat dağıtmaz. Pil tasarrufu açıkken kapanır.
+- dimInactive: "off"
+  $name: Darken windows without the focus
+  $name:tr: Aktif olmayan pencereleri karart
+  $description: Works with and without transparent mode. Windows with a video, games and windows that are always on top are not darkened.
+  $description:tr: Saydam mod açıkken de kapalıyken de çalışır. Video gösteren pencereler, oyunlar ve her zaman üstte duran pencereler kararmaz.
+  $options:
+  - "off": "Off"
+  - pct1: 1%
+  - pct2: 2%
+  - pct3: 3%
+  - pct4: 4%
+  - pct5: 5%
+  - pct10: 10%
+  - pct15: 15%
+  - pct20: 20%
+  - pct25: 25%
+  - pct30: 30%
 - opaqueApps: ""
   $name: Apps that stay solid
   $name:tr: Saydam olmayacak uygulamalar
@@ -3025,6 +3047,121 @@ bool IsGameWindow(HWND h) {
     return game;
 }
 
+// Windows that show a video: they are neither made transparent nor darkened. A player is one by its name. In a browser it is the
+// window that has the title of what plays in it. If none has, it is the ones of that browser, while something keeps the display on:
+// that tells a video from music on a page nobody looks at. All of it is looked up at most once a second, and only if asked.
+namespace PebbleStill {
+struct Playing { std::wstring app, title; bool on, video; };
+std::mutex lock;
+[[clang::no_destroy]] std::vector<Playing> playing;  // told by the thread that also feeds the media panel
+std::atomic<ULONGLONG> askedAt{0};
+bool Wanted() { return askedAt && GetTickCount64() - askedAt < 10000; }
+void Tell(std::vector<Playing> now) { std::lock_guard g(lock); playing = std::move(now); }
+bool OneOf(const std::wstring& exe, std::initializer_list<const wchar_t*> names) { return std::any_of(names.begin(), names.end(), [&](auto n) { return exe == n; }); }
+bool Player(const std::wstring& exe) {
+    return OneOf(exe, {L"vlc.exe", L"mpv.exe", L"mpvnet.exe", L"mpc-hc.exe", L"mpc-hc64.exe", L"mpc-be.exe", L"mpc-be64.exe", L"potplayer.exe", L"potplayermini.exe", L"potplayermini64.exe", L"kmplayer.exe",
+                       L"kmplayer64.exe", L"smplayer.exe", L"gom.exe", L"video.ui.exe", L"microsoft.media.player.exe", L"wmplayer.exe", L"plex.exe", L"plex htpc.exe", L"kodi.exe", L"stremio.exe", L"netflix.exe", L"primevideo.exe"});
+}
+bool Browser(const std::wstring& exe) {
+    return OneOf(exe, {L"chrome.exe", L"msedge.exe", L"firefox.exe", L"zen.exe", L"brave.exe", L"opera.exe", L"vivaldi.exe", L"arc.exe", L"librewolf.exe", L"waterfox.exe", L"floorp.exe", L"thorium.exe", L"chromium.exe", L"browser.exe", L"iexplore.exe"});
+}
+bool Site(const std::wstring& title) {  // lower case
+    for (auto n : {L"youtube", L"twitch", L"netflix", L"prime video", L"disney+", L"vimeo", L"dailymotion", L"hbo max", L"hulu", L"kick.com", L"crunchyroll", L"exxen", L"blutv"}) if (title.find(n) != title.npos) return true;
+    return false;
+}
+std::wstring Low(std::wstring s) { if (!s.empty()) CharLowerBuffW(s.data(), (DWORD)s.size()); return s; }
+bool DisplayHeld() {
+    ULONG state = 0;
+    return CallNtPowerInformation(SystemExecutionState, nullptr, 0, &state, sizeof(state)) == 0 && (state & ES_DISPLAY_REQUIRED);
+}
+struct Pane { HWND h; std::wstring exe, path, title; bool top; };
+// Which of these windows show a video.
+std::vector<HWND> Pick(const std::vector<Pane>& panes, const std::vector<Playing>& list, bool held) {
+    std::vector<HWND> all;
+    auto add = [&](HWND h) { if (std::find(all.begin(), all.end(), h) == all.end()) all.push_back(h); };
+    for (auto& p : panes) if (Player(p.exe) || (held && Browser(p.exe) && Site(p.title))) add(p.h);
+    for (auto& s : list) {
+        const std::wstring title = Low(s.title), app = Low(s.app), stem = app.substr(0, app.find_first_of(L"_!."));
+        // Firefox and its kin have a number for a name. Then it can be any browser that is not named by another one.
+        auto same = [&](const Pane& p) {
+            const auto name = p.exe.substr(0, p.exe.find_last_of(L'.'));
+            if (app.find(name) != app.npos || (stem == L"msedge" && name == L"msedge")) return true;
+            return app.size() > 8 && std::all_of(app.begin(), app.end(), [](wchar_t c) { return iswxdigit(c); }) && !OneOf(p.exe, {L"chrome.exe", L"msedge.exe", L"brave.exe", L"opera.exe", L"vivaldi.exe"});
+        };
+        bool found = false;
+        for (auto& p : panes) {
+            if (Browser(p.exe)) {
+                if (title.size() > 2 && p.title.find(title) != p.title.npos) { add(p.h); found = true; }
+                else if (s.on && p.top && same(p)) add(p.h);  // the small window that stays in front
+            } else if (s.video && (same(p) || (stem.size() > 3 && p.path.find(L"\\" + app.substr(0, app.find(L'_')) + L"_") != p.path.npos))) add(p.h);
+        }
+        if (!found && s.on && held) for (auto& p : panes) if (Browser(p.exe) && same(p)) add(p.h);
+    }
+    return all;
+}
+std::wstring PathOf(DWORD pid) {
+    wchar_t path[1024]{};
+    DWORD n = 1023;
+    if (HANDLE p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid)) {
+        if (!QueryFullProcessImageNameW(p, 0, path, &n)) path[0] = 0;
+        CloseHandle(p);
+    }
+    return Low(path);
+}
+bool ShowsVideo(HWND h) {
+    static std::mutex own;
+    static ULONGLONG at = 0;
+    [[clang::no_destroy]] static std::vector<HWND> found;
+    [[clang::no_destroy]] static std::map<HWND, std::pair<DWORD, std::wstring>> paths;
+    const auto now = GetTickCount64();
+    askedAt = now;
+    std::lock_guard g(own);
+    if (!at || now - at >= 900) {
+        at = now;
+        std::vector<Playing> list;
+        { std::lock_guard l(lock); list = playing; }
+        std::vector<HWND> windows;
+        EnumWindows([](HWND w, LPARAM p) WINAPI -> BOOL {
+            RECT r{};
+            DWORD pid = 0;
+            GetWindowThreadProcessId(w, &pid);
+            if (pid == GetCurrentProcessId()) return TRUE;  // asking one of the shell's own for its title waits for its thread
+            const LONG style = GetWindowLongW(w, GWL_STYLE);
+            if (IsWindowVisible(w) && !IsIconic(w) && (style & (WS_CAPTION | WS_THICKFRAME | WS_SYSMENU)) && GetWindowRect(w, &r) && r.right - r.left > 120 && r.bottom - r.top > 80) ((std::vector<HWND>*)p)->push_back(w);
+            else if (IsWindowVisible(w) && !IsIconic(w) && (style & WS_POPUP) && !(GetWindowLongW(w, GWL_EXSTYLE) & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE))) ((std::vector<HWND>*)p)->push_back(w);
+            return TRUE;
+        }, (LPARAM)&windows);
+        std::vector<Pane> panes;
+        std::map<HWND, std::pair<DWORD, std::wstring>> kept;
+        for (HWND w : windows) {
+            DWORD pid = 0;
+            GetWindowThreadProcessId(w, &pid);
+            auto was = paths.find(w);
+            auto& path = (kept[w] = was != paths.end() && was->second.first == pid ? was->second : std::pair{pid, PathOf(pid)}).second;
+            wchar_t title[512]{};
+            GetWindowTextW(w, title, 512);
+            panes.push_back({w, path.substr(path.find_last_of(L'\\') + 1), path, Low(title), (GetWindowLongW(w, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0});
+        }
+        paths = std::move(kept);
+        found = Pick(panes, list, DisplayHeld());
+    }
+    return std::find(found.begin(), found.end(), h) != found.end();
+}
+// The same answer for a few seconds: it is asked for each window, again and again.
+bool Game(HWND h) {
+    struct Known { DWORD pid; ULONGLONG at; bool game; };
+    static std::mutex own;
+    [[clang::no_destroy]] static std::map<HWND, Known> known;
+    DWORD pid = 0;
+    GetWindowThreadProcessId(h, &pid);
+    const auto now = GetTickCount64();
+    std::lock_guard g(own);
+    if (auto it = known.find(h); it != known.end() && it->second.pid == pid && now - it->second.at < 5000) return it->second.game;
+    if (known.size() > 100) std::erase_if(known, [&](auto& k) { return now - k.second.at >= 5000; });
+    return (known[h] = {pid, now, IsGameWindow(h)}).game;
+}
+}  // namespace PebbleStill
+
 std::wstring Setting(const wchar_t* name, const wchar_t* def = L"") {
     std::wstring s = SettingOrEmpty(name);
     return s.empty() ? def : s;
@@ -3086,6 +3223,10 @@ See through windows a little|Fenster leicht durchsichtig|Fenêtres légèrement 
 Focused window (%)|Aktives Fenster (%)|Fenêtre active (%)|Etkin pencere (%)|活动窗口 (%)|アクティブなウィンドウ (%)|활성 창 (%)|Ventana activa (%)|Finestra attiva (%)|Активное окно (%)|सक्रिय विंडो (%)|Janela ativa (%)
 Other windows (%)|Andere Fenster (%)|Autres fenêtres (%)|Diğer pencereler (%)|其他窗口 (%)|その他のウィンドウ (%)|다른 창 (%)|Otras ventanas (%)|Altre finestre (%)|Другие окна (%)|अन्य विंडो (%)|Outras janelas (%)
 Apps that stay solid (vlc.exe, ...)|Apps ohne Transparenz (vlc.exe, ...)|Applis qui restent opaques (vlc.exe, ...)|Saydam olmayacak uygulamalar (vlc.exe, ...)|保持不透明的应用 (vlc.exe, ...)|透過しないアプリ (vlc.exe, ...)|투명하지 않은 앱 (vlc.exe, ...)|Apps que siguen opacas (vlc.exe, ...)|App che restano opache (vlc.exe, ...)|Непрозрачные приложения (vlc.exe, ...)|अपारदर्शी रहने वाले ऐप (vlc.exe, ...)|Apps que ficam opacos (vlc.exe, ...)
+Blur what is behind them|Hintergrund weichzeichnen|Flouter ce qui est derrière|Arkalarını bulanıklaştır|模糊其背后的内容|背後をぼかす|뒤쪽을 흐리게|Desenfocar lo que hay detrás|Sfoca ciò che sta dietro|Размывать то, что за ними|उनके पीछे धुंधला करें|Desfocar o que está atrás
+Videos and games stay solid.|Videos und Spiele bleiben undurchsichtig.|Les vidéos et les jeux restent opaques.|Videolar ve oyunlar saydamlaşmaz.|视频和游戏保持不透明。|動画とゲームは透過しません。|동영상과 게임은 투명해지지 않습니다.|Los vídeos y los juegos siguen opacos.|Video e giochi restano opachi.|Видео и игры остаются непрозрачными.|वीडियो और गेम अपारदर्शी रहते हैं।|Vídeos e jogos ficam opacos.
+Windows without the focus|Fenster ohne Fokus|Fenêtres inactives|Aktif olmayan pencereler|非活动窗口|非アクティブなウィンドウ|비활성 창|Ventanas inactivas|Finestre non attive|Неактивные окна|निष्क्रिय विंडो|Janelas inativas
+Darken them|Abdunkeln|Les assombrir|Karart|调暗|暗くする|어둡게|Oscurecerlas|Scuriscile|Затемнять|गहरा करें|Escurecer
 Font and icons|Schrift und Symbole|Police et icônes|Yazı tipi ve simgeler|字体和图标|フォントとアイコン|글꼴 및 아이콘|Letra e iconos|Carattere e icone|Шрифт и значки|फ़ॉन्ट और आइकन|Fonte e ícones
 Font|Schriftart|Police|Yazı tipi|字体|フォント|글꼴|Letra|Carattere|Шрифт|फ़ॉन्ट|Fonte
 Icons|Symbole|Icônes|Simgeler|图标|アイコン|아이콘|Iconos|Icone|Значки|आइकन|Ícones
@@ -3293,7 +3434,7 @@ Theme questions and warnings|Fragen und Warnungen einfärben|Thème pour les que
 Task Manager|Task-Manager|Gestionnaire des tâches|Görev Yöneticisi|任务管理器|タスクマネージャー|작업 관리자|Administrador de tareas|Gestione attività|Диспетчер задач|टास्क मैनेजर|Gerenciador de Tarefas
 Theme Task Manager|Task-Manager einfärben|Thème pour le Gestionnaire des tâches|Görev Yöneticisi temayı izlesin|为任务管理器应用主题|タスクマネージャーにテーマを適用|작업 관리자에 테마 적용|Aplicar el tema al Administrador de tareas|Applica il tema a Gestione attività|Тема для Диспетчера задач|टास्क मैनेजर पर थीम|Aplicar tema ao Gerenciador de Tarefas
 Theme Terminal, PowerShell and cmd|Terminal, PowerShell und cmd einfärben|Thème pour Terminal, PowerShell et cmd|Terminal, PowerShell ve cmd temayı izlesin|为终端、PowerShell 和 cmd 应用主题|ターミナル、PowerShell、cmd にテーマを適用|터미널, PowerShell, cmd에 테마 적용|Aplicar el tema a Terminal, PowerShell y cmd|Applica il tema a Terminale, PowerShell e cmd|Тема для Терминала, PowerShell и cmd|Terminal, PowerShell और cmd पर थीम|Aplicar tema ao Terminal, PowerShell e cmd
-New windows open without tabs and title bar, with a small close button and a command line in the theme's color. Their settings and PowerShell's start file are changed for this and put back when it is turned off.|Neue Fenster öffnen ohne Tabs und Titelleiste, mit kleiner Schließen-Taste und einer Eingabezeile in der Farbe des Themas. Dafür werden ihre Einstellungen und die Startdatei von PowerShell geändert und beim Ausschalten zurückgesetzt.|Les nouvelles fenêtres s’ouvrent sans onglets ni barre de titre, avec un petit bouton de fermeture et une invite à la couleur du thème. Leurs réglages et le fichier de démarrage de PowerShell sont modifiés, puis rétablis à la désactivation.|Yeni pencereler sekmesiz ve başlık çubuksuz, küçük bir kapatma düğmesi ve tema renginde bir komut satırıyla açılır. Bunun için ayarları ve PowerShell’in başlangıç dosyası değiştirilir, kapatınca geri alınır.|新窗口打开时没有标签页和标题栏，带有小的关闭按钮和主题颜色的命令行。为此会更改它们的设置和 PowerShell 的启动文件，关闭后会恢复。|新しいウィンドウはタブとタイトルバーなしで、小さな閉じるボタンとテーマ色のプロンプト付きで開きます。そのために設定と PowerShell の起動ファイルを変更し、オフにすると元に戻します。|새 창이 탭과 제목 표시줄 없이 작은 닫기 버튼과 테마 색의 명령줄로 열립니다. 이를 위해 설정과 PowerShell 시작 파일을 변경하며, 끄면 되돌립니다.|Las ventanas nuevas se abren sin pestañas ni barra de título, con un pequeño botón de cierre y una línea de comandos del color del tema. Para ello se cambian sus ajustes y el archivo de inicio de PowerShell, y se restauran al desactivarlo.|Le nuove finestre si aprono senza schede e barra del titolo, con un piccolo pulsante di chiusura e un prompt nel colore del tema. Le loro impostazioni e il file di avvio di PowerShell vengono modificati e ripristinati alla disattivazione.|Новые окна открываются без вкладок и заголовка, с маленькой кнопкой закрытия и строкой ввода в цвете темы. Для этого меняются их настройки и файл запуска PowerShell; при выключении они возвращаются.|नई विंडो बिना टैब और शीर्षक पट्टी के, छोटे बंद बटन और थीम के रंग की कमांड पंक्ति के साथ खुलती हैं। इसके लिए उनकी सेटिंग और PowerShell की आरंभ फ़ाइल बदली जाती है और बंद करने पर लौटा दी जाती है।|As novas janelas abrem sem abas e barra de título, com um pequeno botão de fechar e uma linha de comando na cor do tema. As configurações delas e o arquivo de início do PowerShell são alterados e restaurados ao desativar.
+New windows open without tabs and title bar, with a small close button and a command line in the theme's color. Their settings and PowerShell's start file are changed for this and put back when it is turned off. Turn it off before you remove the mod.|Neue Fenster öffnen ohne Tabs und Titelleiste, mit kleiner Schließen-Taste und einer Eingabezeile in der Farbe des Themas. Dafür werden ihre Einstellungen und die Startdatei von PowerShell geändert und beim Ausschalten zurückgesetzt. Vor dem Entfernen des Mods ausschalten.|Les nouvelles fenêtres s’ouvrent sans onglets ni barre de titre, avec un petit bouton de fermeture et une invite à la couleur du thème. Leurs réglages et le fichier de démarrage de PowerShell sont modifiés, puis rétablis à la désactivation. Désactivez-le avant de supprimer le mod.|Yeni pencereler sekmesiz ve başlık çubuksuz, küçük bir kapatma düğmesi ve tema renginde bir komut satırıyla açılır. Bunun için ayarları ve PowerShell’in başlangıç dosyası değiştirilir, kapatınca geri alınır. Modu kaldırmadan önce bunu kapatın.|新窗口打开时没有标签页和标题栏，带有小的关闭按钮和主题颜色的命令行。为此会更改它们的设置和 PowerShell 的启动文件，关闭后会恢复。移除模组前请先关闭。|新しいウィンドウはタブとタイトルバーなしで、小さな閉じるボタンとテーマ色のプロンプト付きで開きます。そのために設定と PowerShell の起動ファイルを変更し、オフにすると元に戻します。MOD を削除する前にオフにしてください。|새 창이 탭과 제목 표시줄 없이 작은 닫기 버튼과 테마 색의 명령줄로 열립니다. 이를 위해 설정과 PowerShell 시작 파일을 변경하며, 끄면 되돌립니다. 모드를 제거하기 전에 끄세요.|Las ventanas nuevas se abren sin pestañas ni barra de título, con un pequeño botón de cierre y una línea de comandos del color del tema. Para ello se cambian sus ajustes y el archivo de inicio de PowerShell, y se restauran al desactivarlo. Desactívalo antes de quitar el mod.|Le nuove finestre si aprono senza schede e barra del titolo, con un piccolo pulsante di chiusura e un prompt nel colore del tema. Le loro impostazioni e il file di avvio di PowerShell vengono modificati e ripristinati alla disattivazione. Disattivala prima di rimuovere la mod.|Новые окна открываются без вкладок и заголовка, с маленькой кнопкой закрытия и строкой ввода в цвете темы. Для этого меняются их настройки и файл запуска PowerShell; при выключении они возвращаются. Выключите перед удалением мода.|नई विंडो बिना टैब और शीर्षक पट्टी के, छोटे बंद बटन और थीम के रंग की कमांड पंक्ति के साथ खुलती हैं। इसके लिए उनकी सेटिंग और PowerShell की आरंभ फ़ाइल बदली जाती है और बंद करने पर लौटा दी जाती है। मॉड हटाने से पहले इसे बंद करें।|As novas janelas abrem sem abas e barra de título, com um pequeno botão de fechar e uma linha de comando na cor do tema. As configurações delas e o arquivo de início do PowerShell são alterados e restaurados ao desativar. Desative antes de remover o mod.
 Projects|Projekte|Projets|Projeler|项目|プロジェクト|프로젝트|Proyectos|Progetti|Проекты|प्रोजेक्ट|Projetos
 Photos|Fotos|Photos|Fotoğraflar|照片|写真|사진|Fotos|Foto|Фото|फ़ोटो|Fotos
 Notes|Notizen|Notes|Notlar|笔记|メモ|메모|Notas|Note|Заметки|नोट्स|Notas
@@ -7171,7 +7312,7 @@ struct Config {
     std::wstring swipes[6];  // three fingers sideways, up, down, then four
 } C;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0r70";
+constexpr wchar_t kRelease[] = L"v1.0r71";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -9769,7 +9910,25 @@ wmc::GlobalSystemMediaTransportControlsSession CurrentSession() {
     }
 }
 
+// For the windows that show a video: what plays or could go on, with its title.
+void TellPlaying() {
+    if (!PebbleStill::Wanted()) return;
+    std::vector<PebbleStill::Playing> now;
+    try {
+        for (auto& m : MediaSources()) try {
+            using Status = wmc::GlobalSystemMediaTransportControlsSessionPlaybackStatus;
+            const auto info = m.session.GetPlaybackInfo();
+            const auto status = info.PlaybackStatus();
+            if (status != Status::Playing && status != Status::Paused) continue;
+            const auto type = info.PlaybackType();
+            const auto about = m.session.TryGetMediaPropertiesAsync().get();
+            now.push_back({m.session.SourceAppUserModelId().c_str(), about.Title().c_str(), status == Status::Playing, type && type.Value() == winrt::Windows::Media::MediaPlaybackType::Video});
+        } catch (...) {}
+    } catch (...) { return; }
+    PebbleStill::Tell(std::move(now));
+}
 void PollMedia() {
+    TellPlaying();
     auto s = CurrentSession();
     bool has = false, playing = false;
     std::wstring title, artist, album, source;
@@ -19859,7 +20018,12 @@ const std::vector<CPage>& Pages() {
                 {L"transparentMode", CT::Switch, L"See through windows", ic::picture_in_picture},
                 {L"focusedOpacity", CT::Spin, L"Focused window (%)", ic::check_circle, {}, 30, 100, 5},
                 {L"unfocusedOpacity", CT::Spin, L"Other windows (%)", ic::grid_view, {}, 30, 100, 5},
+                {L"transparentBlur", CT::Switch, L"Blur what is behind them", ic::grid_view},
                 {L"opaqueApps", CT::Text, L"Apps that stay solid (vlc.exe, ...)", nullptr},
+                {L"glassNote", CT::Note, L"Videos and games stay solid.", nullptr},
+            }},
+            {L"Windows without the focus", ic::dark_mode, {
+                {L"dimInactive", CT::Chips, L"Darken them", nullptr, {{L"off",L"Off"}, {L"pct1",L"1%"}, {L"pct2",L"2%"}, {L"pct3",L"3%"}, {L"pct4",L"4%"}, {L"pct5",L"5%"}, {L"pct10",L"10%"}, {L"pct15",L"15%"}, {L"pct20",L"20%"}, {L"pct25",L"25%"}, {L"pct30",L"30%"}}},
             }},
             {L"Font and icons", ic::edit, {
                 {L"fontFamily", CT::Text, L"Font", nullptr},
@@ -20123,7 +20287,7 @@ const std::vector<CPage>& Pages() {
             }},
             {L"Windows Terminal", ic::terminal, {
                 {L"terminalTheme",CT::Switch,L"Theme Terminal, PowerShell and cmd",ic::palette},
-                {L"terminalNote",CT::Note,L"New windows open without tabs and title bar, with a small close button and a command line in the theme's color. Their settings and PowerShell's start file are changed for this and put back when it is turned off.",nullptr},
+                {L"terminalNote",CT::Note,L"New windows open without tabs and title bar, with a small close button and a command line in the theme's color. Their settings and PowerShell's start file are changed for this and put back when it is turned off. Turn it off before you remove the mod.",nullptr},
             }},
             {L"Windows' Settings app", ic::palette, {
                 {L"settingsApp", CT::Switch, L"Theme the Settings app", ic::palette},
@@ -20317,7 +20481,7 @@ const std::vector<CPage>& SimplePages() {
             L"fullscreenMode",L"focusBorders",L"borderStyle",L"borderWidth",L"smoothResize",L"layoutCurve",L"wheelWorkspaces",L"secondaryBar",L"barHeight",L"floatsOnTop",
             L"barEdge",L"autoHideBar",L"revealParts",L"pushWindows",
             L"explorerEnabled",L"folderIcons",L"classicMenu",L"explorerMotion",L"copyWindow",L"taskManager",L"terminalTheme",L"terminalNote",
-            L"transparentMode",L"focusedOpacity",L"unfocusedOpacity",L"runPanel",L"runPosition",L"trayPanel",L"explorerDialogs",L"quietApps",
+            L"transparentMode",L"focusedOpacity",L"unfocusedOpacity",L"transparentBlur",L"dimInactive",L"glassNote",L"runPanel",L"runPosition",L"trayPanel",L"explorerDialogs",L"quietApps",
             L"palette", L"theme", L"themeButton", L"nightLightKelvin", L"windowMode", L"hideTaskbar", L"mainMonitor",
             L"showLeftSection", L"floatingTaskbar", L"showAiUsage", L"showResources", L"showMedia",
             L"showScreenshot", L"showPicker", L"showClipboard", L"showCalculator", L"showTerminal",
@@ -20583,7 +20747,7 @@ bool TileIntKey(const std::wstring& k) {
         L"closeMs", L"layoutMs", L"swapMs", L"fullMs", L"floatingMs", L"liftMs", L"slideMs",
         L"fadeMs", L"disableWindowAnimations", L"disableWorkspaceSlides", L"focusBorders", L"inactiveBorders", L"focusFollowsCursor", L"floatsOnTop", L"cursorFollowsFocus",
         L"mouseMove", L"mouseResize", L"wheelWorkspaces", L"smoothResize", L"borderWidth",
-        L"floatNonResizable", L"leaveGames", L"openAtPointer", L"appWorkspaceFollow"};
+        L"floatNonResizable", L"leaveGames", L"openAtPointer", L"appWorkspaceFollow", L"transparentBlur"};
     return keys.count(k) > 0;
 }
 std::wstring ReadTileValue(const std::wstring& k) {
@@ -20592,7 +20756,7 @@ std::wstring ReadTileValue(const std::wstring& k) {
     if (OverrideFor(k.c_str(), isInt, o)) return o;
     if (!isInt) {
         auto s = RawString(k.c_str());
-        return s.empty() && k == L"windowMode" ? L"tiling" : s;  // installed before the setting existed
+        return !s.empty() ? s : k == L"windowMode" ? L"tiling" : k == L"dimInactive" ? L"off" : s;  // installed before the setting existed
     }
     // Tiling reads 0 (or a missing value) as its default for these: show that default.
     static const std::map<std::wstring, int> defaults = {
@@ -22351,6 +22515,8 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"focusedOpacity", L"saydam şeffaf opacity odak"},
         {L"unfocusedOpacity", L"saydam şeffaf opacity"},
         {L"opaqueApps", L"saydam şeffaf opacity uygulama"},
+        {L"transparentBlur", L"bulanık blur saydam şeffaf transparan arka plan"},
+        {L"dimInactive", L"karart karartma dim koyu odak aktif inactive"},
         {L"opt:theme", L"koyu tema saat plan schedule otomatik"},
         {L"barEdge", L"çubuk konum yer üst alt sol sağ position topbar"},
         {L"autoHideBar", L"çubuk gizle otomatik auto hide"},
@@ -22516,7 +22682,10 @@ bool ItemUseful(const CItem& it) {
     if (k == L"revealParts" || k == L"pushWindows") return C.autoHide;
     if (k == L"winKeyOpens" || k == L"searchShortcut") return C.splitSearch;
     if (k == L"classicMenu" || k == L"folderIcons" || k == L"explorerMotion" || k == L"explorer:sample") return C.explorerEnabled;
-    if (k == L"focusedOpacity" || k == L"unfocusedOpacity" || k == L"opaqueApps") return C.transparentMode;
+#ifdef WP_STANDALONE
+    if (k == L"transparentMode" || k == L"terminalTheme" || k == L"terminalNote") return false;  // only the mod has them
+#endif
+    if (k == L"focusedOpacity" || k == L"unfocusedOpacity" || k == L"opaqueApps" || k == L"transparentBlur" || k == L"glassNote") return C.transparentMode;
     if (k == L"runPosition") return C.runPanel;
     if (k == L"clipboardShortcut") return C.showClipboard;
     if (k.starts_with(L"gesture") && k != L"gestures" && k != L"gesture:state") return C.gestures;
@@ -32297,6 +32466,8 @@ struct Settings {
     bool padded = false;
     int innerGap = 10, outerGap = 10;
     bool borders = true, inactiveBorders = false;
+    int dim = 0;            // windows without the focus get this much darker, in percent
+    bool blur = false;      // behind transparent windows
     bool mouseMove = true, mouseResize = true;
     Combo dragKeys[2]{};  // held down they are Win + left and Win + right button
     bool focusFollowsCursor = false, cursorFollowsFocus = false, floatsOnTop = true;
@@ -32713,6 +32884,8 @@ void LoadSettings() {
     }
     s.mouseResize = TileInt(L"mouseResize") != 0;
     s.inactiveBorders = TileInt(L"inactiveBorders") != 0;
+    if (const std::wstring dim = GetStr(L"dimInactive"); dim.starts_with(L"pct")) s.dim = std::clamp(_wtoi(dim.c_str() + 3), 0, 30);
+    s.blur = TileInt(L"transparentBlur") != 0;
     s.focusFollowsCursor = TileInt(L"focusFollowsCursor") != 0;
     s.cursorFollowsFocus = TileInt(L"cursorFollowsFocus") != 0;
     s.floatsOnTop = TileInt(L"floatsOnTop") != 0;
@@ -34103,6 +34276,7 @@ bool GlideUp(HMONITOR mon);
 bool PlatesUp(HMONITOR mon);
 constexpr UINT ringFlags = SWP_NOACTIVATE | SWP_NOOWNERZORDER;
 bool IsCorner(HWND h);
+bool IsShade(HWND h);
 bool DrawRing(Ring& g, const RECT& r, int px, int radius, DWORD rgb) {
     const int w = RW(r), h = RH(r), corner = std::min({w / 2, h / 2, radius + 1}), deep = std::max(px, corner);
     const RECT to[4] = {{r.left, r.top, r.right, r.top + deep}, {r.left, r.bottom - deep, r.right, r.bottom},
@@ -34163,7 +34337,9 @@ bool DrawRing(Ring& g, const RECT& r, int px, int radius, DWORD rgb) {
     return ok;
 }
 void DropCorners();
+void DropVeils();
 void DropBorders() {
+    DropVeils();
     for (auto& g : rings) g.Drop();
     rings.clear();
     DropCorners();
@@ -34179,7 +34355,7 @@ void StackRing(Ring& g, bool over) {
     g.over = false;
     HWND above = GetWindow(g.target, GW_HWNDPREV);
     int there = 0;
-    for (; g.Has(above) || IsCorner(above); above = GetWindow(above, GW_HWNDPREV)) there += g.Has(above);
+    for (; g.Has(above) || IsCorner(above) || IsShade(above); above = GetWindow(above, GW_HWNDPREV)) there += g.Has(above);
     if (there == 4) return;
     for (HWND h : g.part) SetWindowPos(h, above ? above : HWND_TOP, 0, 0, 0, 0, order);
 }
@@ -34382,7 +34558,7 @@ void SyncCorners() {
         // Right above the window; the border may be there as well.
         HWND above = GetWindow(n->hwnd, GW_HWNDPREV);
         auto border = [](HWND h) { return std::any_of(rings.begin(), rings.end(), [h](auto& g) { return g.Has(h); }); };
-        while (above && above != c->window && border(above)) above = GetWindow(above, GW_HWNDPREV);
+        while (above && above != c->window && (border(above) || IsShade(above))) above = GetWindow(above, GW_HWNDPREV);
         if (above != c->window) SetWindowPos(c->window, above ? above : HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | ringFlags);
         if (!IsWindowVisible(c->window)) ShowWindow(c->window, SW_SHOWNOACTIVATE);
     }
@@ -34400,6 +34576,8 @@ constexpr UINT_PTR TIMER_FRONT = 13;
 HWND FrontWindow() { return frontSoon.hwnd && GetTickCount64() < frontSoon.until ? frontSoon.hwnd : GetForegroundWindow(); }
 void KeepFloatsAbove();
 void PaintBorders();
+void SyncVeils();
+void MoveVeil(HWND h);
 void UpdateBorders() {
     KeepFloatsAbove();
     RequestRefresh(WindowsChanged);
@@ -34418,6 +34596,7 @@ void PaintBorders() {
     }
     SyncRings();
     SyncCorners();
+    SyncVeils();
 }
 
 // Windows brings a window to the front when it gets the focus, over a dialog or a setup window that lies on the tiles. The
@@ -35105,6 +35284,8 @@ struct GlidePiece {
     // over the live picture until the program has drawn the new part, which is black up to then. The same under the live
     // picture fills the frame where that is larger than the window.
     ComPtr<IDCompositionVisual> still,base;
+    ComPtr<IDCompositionVisual> shade,behind;  // darker without the focus; what is behind a transparent one, blurred
+    RECT behindAt{};
     SIZE asked{};         // the size the window was last given
     double held=0,placed=0,sized=0,stepped=0;
     std::vector<Old> olds;  // a new picture shows a frame or two late: the ones before stay under it that long
@@ -35130,6 +35311,7 @@ struct Glide {
     double settled=0,over=0;
 };
 struct GlideDevice {
+    ComPtr<IDCompositionSurface> black;
     ComPtr<ID3D11Device> device;
     ComPtr<ID3D11DeviceContext> context;
     ComPtr<IDCompositionDevice> comp;
@@ -35142,6 +35324,7 @@ struct GlideDevice {
         failed=FAILED(D3D11CreateDevice(nullptr,D3D_DRIVER_TYPE_HARDWARE,nullptr,D3D11_CREATE_DEVICE_BGRA_SUPPORT,nullptr,0,
                 D3D11_SDK_VERSION,device.ReleaseAndGetAddressOf(),nullptr,context.ReleaseAndGetAddressOf())) || FAILED(device.As(&dxgi)) ||
             FAILED(DCompositionCreateDevice3(dxgi.Get(),IID_PPV_ARGS(desk.ReleaseAndGetAddressOf()))) || FAILED(desk.As(&comp));
+        black.Reset();
         if (failed) { comp.Reset(); desk.Reset(); context.Reset(); device.Reset(); }
         return !failed;
     }
@@ -35169,6 +35352,460 @@ GlidePiece* PieceOf(HWND h) {
 RECT ShownRect(Node* n) {
     if (n->gliding) if (auto* p=PieceOf(n->hwnd)) return p->At(FrameNow());
     return VisibleRect(n->hwnd);
+}
+// A dark plate of one color, as large as needed: a few pixels, stretched by the compositor.
+bool DarkPlate(ComPtr<IDCompositionVisual>& plate,ComPtr<IDCompositionEffectGroup>& level) {
+    auto* c=glideGpu.comp.Get();
+    if (!glideGpu.black) {
+        ComPtr<IDCompositionSurface> surface;
+        ComPtr<IDXGISurface> dx;
+        ComPtr<ID3D11Texture2D> tex;
+        POINT o{};
+        constexpr int n=8;
+        if (FAILED(c->CreateSurface(n,n,DXGI_FORMAT_B8G8R8A8_UNORM,DXGI_ALPHA_MODE_IGNORE,&surface)) || FAILED(surface->BeginDraw(nullptr,IID_PPV_ARGS(dx.GetAddressOf()),&o))) return false;
+        if (SUCCEEDED(dx.As(&tex))) {
+            std::vector<uint32_t> fill(n*n,0xff000000);
+            D3D11_BOX box{UINT(o.x),UINT(o.y),0,UINT(o.x+n),UINT(o.y+n),1};
+            glideGpu.context->UpdateSubresource(tex.Get(),0,&box,fill.data(),n*4,0);
+        }
+        tex.Reset();
+        dx.Reset();
+        if (FAILED(surface->EndDraw())) return false;
+        glideGpu.black=surface;
+    }
+    ComPtr<IDCompositionScaleTransform> large;
+    if (FAILED(c->CreateVisual(&plate)) || FAILED(c->CreateScaleTransform(&large)) || FAILED(c->CreateEffectGroup(&level))) return false;
+    large->SetScaleX(1024.f);
+    large->SetScaleY(1024.f);
+    plate->SetTransform(large.Get());
+    plate->SetContent(glideGpu.black.Get());
+    plate->SetBitmapInterpolationMode(DCOMPOSITION_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR);
+    return SUCCEEDED(plate->SetEffect(level.Get()));
+}
+// A window without the focus has a dark layer of ours above it. A transparent one has a layer below it that shows the desktop,
+// blurred. Windows' own blur keeps the display adapter busy all the time, also when nothing on the screen changes. Here the
+// desktop is taken and blurred once, small, and every layer shows that one picture: at rest it costs nothing.
+// Both let clicks through and never move a window of anybody else in the order.
+constexpr wchar_t kVeilClass[]=L"PebbleVeil";
+struct Veil {
+    HWND target{},shade{},blur{};
+    ComPtr<IDCompositionTarget> top;
+    ComPtr<IDCompositionVisual> plate;
+    ComPtr<IDCompositionRectangleClip> frame;
+    ComPtr<IDCompositionEffectGroup> level;
+    RECT shadeAt{},blurAt{};
+    ComPtr<IDCompositionTarget> bottom;
+    ComPtr<IDCompositionVisual> sheet,picture;
+    ComPtr<IDCompositionRectangleClip> cut;
+    float round=-1,from=0,to=0;
+    double since=0;
+    float bent=-1;
+    void* shows=nullptr;  // the picture on it
+    POINT from0{};
+    float Now(double now) const { return since && now-since<kVeilMs?float(from+(to-from)*kVeilCurve.sample((now-since)/kVeilMs)):to; }
+    static constexpr double kVeilMs=160;
+    static constexpr Curve kVeilCurve{0,0,.58,1};
+};
+[[clang::no_destroy]] std::vector<Veil> veils;
+HWND lastFront=nullptr;  // the window with the focus. A panel of the shell or the desktop does not change it
+BYTE SeenAlpha(HWND h);
+bool Carried(HWND h);  // by the mouse
+bool IsShade(HWND h) { return h && std::any_of(veils.begin(),veils.end(),[h](auto& v){return v.shade==h;}); }
+void DropBlur(Veil& v) {
+    v.picture.Reset();
+    v.sheet.Reset();
+    v.cut.Reset();
+    v.bottom.Reset();
+    if (HWND h=std::exchange(v.blur,nullptr)) DestroyWindow(h);
+    v.blurAt={};
+    v.bent=-1;
+    v.shows=nullptr;
+}
+void DropVeil(Veil& v) {
+    v.top.Reset();
+    DropBlur(v);
+    if (HWND h=std::exchange(v.shade,nullptr)) DestroyWindow(h);
+}
+void DropVeils() {
+    auto all=std::move(veils);
+    veils.clear();
+    for (auto& v:all) DropVeil(v);
+}
+void HideOne(HWND h) { if (h && IsWindowVisible(h)) ShowWindow(h,SW_HIDE); }
+HWND MakeVeilWindow() {
+    static const bool ready=[]{
+        WNDCLASSW wc{};
+        wc.lpfnWndProc=DefWindowProcW;
+        wc.hInstance=GetModuleHandleW(nullptr);
+        wc.lpszClassName=kVeilClass;
+        return RegisterClassW(&wc)!=0;
+    }();
+    HWND h=ready?CreateWindowExW(WS_EX_LAYERED|WS_EX_TRANSPARENT|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|WS_EX_NOREDIRECTIONBITMAP,kVeilClass,L"",WS_POPUP,
+        0,0,0,0,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr):nullptr;
+    if (h) SetLayeredWindowAttributes(h,0,255,LWA_ALPHA);
+    return h;
+}
+constexpr UINT veilFlags=SWP_NOACTIVATE|SWP_NOOWNERZORDER;
+bool PlaceShade(Veil& v,const RECT& r,float round,float to) {
+    if (!v.shade) {
+        if (!to) return true;
+        ComPtr<IDCompositionVisual> dark;
+        if (!glideGpu.Init() || !(v.shade=MakeVeilWindow())) return false;
+        auto* c=glideGpu.comp.Get();
+        // The dark visual fades, the one around it cuts it to the shape of the window.
+        if (FAILED(c->CreateTargetForHwnd(v.shade,TRUE,&v.top)) || FAILED(c->CreateVisual(&v.plate)) || FAILED(c->CreateRectangleClip(&v.frame)) || !DarkPlate(dark,v.level) ||
+            FAILED(v.plate->AddVisual(dark.Get(),TRUE,nullptr)) || FAILED(v.plate->SetClip(v.frame.Get())) || FAILED(v.top->SetRoot(v.plate.Get()))) {
+            v.top.Reset();
+            DestroyWindow(std::exchange(v.shade,nullptr));
+            return false;
+        }
+        v.plate->SetBorderMode(DCOMPOSITION_BORDER_MODE_SOFT);
+        v.frame->SetLeft(0.f);
+        v.frame->SetTop(0.f);
+        v.level->SetOpacity(0.f);
+        v.from=v.to=0;
+    }
+    bool told=false;
+    const double now=FrameNow();
+    if (v.round!=round) {
+        auto* f=v.frame.Get();
+        f->SetTopLeftRadiusX(round); f->SetTopLeftRadiusY(round); f->SetTopRightRadiusX(round); f->SetTopRightRadiusY(round);
+        f->SetBottomLeftRadiusX(round); f->SetBottomLeftRadiusY(round); f->SetBottomRightRadiusX(round); f->SetBottomRightRadiusY(round);
+        v.round=round;
+        told=true;
+    }
+    if (!EqualRect(&v.shadeAt,&r)) {
+        if (RW(v.shadeAt)!=RW(r) || RH(v.shadeAt)!=RH(r)) {
+            v.frame->SetRight(float(RW(r)));
+            v.frame->SetBottom(float(RH(r)));
+            told=true;
+        }
+        SetWindowPos(v.shade,nullptr,r.left,r.top,RW(r),RH(r),SWP_NOZORDER|veilFlags);
+        v.shadeAt=r;
+    }
+    if (v.to!=to) {
+        v.from=v.Now(now);
+        v.to=to;
+        v.since=0;
+        ComPtr<IDCompositionAnimation> fade;
+        const double hz=1000./60;
+        if (!S.noMotion && SUCCEEDED(glideGpu.comp->CreateAnimation(&fade)) && SmoothCurve(fade.Get(),v.from,to,int(Veil::kVeilMs),hz,Veil::kVeilCurve) && SUCCEEDED(v.level->SetOpacity(fade.Get()))) v.since=now;
+        else v.level->SetOpacity(to);
+        told=true;
+    }
+    if (told) glideGpu.comp->Commit();
+    if (!to && now-v.since>Veil::kVeilMs+60) { HideOne(v.shade); return true; }
+    HWND above=GetWindow(v.target,GW_HWNDPREV);
+    auto ours=[](HWND h){return IsCorner(h) || IsShade(h) || std::any_of(rings.begin(),rings.end(),[h](auto& g){return g.Has(h);});};
+    while (above && above!=v.shade && ours(above)) above=GetWindow(above,GW_HWNDPREV);
+    if (above!=v.shade) SetWindowPos(v.shade,above?above:HWND_TOP,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|veilFlags);
+    if (!IsWindowVisible(v.shade)) ShowWindow(v.shade,SW_SHOWNOACTIVATE);
+    return true;
+}
+bool BlurAllowed() {  // not while the battery is to be saved, nor over a remote connection
+    static ULONGLONG at=0;
+    static bool yes=false;
+    if (const auto now=GetTickCount64(); !at || now-at>2000) {
+        at=now;
+        SYSTEM_POWER_STATUS power{};
+        yes=!(GetSystemPowerStatus(&power) && power.SystemStatusFlag) && !GetSystemMetrics(SM_REMOTESESSION);
+    }
+    return yes;
+}
+// The desktop, one eighth of its size and blurred. BLUR BEGIN
+std::vector<uint32_t> Blurred(const uint32_t* px,int w,int h,int& W,int& H) {
+    constexpr int n=8;
+    W=(w+n-1)/n;
+    H=(h+n-1)/n;
+    std::vector<uint32_t> out(size_t(W)*H);
+    std::vector<float> now(size_t(W)*H*3),next(now.size());
+    for (int y=0;y<H;y++) for (int x=0;x<W;x++) {
+        int sum[3]{},count=0;
+        for (int v=y*n;v<std::min(h,y*n+n);v+=2) for (int u=x*n;u<std::min(w,x*n+n);u+=2) {
+            const uint32_t c=px[size_t(v)*w+u];
+            for (int s=0;s<3;s++) sum[s]+=c>>(s*8)&255;
+            count++;
+        }
+        for (int s=0;s<3;s++) now[(size_t(y)*W+x)*3+s]=float(sum[s])/count;
+    }
+    // Three times the mean of the neighbours is as good as a real one. The edge goes on as it is.
+    auto pass=[&](int length,int lines,size_t step,size_t line) {
+        constexpr int r=3;
+        for (int l=0;l<lines;l++) for (int s=0;s<3;s++) {
+            auto at=[&](int i){return now[l*line+std::clamp(i,0,length-1)*step+s];};
+            float sum=0;
+            for (int i=-r;i<=r;i++) sum+=at(i);
+            for (int i=0;i<length;i++) {
+                next[l*line+i*step+s]=sum/(2*r+1);
+                sum+=at(i+r+1)-at(i-r);
+            }
+        }
+        now.swap(next);
+    };
+    for (int i=0;i<3;i++) {
+        pass(W,H,3,size_t(W)*3);
+        pass(H,W,size_t(W)*3,3);
+    }
+    for (size_t i=0;i<out.size();i++) {
+        uint32_t c=0xff000000;
+        for (int s=0;s<3;s++) c|=uint32_t(std::clamp(now[i*3+s]+.5f,0.f,255.f))<<(s*8);
+        out[i]=c;
+    }
+    return out;
+}
+// BLUR END
+struct DeskPicture {
+    std::mutex lock;
+    std::vector<uint32_t> fresh;  // from the thread, not on the display yet
+    int w=0,h=0;
+    RECT at{};
+    std::atomic<bool> busy{false},moves{false};
+    std::vector<uint32_t> last;   // the thread's
+    HANDLE thread=nullptr;
+    // the window manager's
+    HWND desk=nullptr;
+    FILETIME told{};              // when the wallpaper's entry in the registry was last written
+    ULONGLONG taken=0,looked=0;
+    ComPtr<IDCompositionSurface> surface;
+    SIZE size{};
+    RECT area{};
+    void Forget() { surface.Reset(); size={}; taken=looked=0; }
+    static DWORD WINAPI Take(LPVOID p) {
+        auto& me=*(DeskPicture*)p;
+        const HWND h=me.desk;
+        RECT r{};
+        DWORD_PTR answer{};
+        if (GetWindowRect(h,&r) && RW(r)>0 && RH(r)>0 && RW(r)<=16384 && RH(r)<=16384 && SendMessageTimeoutW(h,WM_NULL,0,0,SMTO_ABORTIFHUNG,500,&answer)) {
+            HDC screen=GetDC(nullptr),dc=screen?CreateCompatibleDC(screen):nullptr;
+            BITMAPINFO info{};
+            info.bmiHeader={sizeof(BITMAPINFOHEADER),RW(r),-RH(r),1,32,BI_RGB};
+            uint32_t* px=nullptr;
+            HBITMAP bmp=dc?CreateDIBSection(dc,&info,DIB_RGB_COLORS,(void**)&px,nullptr,0):nullptr;
+            if (bmp) {
+                auto old=SelectObject(dc,bmp);
+                const bool ok=PrintWindow(h,dc,2)!=FALSE;
+                GdiFlush();
+                SelectObject(dc,old);
+                if (ok) {
+                    int w=0,k=0;
+                    auto small=Blurred(px,RW(r),RH(r),w,k);
+                    me.moves=small!=me.last;
+                    me.last=small;
+                    std::lock_guard g(me.lock);
+                    me.fresh=std::move(small);
+                    me.w=w;
+                    me.h=k;
+                    me.at=r;
+                }
+                DeleteObject(bmp);
+            }
+            if (dc) DeleteDC(dc);
+            if (screen) ReleaseDC(nullptr,screen);
+        }
+        me.busy=false;
+        return 0;
+    }
+    void Close(DWORD wait) {
+        if (!thread) return;
+        WaitForSingleObject(thread,wait);
+        CloseHandle(thread);
+        thread=nullptr;
+    }
+    // Another wallpaper, another display, a new Explorer: taken again. Also now and then, for wallpapers that move.
+    void Look() {
+        const auto now=GetTickCount64();
+        if (!busy && now-looked>1000) {
+            looked=now;
+            HWND h=GetShellWindow();
+            RECT r{};
+            FILETIME written{};
+            HKEY key;
+            if (RegOpenKeyExW(HKEY_CURRENT_USER,L"Control Panel\\Desktop",0,KEY_QUERY_VALUE,&key)==ERROR_SUCCESS) {
+                RegQueryInfoKeyW(key,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,&written);
+                RegCloseKey(key);
+            }
+            const bool other=h!=desk || CompareFileTime(&written,&told) || (GetWindowRect(h,&r) && surface && !EqualRect(&r,&area));
+            if (h && (other || !taken || now-taken>(!surface?3000u:moves?60000u:600000u))) {
+                Close(INFINITE);  // it has ended
+                desk=h;
+                told=written;
+                // Windows fades to a new wallpaper: once more when that is over.
+                taken=other && surface?now-597000:now;
+                busy=true;
+                thread=CreateThread(nullptr,0,Take,this,0,nullptr);
+                if (!thread) busy=false;
+            }
+        }
+        std::vector<uint32_t> px;
+        int W=0,H=0;
+        RECT r{};
+        {
+            std::lock_guard g(lock);
+            if (fresh.empty()) return;
+            px=std::move(fresh);
+            fresh.clear();
+            W=w;
+            H=h;
+            r=at;
+        }
+        if (!glideGpu.Init()) return;
+        if (!surface || size.cx!=W || size.cy!=H) {
+            surface.Reset();
+            if (FAILED(glideGpu.comp->CreateSurface(W,H,DXGI_FORMAT_B8G8R8A8_UNORM,DXGI_ALPHA_MODE_IGNORE,&surface))) return;
+            size={W,H};
+        }
+        area=r;
+        ComPtr<IDXGISurface> dx;
+        ComPtr<ID3D11Texture2D> tex;
+        POINT o{};
+        if (FAILED(surface->BeginDraw(nullptr,IID_PPV_ARGS(dx.GetAddressOf()),&o))) { surface.Reset(); return; }
+        if (SUCCEEDED(dx.As(&tex))) {
+            D3D11_BOX box{UINT(o.x),UINT(o.y),0,UINT(o.x+W),UINT(o.y+H),1};
+            glideGpu.context->UpdateSubresource(tex.Get(),0,&box,px.data(),W*4,0);
+        }
+        tex.Reset();
+        dx.Reset();
+        surface->EndDraw();
+        glideGpu.comp->Commit();
+    }
+    ComPtr<IDCompositionVisual> Show() {
+        ComPtr<IDCompositionVisual> v;
+        ComPtr<IDCompositionScaleTransform> large;
+        if (!surface || FAILED(glideGpu.comp->CreateVisual(&v)) || FAILED(glideGpu.comp->CreateScaleTransform(&large))) return {};
+        large->SetScaleX(8.f);
+        large->SetScaleY(8.f);
+        v->SetTransform(large.Get());
+        v->SetBitmapInterpolationMode(DCOMPOSITION_BITMAP_INTERPOLATION_MODE_LINEAR);
+        if (FAILED(v->SetContent(surface.Get()))) return {};
+        return v;
+    }
+};
+[[clang::no_destroy]] DeskPicture deskPicture;
+bool GlassOf(HWND h) {  // transparent through the shell's own mode
+    if (!GetPropW(h,L"Pebble.Glass")) return false;
+    const BYTE a=SeenAlpha(h);
+    return a>0 && a<255;
+}
+void PlaceBlur(Veil& v,RECT r,float round) {
+    deskPicture.Look();
+    if (!deskPicture.surface) return;  // not taken yet
+    InflateRect(&r,-1,-1);  // nothing of it may look out
+    auto* c=glideGpu.comp.Get();
+    if (!v.blur) {
+        if (!(v.blur=MakeVeilWindow())) return;
+        if (FAILED(c->CreateTargetForHwnd(v.blur,TRUE,&v.bottom)) || FAILED(c->CreateVisual(&v.sheet)) || FAILED(c->CreateRectangleClip(&v.cut)) ||
+            FAILED(v.sheet->SetClip(v.cut.Get())) || FAILED(v.bottom->SetRoot(v.sheet.Get()))) { DropBlur(v); return; }
+        v.sheet->SetBorderMode(DCOMPOSITION_BORDER_MODE_SOFT);
+        v.cut->SetLeft(0.f);
+        v.cut->SetTop(0.f);
+    }
+    bool told=false;
+    if (v.shows!=deskPicture.surface.Get()) {
+        if (v.picture) v.sheet->RemoveVisual(v.picture.Get());
+        v.picture=deskPicture.Show();
+        if (!v.picture || FAILED(v.sheet->AddVisual(v.picture.Get(),TRUE,nullptr))) { DropBlur(v); return; }
+        v.shows=deskPicture.surface.Get();
+        v.blurAt={};
+        told=true;
+    }
+    if (v.bent!=round) {
+        auto* f=v.cut.Get();
+        f->SetTopLeftRadiusX(round); f->SetTopLeftRadiusY(round); f->SetTopRightRadiusX(round); f->SetTopRightRadiusY(round);
+        f->SetBottomLeftRadiusX(round); f->SetBottomLeftRadiusY(round); f->SetBottomRightRadiusX(round); f->SetBottomRightRadiusY(round);
+        v.bent=round;
+        told=true;
+    }
+    const POINT from{deskPicture.area.left-r.left,deskPicture.area.top-r.top};
+    if (!EqualRect(&v.blurAt,&r) || from.x!=v.from0.x || from.y!=v.from0.y) {
+        v.cut->SetRight(float(RW(r)));
+        v.cut->SetBottom(float(RH(r)));
+        v.picture->SetOffsetX(float(from.x));
+        v.picture->SetOffsetY(float(from.y));
+        SetWindowPos(v.blur,nullptr,r.left,r.top,RW(r),RH(r),SWP_NOZORDER|veilFlags);
+        v.blurAt=r;
+        v.from0=from;
+        told=true;
+    }
+    if (told) c->Commit();
+    if (GetWindow(v.target,GW_HWNDNEXT)!=v.blur) SetWindowPos(v.blur,v.target,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|veilFlags);
+    if (!IsWindowVisible(v.blur)) ShowWindow(v.blur,SW_SHOWNOACTIVATE);
+}
+bool Squared(Node* n) { return IsZoomed(n->hwnd) || n->state==State::Fullscreen || !(GetWindowLongW(n->hwnd,GWL_STYLE)&(WS_CAPTION|WS_THICKFRAME)); }
+bool VeilWanted(Node* n) {
+    return n->ws && n->ws->mon && IsDisplayed(n->ws) && !n->hiddenByWm && n->state!=State::Minimized && IsWindowVisible(n->hwnd) && !IsIconic(n->hwnd) &&
+        !(GetWindowLongW(n->hwnd,GWL_EXSTYLE)&WS_EX_TOPMOST);
+}
+bool Darker(Node* n) { return S.dim && n->hwnd!=lastFront && !NativeFullscreen(n->hwnd) && !PebbleStill::ShowsVideo(n->hwnd) && !PebbleStill::Game(n->hwnd); }
+void PlaceVeil(Veil& v,Node* n) {
+    const RECT r=VisibleRect(n->hwnd);
+    if (IsRectEmpty(&r)) { HideOne(v.shade); HideOne(v.blur); return; }
+    const float round=Squared(n)?0.f:8.f*n->ws->mon->dpi/96;
+    PlaceShade(v,r,round,Darker(n)?S.dim/100.f:0.f);
+    // One that is dragged would leave its blur behind for a moment.
+    const bool away=Carried(n->hwnd);
+    if (S.blur && !away && RW(r)>8 && RH(r)>8 && GlassOf(n->hwnd) && BlurAllowed()) PlaceBlur(v,r,round);
+    else if (v.blur) { if (away) HideOne(v.blur); else DropBlur(v); }
+}
+void DropGlides();
+void RenewLayers() {
+    DropVeils();
+    deskPicture.Forget();
+    glideGpu={};  // first: dropping the pictures draws the borders and layers anew
+    DropGlides();
+}
+void SyncVeils() {
+    const bool on=(S.dim || S.blur) && !g_paused && !g_exited;
+    if (!on) { if (!veils.empty()) DropVeils(); return; }
+    // A new driver, or one that was started again: everything drawn by the old one is gone.
+    static ULONGLONG looked=0;
+    if (const auto now=GetTickCount64(); glideGpu.device && now-looked>2000) {
+        looked=now;
+        if (FAILED(glideGpu.device->GetDeviceRemovedReason())) RenewLayers();
+    }
+    for (HWND h=FrontWindow();h;h=GetWindow(h,GW_OWNER)) if (FindNode(h)) { lastFront=h; break; }  // a dialog: its window
+    for (size_t i=0;i<veils.size();) {
+        Node* n=IsWindow(veils[i].target)?FindNode(veils[i].target):nullptr;
+        if (n) { if (!VeilWanted(n)) { HideOne(veils[i].shade); HideOne(veils[i].blur); } i++; continue; }
+        auto gone=std::move(veils[i]);
+        veils.erase(veils.begin()+i);
+        DropVeil(gone);
+    }
+    for (Node* n:g_wins) if (VeilWanted(n)) {
+        auto it=std::find_if(veils.begin(),veils.end(),[&](auto& v){return v.target==n->hwnd;});
+        if (it==veils.end()) {
+            veils.emplace_back().target=n->hwnd;
+            it=veils.end()-1;
+        }
+        PlaceVeil(*it,n);
+    }
+}
+void MoveVeil(HWND h) {
+    if (veils.empty()) return;
+    for (auto& v:veils) if (v.target==h) {
+        Node* n=FindNode(h);
+        if (n && VeilWanted(n)) PlaceVeil(v,n);
+        else { HideOne(v.shade); HideOne(v.blur); }
+        return;
+    }
+}
+// The same two for a picture. Below it lies the desktop, blurred: it stays where it is while the picture moves over it.
+void DressPiece(GlidePiece& p) {
+    auto it=std::find_if(veils.begin(),veils.end(),[&](auto& v){return v.target==p.hwnd;});
+    if (it==veils.end()) return;
+    if (const float dark=it->to; dark>0) {
+        ComPtr<IDCompositionEffectGroup> level;
+        if (DarkPlate(p.shade,level) && SUCCEEDED(level->SetOpacity(dark))) p.visual->AddVisual(p.shade.Get(),FALSE,nullptr);
+    }
+    if (!it->blur || !IsWindowVisible(it->blur)) return;
+    ComPtr<IDCompositionVisual> all=deskPicture.Show();
+    if (!all || FAILED(p.visual->AddVisual(all.Get(),TRUE,nullptr))) return;
+    p.behind=all;
+    p.behindAt=deskPicture.area;
+}
+void PlaceBehind(GlidePiece& p,const RECT& at) {
+    if (!p.behind) return;
+    p.behind->SetOffsetX(float(p.behindAt.left-at.left));
+    p.behind->SetOffsetY(float(p.behindAt.top-at.top));
 }
 void DropPieces(Glide& g) {
     if (g.root) g.root->RemoveAllVisuals();
@@ -35300,11 +35937,19 @@ bool FollowWindow(Glide& g,GlidePiece& p) {
     }
     RECT crop=PictureCrop(p.hwnd);
     if (EqualRect(&crop,&p.crop) || IsRectEmpty(&crop)) return told;
+    const bool clear=SeenAlpha(p.hwnd)<255;
+    if (clear && !p.still && crop.left==p.crop.left && crop.top==p.crop.top && RW(crop)<=RW(p.crop) && RH(crop)<=RH(p.crop)) {
+        p.crop=crop;  // smaller: the picture there is goes on living, and the frame cuts it
+        return told;
+    }
     ComPtr<IDCompositionVisual> picture;
     HTHUMBNAIL thumb{};
     if (!TakePicture(g.host,p.hwnd,crop,picture,thumb)) return told;
     if (FAILED(p.visual->AddVisual(picture.Get(),TRUE,p.picture.Get()))) { DwmUnregisterThumbnail(thumb); return told; }
-    p.olds.push_back({p.picture,p.thumb,now+50});
+    if (clear && p.still) {  // the old look covers both, so they change places at once
+        p.visual->RemoveVisual(p.picture.Get());
+        oldPictures.push_back(p.thumb);
+    } else p.olds.push_back({p.picture,p.thumb,now+50});
     p.picture=picture;
     p.thumb=thumb;
     p.crop=crop;
@@ -35338,9 +35983,25 @@ bool TakeStill(const RECT& at,SIZE most,float radius,ComPtr<IDCompositionSurface
             int votes=0,all=0,with=0;
             for (int i=from;i<to;i+=step) { const uint32_t c=pixel(i); if (!votes) best=c; votes+=c==best?1:-1; }
             for (int i=from;i<to;i+=step) { all++; with+=pixel(i)==best; }
-            return with*5>=all*3?best:otherwise;  // letters and pictures: like the row before
+            if (with*5>=all*3) return best;
+            uint32_t middle=0xff000000;
+            for (int s=0;s<24;s+=8) {
+                std::array<int,256> count{};
+                for (int i=from;i<to;i+=step) count[pixel(i)>>s&255]++;
+                int v=0;
+                for (int sum=count[0];sum*2<all && v<255;) sum+=count[++v];
+                middle|=uint32_t(v)<<s;
+            }
+            with=0;
+            for (int i=from;i<to;i+=step) {
+                const uint32_t c=pixel(i);
+                int off=0;
+                for (int s=0;s<24;s+=8) off=std::max(off,abs(int(c>>s&255)-int(middle>>s&255)));
+                with+=off<=20;
+            }
+            return with*5>=all*3 || !otherwise?middle:otherwise;  // letters and pictures: like the row before
         };
-        uint32_t last=mostly([&](int i){return px[size_t(h/4+i/64*3%(h/2))*W+w/4+i%64*(w/2)/64];},0,64*64,1,0xff202020);
+        uint32_t last=mostly([&](int i){return px[size_t(h/4+i/64*3%(h/2))*W+w/4+i%64*(w/2)/64];},0,64*64,1,0);
         const int round=int(std::ceil(radius));
         for (int y=0;y<h;y++) {
             uint32_t* row=px+size_t(y)*W;
@@ -35385,7 +36046,7 @@ bool WearStill(GlidePiece& p,IDCompositionSurface* surface) {
         FAILED(p.visual->AddVisual(over.Get(),FALSE,nullptr))) return false;
     if (p.base) p.visual->RemoveVisual(p.base.Get());
     p.base.Reset();
-    if (SUCCEEDED(p.visual->AddVisual(under.Get(),TRUE,nullptr))) p.base=under;  // below all others
+    if (SeenAlpha(p.hwnd)==255 && SUCCEEDED(p.visual->AddVisual(under.Get(),TRUE,nullptr))) p.base=under;  // below all others. Under a transparent one it would be seen
     p.still=over;
     p.held=FrameNow();
     return true;
@@ -35417,6 +36078,7 @@ void PlaceUnder(GlidePiece& p,Node* n,const RECT& to) {
 bool PlacePiece(Glide& g,GlidePiece& p,const RECT& at) {  // without a curve: a drag
     p.to=at;
     PlacePlate(g,p,at);
+    PlaceBehind(p,at);
     p.frame->SetRight(float(RW(at)));
     p.frame->SetBottom(float(RH(at)));
     p.visual->SetOffsetX(float(at.left-g.area.left));
@@ -35425,6 +36087,7 @@ bool PlacePiece(Glide& g,GlidePiece& p,const RECT& at) {  // without a curve: a 
 }
 bool RunPiece(Glide& g,GlidePiece& p,double period) {
     auto* c=glideGpu.comp.Get();
+    PlaceBehind(p,p.to);
     if (!p.moving) {
         PlacePlate(g,p,p.to);
         p.visual->SetOffsetX(float(p.to.left-g.area.left));
@@ -35443,6 +36106,12 @@ bool RunPiece(Glide& g,GlidePiece& p,double period) {
         p.visual->SetOffsetY(y.Get());
         p.frame->SetRight(w.Get());
         p.frame->SetBottom(h.Get());
+        if (p.behind) {
+            ComPtr<IDCompositionAnimation> bx,by;
+            if (!run(float(p.behindAt.left-p.from.left),float(p.behindAt.left-p.to.left),ms,bx) || !run(float(p.behindAt.top-p.from.top),float(p.behindAt.top-p.to.top),ms,by)) return false;
+            p.behind->SetOffsetX(bx.Get());
+            p.behind->SetOffsetY(by.Get());
+        }
         if (const float d=float(p.rim); p.plate) {
             ComPtr<IDCompositionAnimation> px,py,pw,ph;
             if (!run(float(p.from.left-g.area.left)-d,float(p.to.left-g.area.left)-d,ms,px) || !run(float(p.from.top-g.area.top)-d,float(p.to.top-g.area.top)-d,ms,py) ||
@@ -35514,7 +36183,7 @@ bool ComposeGlide(Monitor* m,double now,bool live) {
         wchar_t cls[64]{};
         GetClassNameW(h,cls,64);
         if (!wcscmp(cls,L"Progman") || !wcscmp(cls,L"WorkerW")) { s.desk.push_back(h); return TRUE; }
-        if (!wcscmp(cls,kBorderClass) || !wcscmp(cls,L"PebbleCorner") || !wcscmp(cls,L"PebbleSizeCursor") || h==closeFx.host || std::any_of(glides.begin(),glides.end(),[h](auto& g){return g->host==h;})) return TRUE;
+        if (!wcscmp(cls,kBorderClass) || !wcscmp(cls,L"PebbleVeil") || !wcscmp(cls,L"PebbleCorner") || !wcscmp(cls,L"PebbleSizeCursor") || h==closeFx.host || std::any_of(glides.begin(),glides.end(),[h](auto& g){return g->host==h;})) return TRUE;
         if (!SeenAlpha(h) && !FindNode(h)) return TRUE;
         s.windows.push_back(h);
         return TRUE;
@@ -35564,6 +36233,7 @@ bool ComposeGlide(Monitor* m,double now,bool live) {
             if (p.moving) ok=false;
             continue;  // a window that lets nobody take its picture
         }
+        DressPiece(p);
         g->pieces.push_back(std::move(p));
     }
     if (ok) for (size_t i=0;i<g->pieces.size();i++) {
@@ -38117,7 +38787,7 @@ void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj,
         }
         case EVENT_OBJECT_LOCATIONCHANGE: {
             Node* n = FindNode(h);
-            if (n) MoveRing(h);
+            if (n) { MoveRing(h); MoveVeil(h); }
             if (std::any_of(corners.begin(), corners.end(), [h](auto& c) { return c.target == h; })) SyncCorners();
             if (!n && GetForegroundWindow()==h && !IsShellWnd(h))
                 TryManage(h,false);
@@ -38680,6 +39350,7 @@ struct MouseDrag {
 } drag;
 HWND DraggedWindow() { return drag.hwnd; }
 bool Dragging() { return drag.hwnd || g_msHwnd || slide.outgoing; }
+bool Carried(HWND h) { return h==drag.hwnd || h==g_msHwnd; }
 
 // Build a temporary tree without the held leaf. Never detach the original:
 // ratios, grid dividers and nested splits survive a cancelled drop.
@@ -39803,6 +40474,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                     KeepFloatsAbove();  // a program can bring its window up without a word
                     SyncRings();  // something may have come between a window and its ring
                     SyncCorners();
+                    SyncVeils();
                     break;
                 case TIMER_SWEEP:
                     if (!g_paused) Sweep();
@@ -39958,6 +40630,7 @@ DWORD WINAPI WmThread(LPVOID) {
     EndSlide();
     DropGlides();
     DropBorders();
+    deskPicture.Close(5000);
     StopKbThread();
     UnmanageAll();
     RestoreTransitions(true);
@@ -40075,7 +40748,7 @@ bool AppWindow(HWND h){
 }
 // Games, videos and presentations stay solid.
 bool Fullscreen(HWND h){
-    if(IsGameWindow(h))return true;
+    if(PebbleStill::Game(h) || PebbleStill::ShowsVideo(h))return true;
     if((GetWindowLongW(h,GWL_STYLE)&WS_CAPTION)==WS_CAPTION)return false;
     RECT r{};MONITORINFO m{sizeof(m)};
     return GetWindowRect(h,&r) && GetMonitorInfoW(MonitorFromWindow(h,MONITOR_DEFAULTTONEAREST),&m) &&
@@ -41009,7 +41682,12 @@ void Dress(HWND h,const Look* l){
         SendMessageW(h,TVM_SETBKCOLOR,0,l?LPARAM(Win(l->view)):-1);
         SendMessageW(h,TVM_SETTEXTCOLOR,0,l?LPARAM(Win(l->ink)):-1);
         SendMessageW(h,TVM_SETLINECOLOR,0,l?LPARAM(Win(l->divider)):LPARAM(CLR_DEFAULT));
-    }else if(Class(h,L"DirectUIHWND"))SendMessageW(h,WM_THEMECHANGED,0,0);  // it read its colors before we came
+    }else if(Class(h,L"DirectUIHWND")){
+        // It read its colors before we came. Not so a question that is just being made: it is not ready for this and the
+        // program would end with an error.
+        HWND root=GetParent(h);
+        if(!Class(root,L"#32770")||IsWindowVisible(root))SendMessageW(h,WM_THEMECHANGED,0,0);
+    }
     else if(Class(h,L"#32770"))EnableThemeDialogTexture(h,l?ETDT_DISABLE:ETDT_ENABLETAB);
     else if(Class(h,L"Static")){  // separators are drawn by user32 itself
         auto kind=GetWindowLongW(h,GWL_STYLE)&SS_TYPEMASK;
