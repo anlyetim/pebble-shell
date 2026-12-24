@@ -376,3 +376,28 @@ s->kind == Kind::Osd || s->kind == Kind::AltTab) return MA_NOACTIVATE;
 @@@ replace
 s->kind == Kind::Osd || s->kind == Kind::Notice || s->kind == Kind::AltTab) return MA_NOACTIVATE;
 @@@ end
+
+@@@ a list of notifications of the tests' own
+@@@ find
+namespace wun = winrt::Windows::UI::Notifications;
+@@@ replace
+#if defined(PEBBLE_TEST) && !defined(PEBBLE_HOST_DLL)
+}  // namespace
+#include "app/test_notes.h"
+namespace {
+#endif
+namespace wun = winrt::Windows::UI::Notifications;
+@@@ end
+
+@@@ where the list is, for the tests
+@@@ find
+void DrawNotifications(D2D1_RECT_F area) {
+@@@ replace
+void DrawNotifications(D2D1_RECT_F area) {
+#if defined(PEBBLE_TEST) && !defined(PEBBLE_HOST_DLL)
+    PebbleApp::g_listRight = area.right * g_cur->zoom * g_cur->S();
+    PebbleApp::g_listBottom = area.bottom * g_cur->zoom * g_cur->S();
+    PebbleApp::g_listLeft = area.left * g_cur->zoom * g_cur->S();
+    PebbleApp::g_listUnit = g_cur->zoom * g_cur->S();
+#endif
+@@@ end

@@ -31,6 +31,9 @@ constexpr UINT kCommand = WM_APP + 390;  // to the shell's message window; wp: o
 enum Command { CmdSettings = 1, CmdQuit, CmdAutostart, CmdFolder, CmdTick, CmdLooked, CmdUpdate, CmdUpdateStep, CmdUpdateFailed, CmdUpdateCheck, CmdPanel = 100, CmdDump, CmdCount };
 LRESULT OnCommand(WPARAM what, LPARAM value);
 void Presenting(void* chain, int kind, HWND window);  // test build only
+#ifdef PEBBLE_TEST
+inline float g_listLeft = 0, g_listRight = 0, g_listBottom = 0, g_listUnit = 1;  // the notification list in its window, in pixels
+#endif
 
 struct Default { const wchar_t* name; const wchar_t* value; };
 extern const Default kDefaults[];
