@@ -44,7 +44,7 @@ Hepsi [sürümler sayfasında](https://github.com/anlyetim/pebble-shell/releases
 
 | İndir | Kimin için |
 | :---: | :---: |
-| [PebbleShellAppSetup.exe](https://github.com/anlyetim/pebble-shell/releases/download/v1.0r58/PebbleShellAppSetup.exe) | **Bağımsız uygulama**, Windhawk gerekmez. Henüz v1.0r58, v1.0.1 arkadan geliyor. [Ayrıntılar](standalone_app/README.tr.md) |
+| [PebbleShellAppSetup.exe](https://github.com/anlyetim/pebble-shell/releases/latest/download/PebbleShellAppSetup.exe) | **Bağımsız uygulama**, Windhawk gerekmez. [Ayrıntılar](standalone_app/README.tr.md) |
 | [PebbleShellWindhawkInstaller.exe](https://github.com/anlyetim/pebble-shell/releases/latest/download/PebbleShellWindhawkInstaller.exe) | **Windhawk modu**, tek tıkla kurar ya da günceller. Önce Windhawk kurulu olmalı. [Ayrıntılar](installer/README.tr.md) |
 | [pebble-shell.wh.cpp](https://github.com/anlyetim/pebble-shell/releases/latest/download/pebble-shell.wh.cpp) | **Elle kurulan Windhawk modu**, aşağıya bak |
 

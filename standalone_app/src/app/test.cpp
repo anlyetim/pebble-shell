@@ -75,6 +75,34 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
         case 34: SetOverride(L"gestures", L"0", true); ApplyConfigChange(); return !C.gestures;
         case 35: SetOverride(L"transparentMode", L"1", true); ApplyConfigChange(); return C.transparentMode;
         case 36: { auto s = Utf8(ProblemReport()); TestWorld::Put(TestWorld::File(L"report.txt"), s.data(), s.size()); return LRESULT(s.size()); }
+        case 37: {  // "name = value" lines of set.txt, as if chosen in the settings
+            std::string s;
+            if (!ReadAll(TestWorld::File(L"set.txt"), s)) return 0;
+            int n = 0;
+            for (size_t a = 0, b; a < s.size(); a = b + 1) {
+                b = std::min(s.find('\n', a), s.size());
+                auto line = Trim(Wide(std::string_view(s).substr(a, b - a)));
+                size_t eq = line.find(L" = ");
+                if (eq == line.npos) continue;
+                auto value = line.substr(eq + 3);
+                SetOverride(line.substr(0, eq).c_str(), value, value.find_first_not_of(L"0123456789") == value.npos);
+                n++;
+            }
+            ApplyConfigChange();
+            return n;
+        }
+        case 38: {  // the middle of the desktop's picture as glass got it: 1 and its color, 0 without one
+            std::lock_guard g(PebbleBehind::lock);
+            auto& d = PebbleBehind::desk;
+            return d.soft.empty() || d.clear.empty() ? 0 : LRESULT(0x1000000 | (d.soft[size_t(d.h / 2) * d.w + d.w / 2] & 0xffffff));
+        }
+        case 39: {  // as left behind when the process ends in just the wrong moment
+            Wh_SetStringValue(kQuiet, Fmt(L"%ld 1 250", BootMinute()).c_str());
+            SystemParametersInfoW(SPI_SETACTIVEWNDTRKZORDER, 0, nullptr, 0);
+            SystemParametersInfoW(SPI_SETACTIVEWNDTRKTIMEOUT, 0, nullptr, 0);
+            SystemParametersInfoW(SPI_SETACTIVEWINDOWTRACKING, 0, (void*)TRUE, 0);
+            return 1;
+        }
         default: if (v >= 200) { SS.page = int(v - 200); if (g_settings) g_settings->dirty = true; return 1; }
     }
     return 0;

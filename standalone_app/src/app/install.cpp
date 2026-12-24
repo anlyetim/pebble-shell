@@ -38,6 +38,7 @@ int Uninstall(bool quiet) {
     if (!quiet && Ask(L"Remove Pebble Shell? Its settings are deleted too.", MB_OKCANCEL | MB_ICONQUESTION) != IDOK) return 1;
     if (!EndOther()) return 1;
     SetAutostart(false);
+    if (Storage().Text(kRunning) == L"1") RecoverAll();  // it was killed together with its guard
 #ifndef PEBBLE_TEST
     if (AdminTaskExists()) RemoveAdminTask();  // the one elevated piece; asks once
 #endif

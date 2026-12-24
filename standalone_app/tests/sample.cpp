@@ -2,7 +2,8 @@
 #include <windows.h>
 #include <initializer_list>
 int WINAPI wWinMain(HINSTANCE h, HINSTANCE, PWSTR cmd, int) {
-    const wchar_t* desk = L"PebbleTest";
+    wchar_t own[64]{};
+    const wchar_t* desk = GetEnvironmentVariableW(L"PEBBLE_DESK", own, 64) ? own : L"PebbleTest";
     if (wcsstr(cmd, L"probe")) desk = L"PebbleProbe";
     if (HDESK d = OpenDesktopW(desk, 0, FALSE, GENERIC_ALL)) SetThreadDesktop(d);
     HWND w = CreateWindowExW(0, (LPCWSTR)(ULONG_PTR)32770, L"Sample dialog", WS_OVERLAPPEDWINDOW | WS_VISIBLE, 120, 120, 440, 320, nullptr, nullptr, h, nullptr);

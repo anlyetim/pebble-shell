@@ -37,8 +37,9 @@ static int Tray() {  // stands in for the taskbar, which this desktop does not h
     MSG m; while (GetMessageW(&m, nullptr, 0, 0) > 0) DispatchMessageW(&m);
     return 0;
 }
+static std::wstring Desk() { const wchar_t* own = _wgetenv(L"PEBBLE_DESK"); return own ? own : L"PebbleTest"; }  // another name keeps two runs apart
 static HANDLE Start(const std::wstring& file, const std::wstring& args, DWORD* pid = nullptr) {
-    STARTUPINFOW si{sizeof(si)}; PROCESS_INFORMATION pi{}; std::wstring d = L"PebbleTest", line = L"\"" + file + L"\" " + args; si.lpDesktop = d.data();
+    STARTUPINFOW si{sizeof(si)}; PROCESS_INFORMATION pi{}; std::wstring d = Desk(), line = L"\"" + file + L"\" " + args; si.lpDesktop = d.data();
     if (!CreateProcessW(nullptr, line.data(), nullptr, nullptr, FALSE, CREATE_SUSPENDED | CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) { printf("start failed %lu\n", GetLastError()); return nullptr; }
     AssignProcessToJobObject(job, pi.hProcess); ResumeThread(pi.hThread); CloseHandle(pi.hThread); if (pid) *pid = pi.dwProcessId; return pi.hProcess;
 }
@@ -74,10 +75,15 @@ static HANDLE Shell(DWORD* pid, HWND* tiling) {
 static void SwitchTo(HWND t, int i) { Ask(t, WM_APP + 170, 5, i); }
 static void Drop(HWND t, HWND w, int ws) { Ask(t, WM_APP + 175, (WPARAM)w, ws); }
 #include "extras.h"
+#include "games.h"
+#include "behind.h"
 int wmain(int argc, wchar_t** argv) {
     if (argc == 3 && !wcscmp(argv[1], L"--window")) return Window(_wtoi(argv[2]));
+    if (argc > 2 && !wcscmp(argv[1], L"--stand")) { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); return Stand(argc, argv); }
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     if (argc == 2 && !wcscmp(argv[1], L"--tray")) return Tray();
+    if (argc == 2 && !wcscmp(argv[1], L"--desk")) return Painter(false);
+    if (argc == 2 && !wcscmp(argv[1], L"--painter")) return Painter(true);
     if (argc == 2 && !wcscmp(argv[1], L"--icon")) return IconApp();
     if (argc == 2 && !wcscmp(argv[1], L"--dialog")) return Dialog();
     if (argc < 4) return 2;
@@ -86,7 +92,7 @@ int wmain(int argc, wchar_t** argv) {
     SetEnvironmentVariableW(L"PEBBLE_TEST_DIR", dir.c_str()); CreateDirectoryW(dir.c_str(), nullptr);
     job = CreateJobObjectW(nullptr, nullptr); JOBOBJECT_EXTENDED_LIMIT_INFORMATION lim{}; lim.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_JOB_MEMORY; lim.JobMemoryLimit = 1536ull << 20;
     if (!SetInformationJobObject(job, JobObjectExtendedLimitInformation, &lim, sizeof(lim))) return 3;
-    HDESK d = CreateDesktopW(L"PebbleTest", nullptr, nullptr, 0, GENERIC_ALL, nullptr); if (!d || !SetThreadDesktop(d)) { printf("no desktop\n"); return 3; }
+    HDESK d = CreateDesktopW(Desk().c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr); if (!d || !SetThreadDesktop(d)) { printf("no desktop\n"); return 3; }
     // No AI quota requests and no clipboard history during tests.
     if (File(L"advanced.ini").empty()) Put(L"advanced.ini", std::string("sound.mode = off\r\n") + (what == L"look" ? "language = tr\r\n" : "") + "showAiUsage = false\r\nskipAgy = true\r\nshowClipboard = false\r\nmonitors[0] = 1, 2, 3\r\nmonitors[1] = 4, 5\r\n");
     MONITORINFOEXW mi{}; mi.cbSize = sizeof(mi); GetMonitorInfoW(MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY), &mi); area1 = std::wstring(L"area-") + (wcsrchr(mi.szDevice, 92) + 1);
@@ -95,7 +101,9 @@ int wmain(int argc, wchar_t** argv) {
     Start(self, L"--tray"); Until([] { return FindWindowW(L"Shell_TrayWnd", nullptr) != nullptr; });
     for (int i = 1; i <= 4; i++) Start(self, L"--window " + std::to_wstring(i));
     Say(Until([] { return Seen() == 4; }), "four sample windows");
-    DWORD pid = 0; HWND t = nullptr; HANDLE p = Shell(&pid, &t); Sleep(2500); HANDLE g = GuardOf(pid); Say(g != nullptr, "the guard runs");
+    DWORD pid = 0; HWND t = nullptr; HANDLE p = Shell(&pid, &t);
+    if (failed && WaitForSingleObject(p, 0) == WAIT_OBJECT_0) { DWORD code = 0; GetExitCodeProcess(p, &code); if (code <= 1) { puts("BUSY: another copy of the test app is running"); return 99; } }
+    Sleep(2500); HANDLE g = GuardOf(pid); Say(g != nullptr, "the guard runs");
     if (what == L"look") {
         auto keep = [](const wchar_t* as) { Cmd(101); WIN32_FIND_DATAW f; HANDLE h = FindFirstFileW((dir + L"\\shot-8-*.png").c_str(), &f); if (h == INVALID_HANDLE_VALUE) { Say(false, "the settings window is drawn"); return; } FindClose(h); MoveFileExW((dir + L"\\" + f.cFileName).c_str(), (dir + L"\\" + as).c_str(), MOVEFILE_REPLACE_EXISTING); };
         Sleep(600); keep(L"welcome.png"); Cmd(100, 18); Sleep(500); keep(L"settings.png"); Cmd(100, 13); Sleep(700); keep(L"about.png"); Cmd(100, 30); Sleep(700); keep(L"bar.png"); Cmd(100, 31); Sleep(700); keep(L"notify.png"); for (int k = 0; k < 12; k++) { Cmd(100, 200 + k); Sleep(700); keep((L"page-" + std::to_wstring(k) + L".png").c_str()); } Cmd(100, 4); Sleep(400);
@@ -129,6 +137,11 @@ int wmain(int argc, wchar_t** argv) {
     Touchpad(what, p, pid, t, g);
     Glass(what, pid);
     Update(what, p, pid, t);
+    Floats(what);
+    Games(what);
+    Bar(what, p);
+    Terminal(what, p, pid, t, g);
+    Focus(what, p, pid, t, g);
     if (what == L"stress") {
         auto s = Samples(); LRESULT n = Ask(t, WM_APP + 170, 0, 0); Cmd(100, 4); Cmd(100, 18); Cmd(100, 4); Drop(t, s[0], 1); Drop(t, s[1], 2); srand(argc > 4 ? _wtoi(argv[4]) : 1); ULONGLONG end = GetTickCount64() + 45000; int steps = 0; std::string last;
         while (GetTickCount64() < end && WaitForSingleObject(p, 0) == WAIT_TIMEOUT) { int k = rand() % 14; last += " " + std::to_string(k); steps++; if (k < 9) { static const int panels[] = {1, 2, 3, 4, 5, 6, 7, 11, 9}; Cmd(100, panels[k]); if (k == 8) { Sleep(150); Cmd(100, 10); } } else SwitchTo(t, rand() % (int)n); Sleep(rand() % 5 * 40); }
