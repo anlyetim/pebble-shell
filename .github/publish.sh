@@ -9,8 +9,9 @@ app=standalone_app/PebbleShellAppSetup.exe
 notes=.github/release-notes/$tag.md
 fail() { echo "$1" >&2; exit 1; }
 # The version a program shows in its properties: ProductVersion, written in UTF-16.
+# Both programs also have that word in their code, for looking at a download; only the one with a version after it counts.
 version_of() {
-  perl -0777 -ne 'binmode STDIN; my $k = join "", map { "$_\0" } split //, "ProductVersion"; print $1 =~ s/\0//gr if /\Q$k\E(?:\0\0)+((?:[\x20-\x7e]\0)+)/' "$1"
+  perl -0777 -ne 'binmode STDIN; my $k = join "", map { "$_\0" } split //, "ProductVersion"; print $1 =~ s/\0//gr if /\Q$k\E(?:\0\0)+(v\0[0-9]\0(?:[\x20-\x7e]\0)+)/' "$1"
 }
 # What a README says about its program.
 described() { grep -q "$(sha256sum < "$1" | cut -c1-64)" "$2" || fail "$2 describes another $(basename "$1")"; }
@@ -51,8 +52,9 @@ if [ -n "${DRY_RUN:-}" ]; then
 fi
 if gh release view "$tag" >/dev/null 2>&1; then
   gh release upload "$tag" "$files"/* --clobber
-  gh release edit "$tag" --prerelease=false --title "$title" --notes-file "$notes"
+  gh release edit "$tag" --prerelease=false --latest --title "$title" --notes-file "$notes"
   gh release delete-asset "$tag" PebbleShellWindhawkInstaller.exe.sha256 --yes 2>/dev/null || true  # now in SHA256SUMS.txt
 else
-  gh release create "$tag" "$files"/* --verify-tag --title "$title" --notes-file "$notes"
+  # --latest: the setups and the app ask GitHub for the latest release, and GitHub may not count v1.0.1r1 as newer than v1.0.1.
+  gh release create "$tag" "$files"/* --verify-tag --latest --title "$title" --notes-file "$notes"
 fi

@@ -284,7 +284,7 @@ int wmain(int argc, wchar_t** argv) {
     Over(version.c_str(), L"Reinstall Pebble Shell ", version.c_str(), "over the same version: reinstall");
     Over(L"v1.0r58", L"Update to Pebble Shell ", L"v1.0r58", "over v1.0r58: an update");
     Over(L"v1.0r9999", L"Update to Pebble Shell ", L"v1.0r9999", "over any v1.0rNN, whatever its number: an update");
-    Over(L"v1.0.1r1", L"Go back to Pebble Shell ", L"v1.0.1r1", "over v1.0.1r1, a small update of v1.0.1: says that it is newer");
+    Over(L"v1.0.1r9", L"Go back to Pebble Shell ", L"v1.0.1r9", "over v1.0.1r9, a later small update: says that it is newer");
     Over(L"v1.0.99", L"Go back to Pebble Shell ", L"v1.0.99", "over a newer one: says so");
     Over(L"v1.1.0", L"Go back to Pebble Shell ", L"v1.1.0", "over a newer second number: says so");
     RegSetKeyValueW(HKEY_CURRENT_USER, L"Software\\PebbleShellAppSetupTest\\Uninstall", L"DisplayVersion", REG_SZ, L"1.0", 8);
