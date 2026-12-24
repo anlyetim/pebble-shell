@@ -40,7 +40,7 @@
 /*
 # Pebble Shell
 
-**Version: v1.0r71**
+**Version: v1.0r72**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -1369,6 +1369,7 @@ Licensed under GPL-3.0.
 #include <functional>
 #include <map>
 #include <memory>
+#include <condition_variable>
 #include <mutex>
 #include <string>
 #include <string_view>
@@ -2729,6 +2730,36 @@ static const char kIconFont5[] =
     "AGwAZQAgAEwATABDAC4AIAAgAEEAbABsACAAUgBpAGcAaAB0AHMAIABSAGUAcwBlAHIAdgBlAGQALgADAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAA"
     ;
 #endif
+// Before a solid window becomes transparent its blurred background has to be there. Transparent mode asks for it, the window
+// manager, which owns the layers, answers. Whoever asks waits for a moment only.
+namespace PebbleLayers {
+constexpr UINT kAsk = WM_APP + 97;
+inline std::atomic<HWND> host{nullptr};  // the window manager's window while there is a blur to wait for
+inline std::mutex lock;
+[[clang::no_destroy]] inline std::condition_variable told;
+inline UINT asked = 0, seen = 0, answered = 0;
+inline bool fresh = false;  // the layer was only just made
+inline void Seen(UINT which) {
+    std::lock_guard g(lock);
+    seen = which;
+}
+inline void Answer(UINT which, bool isFresh) {
+    { std::lock_guard g(lock); answered = which; fresh = isFresh; }
+    told.notify_all();
+}
+// True: it was made just now and is on the screen with the next frame.
+inline bool Wait(HWND h) {
+    static ULONGLONG notBefore = 0;  // only one thread asks
+    const HWND to = host;
+    if (!to || GetTickCount64() < notBefore) return false;
+    std::unique_lock g(lock);
+    const UINT mine = ++asked;
+    if (!PostMessageW(to, kAsk, (WPARAM)h, mine)) return false;
+    if (told.wait_for(g, std::chrono::milliseconds(100), [&] { return answered == mine; })) return fresh;
+    if (seen != mine) notBefore = GetTickCount64() + 500;  // it is busy: the others need not wait as well
+    return false;
+}
+}
 namespace PebbleGlass {  // transparent mode, at the end of the file
 void Apply(bool on,int focused,int others,const std::wstring& opaque);
 void Start();
@@ -7312,7 +7343,7 @@ struct Config {
     std::wstring swipes[6];  // three fingers sideways, up, down, then four
 } C;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0r71";
+constexpr wchar_t kRelease[] = L"v1.0r72";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -34760,10 +34791,11 @@ int orderLooks = 0;
 bool FromPointer(HWND fg);
 void LookAtOrderSoon(HWND h) {
     requests.Activated(h);
-    if (!g_hwnd || !S.floatsOnTop || S.floatAll || g_paused) return;
+    if (!g_hwnd || g_paused || ((!S.floatsOnTop || S.floatAll) && !S.blur)) return;
     // Nothing was raised when the focus came by itself. And without a floating window there is no order to keep.
     if (FromPointer(h) && crossing.to == h) return;
-    if (std::none_of(g_wins.begin(), g_wins.end(), [](Node* n) { return n->state == State::Floating && !n->hiddenByWm; })) return;
+    // (The blur of a window goes up with it.)
+    if (!S.blur && std::none_of(g_wins.begin(), g_wins.end(), [](Node* n) { return n->state == State::Floating && !n->hiddenByWm; })) return;
     orderLooks = 6;
     SetTimer(g_hwnd, TIMER_ORDER, 15, nullptr);
 }
@@ -35279,6 +35311,7 @@ struct GlidePiece {
     ComPtr<IDCompositionRectangleClip> plateFrame;
     int rim=0;
     HTHUMBNAIL thumb{};
+    BYTE seen=255;  // how solid the window was when its picture was taken: it stays so until the pictures go
     struct Old { ComPtr<IDCompositionVisual> picture; HTHUMBNAIL thumb; double until; };
     // What the window looked like before it grew, continued to the right and downwards in the program's own colors. It lies
     // over the live picture until the program has drawn the new part, which is black up to then. The same under the live
@@ -35401,6 +35434,7 @@ struct Veil {
     double since=0;
     float bent=-1;
     void* shows=nullptr;  // the picture on it
+    double made=0;        // when it was last put on the screen
     POINT from0{};
     float Now(double now) const { return since && now-since<kVeilMs?float(from+(to-from)*kVeilCurve.sample((now-since)/kVeilMs)):to; }
     static constexpr double kVeilMs=160;
@@ -35681,10 +35715,11 @@ struct DeskPicture {
     }
 };
 [[clang::no_destroy]] DeskPicture deskPicture;
-bool GlassOf(HWND h) {  // transparent through the shell's own mode
-    if (!GetPropW(h,L"Pebble.Glass")) return false;
-    const BYTE a=SeenAlpha(h);
-    return a>0 && a<255;
+// Transparent through the shell's own mode, or about to be: the one with the focus may be solid. It keeps its layer, which
+// nobody sees then, so that it is there in the same frame in which the window becomes transparent.
+bool GlassOf(HWND h) {
+    const auto mark=UINT_PTR(GetPropW(h,L"Pebble.Glass"));
+    return mark && !(mark&4) && SeenAlpha(h)>0;
 }
 void PlaceBlur(Veil& v,RECT r,float round) {
     deskPicture.Look();
@@ -35728,7 +35763,7 @@ void PlaceBlur(Veil& v,RECT r,float round) {
     }
     if (told) c->Commit();
     if (GetWindow(v.target,GW_HWNDNEXT)!=v.blur) SetWindowPos(v.blur,v.target,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|veilFlags);
-    if (!IsWindowVisible(v.blur)) ShowWindow(v.blur,SW_SHOWNOACTIVATE);
+    if (!IsWindowVisible(v.blur)) { ShowWindow(v.blur,SW_SHOWNOACTIVATE); v.made=FrameNow(); }
 }
 bool Squared(Node* n) { return IsZoomed(n->hwnd) || n->state==State::Fullscreen || !(GetWindowLongW(n->hwnd,GWL_STYLE)&(WS_CAPTION|WS_THICKFRAME)); }
 bool VeilWanted(Node* n) {
@@ -35746,6 +35781,26 @@ void PlaceVeil(Veil& v,Node* n) {
     if (S.blur && !away && RW(r)>8 && RH(r)>8 && GlassOf(n->hwnd) && BlurAllowed()) PlaceBlur(v,r,round);
     else if (v.blur) { if (away) HideOne(v.blur); else DropBlur(v); }
 }
+// Transparent mode waits for the layer of a window.
+struct { HWND hwnd=nullptr; UINT which=0; } owed;
+bool ShouldManage(HWND h,bool& forceFloat);
+bool PassingWindow(HWND h);
+void AnswerOwed() {
+    if (!owed.hwnd) return;
+    bool fresh=false,wait=false;
+    if (Node* n=FindNode(owed.hwnd)) {
+        auto it=std::find_if(veils.begin(),veils.end(),[](auto& v){return v.target==owed.hwnd;});
+        const bool there=it!=veils.end() && it->blur && IsWindowVisible(it->blur);
+        fresh=there && FrameNow()-it->made<50;
+        wait=!there && VeilWanted(n) && !Carried(n->hwnd) && GlassOf(n->hwnd);  // the desktop's picture is on its way
+    } else {
+        bool floats=false;
+        wait=std::find(g_ignored.begin(),g_ignored.end(),owed.hwnd)==g_ignored.end() && !PassingWindow(owed.hwnd) && ShouldManage(owed.hwnd,floats);  // it opens just now
+    }
+    if (wait && S.blur && !g_paused && !g_exited) return;
+    PebbleLayers::Answer(owed.which,fresh);
+    owed={};
+}
 void DropGlides();
 void RenewLayers() {
     DropVeils();
@@ -35755,7 +35810,8 @@ void RenewLayers() {
 }
 void SyncVeils() {
     const bool on=(S.dim || S.blur) && !g_paused && !g_exited;
-    if (!on) { if (!veils.empty()) DropVeils(); return; }
+    PebbleLayers::host=on && S.blur && BlurAllowed()?g_hwnd:nullptr;
+    if (!on) { if (!veils.empty()) DropVeils(); AnswerOwed(); return; }
     // A new driver, or one that was started again: everything drawn by the old one is gone.
     static ULONGLONG looked=0;
     if (const auto now=GetTickCount64(); glideGpu.device && now-looked>2000) {
@@ -35778,6 +35834,12 @@ void SyncVeils() {
         }
         PlaceVeil(*it,n);
     }
+    AnswerOwed();
+}
+void NeedLayer(HWND h,UINT which) {
+    PebbleLayers::Seen(which);
+    owed={h,which};
+    SyncVeils();
 }
 void MoveVeil(HWND h) {
     if (veils.empty()) return;
@@ -35796,7 +35858,7 @@ void DressPiece(GlidePiece& p) {
         ComPtr<IDCompositionEffectGroup> level;
         if (DarkPlate(p.shade,level) && SUCCEEDED(level->SetOpacity(dark))) p.visual->AddVisual(p.shade.Get(),FALSE,nullptr);
     }
-    if (!it->blur || !IsWindowVisible(it->blur)) return;
+    if (p.seen==255 || !it->blur || !IsWindowVisible(it->blur)) return;
     ComPtr<IDCompositionVisual> all=deskPicture.Show();
     if (!all || FAILED(p.visual->AddVisual(all.Get(),TRUE,nullptr))) return;
     p.behind=all;
@@ -35854,13 +35916,13 @@ BYTE SeenAlpha(HWND h) {
     if (how&LWA_COLORKEY) return 0;  // parts of it are cut out, which a picture cannot show
     return how&LWA_ALPHA?alpha:255;
 }
-bool TakePicture(HWND host,HWND source,const RECT& crop,ComPtr<IDCompositionVisual>& picture,HTHUMBNAIL& thumb) {
+bool TakePicture(HWND host,HWND source,BYTE seen,const RECT& crop,ComPtr<IDCompositionVisual>& picture,HTHUMBNAIL& thumb) {
     DWM_THUMBNAIL_PROPERTIES tell{};
     tell.dwFlags=DWM_TNP_RECTDESTINATION|DWM_TNP_RECTSOURCE|DWM_TNP_VISIBLE|DWM_TNP_OPACITY|DWM_TNP_SOURCECLIENTAREAONLY|0x4000000;
     // Without the thin line at its right and lower edge, which would be in the middle of a frame that is larger.
     tell.rcDestination={0,0,std::max(1,RW(crop)-1),std::max(1,RH(crop)-1)};
     tell.rcSource={crop.left,crop.top,crop.left+tell.rcDestination.right,crop.top+tell.rcDestination.bottom};
-    tell.opacity=std::max<BYTE>(1,SeenAlpha(source));
+    tell.opacity=std::max<BYTE>(1,seen);
     tell.fVisible=TRUE;
     return SUCCEEDED(PictureMaker()(host,source,2,&tell,glideGpu.desk.Get(),(void**)picture.ReleaseAndGetAddressOf(),&thumb)) && picture;
 }
@@ -35911,7 +35973,8 @@ void PlacePlate(Glide& g,GlidePiece& p,const RECT& at) {
 bool MakePiece(Glide& g,HWND source,const RECT& crop,SIZE size,GlidePiece& p) {
     auto* c=glideGpu.comp.Get();
     p.crop=crop;
-    if (!TakePicture(g.host,source,crop,p.picture,p.thumb)) return false;
+    p.seen=SeenAlpha(source);
+    if (!TakePicture(g.host,source,p.seen,crop,p.picture,p.thumb)) return false;
     if (FAILED(c->CreateVisual(&p.visual)) || FAILED(p.visual->AddVisual(p.picture.Get(),TRUE,nullptr)) || FAILED(c->CreateRectangleClip(&p.frame))) return false;
     auto* f=p.frame.Get();
     f->SetLeft(0.f); f->SetTop(0.f); f->SetRight(float(size.cx)); f->SetBottom(float(size.cy));
@@ -35921,7 +35984,7 @@ bool MakePiece(Glide& g,HWND source,const RECT& crop,SIZE size,GlidePiece& p) {
         p.visual->SetBorderMode(DCOMPOSITION_BORDER_MODE_SOFT);
     }
     if (FAILED(p.visual->SetClip(f))) return false;
-    for (auto& ring:rings) if (ring.target==source && S.borderPx && ring.part[0] && SeenAlpha(source)==255) AddPlate(g,p,ring.px,ring.color);
+    for (auto& ring:rings) if (ring.target==source && S.borderPx && ring.part[0] && p.seen==255) AddPlate(g,p,ring.px,ring.color);
     return SUCCEEDED(g.layer->AddVisual(p.visual.Get(),FALSE,nullptr));  // above the ones before
 }
 // Its window has another size by now. A picture like this cannot be changed: another one takes its place.
@@ -35937,14 +36000,14 @@ bool FollowWindow(Glide& g,GlidePiece& p) {
     }
     RECT crop=PictureCrop(p.hwnd);
     if (EqualRect(&crop,&p.crop) || IsRectEmpty(&crop)) return told;
-    const bool clear=SeenAlpha(p.hwnd)<255;
+    const bool clear=p.seen<255;
     if (clear && !p.still && crop.left==p.crop.left && crop.top==p.crop.top && RW(crop)<=RW(p.crop) && RH(crop)<=RH(p.crop)) {
         p.crop=crop;  // smaller: the picture there is goes on living, and the frame cuts it
         return told;
     }
     ComPtr<IDCompositionVisual> picture;
     HTHUMBNAIL thumb{};
-    if (!TakePicture(g.host,p.hwnd,crop,picture,thumb)) return told;
+    if (!TakePicture(g.host,p.hwnd,p.seen,crop,picture,thumb)) return told;
     if (FAILED(p.visual->AddVisual(picture.Get(),TRUE,p.picture.Get()))) { DwmUnregisterThumbnail(thumb); return told; }
     if (clear && p.still) {  // the old look covers both, so they change places at once
         p.visual->RemoveVisual(p.picture.Get());
@@ -36046,7 +36109,7 @@ bool WearStill(GlidePiece& p,IDCompositionSurface* surface) {
         FAILED(p.visual->AddVisual(over.Get(),FALSE,nullptr))) return false;
     if (p.base) p.visual->RemoveVisual(p.base.Get());
     p.base.Reset();
-    if (SeenAlpha(p.hwnd)==255 && SUCCEEDED(p.visual->AddVisual(under.Get(),TRUE,nullptr))) p.base=under;  // below all others. Under a transparent one it would be seen
+    if (p.seen==255 && SUCCEEDED(p.visual->AddVisual(under.Get(),TRUE,nullptr))) p.base=under;  // below all others. Under a transparent one it would be seen
     p.still=over;
     p.held=FrameNow();
     return true;
@@ -36353,6 +36416,7 @@ bool TickGlides(double now,bool finish) {
         if (finish || (g.over && ((g.settled && now-g.settled>2*period) || now-g.over>220))) {
             g.plates=false;
             MonitorBorders(g.mon);  // the real borders are there again before the pictures go
+            SyncVeils();            // and what lies under and over the windows
             CloseGlide(g);
             it=glides.erase(it);
             dropped=true;
@@ -38632,6 +38696,7 @@ void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj,
         case EVENT_OBJECT_SHOW:
         case EVENT_OBJECT_UNCLOAKED: {
             Node* n = FindNode(h);
+            if (n) MoveVeil(h);
             if (!n) {
                 TryManage(h, false);
             } else if (n->hiddenByWm && GetTickCount() - n->visTick > 400 &&
@@ -38712,6 +38777,7 @@ void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj,
         nativeDue=0;
             NativeFrame();
             g_msHwnd = nullptr;
+            MoveVeil(h);
             if (!n) break;
             if (nativeResized && n->state==State::Tiling) {
                 LayoutWs(n->ws);
@@ -39722,7 +39788,9 @@ void StopDrag(bool restore) {
         }
         if (drag.wasZoomed) ShowWindowAsync(n->hwnd,SW_MAXIMIZE);
     }
+    const HWND was=drag.hwnd;
     drag={};
+    MoveVeil(was);
 }
 
 // The mouse hook runs on its own thread (with the keyboard hook's, see KbThread): a low-level mouse hook holds back
@@ -40405,6 +40473,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 }
             }
             return 0;
+        case PebbleLayers::kAsk: NeedLayer((HWND)wp,(UINT)lp); return 0;
         case WM_APP+95: UpdateBorders(); return 0;  // the palette changed
         case WM_APP_RELOAD:
             {
@@ -40491,6 +40560,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 case TIMER_ORDER:
                     if (--orderLooks <= 0) KillTimer(h, TIMER_ORDER);
                     KeepFloatsAbove();
+                    SyncVeils();
                     break;
                 case TIMER_FRONT:
                     FrontDue();
@@ -40698,10 +40768,10 @@ void TilingSettingsChanged() {
 // Windows does the blending (a layered window with one alpha value). A thread of its own does the work, because adding
 // the layered style waits for the app to answer. Each changed window carries a mark, so it can always be put back.
 namespace PebbleGlass {
-constexpr wchar_t kMark[]=L"Pebble.Glass";  // 1: marked, 2: the layered style is ours
+constexpr wchar_t kMark[]=L"Pebble.Glass";  // 1: marked, 2: the layered style is ours, 4: stays solid for now
 constexpr UINT kApply=WM_APP+1;
 struct Options{bool on=false;int focused=95,others=85;std::vector<std::wstring> opaque;};
-struct Pane{bool ours=false;int alpha=255,to=255,losses=0;};
+struct Pane{bool ours=false,solid=false;int alpha=255,to=255,losses=0;};
 std::mutex optionsLock;
 Options wanted;
 Options now;                    // the thread's copy
@@ -40771,6 +40841,7 @@ bool Take(HWND h,Pane& p){
     if(auto mark=UINT_PTR(GetPropW(h,kMark))){  // left by a run that could not clean up
         COLORREF key;BYTE alpha=255;DWORD flags=0;
         p.ours=(mark&2)!=0;
+        p.solid=(mark&4)!=0;
         p.alpha=GetLayeredWindowAttributes(h,&key,&alpha,&flags)&&(flags&LWA_ALPHA)?alpha:255;
         return true;
     }
@@ -40787,17 +40858,20 @@ bool Take(HWND h,Pane& p){
     p.ours=true;
     return true;
 }
-int Target(HWND h){
+int Target(HWND h,bool& solid){
+    solid=true;
     if(Fullscreen(h))return 255;
     if(!now.opaque.empty()){
         std::wstring exe=ExeName(h);
         for(auto& name:now.opaque)if(exe==name||exe==name+L".exe")return 255;
     }
+    solid=false;
     return MulDiv(h==active?now.focused:now.others,255,100);
 }
 void Aim(HWND h){
     auto it=panes.find(h);
-    int to=Target(h);
+    bool solid=false;
+    int to=Target(h,solid);
     if(it==panes.end()){
         if(to>=255)return;
         Pane p;
@@ -40805,9 +40879,14 @@ void Aim(HWND h){
         it=panes.emplace(h,p).first;
     }
     Pane& p=it->second;
-    if(p.to==to)return;
-    p.to=p.alpha=to;
-    SetAlpha(h,to);
+    auto mark=[&]{p.solid=solid;SetPropW(h,kMark,HANDLE(UINT_PTR(p.ours?3:1)|(solid?4:0)));};
+    if(p.solid && !solid)mark();  // it may have a blur again
+    if(p.to!=to){
+        if(p.alpha==255 && to<255 && PebbleLayers::Wait(h))for(int i=0;i<2;i++)DwmFlush();
+        p.to=p.alpha=to;
+        SetAlpha(h,to);
+    }
+    if(!p.solid && solid)mark();
 }
 void ReleaseAll(){
     for(auto& [h,p]:panes)if(IsWindow(h))Release(h,p.ours);
