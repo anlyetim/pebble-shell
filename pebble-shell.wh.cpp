@@ -16598,6 +16598,39 @@ struct Curtain {
         UnregisterClassW(kName, GetModuleHandleW(nullptr));
     }
 };
+// They live on a thread that does nothing but answer. Explorer shares its input with it as long as they are there, so it must
+// not be the one that waits for Windows to take the new wallpaper.
+struct Circle {
+    struct Part {
+        HANDLE opened = CreateEventW(nullptr, TRUE, FALSE, nullptr), close = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        ComPtr<IDXGIDevice> dx;
+        HWND stage = nullptr;
+        std::vector<Picture> all;
+        std::atomic<bool> ok{false};
+        ~Part() { CloseHandle(opened); CloseHandle(close); }
+    };
+    std::shared_ptr<Part> part = std::make_shared<Part>();
+    std::thread thread;
+    static void Answer(std::shared_ptr<Part> p) {
+        SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        Curtain c;
+        bool ok = c.Prepare(p->dx.Get());
+        for (auto& one : p->all) if (ok) ok = c.Add(p->stage, one);
+        std::vector<Picture>().swap(p->all);
+        p->ok = ok && c.Open();
+        SetEvent(p->opened);
+        while (p->ok && MsgWaitForMultipleObjects(1, &p->close, FALSE, INFINITE, QS_ALLINPUT) == WAIT_OBJECT_0 + 1)
+            for (MSG m; PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE);) DispatchMessageW(&m);
+    }
+    bool Open(IDXGIDevice* dx, HWND stage, std::vector<Picture> all) {
+        part->dx = dx;
+        part->stage = stage;
+        part->all = std::move(all);
+        thread = std::thread(Answer, part);
+        return WaitForSingleObject(part->opened, 3000) == WAIT_OBJECT_0 && part->ok;
+    }
+    ~Circle();
+};
 inline HWND (*g_stage)() = [] { return FindStage(GetShellWindow()); };  // the tests have one of their own
 
 // ---- one order from beginning to end
@@ -16631,7 +16664,12 @@ struct Job {
         bool ours = false;
         for (auto& w : m.was) {
             if (stays(w.id)) continue;
-            if (!m.Ours(w.id) || !Made(d.Get(w.id))) continue;  // it was never set, or somebody has chosen another one since
+            auto* n = m.Ours(w.id);
+            if (!n) continue;
+            if (const auto there = d.Get(w.id); !Made(there)) {  // somebody has chosen another one since, or it ended just before the change
+                ours |= n->key.empty() && Same(there, w.file);
+                continue;
+            }
             ours = true;
             if (w.file.empty() || There(w.file)) d.Set(w.id, w.file);
         }
@@ -16738,33 +16776,30 @@ struct Job {
         std::erase_if(todo, [](auto& p) { return p.file.empty(); });
         if (todo.empty() || d.OtherPaints()) { Tidy(); return; }
         Remember(todo);
-        std::unique_ptr<Curtain> curtain;
-        if (std::any_of(todo.begin(), todo.end(), [](auto& p) { return p.circle; }) && easel.Open()) {
-            curtain = std::make_unique<Curtain>();
-            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);  // Explorer's thread and this one share their input while the window is there
-            HWND stage = g_stage();
-            bool ok = stage && curtain->Prepare(easel.dx.Get());
-            for (auto& p : todo) {
-                if (ok && p.circle) ok = curtain->Add(stage, p);
-                std::vector<uint32_t>().swap(p.px);
-            }
-            PebbleBehind::hold = true;
-            if (ok && curtain->Open()) Rest(DWORD(Curtain::kSeconds * 1000) + 60);
-            else curtain.reset();
+        std::unique_ptr<Circle> circle;
+        std::vector<Picture> shown;
+        for (auto& p : todo) if (p.circle) {
+            shown.push_back({p.on, p.w, p.h, std::move(p.px)});
+            p.px = {};
         }
-        if (d.Position() != 4) d.SetPosition(4);
+        if (HWND stage = shown.empty() || !easel.Open() ? nullptr : g_stage()) {
+            PebbleBehind::hold = true;
+            circle = std::make_unique<Circle>();
+            if (circle->Open(easel.dx.Get(), stage, std::move(shown))) Rest(DWORD(Curtain::kSeconds * 1000) + 60);
+            else circle.reset();
+        }
         for (auto& p : todo) {  // noted before it is done: whatever ends the shell here, the way back is known
             if (auto* n = m.Ours(p.on.id)) *n = {p.on.id, p.file, L""};
             else m.now.push_back({p.on.id, p.file, L""});
         }
         m.Save();
+        if (d.Position() != 4) d.SetPosition(4);
         for (auto& p : todo) if (d.Set(p.on.id, p.file)) m.Ours(p.on.id)->key = p.key;
         m.Save();
         PebbleBehind::hold = false;
         PebbleBehind::another++;
-        if (curtain) Rest(1600);  // Windows fades to the new one below it
-        curtain.reset();
-        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_LOWEST);
+        if (circle) Rest(1600);  // Windows fades to the new one below it
+        circle.reset();
         Tidy();
     }
 };
@@ -16808,30 +16843,34 @@ inline void Ask(Order o) {  // from the shell's thread
     g_running = true;
     g_thread = std::thread(Main);
 }
-// Waits for a thread and answers messages meanwhile: Windows tells every window when the wallpaper changes.
+// Waits for a thread and answers messages meanwhile: Windows tells every window when the wallpaper changes. If Explorer hangs,
+// Windows' answer may never come: then the thread is left behind, the process ends a moment later anyway.
 inline void Await(std::thread& t, DWORD most) {
     if (!t.joinable()) return;
     HANDLE h = (HANDLE)t.native_handle();
     const ULONGLONG end = GetTickCount64() + most;
     for (ULONGLONG now; (now = GetTickCount64()) < end && MsgWaitForMultipleObjects(1, &h, FALSE, DWORD(end - now), QS_SENDMESSAGE) != WAIT_OBJECT_0;)
         for (MSG m; PeekMessageW(&m, nullptr, 0, 0, PM_NOREMOVE | PM_QS_SENDMESSAGE);) break;
-    t.join();
+    if (WaitForSingleObject(h, 0) == WAIT_OBJECT_0) t.join();
+    else t.detach();
+}
+inline Circle::~Circle() {
+    SetEvent(part->close);
+    Await(thread, 2000);
 }
 // The shell ends. putBack: for good, so the desktop gets back what it had.
 inline void Stop(bool putBack) {
     g_end = true;
     if (g_wake) SetEvent(g_wake);
-    Await(g_thread, 10000);
+    Await(g_thread, 2500);
     if (putBack && g_makeDesk && Memory::Load().Any()) {
         std::thread last([] {
             const bool com = SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED));
             if (std::unique_ptr<Desk> desk(g_makeDesk()); desk) Job{*desk, Order{}}.Run();
             if (com) CoUninitialize();
         });
-        Await(last, 10000);
+        Await(last, 4000);
     }
-    if (g_wake) CloseHandle(g_wake);
-    g_wake = nullptr;
 }
 
 #if !defined(WP_TEST)
@@ -16956,7 +16995,7 @@ inline Desk* MakeWindowsDesk() {
     return nullptr;
 }
 #endif
-#ifdef WP_STANDALONE
+#if defined(WP_STANDALONE) || defined(PEBBLE_APP)
 // For the app's guard and its uninstaller: whatever was there before the first change comes back, also after a crash.
 inline void PutBackNow() {
     g_makeDesk = MakeWindowsDesk;
@@ -16988,7 +17027,7 @@ void AskWallpaper(bool look) {
     o.colors = T;
     for (int i = int(g_mons.size()) - 1; i >= 0; i--) if (!i || IsMainMon(i)) { o.main = g_mons[i].rc; if (IsMainMon(i)) break; }
     const Col c = T.primary;
-    const std::wstring now = !o.On() ? o.look : o.look + L"|" + o.picture + Fmt(L"|%d|%d%d|%.3f %.3f %.3f", int(o.all), int(T.dark), int(o.black), c.r, c.g, c.b);
+    const std::wstring now = !o.On() ? o.look : o.look + L"|" + o.picture + Fmt(L"|%d %ld %ld|%d%d|%.3f %.3f %.3f", int(o.all), o.all ? 0 : o.main.left, o.all ? 0 : o.main.top, int(T.dark), int(o.black), c.r, c.g, c.b);
     if (now == last && !look) return;
     if (!o.On() && !PebbleWall::Memory::Load().Any()) { last = now; return; }
     BOOL moves = TRUE;
@@ -26258,13 +26297,6 @@ void UiMain() {
 #if !defined(WP_TEST) && !defined(WP_STANDALONE)
     PebbleTerminal::Restore(false);
 #endif
-#ifndef WP_TEST
-#ifdef WP_STANDALONE
-    PebbleWall::Stop(false);
-#else
-    PebbleWall::Stop(PebbleWall::EndsForGood());
-#endif
-#endif
     StopFiles();
     TilingGoodbye();
     if (S.nightLight) ApplyNightLight(false);
@@ -26291,6 +26323,13 @@ void UiMain() {
     g_trayAll.clear();
     g_audio = {};
     KeepWindowsSwipes(true);
+#ifndef WP_TEST  // late: it waits for Windows for some seconds at most, and what matters more is done
+#if defined(WP_STANDALONE) || defined(PEBBLE_APP)
+    PebbleWall::Stop(false);
+#else
+    PebbleWall::Stop(PebbleWall::EndsForGood());
+#endif
+#endif
     DestroyWindow(g_msgWnd);
     g_msgWnd = nullptr;
 #ifndef WP_TEST
