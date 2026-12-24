@@ -40,7 +40,7 @@
 /*
 # Pebble Shell
 
-**Version: v1.0r67**
+**Version: v1.0r68**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -7145,7 +7145,7 @@ struct Config {
     std::wstring swipes[6];  // three fingers sideways, up, down, then four
 } C;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0r67";
+constexpr wchar_t kRelease[] = L"v1.0r68";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -7437,6 +7437,7 @@ constexpr UINT WM_PEBBLE_REFRESH = WM_APP + 361;
 enum Refresh : unsigned { WindowsChanged=1, SoundChanged=2, DevicesChanged=4 };
 std::atomic<HWND> refreshTarget{nullptr};
 std::atomic<unsigned> refreshFlags{0};
+double lastFast = -1e9;  // when the last refresh was looked at
 void RequestRefresh(unsigned flags) {
     if (HWND h = refreshTarget.load()) {
         if (!refreshFlags.fetch_or(flags)) PostMessageW(h, WM_PEBBLE_REFRESH, 0, 0);
@@ -8856,7 +8857,7 @@ void TilingGoodbye() {
 // Processes, icons and app names
 // ============================================================================
 
-std::wstring ProcessPath(HWND h) {
+std::wstring ReadProcessPath(HWND h) {
     DWORD pid = 0;
     GetWindowThreadProcessId(h, &pid);
     HANDLE p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
@@ -8867,6 +8868,24 @@ std::wstring ProcessPath(HWND h) {
     if (QueryFullProcessImageNameW(p, 0, buf, &n)) s.assign(buf, n);
     CloseHandle(p);
     return s;
+}
+// Several places ask for the same window at the same moment: the answer holds for a second.
+std::wstring ProcessPath(HWND h) {
+    struct Known { DWORD pid; ULONGLONG at; std::wstring path; };
+    static std::mutex lock;
+    [[clang::no_destroy]] static std::vector<Known> known;
+    DWORD pid = 0;
+    if (!h || !GetWindowThreadProcessId(h, &pid) || !pid) return ReadProcessPath(h);
+    const auto now = GetTickCount64();
+    {
+        std::lock_guard guard(lock);
+        std::erase_if(known, [&](auto& k) { return now - k.at > 1000; });
+        for (auto& k : known) if (k.pid == pid) return k.path;
+    }
+    auto path = ReadProcessPath(h);
+    std::lock_guard guard(lock);
+    if (known.size() < 64) known.push_back({pid, now, path});
+    return path;
 }
 
 // UWP windows live inside ApplicationFrameHost: use the hosted core window.
@@ -9643,6 +9662,7 @@ struct Shared {
 std::mutex g_cmdLock;
 std::vector<std::function<void()>> g_cmds;
 HANDLE g_workEvent;
+std::atomic<bool> g_panelOpen{false};  // the side panel or a popup is open: what the worker reads is being looked at
 [[clang::no_destroy]] std::thread g_worker;
 
 void Work(std::function<void()> f) {
@@ -9941,9 +9961,21 @@ void PollNotes() {
         access = st == winrt::Windows::UI::Notifications::Management::UserNotificationListenerAccessStatus::Allowed ? 1 : 2;
         if (access == 1) {
             auto list = lis.GetNotificationsAsync(wun::NotificationKinds::Toast).get();
+            // Reading one takes far longer than listing all of them: the known ones are read again only now and then, a program
+            // may have changed its text.
+            [[clang::no_destroy]] static std::map<uint32_t, Note> known;
+            static int looks = 0;
+            const bool again = looks++ % (g_panelOpen ? 2 : 10) == 0;
+            std::map<uint32_t, Note> now;
             for (auto const& n : list) {
                 Note x;
                 x.id = n.Id();
+                if (auto it = known.find(x.id); !again && it != known.end() &&
+                    it->second.time == std::chrono::duration_cast<std::chrono::seconds>(winrt::clock::to_sys(n.CreationTime()).time_since_epoch()).count()) {
+                    now[x.id] = it->second;
+                    notes.push_back(it->second);
+                    continue;
+                }
                 try { x.app = n.AppInfo().DisplayInfo().DisplayName().c_str(); } catch (...) {}
                 try { x.aumid = n.AppInfo().AppUserModelId().c_str(); } catch (...) {}
                 x.time = std::chrono::duration_cast<std::chrono::seconds>(winrt::clock::to_sys(n.CreationTime()).time_since_epoch()).count();
@@ -9963,8 +9995,10 @@ void PollNotes() {
                 if (x.source.empty()) x.source=Lower(x.app);
                 if (x.source.empty()) x.source=L"unknown:"+std::to_wstring(x.id);
                 x.logo=ReadNoteLogo(n,x.source);
+                now[x.id] = x;
                 notes.push_back(std::move(x));
             }
+            known = std::move(now);
             try { ResolvePanelSources(notes); } catch (...) {}
             KeepNoteHistory(notes);
         }
@@ -10258,6 +10292,7 @@ void PollAi(AgyPoll& agy) {
 void WorkerMain() {
     winrt::init_apartment(winrt::apartment_type::multi_threaded);
     int tick = 0;
+    bool wasWatched = false;
     HANDLE waits[2] = {g_stop, g_workEvent};
     AgyPoll agy;
     while (true) {
@@ -10275,10 +10310,22 @@ void WorkerMain() {
             before = g_shared.version;
         }
         try { PollAi(agy); } catch (...) { agy.stop(); }
-        try { PollMedia(); } catch (...) {}
-        if (tick % 3 == 0) try { PollNotes(); } catch (...) {}
-        if (tick % 4 == 0) try { PollRadios(); } catch (...) {}
-        if (tick % 10 == 0) try { PollBrightness(); } catch (...) {}
+        // With a panel open as often as before. Otherwise only the bar shows any of it, and the place in a song goes on by itself.
+        const bool watched = g_panelOpen;
+        const bool asked = !cmds.empty() || (watched && !wasWatched);
+        wasWatched = watched;
+        if (watched || asked || tick % 2 == 0) try { PollMedia(); } catch (...) {}
+        // After a minute without a new notification every four seconds instead of every two.
+        static size_t count = 0;
+        static double newAt = 0;
+        {
+            std::lock_guard<std::mutex> l(g_shared.m);
+            const size_t now = g_shared.notes.size() + (g_shared.notes.empty() ? 0 : g_shared.notes[0].id);
+            if (now != count) { count = now; newAt = NowMs(); }
+        }
+        if (asked || tick % (watched || NowMs() - newAt < 60000 ? 3 : 6) == 0) try { PollNotes(); } catch (...) {}
+        if (asked || tick % (watched ? 4 : 12) == 0) try { PollRadios(); } catch (...) {}
+        if (asked || tick % (watched ? 10 : 40) == 0) try { PollBrightness(); } catch (...) {}
         if (tick % 14 == 0) MuteSystemSounds(g_dnd && C.dndSilence && NowMs() > g_alarmUntil);  // new devices, a passed alarm
         tick++;
         {
@@ -12424,7 +12471,7 @@ bool MonitorFullscreen(int mon) {
 
 // Capture overlays show a frozen desktop, bar included. The live bar stays, just below them.
 bool CaptureOverlay(HWND h) {
-    if (!h || !IsWindowVisible(h) || IsIconic(h)) return false;
+    if (!h || !IsWindowVisible(h) || IsIconic(h) || (GetWindowLongW(h, GWL_STYLE) & (WS_CHILD | WS_THICKFRAME)) || (GetWindowLongW(h, GWL_STYLE) & WS_CAPTION)) return false;
     auto path = ProcessPath(h);
     auto exe = PathFindFileNameW(path.c_str());
     if (_wcsicmp(exe,L"ScreenClippingHost.exe") && _wcsicmp(exe,L"SnippingTool.exe") &&
@@ -12773,7 +12820,9 @@ long BootMinute() {
 }
 struct QuietFocus {
     std::mutex lock;  // the window manager and the mouse hook
-    std::atomic<bool> ready{false}, on{false};
+    std::atomic<bool> ready{false}, on{false}, seldom{false};
+    int slowInRow = 0;
+    void Arrived() { if (!seldom) Set(false); }
     bool noted = false;
     BOOL raise = FALSE;
     DWORD delay = 0;
@@ -12812,7 +12861,11 @@ struct QuietFocus {
         if (!SystemParametersInfoW(SPI_SETACTIVEWINDOWTRACKING, 0, (void*)(UINT_PTR)want, 0) && want) return;
         on = want;
         QueryPerformanceCounter(&b);
-        focusNotes.slowest = std::max<int>(focusNotes.slowest, int((b.QuadPart - a.QuadPart) * 1000000 / f.QuadPart));
+        const int took = int((b.QuadPart - a.QuadPart) * 1000000 / f.QuadPart);
+        focusNotes.slowest = std::max<int>(focusNotes.slowest, took);
+        // The mouse waits for its hook. Where this takes long the setting stays on from one window to the next.
+        slowInRow = took > 1000 ? slowInRow + 1 : 0;
+        if (slowInRow >= 3) seldom = true;
     }
     void End() {
         Set(false);
@@ -14024,15 +14077,19 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             DirtyBars();
             return 0;
         }
-        case WM_PEBBLE_REFRESH:
-            SetTimer(h, TIMER_FAST, 25, nullptr);
+        case WM_PEBBLE_REFRESH: {
+            // The first change shows at once. What follows within a tenth of a second is looked at together.
+            const double since = NowMs() - lastFast;
+            SetTimer(h, TIMER_FAST, since < 100 && !(refreshFlags.load() & (SoundChanged | DevicesChanged)) ? UINT(125 - since) : 25, nullptr);
             return 0;
+        }
         case WM_TIMER:
             if (wp == 41) { AltTimer(); return 0; }  // TIMER_ALT
             if (wp == 43) { TypeEmoji(); return 0; }  // TIMER_EMOJI
             if (wp == TIMER_SWIPE) { LookAfterSwipe(); return 0; }
             if (wp == TIMER_FAST) {
                 KillTimer(h, TIMER_FAST);
+                lastFast = NowMs();
                 unsigned pending = refreshFlags.exchange(0);
                 if (pending & DevicesChanged) OpenAudio();
                 bool changed = false;
@@ -23192,6 +23249,7 @@ void UiMain() {
         if(C.autoHide)PlaceSurfaces();
         StepPopups();
         g_frameWanted = false;
+        if (const bool open = S.sidebarOpen || S.popKind != PopKind::None; g_panelOpen.exchange(open) != open && open && g_workEvent) SetEvent(g_workEvent);
         RenderDue();
         bool anim = g_frameWanted || AnyDirty();
         HANDLE waits[2] = {g_stop, timer};
@@ -31668,6 +31726,7 @@ struct ScratchSlot {
     bool after{},hasRect{};
 } pad;
 std::vector<HWND> g_ignored;
+std::atomic<ULONGLONG> lastMove{0};   // of the pointer
 std::atomic<ULONGLONG> lastPress{0};  // the last mouse button or key
 // Windows let go while still alive, and when. One that is back at once (a late hide during quick switches) stays on its
 // own display. After a while it was opened again, from the tray for example, and opens where the pointer is.
@@ -33408,78 +33467,100 @@ COLORREF FromRgb(DWORD c) { return RGB((c >> 16) & 255, (c >> 8) & 255, c & 255)
 // Windows' own border is one pixel wide and cannot be made wider. The thick one is a ring of its own around the window,
 // kept right above it: what lies over the window lies over its ring too. Clicks go through.
 constexpr wchar_t kBorderClass[] = L"PebbleBorder";
+// It is four narrow windows, one for each side: a single one would be a picture as large as the window, drawn again and sent to
+// the display each time the color changes.
 struct Ring {
-    HWND target{}, window{};
+    HWND target{}, part[4]{};  // top, bottom, left, right
     RECT at{};
     DWORD color = 0;
     int px = 0;
     bool over = false;
+    bool Has(HWND h) const { return h && std::find(part, part + 4, h) != part + 4; }
+    void Hide() { for (HWND h : part) if (IsWindowVisible(h)) ShowWindow(h, SW_HIDE); }
+    void Show() { for (HWND h : part) if (!IsWindowVisible(h)) ShowWindow(h, SW_SHOWNOACTIVATE); }
+    void Drop() { for (HWND& h : part) if (h) DestroyWindow(std::exchange(h, nullptr)); }
 };
 std::vector<Ring> rings;
 bool GlideUp(HMONITOR mon);
 bool PlatesUp(HMONITOR mon);
+constexpr UINT ringFlags = SWP_NOACTIVATE | SWP_NOOWNERZORDER;
 bool DrawRing(Ring& g, const RECT& r, int px, int radius, DWORD rgb) {
-    const int w = RW(r), h = RH(r);
+    const int w = RW(r), h = RH(r), corner = std::min({w / 2, h / 2, radius + 1}), deep = std::max(px, corner);
+    const RECT to[4] = {{r.left, r.top, r.right, r.top + deep}, {r.left, r.bottom - deep, r.right, r.bottom},
+                        {r.left, r.top + deep, r.left + px, r.bottom - deep}, {r.right - px, r.top + deep, r.right, r.bottom - deep}};
     if (g.color == rgb && g.px == px && RW(g.at) == w && RH(g.at) == h) {
-        if (!EqualRect(&g.at, &r)) SetWindowPos(g.window, nullptr, r.left, r.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+        if (!EqualRect(&g.at, &r)) {
+            HDWP all = BeginDeferWindowPos(4);
+            for (int i = 0; i < 4 && all; i++) all = DeferWindowPos(all, g.part[i], nullptr, to[i].left, to[i].top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | ringFlags);
+            if (all) EndDeferWindowPos(all);
+        }
         g.at = r;
         return true;
     }
-    HDC dc = CreateCompatibleDC(nullptr);
-    BITMAPINFO bi{};
-    bi.bmiHeader = {sizeof(BITMAPINFOHEADER), w, -h, 1, 32, BI_RGB};
-    DWORD* pixels = nullptr;
-    HBITMAP bmp = dc ? CreateDIBSection(dc, &bi, DIB_RGB_COLORS, (void**)&pixels, nullptr, 0) : nullptr;
-    bool ok = false;
-    if (bmp && pixels) {
-        auto old = SelectObject(dc, bmp);
+    const double inner = std::max(0, radius - px);
+    auto pixel = [&](int x, int y) -> DWORD {  // of the whole border; x and y from its corner
+        x = std::min(x, w - 1 - x);
+        y = std::min(y, h - 1 - y);
         const DWORD solid = 0xff000000 | rgb;
-        const int corner = std::min({w / 2, h / 2, radius + 1});
-        for (int y = 0; y < h; y++) {
-            DWORD* row = pixels + size_t(y) * w;
-            const bool edge = y < px || y >= h - px;
-            const int from = y < corner || y >= h - corner ? corner : 0;
-            if (edge) std::fill(row + from, row + w - from, solid);
-            else if (!from) { std::fill_n(row, px, solid); std::fill_n(row + w - px, px, solid); }
+        if (x >= corner || y >= corner) return x < px || y < px ? solid : 0;
+        auto cover = [&](double in, double rad) {  // how much of the pixel lies within the corner
+            const double dx = rad + in - x - .5, dy = rad + in - y - .5;
+            if (dx <= 0 || dy <= 0) return x >= in && y >= in ? 1. : 0.;
+            return std::clamp(rad + .5 - std::sqrt(dx * dx + dy * dy), 0., 1.);
+        };
+        const double a = std::max(0., cover(0, radius) - cover(px, inner));
+        DWORD c = DWORD(std::lround(a * 255)) << 24;
+        for (int shift = 0; shift < 24; shift += 8) c |= DWORD(std::lround(((rgb >> shift) & 255) * a)) << shift;
+        return c;
+    };
+    HDC dc = CreateCompatibleDC(nullptr);
+    bool ok = dc != nullptr;
+    for (int i = 0; i < 4 && ok; i++) {
+        const int pw = std::max(1, RW(to[i])), ph = std::max(1, RH(to[i]));  // a very low window has no sides
+        BITMAPINFO bi{};
+        bi.bmiHeader = {sizeof(BITMAPINFOHEADER), pw, -ph, 1, 32, BI_RGB};
+        DWORD* pixels = nullptr;
+        HBITMAP bmp = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, (void**)&pixels, nullptr, 0);
+        ok = bmp && pixels;
+        if (ok) {
+            auto old = SelectObject(dc, bmp);
+            const int left = to[i].left - r.left, top = to[i].top - r.top;
+            if (i > 1) std::fill_n(pixels, size_t(pw) * ph, RH(to[i]) > 0 ? 0xff000000 | rgb : 0);
+            else for (int y = 0; y < ph; y++) {
+                DWORD* row = pixels + size_t(y) * pw;
+                for (int x = 0; x < corner; x++) row[x] = row[pw - 1 - x] = pixel(left + x, top + y);
+                if (pw > 2 * corner) std::fill(row + corner, row + pw - corner, pixel(left + corner, top + y));
+            }
+            POINT pos{to[i].left, to[i].top}, zero{};
+            SIZE size{pw, ph};
+            BLENDFUNCTION blend{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+            ok = UpdateLayeredWindow(g.part[i], nullptr, &pos, &size, dc, &zero, 0, &blend, ULW_ALPHA) != FALSE;
+            SelectObject(dc, old);
         }
-        const double inner = std::max(0, radius - px);
-        for (int y = 0; y < corner; y++) for (int x = 0; x < corner; x++) {
-            auto cover = [&](double in, double rad) {  // how much of the pixel lies within the corner
-                const double dx = rad + in - x - .5, dy = rad + in - y - .5;
-                if (dx <= 0 || dy <= 0) return x >= in && y >= in ? 1. : 0.;
-                return std::clamp(rad + .5 - std::sqrt(dx * dx + dy * dy), 0., 1.);
-            };
-            const double a = std::max(0., cover(0, radius) - cover(px, inner));
-            DWORD c = DWORD(std::lround(a * 255)) << 24;
-            for (int shift = 0; shift < 24; shift += 8) c |= DWORD(std::lround(((rgb >> shift) & 255) * a)) << shift;
-            for (int yy : {y, h - 1 - y}) pixels[size_t(yy) * w + x] = pixels[size_t(yy) * w + w - 1 - x] = c;
-        }
-        POINT pos{r.left, r.top}, zero{};
-        SIZE size{w, h};
-        BLENDFUNCTION blend{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
-        ok = UpdateLayeredWindow(g.window, nullptr, &pos, &size, dc, &zero, 0, &blend, ULW_ALPHA) != FALSE;
-        SelectObject(dc, old);
+        if (bmp) DeleteObject(bmp);
     }
-    if (bmp) DeleteObject(bmp);
     if (dc) DeleteDC(dc);
     if (ok) { g.at = r; g.color = rgb; g.px = px; }
     return ok;
 }
 void DropBorders() {
-    for (auto& g : rings) if (g.window) DestroyWindow(g.window);
+    for (auto& g : rings) g.Drop();
     rings.clear();
 }
 void StackRing(Ring& g, bool over) {
+    constexpr UINT order = SWP_NOMOVE | SWP_NOSIZE | ringFlags;
     if (over) {  // pictures of the windows are in front
-        if (!g.over) SetWindowPos(g.window, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+        if (!g.over) for (HWND h : g.part) SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, order);
         g.over = true;
         return;
     }
-    if (g.over) SetWindowPos(g.window, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+    if (g.over) for (HWND h : g.part) SetWindowPos(h, HWND_NOTOPMOST, 0, 0, 0, 0, order);
     g.over = false;
     HWND above = GetWindow(g.target, GW_HWNDPREV);
-    if (above == g.window) return;
-    SetWindowPos(g.window, above ? above : HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+    int there = 0;
+    for (; there < 4 && g.Has(above); there++) above = GetWindow(above, GW_HWNDPREV);
+    if (there == 4) return;
+    for (HWND h : g.part) SetWindowPos(h, above ? above : HWND_TOP, 0, 0, 0, 0, order);
 }
 bool PlaceRing(Ring& g, Node* n, DWORD rgb) {
     Monitor* m = n->ws->mon;
@@ -33489,7 +33570,7 @@ bool PlaceRing(Ring& g, Node* n, DWORD rgb) {
     InflateRect(&r, px - 1, px - 1);  // one pixel on the window: no gap between them
     IntersectRect(&r, &r, &m->rc);
     if (RW(r) < 3 * px || RH(r) < 3 * px || !DrawRing(g, r, px, MulDiv(8, m->dpi, 96) + px - 1, rgb)) return false;
-    if (!IsWindowVisible(g.window)) ShowWindow(g.window, SW_SHOWNOACTIVATE);
+    g.Show();
     StackRing(g, GlideUp(m->h) || (GetWindowLongW(n->hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST));
     return true;
 }
@@ -33522,27 +33603,27 @@ void SyncRings() {
         if (it == rings.end()) {
             Ring g;
             if (!spare.empty()) { g = spare.back(); spare.pop_back(); }
-            else if (ready) g.window = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, kBorderClass, L"", WS_POPUP,
-                                                       0, 0, 0, 0, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
-            if (!g.window) continue;
+            else if (ready) for (HWND& h : g.part) h = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, kBorderClass, L"", WS_POPUP,
+                                                                       0, 0, 0, 0, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+            if (std::find(g.part, g.part + 4, (HWND)nullptr) != g.part + 4) { g.Drop(); continue; }
             g.target = n->hwnd;
             rings.push_back(g);
             it = rings.end() - 1;
         }
-        if (!PlaceRing(*it, n, rgb)) ShowWindow(it->window, SW_HIDE);
+        if (!PlaceRing(*it, n, rgb)) it->Hide();
     }
-    for (auto& g : spare) DestroyWindow(g.window);
+    for (auto& g : spare) g.Drop();
 }
 void MoveRing(HWND h) {
     for (auto& g : rings) if (g.target == h) {
         Node* n = FindNode(h);
         if (!n || n->hiddenByWm || IsZoomed(h) || IsIconic(h) || !n->ws->mon || !IsDisplayed(n->ws)) SyncRings();
-        else if (!PlaceRing(g, n, g.color)) ShowWindow(g.window, SW_HIDE);
+        else if (!PlaceRing(g, n, g.color)) g.Hide();
         return;
     }
 }
 void MonitorBorders(HMONITOR mon) {
-    for (auto& g : rings) if (Node* n = FindNode(g.target); n && n->ws->mon && n->ws->mon->h == mon && !PlaceRing(g, n, g.color)) ShowWindow(g.window, SW_HIDE);
+    for (auto& g : rings) if (Node* n = FindNode(g.target); n && n->ws->mon && n->ws->mon->h == mon && !PlaceRing(g, n, g.color)) g.Hide();
 }
 
 // The window that is about to get the focus: changing it takes a moment, and the border goes ahead.
@@ -33561,7 +33642,6 @@ void UpdateBorders() {
     KeepFloatsAbove();
     RequestRefresh(WindowsChanged);
     PaintBorders();
-    KeepFloatsAbove();
 }
 void PaintBorders() {
     const DWORD accent = ShellColor(L"WP.Accent", 0x8dbcff), quiet = ShellColor(L"WP.Border", 0xa1a1a1);
@@ -33732,9 +33812,13 @@ void KeepFloatsAbove() {
 // Windows tells about a new front window before the window is there. So the order is looked at again a few times right after.
 constexpr UINT_PTR TIMER_ORDER = 14;
 int orderLooks = 0;
+bool FromPointer(HWND fg);
 void LookAtOrderSoon(HWND h) {
     requests.Activated(h);
     if (!g_hwnd || !S.floatsOnTop || S.floatAll || g_paused) return;
+    // Nothing was raised when the focus came by itself. And without a floating window there is no order to keep.
+    if (FromPointer(h) && crossing.to == h) return;
+    if (std::none_of(g_wins.begin(), g_wins.end(), [](Node* n) { return n->state == State::Floating && !n->hiddenByWm; })) return;
     orderLooks = 6;
     SetTimer(g_hwnd, TIMER_ORDER, 15, nullptr);
 }
@@ -33782,7 +33866,8 @@ void FrontDue() {
         POINT pt;
         GetCursorPos(&pt);
         HWND under = WindowFromPoint(pt);
-        quietFocus.Set(false);
+        if (waiting) quietFocus.Set(false);
+        else quietFocus.Arrived();
         frontSoon.quiet = false;
         if (waiting && under && GetAncestor(under, GA_ROOT) == h) {
             crossing.open = false;
@@ -34433,7 +34518,7 @@ bool MakePiece(Glide& g,HWND source,const RECT& crop,SIZE size,GlidePiece& p) {
         p.visual->SetBorderMode(DCOMPOSITION_BORDER_MODE_SOFT);
     }
     if (FAILED(p.visual->SetClip(f))) return false;
-    for (auto& ring:rings) if (ring.target==source && S.borderPx && ring.window && SeenAlpha(source)==255) AddPlate(g,p,ring.px,ring.color);
+    for (auto& ring:rings) if (ring.target==source && S.borderPx && ring.part[0] && SeenAlpha(source)==255) AddPlate(g,p,ring.px,ring.color);
     return SUCCEEDED(g.layer->AddVisual(p.visual.Get(),FALSE,nullptr));  // above the ones before
 }
 // Its window has another size by now. A picture like this cannot be changed: another one takes its place.
@@ -35457,8 +35542,14 @@ bool OpenedAsMenu(HWND h) {
     InflateRect(&around,slack,slack);
     return PtInRect(&around,pt) && std::min({abs(pt.x-r.left),abs(pt.x-r.right),abs(pt.y-r.top),abs(pt.y-r.bottom)})<=slack;
 }
+// Tooltips, lists, helpers: never taken in (see ShouldManage), and nothing about them shows on the bar.
+bool PassingWindow(HWND h) {
+    const LONG style = GetWindowLongW(h, GWL_STYLE), ex = GetWindowLongW(h, GWL_EXSTYLE);
+    return (style & WS_CHILD) || (ex & WS_EX_NOACTIVATE) || GetAncestor(h, GA_ROOT) != h ||
+           ((ex & WS_EX_TOOLWINDOW) && !(style & (WS_THICKFRAME | WS_SYSMENU)) && (style & WS_CAPTION) != WS_CAPTION);
+}
 bool TryManage(HWND h, bool startup, const POINT* launchPoint=nullptr) {
-    if (g_paused || FindNode(h)) return false;
+    if (g_paused || FindNode(h) || PassingWindow(h)) return false;
     if (std::find(g_ignored.begin(), g_ignored.end(), h) != g_ignored.end())
         return false;
     bool forceFloat = false;
@@ -36996,7 +37087,7 @@ void OnForeground(HWND h) {
         focusNotes.quiet++;
         focusNotes.took += took;
         focusNotes.tookMost = std::max<int>(focusNotes.tookMost, took);
-        if (h == crossing.to) quietFocus.Set(false);
+        if (h == crossing.to) quietFocus.Arrived();
     }
     FollowSeen();
     if (h != frontSoon.hwnd) frontSoon.hwnd = nullptr;
@@ -37004,7 +37095,7 @@ void OnForeground(HWND h) {
     if (!n && TryManage(h, false)) n = FindNode(h);
     if (n && !n->hiddenByWm && IsDisplayed(n->ws)) {
         HWND front = GetForegroundWindow();
-        if (front && front != h) { UpdateBorders(); return; }  // old news: another window is in front by now
+        if (front && front != h) { KeepFloatsAbove(); return; }  // old news: another window is in front by now
         const auto now = GetTickCount64();
         auto held = [](int key) { return (GetAsyncKeyState(key) & 0x8000) != 0; };
         if (switching.ws && now < switching.until && n->ws != switching.ws && IsDisplayed(switching.ws) &&
@@ -37059,6 +37150,7 @@ void MaximizedInstead(Node* n) {
     FitMaximized(n);
 }
 HWND DraggedWindow();
+bool PassingWindow(HWND h);
 void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj,
                            LONG idChild, DWORD, DWORD) {
     if (!h || idObj != OBJID_WINDOW || idChild != CHILDID_SELF) return;
@@ -37084,7 +37176,8 @@ void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj,
         ev == EVENT_SYSTEM_MINIMIZEEND || ev == EVENT_OBJECT_SHOW ||
         ev == EVENT_OBJECT_HIDE || ev == EVENT_OBJECT_DESTROY ||
         (ev == EVENT_OBJECT_LOCATIONCHANGE && h == GetForegroundWindow()))
-        RequestRefresh(WindowsChanged);
+        // One that is gone cannot be asked any more what it was. It was hidden before that, and a look every other second finds the rest.
+        if (ev == EVENT_SYSTEM_FOREGROUND || FindNode(h) || (ev != EVENT_OBJECT_DESTROY && !PassingWindow(h))) RequestRefresh(WindowsChanged);
     if (ev==EVENT_OBJECT_DESTROY) ForgetPending(h);
     if (h==pad.hwnd && ev!=EVENT_OBJECT_DESTROY) {
         auto* parked=FindNode(h);
@@ -37644,6 +37737,7 @@ void FfcTick() {
         0x8000)
         return;
     quietFocus.Begin();
+    leave.keep = quietFocus.seldom && !frontSoon.quiet && GetTickCount64() - lastMove < 300;
     POINT pt;
     GetCursorPos(&pt);
     HWND fg = GetForegroundWindow();
@@ -38245,7 +38339,16 @@ void RebuildSnapshot() {
                      !n->hiddenByWm && IsDisplayed(n->ws) && (floating || tiling || n->maximized),
                      n->fixedSize && floating, n->elevated, !n->hiddenByWm && IsDisplayed(n->ws)});
     }
-    if (S.focusFollowsCursor) followHeld = g_paused || slide.outgoing || drag.hwnd || g_msHwnd || NativeFullscreen(GetForegroundWindow());
+    // Asked with every message, also for each move of the pointer: whether the window in front fills the display only now and then.
+    static HWND front = nullptr;
+    static ULONGLONG lookedAt = 0;
+    static bool fills = false;
+    if (HWND fg = S.focusFollowsCursor ? GetForegroundWindow() : nullptr; fg && (fg != front || GetTickCount64() - lookedAt > 200)) {
+        front = fg;
+        lookedAt = GetTickCount64();
+        fills = NativeFullscreen(fg);
+    }
+    if (S.focusFollowsCursor) followHeld = g_paused || slide.outgoing || drag.hwnd || g_msHwnd || fills;
     std::lock_guard<std::mutex> l(g_snapLock);
     g_snap = std::move(s);
 }
@@ -38322,6 +38425,7 @@ LRESULT CALLBACK MouseProc(int code, WPARAM msg, LPARAM lp) {
         return 1;
     }
     if (msg == WM_MOUSEMOVE) {
+        lastMove = GetTickCount64();
         if (!g_paused && !hkDrag) Cross(e->pt);
         static DWORD told = 0;
         if (S.focusFollowsCursor && !hkDrag && !g_paused && e->time - told >= 8 && !pointerMoved.exchange(true)) {
