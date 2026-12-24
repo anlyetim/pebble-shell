@@ -61,12 +61,12 @@ bool Elevated() {
 
 wstring Explain(const Failure& f) {
     wstring s = f.text;
-    if (f.code) {
+    if (f.code > 1) {  // 1 is no Windows answer worth showing
         wchar_t b[512] = L"";
         FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr, f.code, 0, b, ARRAYSIZE(b), nullptr);
         wstring m = b;
         while (!m.empty() && iswspace(m.back())) m.pop_back();
-        s += L" (" + (f.code < 2 || m.empty() ? L"" : m + L" ") + L"[" + std::to_wstring(f.code) + L"])";
+        s += L" (" + (m.empty() ? L"" : m + L" ") + L"[" + std::to_wstring(f.code) + L"])";
     }
     return s;
 }
@@ -84,6 +84,7 @@ const wchar_t* kHelp =
     L"Trial mode, never touches the real Windhawk data:\r\n"
     L"  --test-root=<folder> --test-reg=<name>   data folder, and a key under HKCU\\Software\\PebbleShellSetupTest\r\n"
     L"  --test-ini=<file> --test-source=<file> --test-dlls=<folder> --test-arch=arm64 --test-dpi=<n> --fail-at=<step> --kill-at=<step>\r\n"
+    L"  --test-windhawk=<folder> --test-restart-wait=<ms>   stand-in windhawk.exe and service.txt for the restart step\r\n"
     L"  --window, --background                   show the window in trial mode\r\n"
     L"  --test-update=http://127.0.0.1:<port>/<path>   a stand-in for GitHub; without it trials never go online\r\n"
     L"Exit codes: 0 done, 1 failed, 2 wrong use, 3 cancelled";
@@ -116,6 +117,8 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, PWSTR, int) {
         else if (a == L"--test-dlls") g_opt.testDlls = v;
         else if (a == L"--test-dpi") g_opt.testDpi = _wtoi(v.c_str());
         else if (a == L"--test-arch") g_opt.testArch = v;
+        else if (a == L"--test-windhawk" && !v.empty()) g_opt.testWindhawk = FullPath(v);
+        else if (a == L"--test-restart-wait") g_opt.testRestartWait = (DWORD)_wtoi(v.c_str());
         else if (a == L"--fail-at") g_opt.failAt = v;
         else if (a == L"--kill-at") g_opt.killAt = v;
         else if (a == L"--no-update") g_checkLatest = false;
@@ -129,7 +132,7 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, PWSTR, int) {
     }
     g_forward = (g_turkish ? L"--lang=tr" : L"--lang=en") + g_forward;
     g_opt.test = !g_opt.testRoot.empty() && !g_opt.testReg.empty();
-    bool anyTest = !(g_opt.testRoot + g_opt.testReg + g_opt.testIni + g_opt.testSource + g_opt.testDlls + g_opt.testArch + g_opt.failAt + g_opt.killAt + testUpdate).empty();
+    bool anyTest = !(g_opt.testRoot + g_opt.testReg + g_opt.testIni + g_opt.testSource + g_opt.testDlls + g_opt.testArch + g_opt.testWindhawk + g_opt.failAt + g_opt.killAt + testUpdate).empty();
     if (anyTest && (!g_opt.test || Elevated())) {
         Print(L"Trial mode needs --test-root and --test-reg, and must not run as administrator.");
         return 2;

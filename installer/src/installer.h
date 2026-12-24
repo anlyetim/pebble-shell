@@ -15,6 +15,8 @@ struct Options {
     // Trial mode only: another data folder and a key under HKCU\Software\PebbleShellSetupTest.
     bool test = false;
     wstring testRoot, testReg, testIni, testSource, testDlls, failAt, killAt, testArch;
+    wstring testWindhawk;      // folder with a stand-in windhawk.exe and service.txt
+    DWORD testRestartWait = 0; // ms to wait for -restart (default 60 s)
     int testDpi = 0;
 };
 
@@ -656,29 +658,158 @@ private:
         RunRestart(w);
         Point(L"restart");
     }
-    void RunRestart(const Windhawk& w) {
-        if (opt_.test) { Log(L"trial mode: Windhawk was not restarted"); return; }
-        wstring cmd = L"\"" + w.exe + L"\" -restart -tray-only";
-        STARTUPINFOW si{sizeof si};
-        PROCESS_INFORMATION pi;
-        if (!CreateProcessW(w.exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, w.dir.c_str(), &si, &pi))
-            throw Failure{T(L"Windhawk could not be started.", L"Windhawk başlatılamadı."), GetLastError()};
-        Handle p(pi.hProcess), t(pi.hThread);
-        DWORD code = 1;
-        if (WaitForSingleObject(p.h, 90000) != WAIT_OBJECT_0 || !GetExitCodeProcess(p.h, &code) || code)
-            throw Failure{T(L"Windhawk did not restart.", L"Windhawk yeniden başlamadı."), code};
+    // ------------------------------------------------------------ Windhawk's service
+    // Windhawk 1.7.3 "-restart" (app.cpp RestartApp): stops the service, then waits with no time limit
+    // until every process whose file is in Windhawk's folder has ended (its own window, other
+    // windhawk.exe, the compiler), and only then starts the service. So an open Windhawk window holds it.
+    // In trial mode with --test-windhawk the "service" is a line in service.txt: "running <pid> [ready-at tick]".
+    struct Svc { bool known = false; DWORD state = 0, pid = 0; };
+    static const wchar_t* SvcName(DWORD s) {
+        switch (s) {
+            case SERVICE_RUNNING: return L"running";
+            case SERVICE_STOPPED: return L"stopped";
+            case SERVICE_START_PENDING: return L"starting";
+            case SERVICE_STOP_PENDING: return L"stopping";
+            default: return L"unknown";
+        }
+    }
+    wstring SvcFile() const { return Join(opt_.testWindhawk, L"service.txt"); }
+    Svc QuerySvc() const {
+        Svc r;
+        if (opt_.test) {
+            string t;
+            if (!ReadAll(SvcFile(), t)) return r;
+            char word[16] = "";
+            unsigned long pid = 0;
+            unsigned long long ready = 0;
+            if (sscanf_s(t.c_str(), "%15s %lu %llu", word, (unsigned)sizeof word, &pid, &ready) < 1) return r;
+            r.known = true;
+            r.pid = pid;
+            r.state = string(word) != "running" ? SERVICE_STOPPED : GetTickCount64() < ready ? SERVICE_START_PENDING : SERVICE_RUNNING;
+            return r;
+        }
         SC_HANDLE m = OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT);
         SC_HANDLE s = m ? OpenServiceW(m, L"Windhawk", SERVICE_QUERY_STATUS) : nullptr;
-        bool running = false;
-        for (int i = 0; s && i < 60 && !running; i++) {
-            SERVICE_STATUS st;
-            running = QueryServiceStatus(s, &st) && st.dwCurrentState == SERVICE_RUNNING;
-            if (!running) Sleep(500);
+        SERVICE_STATUS_PROCESS sp;
+        DWORD n;
+        if (s && QueryServiceStatusEx(s, SC_STATUS_PROCESS_INFO, (BYTE*)&sp, sizeof sp, &n)) {
+            r = {true, sp.dwCurrentState, sp.dwProcessId};
         }
         if (s) CloseServiceHandle(s);
         if (m) CloseServiceHandle(m);
-        if (!running) throw Failure{T(L"Windhawk's service is not running.", L"Windhawk hizmeti çalışmıyor.")};
-        Log(L"Windhawk is running");
+        return r;
+    }
+    // Asks the service manager to start or stop Windhawk's own service. Never ends a process.
+    bool ControlSvc(bool start) {
+        if (opt_.test) {
+            Svc v = QuerySvc();
+            string line = start ? "running " + std::to_string(v.pid + 1000) : "stopped 0";
+            HANDLE f = CreateFileW(SvcFile().c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr);
+            if (f == INVALID_HANDLE_VALUE) return false;
+            DWORD n;
+            WriteFile(f, line.data(), (DWORD)line.size(), &n, nullptr);
+            CloseHandle(f);
+            return true;
+        }
+        SC_HANDLE m = OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT);
+        SC_HANDLE s = m ? OpenServiceW(m, L"Windhawk", start ? SERVICE_START : SERVICE_STOP) : nullptr;
+        SERVICE_STATUS st;
+        bool ok = s && (start ? StartServiceW(s, 0, nullptr) || GetLastError() == ERROR_SERVICE_ALREADY_RUNNING
+                              : ControlService(s, SERVICE_CONTROL_STOP, &st) || GetLastError() == ERROR_SERVICE_NOT_ACTIVE);
+        DWORD e = GetLastError();
+        if (s) CloseServiceHandle(s);
+        if (m) CloseServiceHandle(m);
+        if (!ok) Log(wstring(L"service manager could not ") + (start ? L"start" : L"stop") + L" Windhawk, Windows error " + std::to_wstring(e));
+        return ok;
+    }
+    template <class F> Svc WaitSvc(F done, DWORD ms) const {
+        ULONGLONG end = GetTickCount64() + ms;
+        Svc v = QuerySvc();
+        while (v.known && !done(v) && GetTickCount64() < end) { Sleep(250); v = QuerySvc(); }
+        return v;
+    }
+    wstring Describe(const Svc& v) const {
+        return v.known ? wstring(SvcName(v.state)) + (v.pid ? L", process " + std::to_wstring(v.pid) : L"") : L"not found";
+    }
+    // What still runs from Windhawk's folder: what "-restart" waits for. File names only.
+    wstring HeldBy(const wstring& dir, DWORD skip) const {
+        wstring list, prefix = dir;
+        if (!prefix.empty() && prefix.back() != L'\\') prefix += L'\\';
+        Handle snap(CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0));
+        PROCESSENTRY32W pe{sizeof pe};
+        for (BOOL more = snap.h && Process32FirstW(snap.h, &pe); more; more = Process32NextW(snap.h, &pe)) {
+            if (pe.th32ProcessID == skip || pe.th32ProcessID == GetCurrentProcessId()) continue;
+            Handle p(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pe.th32ProcessID));
+            wchar_t b[MAX_PATH * 2];
+            DWORD n = ARRAYSIZE(b);
+            if (!p.h || !QueryFullProcessImageNameW(p.h, 0, b, &n)) continue;
+            if (_wcsnicmp(b, prefix.c_str(), prefix.size()) != 0) continue;
+            list += (list.empty() ? L"" : L", ") + wstring(pe.szExeFile) + L" " + std::to_wstring(pe.th32ProcessID);
+        }
+        return list.empty() ? L"none" : list;
+    }
+
+    // One "windhawk.exe -restart -tray-only". Exit code and timeout are logged apart.
+    enum class Ran { Ok, Error, Hung };
+    Ran RunRestartOnce(const wstring& exe, const wstring& dir, int attempt) {
+        wstring cmd = L"\"" + exe + L"\" -restart -tray-only";
+        STARTUPINFOW si{sizeof si};
+        PROCESS_INFORMATION pi;
+        if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, dir.c_str(), &si, &pi))
+            throw Failure{T(L"Windhawk could not be started.", L"Windhawk başlatılamadı."), GetLastError()};
+        Handle p(pi.hProcess), t(pi.hThread);
+        ULONGLONG t0 = GetTickCount64();
+        DWORD wait = opt_.testRestartWait ? opt_.testRestartWait : 60000;
+        wstring head = L"restart " + std::to_wstring(attempt) + L": ";
+        if (WaitForSingleObject(p.h, wait) != WAIT_OBJECT_0) {
+            Log(head + L"windhawk.exe -restart did not end within " + std::to_wstring(wait / 1000) + L" s");
+            Log(head + L"still running from Windhawk's folder: " + HeldBy(dir, pi.dwProcessId));
+            // Only the helper this program started. It only waits; the service is not touched by this.
+            TerminateProcess(p.h, 1);
+            WaitForSingleObject(p.h, 5000);
+            return Ran::Hung;
+        }
+        DWORD code = 0;
+        GetExitCodeProcess(p.h, &code);
+        Log(head + L"windhawk.exe -restart ended with exit code " + std::to_wstring(code) + L" after " +
+            std::to_wstring((GetTickCount64() - t0) / 1000) + L" s");
+        return code ? Ran::Error : Ran::Ok;
+    }
+
+    void RunRestart(const Windhawk& w) {
+        if (opt_.test && opt_.testWindhawk.empty()) { Log(L"trial mode: Windhawk was not restarted"); return; }
+        wstring exe = opt_.test ? Join(opt_.testWindhawk, L"windhawk.exe") : w.exe;
+        wstring dir = opt_.test ? opt_.testWindhawk : w.dir;
+        Svc before = QuerySvc();
+        Log(L"service before: " + Describe(before));
+        auto fresh = [&](const Svc& v) { return v.known && v.state == SERVICE_RUNNING && v.pid != before.pid; };
+        auto fail = [&](const Svc& v) {
+            Log(L"service now: " + Describe(v));
+            throw Failure{T(L"Windhawk did not start again after the update. If Windhawk's window is open, close it, then try again.",
+                            L"Windhawk güncellemeden sonra yeniden açılmadı. Windhawk penceresi açıksa kapatıp tekrar deneyin.")};
+        };
+        for (int attempt = 1; attempt <= 2; attempt++) {
+            Ran r = RunRestartOnce(exe, dir, attempt);
+            if (!before.known) {  // portable Windhawk: no service to look at
+                if (r == Ran::Ok) { Log(L"Windhawk is running"); return; }
+                continue;
+            }
+            Svc v = WaitSvc(fresh, r == Ran::Ok ? 30000 : 3000);
+            Log(L"restart " + std::to_wstring(attempt) + L": service " + Describe(v));
+            if (fresh(v)) { Log(L"Windhawk is running"); return; }
+            if (v.known && (v.state == SERVICE_STOPPED || v.state == SERVICE_STOP_PENDING)) {
+                // The service stopped, but nobody started it: start it the way "-restart" would have.
+                v = WaitSvc([](const Svc& x) { return x.state == SERVICE_STOPPED; }, 30000);
+                if (v.state == SERVICE_STOPPED && ControlSvc(true)) {
+                    v = WaitSvc(fresh, 30000);
+                    Log(L"service started by this setup: " + Describe(v));
+                    if (fresh(v)) { Log(L"Windhawk is running"); return; }
+                }
+                fail(v);
+            }
+            // Still the old service process: the new file is not loaded yet. Try the same command once more.
+        }
+        fail(QuerySvc());
     }
 
     // ------------------------------------------------------------ compiler
