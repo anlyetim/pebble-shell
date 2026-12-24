@@ -50,7 +50,12 @@ $made=!(Test-Path $src);New-Item $src -ItemType Directory -Force|Out-Null
 try{
  if($Update){
   function Serve($tag,$mode){@{tag=$tag;mode=$mode;folder=$Newer}|ConvertTo-Json|Set-Content $Config -Encoding ASCII}
-  $u="--test-update=$Update";$rel=(Get-Item $exe).VersionInfo.ProductVersion
+  $u="--test-update=$Update";$rel=(Get-Item $exe).VersionInfo.ProductVersion
+  # The answer comes while "Remove Pebble Shell?" is open: the question stays, the news shows on going back.
+  $a=@('--lang=en','--test-dpi=144',$fast,$u);Serve 'v1.0.1r2' 'slow';Open $a;Press 101;Start-Sleep -Milliseconds 150;WaitEnd;Close
+  Serve 'v1.0.1r2' 'late';Open $a;Press 102;Start-Sleep 4;"CHECK late answer keeps the question|Remove|"+[W]::Text([W]::GetDlgItem($h,101));Pic 'up-confirm-late-en';Press 103;Start-Sleep -Milliseconds 400;"CHECK late answer shown on going back|Get v1.0.1r2|"+[W]::Text([W]::GetDlgItem($h,101));Pic 'up-confirm-back-en';Close
+  Serve 'v1.0.1r2' 'slow';Open $a;Press 102;Start-Sleep 7;"CHECK 6 s timer keeps the question|Remove|"+[W]::Text([W]::GetDlgItem($h,101));Press 103;Start-Sleep -Milliseconds 400;"CHECK timer note shown on going back|Update|"+[W]::Text([W]::GetDlgItem($h,101));Close
+  Remove-Item HKCU:\Software\PebbleShellSetupTest -Recurse -ErrorAction SilentlyContinue;Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
   foreach($l in 'en','tr'){
    $a=@("--lang=$l",'--test-dpi=144',$fast,$u)
    Serve 'v1.0.1r2' 'slow';Open $a;Pic "up-looking-$l";Start-Sleep 7;Pic "up-noanswer-$l";Close

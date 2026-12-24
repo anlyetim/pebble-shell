@@ -341,7 +341,7 @@ void Looked(latest::Check* c) {
             g_up = c->order > 0 ? Up::Newer : Up::Newest;
             g_upTag = c->tag;
         }
-        ShowState();
+        if (!g_confirm) ShowState();  // the removal question stays; the news shows on going back
     }
     delete c;
 }
@@ -454,7 +454,7 @@ LRESULT CALLBACK Proc(HWND h, UINT m, WPARAM w, LPARAM l) {
                 KillTimer(h, 9);
                 g_up = Up::Failed;
                 g_upNote = T(L"No answer from GitHub in 6 seconds. Could not look for a newer version.", L"GitHub 6 saniyede yanıt vermedi. Daha yeni sürüm aranamadı.");
-                ShowState();
+                if (!g_confirm) ShowState();  // the removal question stays; the news shows on going back
             }
             return 0;
         case WM_CLOSE:
