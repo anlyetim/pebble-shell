@@ -62,7 +62,8 @@ $script:out=(& $exe --check-update "--test-update=$url"|Out-String);Ok 'a stand-
 Run --check-update '--test-update=http://example.com/x';Ok 'stand-in only on 127.0.0.1' ($code -eq 2)
 Ok 'the address is fixed in the file' ((Select-String -Path "$here\..\src\latest.h" -SimpleMatch 'L"https://github.com/anlyetim/pebble-shell"') -ne $null)
 
-if($Pictures){'Pictures';& "$here\window.ps1" -Out $Pictures -Update $url -Config $cfg -Newer $new}
+'Window'
+foreach($l in (& "$here\window.ps1" -Out ($(if($Pictures){$Pictures}else{"$t\pics"})) -Update $url -Config $cfg -Newer $new)){if($l -like 'CHECK *'){$c=$l.Substring(6) -split '\|';$script:out="got: $($c[2])";Ok $c[0] ($c[1] -eq $c[2])}else{"        $l"}}
 }finally{
  if(!$node.HasExited){$node.Kill()}
  Get-Process PebbleShellWindhawkInstaller -ErrorAction SilentlyContinue|Where-Object{$_.Path -like "$env:TEMP\PebbleShellUpdate-*"}|Stop-Process

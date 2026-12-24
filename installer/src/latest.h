@@ -92,7 +92,7 @@ inline bool Trusted(const wstring& url) {
 }
 
 struct Check {
-    wstring tag;      // the newest release, like v1.0.2
+    wstring tag;      // the newest release, like v1.0.1r1
     int order = -2;   // the newest against this file: 1 newer, 0 the same, -1 older, -2 not known
     wstring problem;  // why it is not known
 };

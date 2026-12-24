@@ -13,6 +13,7 @@ const server = http.createServer((req, res) => {
   fs.appendFileSync(logFile, `${req.method} ${req.url} ua=${req.headers['user-agent'] || ''} cookie=${req.headers.cookie ? 'yes' : 'no'}\n`);
   const here = `http://127.0.0.1:${server.address().port}`;
   if (c.mode === 'slow') return;  // no answer at all
+  if (c.mode === "late" && !req.headers["x-late"]) { req.headers["x-late"] = 1; return setTimeout(() => server.emit("request", req, res), 2500); }
   if (req.url === `${base}/releases/latest`) {
     const tag = c.mode === 'badtag' ? 'nightly' : c.tag;
     res.writeHead(302, { Location: `${here}${base}/releases/tag/${tag}` });
