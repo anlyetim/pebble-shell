@@ -23,6 +23,22 @@
 | **Bar**<br>On any edge, in nine shapes, three of them glass. Music, system load,<br>tray icons, clock and buttons. | **Windows**<br>Tiling or floating, workspaces, and Alt+Tab<br>in several looks, including a panorama. |
 | **Search**<br>Apps, files, calculations and commands<br>from one box. | **Notification center**<br>Messages grouped by app, quick settings,<br>calendar, tasks and timers. |
 | **One theme everywhere**<br>Nine color schemes, dark and light. File Explorer, menus,<br>Task Manager, Settings and older windows follow. | **12 languages**<br>The shell follows the language of Windows,<br>or uses the one you pick. |
+| **Wallpapers**<br>Ten designs in the colors of your theme,<br>or a picture of your own. | **Icons and fonts**<br>Four icon packs, line or filled, and four fonts,<br>chosen by looking at them. |
+
+<br>
+
+## Wallpapers
+
+Pebble draws its own wallpapers. They take the colors of your theme and are made for each display in its own size, from portrait to 32:9.<br>Change the theme, and the new one opens as a circle behind your icons.
+
+<img src="preview/wallpaper-circle.webp" width="800" alt="The wallpaper changes with the theme and opens as a circle">
+
+| | |
+| :---: | :---: |
+| <img src="preview/wallpaper-settings.webp" alt="Settings: ten designs or your own picture (Waves, Ocean)"><br>Settings: ten designs or your own picture (Waves, Ocean) | <img src="preview/wallpaper-dunes-orchid.webp" alt="Dunes, Orchid"><br>Dunes, Orchid |
+| <img src="preview/wallpaper-mountains-rose-light.webp" alt="Mountains, Rose light"><br>Mountains, Rose light | <img src="preview/wallpaper-paint-teal.webp" alt="Paint, Teal"><br>Paint, Teal |
+
+They are off until you choose one in **Settings > Wallpaper**. Turn them off, and the wallpaper you had comes back. Wallpaper Engine and similar programs come first.
 
 <br>
 
