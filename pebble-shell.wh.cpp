@@ -40,7 +40,7 @@
 /*
 # Pebble Shell
 
-**Version: v1.0r73**
+**Version: v1.0r74**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -304,6 +304,28 @@ Licensed under GPL-3.0.
   - simplePills: Pills
   - pills: Pills (Modern)
   - transparent: Transparent
+  - floatGlass: Float (Glass)
+  - rectGlass: Rect (Glass)
+  - pillsGlass: Pills (Glass)
+- panelLink: true
+  $name: Panels match the bar
+  $name:tr: Paneller çubuğa uysun
+  $description: The notification center and the small panels, such as music and clock, take the shape of the bar. Turn it off to choose theirs below.
+  $description:tr: Bildirim paneli ile müzik ve saat gibi küçük paneller çubuğun biçimini alır. Ayrı seçmek için kapatın, seçim aşağıdadır.
+- panelStyle: float
+  $name: Shape of the panels
+  $name:tr: Panellerin biçimi
+  $description: Used while they do not match the bar. Glass turns solid with the battery saver, over a remote connection and when Windows' transparency effects are off.
+  $description:tr: Çubuğa uymadıklarında kullanılır. Pil tasarrufunda, uzak bağlantıda ve Windows'un saydamlık efektleri kapalıyken cam yerine düz renk gelir.
+  $options:
+  - float: Float
+  - rect: Rect
+  - simplePills: Pills
+  - pills: Pills (Modern)
+  - transparent: Transparent
+  - floatGlass: Float (Glass)
+  - rectGlass: Rect (Glass)
+  - pillsGlass: Pills (Glass)
 - barScale: pct100
   $name: Bar scale
   $name:tr: Üst çubuk ölçeği
@@ -2730,6 +2752,122 @@ static const char kIconFont5[] =
     "AGwAZQAgAEwATABDAC4AIAAgAEEAbABsACAAUgBpAGcAaAB0AHMAIABSAGUAcwBlAHIAdgBlAGQALgADAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAA"
     ;
 #endif
+// What lies behind glass: a small and strongly blurred picture and a larger, slightly blurred one for the edge.
+namespace PebbleBehind {
+constexpr UINT kFresh = WM_APP + 380;  // to the shell's window: another picture of the desktop
+struct Picture {
+    std::vector<uint32_t> soft, clear;  // an eighth and a quarter of the size
+    int w = 0, h = 0, cw = 0, ch = 0;
+    RECT at{};                          // on the screen
+};
+inline std::atomic<HWND> asks{nullptr};  // the shell's window while the bar is made of glass
+inline std::mutex lock;
+[[clang::no_destroy]] inline Picture desk;
+inline unsigned version = 0;
+// Not while the battery is to be saved, over a remote connection, or when Windows is to do without such things.
+inline bool Allowed() {
+    static std::mutex own;
+    static ULONGLONG at = 0;
+    static bool yes = true;
+    std::lock_guard g(own);
+    if (const auto now = GetTickCount64(); !at || now - at > 2000) {
+        at = now;
+        SYSTEM_POWER_STATUS power{};
+        DWORD clear = 1, size = sizeof(clear);
+        RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", L"EnableTransparency", RRF_RT_REG_DWORD, nullptr, &clear, &size);
+        HIGHCONTRASTW contrast{sizeof(contrast)};
+        const bool strong = SystemParametersInfoW(SPI_GETHIGHCONTRAST, sizeof(contrast), &contrast, 0) && (contrast.dwFlags & HCF_HIGHCONTRASTON);
+        yes = clear && !strong && !(GetSystemPowerStatus(&power) && power.SystemStatusFlag) && !GetSystemMetrics(SM_REMOTESESSION);
+    }
+    return yes;
+}
+// The desktop or a display, one eighth of its size and blurred. BLUR BEGIN
+inline std::vector<uint32_t> Blurred(const uint32_t* px,int w,int h,int& W,int& H) {
+    constexpr int n=8;
+    W=(w+n-1)/n;
+    H=(h+n-1)/n;
+    std::vector<uint32_t> out(size_t(W)*H);
+    std::vector<float> now(size_t(W)*H*3),next(now.size());
+    for (int y=0;y<H;y++) for (int x=0;x<W;x++) {
+        int sum[3]{},count=0;
+        for (int v=y*n;v<std::min(h,y*n+n);v+=2) for (int u=x*n;u<std::min(w,x*n+n);u+=2) {
+            const uint32_t c=px[size_t(v)*w+u];
+            for (int s=0;s<3;s++) sum[s]+=c>>(s*8)&255;
+            count++;
+        }
+        for (int s=0;s<3;s++) now[(size_t(y)*W+x)*3+s]=float(sum[s])/count;
+    }
+    // Three times the mean of the neighbours is as good as a real one. The edge goes on as it is.
+    auto pass=[&](int length,int lines,size_t step,size_t line) {
+        constexpr int r=3;
+        for (int l=0;l<lines;l++) for (int s=0;s<3;s++) {
+            auto at=[&](int i){return now[l*line+std::clamp(i,0,length-1)*step+s];};
+            float sum=0;
+            for (int i=-r;i<=r;i++) sum+=at(i);
+            for (int i=0;i<length;i++) {
+                next[l*line+i*step+s]=sum/(2*r+1);
+                sum+=at(i+r+1)-at(i-r);
+            }
+        }
+        now.swap(next);
+    };
+    for (int i=0;i<3;i++) {
+        pass(W,H,3,size_t(W)*3);
+        pass(H,W,size_t(W)*3,3);
+    }
+    for (size_t i=0;i<out.size();i++) {
+        uint32_t c=0xff000000;
+        for (int s=0;s<3;s++) c|=uint32_t(std::clamp(now[i*3+s]+.5f,0.f,255.f))<<(s*8);
+        out[i]=c;
+    }
+    return out;
+}
+// BLUR END
+// A quarter of the size, one light pass over it.
+inline std::vector<uint32_t> Quarter(const uint32_t* px, int w, int h, int& W, int& H) {
+    constexpr int n = 4;
+    W = (w + n - 1) / n;
+    H = (h + n - 1) / n;
+    // Two sums at once in one number: the display is looked at while somebody waits for a panel.
+    std::vector<uint32_t> small(size_t(W) * H), out(small.size());
+    for (int y = 0; y < H; y++) {
+        const uint32_t *a = px + size_t(std::min(h - 1, y * n + 1)) * w, *b = px + size_t(std::min(h - 1, y * n + 3)) * w;
+        for (int x = 0; x < W; x++) {
+            const int l = std::min(w - 1, x * n + 1), r = std::min(w - 1, x * n + 3);
+            const uint32_t rb = (a[l] & 0xff00ff) + (a[r] & 0xff00ff) + (b[l] & 0xff00ff) + (b[r] & 0xff00ff);
+            const uint32_t g = (a[l] & 0xff00) + (a[r] & 0xff00) + (b[l] & 0xff00) + (b[r] & 0xff00);
+            small[size_t(y) * W + x] = (rb >> 2 & 0xff00ff) | (g >> 2 & 0xff00);
+        }
+    }
+    for (int y = 0; y < H; y++) {
+        const uint32_t* rows[3] = {&small[size_t(std::max(0, y - 1)) * W], &small[size_t(y) * W], &small[size_t(std::min(H - 1, y + 1)) * W]};
+        for (int x = 0; x < W; x++) {
+            uint32_t rb = 0, g = 0;
+            for (int k = 0; k < 3; k++) {
+                const uint32_t c[3] = {rows[k][std::max(0, x - 1)], rows[k][x], rows[k][std::min(W - 1, x + 1)]};
+                const int much = k == 1 ? 2 : 1;
+                rb += ((c[0] & 0xff00ff) + 2 * (c[1] & 0xff00ff) + (c[2] & 0xff00ff)) * much;
+                g += ((c[0] & 0xff00) + 2 * (c[1] & 0xff00) + (c[2] & 0xff00)) * much;
+            }
+            out[size_t(y) * W + x] = 0xff000000 | (rb >> 4 & 0xff00ff) | (g >> 4 & 0xff00);
+        }
+    }
+    return out;
+}
+// Glass shows colors a little stronger than they are.
+inline void Vivid(std::vector<uint32_t>& px, float much) {
+    const int k = int(much * 256);
+    for (auto& c : px) {
+        const int r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255, y = (r * 54 + g * 183 + b * 19) >> 8;
+        auto more = [&](int v) { return uint32_t(std::clamp(y + ((v - y) * k >> 8), 0, 255)); };
+        c = 0xff000000 | more(r) << 16 | more(g) << 8 | more(b);
+    }
+}
+inline void Tell(Picture&& p) {
+    { std::lock_guard g(lock); desk = std::move(p); version++; }
+    if (HWND h = asks) PostMessageW(h, kFresh, 0, 0);
+}
+}
 // Before a solid window becomes transparent its blurred background has to be there. Transparent mode asks for it, the window
 // manager, which owns the layers, answers. Whoever asks waits for a moment only.
 namespace PebbleLayers {
@@ -3303,6 +3441,11 @@ Float|Schwebend|Flottante|Yüzen|悬浮|フロート|띄움|Flotante|Fluttuante|
 Rect|Eckig|Rectangle|Düz|矩形|四角|직사각형|Recta|Rettangolo|Прямая|आयत|Retangular
 Pills|Pillen|Pilules|Hap|胶囊|ピル|알약|Píldoras|Pillole|Капсулы|पिल|Pílulas
 Pills (Modern)|Pillen (modern)|Pilules (modernes)|Hap (modern)|胶囊 (现代)|ピル (モダン)|알약 (모던)|Píldoras (modernas)|Pillole (moderne)|Капсулы (новые)|पिल (आधुनिक)|Pílulas (modernas)
+Float (Glass)|Schwebend (Glas)|Flottante (verre)|Yüzen (cam)|悬浮 (玻璃)|フロート (ガラス)|띄움 (유리)|Flotante (cristal)|Fluttuante (vetro)|Парящая (стекло)|तैरता (काँच)|Flutuante (vidro)
+Rect (Glass)|Eckig (Glas)|Rectangle (verre)|Düz (cam)|矩形 (玻璃)|四角 (ガラス)|직사각형 (유리)|Recta (cristal)|Rettangolo (vetro)|Прямая (стекло)|आयत (काँच)|Retangular (vidro)
+Pills (Glass)|Pillen (Glas)|Pilules (verre)|Hap (cam)|胶囊 (玻璃)|ピル (ガラス)|알약 (유리)|Píldoras (cristal)|Pillole (vetro)|Капсулы (стекло)|पिल (काँच)|Pílulas (vidro)
+Panels match the bar|Panels wie die Leiste|Panneaux assortis à la barre|Paneller çubuğa uysun|面板与栏一致|パネルをバーに合わせる|패널을 바에 맞추기|Paneles a juego con la barra|Pannelli come la barra|Панели как у панели задач|पैनल बार जैसे|Painéis iguais à barra
+Shape of the panels|Form der Panels|Forme des panneaux|Panellerin biçimi|面板形状|パネルの形|패널 모양|Forma de los paneles|Forma dei pannelli|Форма панелей|पैनलों की आकृति|Formato dos painéis
 Transparent|Transparent|Transparent|Saydam|透明|透明|투명|Transparente|Trasparente|Прозрачная|पारदर्शी|Transparente
 Height|Höhe|Hauteur|Yükseklik|高度|高さ|높이|Altura|Altezza|Высота|ऊँचाई|Altura
 Size of its content|Größe des Inhalts|Taille du contenu|İçindekilerin boyutu|内容大小|内容のサイズ|내용 크기|Tamaño del contenido|Dimensione del contenuto|Размер содержимого|सामग्री का आकार|Tamanho do conteúdo
@@ -7302,7 +7445,9 @@ struct Config {
     std::wstring font = L"Segoe UI Variable Text";
     std::wstring edge=L"top";
     bool autoHide=false, parts=false, push=false;
-    std::wstring barStyle = L"hug";
+    std::wstring barStyle = L"hug", panelStyle = L"float";  // as chosen
+    std::wstring barLook = L"hug", panelLook = L"float";    // as drawn: see SetLooks
+    bool panelLink = true;
     int barHeight = 40;
     int barScale=100, panelScale=100;
 
@@ -7343,7 +7488,7 @@ struct Config {
     std::wstring swipes[6];  // three fingers sideways, up, down, then four
 } C;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0r73";
+constexpr wchar_t kRelease[] = L"v1.0r74";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -7379,6 +7524,20 @@ int ScalePreset(const wchar_t* name) {
 
 void SetAltTab(bool on);
 std::atomic<bool> remoteAvatars{false};
+bool IsGlass(const std::wstring& look) { return look.ends_with(L"Glass"); }
+// The panel that goes with a bar. Beside a bar that lies on the edge it floats, as ever.
+std::wstring MatchOf(const std::wstring& bar) { return bar == L"hug" ? std::wstring(L"float") : bar; }
+bool SetLooks(Config& c) {
+    auto solid = [](const std::wstring& s) -> std::wstring {
+        if (!IsGlass(s) || PebbleBehind::Allowed()) return s;
+        return s == L"floatGlass" ? L"float" : s == L"rectGlass" ? L"rect" : L"pills";
+    };
+    auto bar = solid(c.barStyle), panel = solid(c.panelLink ? MatchOf(c.barStyle) : c.panelStyle);
+    const bool other = bar != c.barLook || panel != c.panelLook;
+    c.barLook = std::move(bar);
+    c.panelLook = std::move(panel);
+    return other;
+}
 void LoadConfig() {
     remoteAvatars = BoolSetting(L"remoteAvatars", false);
     tileCache.clear();
@@ -7410,6 +7569,9 @@ void LoadConfig() {
     c.parts=BoolSetting(L"revealParts",false);
     c.push=BoolSetting(L"pushWindows",false);
     c.barStyle = Setting(L"barStyle", L"hug");
+    c.panelStyle = Setting(L"panelStyle", L"float");
+    c.panelLink = BoolSetting(L"panelLink", true);
+    SetLooks(c);
     c.barHeight = IntSetting(L"barHeight", 40, 28, 64);
     c.barScale=ScalePreset(L"barScale");
     c.panelScale=ScalePreset(L"panelScale");
@@ -10624,8 +10786,262 @@ void Launch(const std::wstring& what, const std::wstring& args = L"");
 void SendKeys(std::initializer_list<BYTE> keys);
 
 float Hb() { return (float)C.barHeight; }
-float BarMargin() { return C.barStyle == L"float" ? 6.f : 0.f; }
+float BarMargin() { return C.barLook == L"float" || C.barLook == L"floatGlass" ? 6.f : 0.f; }
 #if PEBBLE_SHELL
+// ---------------------------------------------------------------- glass
+// What is behind, blurred, under a thin tint. Along the edge it bends like in a thick pane: the picture there comes from
+// further inside, less blurred, and a fine line catches the light from the upper left. All of it is part of the shell's own
+// picture, so at rest it costs nothing. Behind the bar is the desktop, behind a panel what the display showed when it opened.
+struct Behind {
+    ComPtr<ID2D1Bitmap> soft, clear;
+    RECT at{};
+    unsigned version = 0;
+    void Set(PebbleBehind::Picture& p) {
+        soft.Reset();
+        clear.Reset();
+        at = p.at;
+        D2D1_BITMAP_PROPERTIES bp{{DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_IGNORE}, 96, 96};
+        if (p.soft.empty()) return;
+        PebbleBehind::Vivid(p.soft, 1.7f);
+        PebbleBehind::Vivid(p.clear, 1.35f);
+        G.dc->CreateBitmap({UINT(p.w), UINT(p.h)}, p.soft.data(), p.w * 4, bp, &soft);
+        if (!p.clear.empty()) G.dc->CreateBitmap({UINT(p.cw), UINT(p.ch)}, p.clear.data(), p.cw * 4, bp, &clear);
+    }
+};
+Behind g_deskBehind;
+std::map<int, Behind> g_shots;   // by display, while a panel is open there
+const Behind* g_back = nullptr;  // of the surface that is being drawn
+void TakeShot(int mon) {         // before a panel covers it
+    if (mon < 0 || mon >= (int)g_mons.size() || g_shots.contains(mon)) return;
+    const RECT rc = g_mons[mon].rc;
+    const int w = rc.right - rc.left, h = rc.bottom - rc.top;
+    HDC screen = GetDC(nullptr), mem = CreateCompatibleDC(screen);
+    BITMAPINFO bi{};
+    bi.bmiHeader = {sizeof(BITMAPINFOHEADER), w, -h, 1, 32, BI_RGB};
+    void* bits = nullptr;
+    if (HBITMAP bmp = CreateDIBSection(screen, &bi, DIB_RGB_COLORS, &bits, nullptr, 0)) {
+        HGDIOBJ old = SelectObject(mem, bmp);
+        const bool ok = BitBlt(mem, 0, 0, w, h, screen, rc.left, rc.top, SRCCOPY | CAPTUREBLT);
+        GdiFlush();
+        SelectObject(mem, old);
+        if (ok) {
+            PebbleBehind::Picture p;
+            p.at = rc;
+            p.soft = PebbleBehind::Blurred((uint32_t*)bits, w, h, p.w, p.h);
+            p.clear = PebbleBehind::Quarter((uint32_t*)bits, w, h, p.cw, p.ch);
+            g_shots[mon].Set(p);
+        }
+        DeleteObject(bmp);
+    }
+    DeleteDC(mem);
+    ReleaseDC(nullptr, screen);
+}
+void ChooseBehind(const Surface& s) {
+    g_back = nullptr;
+    if (s.kind == Kind::Bar && IsGlass(C.barLook)) {
+        PebbleBehind::Picture p;
+        bool fresh = false;
+        {
+            std::lock_guard g(PebbleBehind::lock);
+            if (g_deskBehind.version != PebbleBehind::version || !g_deskBehind.soft) {
+                p = PebbleBehind::desk;
+                g_deskBehind.version = PebbleBehind::version;
+                fresh = true;
+            }
+        }
+        if (fresh) g_deskBehind.Set(p);
+        g_back = &g_deskBehind;
+    } else if ((s.kind == Kind::Sidebar || s.kind == Kind::Popup) && IsGlass(C.panelLook)) {
+        auto it = g_shots.find(s.kind == Kind::Sidebar ? S.sidebarMon : S.popMon);
+        if (it != g_shots.end()) g_back = &it->second;
+    }
+}
+void DropGlass();
+void AskForDesk() {  // of the window manager, which has it anyway for the blur
+    const bool glass = IsGlass(C.barLook);
+    PebbleBehind::asks = glass ? g_msgWnd : nullptr;
+    if (!glass && g_deskBehind.soft && !IsGlass(C.panelLook)) DropGlass();
+}
+// Who has been here before keeps the panel they know. Everybody else gets the one that goes with the bar.
+void KeepOldPanel() {
+    wchar_t known[4]{};
+    if (Wh_GetStringValue(L"panelLooks", known, ARRAYSIZE(known))) return;
+    Wh_SetStringValue(L"panelLooks", L"1");
+    if (!Wh_GetStringValue(L"welcomeSeen", known, ARRAYSIZE(known)) || !C.panelLink || IsGlass(C.barStyle) || MatchOf(C.barStyle) == L"float") return;
+    SetOverride(L"panelLink", L"0", true);
+    LoadConfig();
+}
+struct Lens { ComPtr<ID2D1Bitmap> map, rim; ComPtr<ID2D1Effect> move, bend, mask; };
+std::map<std::tuple<int,int,int,int>, Lens> g_lenses;
+void DropGlass() {  // the device is gone, or nothing is made of glass any more
+    g_lenses.clear();
+    g_shots.clear();
+    g_deskBehind = {};
+    g_back = nullptr;
+}
+constexpr float kBend = 40, kRim = 20;
+Lens& LensFor(int w, int h, int r, float k) {  // in pixels; k of them make a unit
+    if (g_lenses.size() > 40) g_lenses.clear();
+    auto& l = g_lenses[{w, h, r, int(k * 100)}];
+    if (l.map) return l;
+    std::vector<uint32_t> map(size_t(w) * h), rim(size_t(w) * h);
+    for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+        const float px = x + .5f - w / 2.f, py = y + .5f - h / 2.f, qx = std::fabs(px) - (w / 2.f - r), qy = std::fabs(py) - (h / 2.f - r);
+        float d, nx, ny;  // how far inside, and the way out
+        if (qx > 0 && qy > 0) { const float k = std::hypot(qx, qy); d = r - k; nx = qx / k; ny = qy / k; }
+        else if (qx > qy) { d = r - qx; nx = 1; ny = 0; }
+        else { d = r - qy; nx = 0; ny = 1; }
+        if (px < 0) nx = -nx;
+        if (py < 0) ny = -ny;
+        const float t = std::clamp(1 - d / std::min(kRim * k, std::min(w, h) / 2.f), 0.f, 1.f), bend = t * t * t;
+        auto byte = [](float v) { return uint32_t(std::clamp(std::lround(v * 255), 0l, 255l)); };
+        map[size_t(y) * w + x] = 0xff000000 | byte(.5f - nx * bend * .5f) << 16 | byte(.5f - ny * bend * .5f) << 8;
+        const uint32_t a = byte(std::min(1.f, t * 1.6f));
+        rim[size_t(y) * w + x] = a << 24 | a << 16 | a << 8 | a;
+    }
+    D2D1_BITMAP_PROPERTIES bp{{DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED}, 96, 96};
+    G.dc->CreateBitmap({UINT(w), UINT(h)}, map.data(), w * 4, bp, &l.map);
+    G.dc->CreateBitmap({UINT(w), UINT(h)}, rim.data(), w * 4, bp, &l.rim);
+    return l;
+}
+// A point of the surface in the coordinates that are in use: the light comes from the upper left also on a bar at the side.
+struct Lit {
+    D2D1::Matrix3x2F there, back;
+    D2D1_RECT_F box;
+    Lit(const D2D1_RECT_F& r) {
+        G.dc->GetTransform(&there);
+        back = there;
+        back.Invert();
+        const auto a = there.TransformPoint({r.left, r.top}), b = there.TransformPoint({r.right, r.bottom});
+        box = {std::min(a.x, b.x), std::min(a.y, b.y), std::max(a.x, b.x), std::max(a.y, b.y)};
+    }
+    D2D1_POINT_2F At(float x, float y) const { return back.TransformPoint({box.left + (box.right - box.left) * x, box.top + (box.bottom - box.top) * y}); }
+};
+void EdgeLight(const D2D1_RECT_F& r, float rad, float strength) {
+    ComPtr<ID2D1GradientStopCollection> stops;
+    const float a = strength;
+    D2D1_GRADIENT_STOP g[] = {{0, {1, 1, 1, a}}, {.28f, {1, 1, 1, a * .38f}}, {.55f, {1, 1, 1, a * .12f}}, {.8f, {1, 1, 1, a * .3f}}, {1, {1, 1, 1, a * .75f}}};
+    ComPtr<ID2D1LinearGradientBrush> b;
+    const Lit lit(r);
+    if (FAILED(G.dc->CreateGradientStopCollection(g, 5, &stops)) || FAILED(G.dc->CreateLinearGradientBrush({lit.At(.15f, 0), lit.At(.85f, 1)}, stops.Get(), &b))) return;
+    const float q = std::max(0.f, rad - .6f);
+    G.dc->DrawRoundedRectangle({{r.left + .6f, r.top + .6f, r.right - .6f, r.bottom - .6f}, q, q}, b.Get(), 1.2f);
+}
+void GlassSheet(const D2D1_RECT_F& at, float radius) {
+    const D2D1_RECT_F r{std::round(at.left), std::round(at.top), std::round(at.right), std::round(at.bottom)};
+    const float w = r.right - r.left, h = r.bottom - r.top;
+    if (w < 4 || h < 4) return;
+    const float rad = std::min(radius, std::min(w, h) / 2);
+    for (int i = 6; i >= 1; i--) Stroke(R(r.left - i, r.top - i + 2, w + 2 * i, h + 2 * i), rad + i, Col{0, 0, 0, (T.dark ? .05f : .028f) * (7 - i) / 3}, 1.6f);
+    ComPtr<ID2D1RoundedRectangleGeometry> shape;
+    G.factory->CreateRoundedRectangleGeometry({r, rad, rad}, &shape);
+    ComPtr<ID2D1Layer> layer;
+    G.dc->CreateLayer(&layer);
+    G.dc->PushLayer(D2D1::LayerParameters(r, shape.Get()), layer.Get());
+    if (g_back && g_back->soft) {
+        // A picture stays where it is on the screen, also while the sheet moves in or grows.
+        D2D1::Matrix3x2F there;
+        G.dc->GetTransform(&there);
+        const float px = 1 / g_cur->S();
+        const auto place = D2D1::Matrix3x2F::Translation(float(g_back->at.left - g_cur->rc.left), float(g_back->at.top - g_cur->rc.top)) * D2D1::Matrix3x2F::Scale(px, px);
+        const auto size = g_back->soft->GetSize();
+        G.dc->SetTransform(D2D1::Matrix3x2F::Scale(8, 8) * place);
+        G.dc->DrawBitmap(g_back->soft.Get(), D2D1::RectF(0, 0, size.width, size.height), 1, D2D1_INTERPOLATION_MODE_CUBIC);
+        G.dc->SetTransform(there);
+        // The bent edge, in pixels: a pane of glass is as large as it looks, whatever the scale.
+        const float k = g_cur->S(), unit = k * std::hypot(there._11, there._12);
+        const Lit seen(r);
+        const int left = int(std::lround(seen.box.left * k)), top = int(std::lround(seen.box.top * k));
+        const int wide = int(std::lround(seen.box.right * k)) - left, high = int(std::lround(seen.box.bottom * k)) - top;
+        auto& l = LensFor(std::max(4, wide), std::max(4, high), int(std::lround(rad * unit)), unit);
+        if (g_back->clear && l.map && !l.mask) {
+            G.dc->CreateEffect(CLSID_D2D12DAffineTransform, &l.move);
+            G.dc->CreateEffect(CLSID_D2D1DisplacementMap, &l.bend);
+            G.dc->CreateEffect(CLSID_D2D1AlphaMask, &l.mask);
+            if (l.move && l.bend && l.mask) {
+                l.move->SetValue(D2D1_2DAFFINETRANSFORM_PROP_BORDER_MODE, D2D1_BORDER_MODE_HARD);
+                l.bend->SetInputEffect(0, l.move.Get());
+                l.bend->SetInput(1, l.map.Get());
+                l.bend->SetValue(D2D1_DISPLACEMENTMAP_PROP_SCALE, kBend * 2 * unit);
+                l.bend->SetValue(D2D1_DISPLACEMENTMAP_PROP_X_CHANNEL_SELECT, D2D1_CHANNEL_SELECTOR_R);
+                l.bend->SetValue(D2D1_DISPLACEMENTMAP_PROP_Y_CHANNEL_SELECT, D2D1_CHANNEL_SELECTOR_G);
+                l.mask->SetInputEffect(0, l.bend.Get());
+                l.mask->SetInput(1, l.rim.Get());
+            } else l.mask.Reset();
+        }
+        if (g_back->clear && l.mask) {
+            G.dc->SetDpi(96, 96);
+            G.dc->SetTransform(D2D1::Matrix3x2F::Identity());
+            l.move->SetInput(0, g_back->clear.Get());
+            l.move->SetValue(D2D1_2DAFFINETRANSFORM_PROP_TRANSFORM_MATRIX, D2D1::Matrix3x2F::Scale(4, 4) * D2D1::Matrix3x2F::Translation(float(g_back->at.left - g_cur->rc.left - left), float(g_back->at.top - g_cur->rc.top - top)));
+            G.dc->DrawImage(l.mask.Get(), D2D1::Point2F(float(left), float(top)), D2D1::RectF(0, 0, float(wide), float(high)));
+            l.move->SetInput(0, nullptr);  // it must not keep the picture
+            G.dc->SetDpi(g_cur->dpi, g_cur->dpi);
+            G.dc->SetTransform(there);
+        }
+        // the tint: from the theme, just enough to read on
+        const Col tint = T.dark ? Mix(T.primaryContainer, Col{.04f, .04f, .055f, 1}, .22f) : Mix(T.primaryContainer, Col{1, 1, 1, 1}, .18f);
+        Fill(r, 0, tint.alpha(T.dark ? .42f : .60f));
+    } else Fill(r, 0, T.background);
+    {  // light from above
+        ComPtr<ID2D1GradientStopCollection> stops;
+        D2D1_GRADIENT_STOP g[] = {{0, {1, 1, 1, T.dark ? .13f : .30f}}, {1, {1, 1, 1, 0}}};
+        ComPtr<ID2D1LinearGradientBrush> b;
+        const Lit lit(r);
+        const float high = lit.box.bottom - lit.box.top;
+        if (SUCCEEDED(G.dc->CreateGradientStopCollection(g, 2, &stops)) &&
+            SUCCEEDED(G.dc->CreateLinearGradientBrush({lit.At(0, 0), lit.At(0, std::min(.6f, 90.f / std::max(1.f, high)))}, stops.Get(), &b))) G.dc->FillRectangle(r, b.Get());
+    }
+    G.dc->PopLayer();
+    if (!T.dark) Stroke(r, rad, Col{.1f, .12f, .2f, .10f});
+    EdgeLight(r, rad, T.dark ? .62f : .95f);
+}
+// The colors on glass: parts of a sheet are light veils, what is written on it has more contrast.
+struct OnGlass {
+    Scheme was;
+    bool on;
+    OnGlass(bool glass) : on(glass) {
+        if (!on) return;
+        was = T;
+        const Col veil{1, 1, 1, 1}, ink = T.dark ? Col{1, 1, 1, 1} : Col{.055f, .06f, .09f, 1};
+        T.layer1 = veil.alpha(T.dark ? .085f : .38f);
+        T.layer2 = veil.alpha(T.dark ? .11f : .46f);
+        T.layer3 = veil.alpha(T.dark ? .16f : .60f);
+        T.layer4 = veil.alpha(T.dark ? .20f : .70f);
+        T.surfaceContainer = T.surfaceHigh = T.surfaceHighest = T.surfaceLow = T.layer2;
+        T.layer0Border = veil.alpha(.25f);
+        T.outlineVariant = (T.dark ? veil : Col{0, 0, 0, 1}).alpha(.24f);
+        T.secondaryContainer = T.dark ? Mix(T.primary, veil, .55f).alpha(.27f) : Mix(T.primary, veil, .30f).alpha(.72f);
+        T.onLayer0 = T.onLayer1 = T.onLayer2 = T.onSurface = T.onSecondaryContainer = ink;
+        T.onSurfaceVariant = T.subtext = ink.alpha(T.dark ? .80f : .76f);
+        T.outline = ink.alpha(.7f);
+        T.onLayer1Inactive = ink.alpha(.5f);
+    }
+    ~OnGlass() { if (on) T = was; }
+};
+// The parts of the side panel stand alone in some shapes, without a panel behind them.
+bool Apart() { return C.panelLook == L"pills" || C.panelLook == L"simplePills" || C.panelLook == L"pillsGlass" || C.panelLook == L"transparent"; }
+std::vector<D2D1_RECT_F> g_cards;  // those of this frame
+constexpr float kThin = .88f;      // of a transparent panel: what is behind shows, what is on it can still be read
+void Card(const D2D1_RECT_F& r, float radius) {
+    const auto& s = C.panelLook;
+    g_cards.push_back(r);
+    if (s == L"pillsGlass") GlassSheet(r, radius + 7);
+    else if (s == L"transparent") Fill(r, radius, T.layer0.alpha(kThin));
+    else if (s == L"simplePills" || s == L"pills") {
+        for (int i = 4; i >= 1; i--) Stroke(R(r.left - i, r.top - i + 1, r.right - r.left + 2 * i, r.bottom - r.top + 2 * i), radius + i, T.shadow.alpha(.05f * (5 - i)), 1.4f);
+        Fill(r, radius, T.layer1);
+        if (s == L"pills") Stroke(r, radius, T.outlineVariant);
+    } else Fill(r, s == L"rect" ? std::min(radius, 8.f) : radius, T.layer1);
+}
+// The background of a small panel.
+void Sheet(const D2D1_RECT_F& r, float radius, Col fill, Col line) {
+    const auto& s = C.panelLook;
+    const float rad = s == L"rect" || s == L"rectGlass" ? std::min(radius, 10.f) : radius;
+    if (IsGlass(s)) { GlassSheet(r, s == L"rectGlass" ? rad : rad + 3); return; }
+    Fill(r, rad, s == L"transparent" ? T.layer0.alpha(kThin) : fill);
+    if (s != L"transparent") Stroke(r, rad, s == L"pills" ? T.outlineVariant : line);
+}
 // Layout uses logical units. Bar and sidebar windows use their own effective DPI
 // for rendering and pointer input; monitor offsets remain in physical pixels.
 float BarScale() { return C.barScale/100.f; }
@@ -10661,6 +11077,10 @@ void Sparkle(float cx, float cy, float r, Col c) {
     G.brush->SetColor(c.d2d());
     G.dc->FillGeometry(g.Get(), G.brush.Get());
 }
+#else
+bool IsGlass(const std::wstring&) { return false; }
+void GlassSheet(const D2D1_RECT_F&, float) {}
+struct OnGlass { OnGlass(bool) {} };
 #endif
 
 std::wstring Roman(int n) {
@@ -10674,8 +11094,8 @@ std::wstring Roman(int n) {
 }
 
 // Group background per bar style: filled (hug/rect/float), outlined pills, or nothing.
-bool FlatBar() { return C.barStyle == L"transparent" || C.barStyle == L"simplePills"; }
-bool PillBar() { return C.barStyle == L"pills" || C.barStyle == L"simplePills"; }
+bool FlatBar() { return C.barLook == L"transparent" || C.barLook == L"simplePills"; }
+bool PillBar() { return C.barLook == L"pills" || C.barLook == L"simplePills" || C.barLook == L"pillsGlass"; }
 // ---------------------------------------------------------------- do not disturb (the shell's own)
 // Middle click on the notification button. Pop-up cards stay away (reminders, alarms and calls still come) and, with
 // dndSilence, their sounds too. Saved in the mod's storage. The cards part (Explorer, ShellExperienceHost) reads it
@@ -11049,8 +11469,9 @@ bool BarButton(D2D1_RECT_F r, float radius, Col base, Col on) {
     return Clicked(r);
 }
 void Group(const D2D1_RECT_F& r) {
-    if (C.barStyle == L"transparent") return;
-    if (C.barStyle == L"pills") {
+    if (C.barLook == L"transparent") return;
+    if (C.barLook == L"pillsGlass") { GlassSheet(r, (r.bottom - r.top) / 2); return; }
+    if (C.barLook == L"pills") {
         float rad = (r.bottom - r.top) / 2;
         Fill(r, rad, T.layer1);
         Stroke(r, rad, T.outlineVariant);
@@ -11661,8 +12082,7 @@ D2D1_RECT_F DrawAiStrip(float right,float cy,float space,int mon,int& hot,float&
 #if PEBBLE_SHELL
 void DrawAiPanel(D2D1_RECT_F box) {
     int i=aiPopup;
-    Fill(box,16,T.layer0);
-    Stroke(box,16,T.layer0Border);
+    Sheet(box,16,T.layer0,T.layer0Border);
     float x=box.left,y=box.top;
     AiLogo(i,x+28,y+26,24);
     Text(aiNames[i],R(x+49,y+7,195,22),16,T.onLayer0,600);
@@ -11771,10 +12191,15 @@ void DrawBar(Surface& s) {
     float W = Vertical()?s.H():s.W(), m = BarMargin();
     BarRects& br = g_barRects[s.mon];
     D2D1_RECT_F bar = R(m, m, W - 2 * m, Hb());
-    if (C.barStyle == L"float") {
+    OnGlass colors(IsGlass(C.barLook));
+    if (C.barLook == L"floatGlass") GlassSheet(bar, 20);
+    else if (C.barLook == L"rectGlass") {  // its light only on the side towards the windows
+        const bool inner = Dock() == 1 || Dock() == 2;
+        GlassSheet({-30, inner ? 0.f : -30.f, W + 30, inner ? Hb() + 30 : Hb()}, 0);
+    } else if (C.barLook == L"float") {
         Fill(bar, 18, T.layer0);
         Stroke(bar, 18, T.layer0Border);
-    } else if (C.barStyle == L"hug" || C.barStyle == L"rect") {
+    } else if (C.barLook == L"hug" || C.barLook == L"rect") {
         Fill(bar, 0, T.layer0);
     }  // pills and transparent: no bar background
     float top = bar.top, h = Hb(), cy = top + h / 2;
@@ -11919,8 +12344,9 @@ void DrawBar(Surface& s) {
 
     float clockW = tw + (dt.empty() ? 0 : 4 + bw + 4 + dw);
     br.clock = R(plan.x[BClock],gTop,plan.w[BClock],gH);
-    if (C.barStyle != L"transparent") Fill(br.clock, gH / 2, T.layer1);
-    if (C.barStyle == L"pills") Stroke(br.clock, gH / 2, T.outlineVariant);
+    if (C.barLook == L"pillsGlass") Group(br.clock);
+    else if (C.barLook != L"transparent") Fill(br.clock, gH / 2, T.layer1);
+    if (C.barLook == L"pills") Stroke(br.clock, gH / 2, T.outlineVariant);
     float avail = br.clock.right - x - 10;
     bool showDate = !dt.empty() && clockW + timerW <= avail;
     if (!showDate) clockW = tw;
@@ -12128,7 +12554,8 @@ void DrawBar(Surface& s) {
         auto arrow = R(mirrored ? plan.x[BTray] + pinned.size()*step : edge - 30 - pinned.size()*step, cy - 15, 30, 30);
         s.traySplit = arrow.left + 15;
         auto pill=mirrored ? D2D1_RECT_F{plan.x[BTray],cy-15,arrow.right+full*open,cy+15} : D2D1_RECT_F{arrow.left-full*open,cy-15,edge,cy+15};
-        if (C.barStyle != L"transparent") Fill(pill,15,T.layer1);
+        if (C.barLook == L"pillsGlass") Group({pill.left,gTop,pill.right,gTop+gH});
+        else if (C.barLook != L"transparent") Fill(pill,15,T.layer1);
 
         auto& in = s.in;
         bool dragging = in.down && !s.movingIcon.empty() && std::abs(in.x-in.px) >= 6;
@@ -12159,7 +12586,7 @@ void DrawBar(Surface& s) {
         }
         for (size_t i=0; i<pinned.size(); ++i) drawItem(*pinned[i],mirrored ? plan.x[BTray] + 2 + i*step : arrow.right + i*step,true);
         // Keep the Modern outline continuous around the arrow and pinned icons.
-        bool modern = C.barStyle == L"pills";
+        bool modern = C.barLook == L"pills";
         bool toggle;
         if (modern) {
             bool over = Hover(arrow);
@@ -12171,7 +12598,7 @@ void DrawBar(Surface& s) {
             Stroke(pill,15,T.outlineVariant);
             toggle = Clicked(arrow);
         } else {
-            toggle = BarButton(arrow,15,g_trayOpen ? T.secondaryContainer : T.layer1,T.onLayer1);
+            toggle = BarButton(arrow,15,g_trayOpen ? T.secondaryContainer : IsGlass(C.barLook) ? Col{0,0,0,0} : T.layer1,T.onLayer1);
         }
         const bool panel = TrayDropsDown(s.mon);
         if (panel) g_trayOpen = false;
@@ -12344,8 +12771,7 @@ D2D1_SIZE_F PopupSize(PopKind k) {
 
 void DrawMediaPanel(D2D1_RECT_F box) {
     Scheme& k = T;  // the selected theme, not the cover colors
-    Fill(box, 23, k.layer0);
-    Stroke(box, 23, k.layer0Border);
+    Sheet(box, 23, k.layer0, k.layer0Border);
     float pad = 13, cs = box.bottom - box.top - 2 * pad;
     D2D1_RECT_F cover = R(box.left + pad, box.top + pad, cs, cs);
     if (S.art) Image(S.art.Get(), cover, 8);
@@ -12435,8 +12861,7 @@ void DrawClipboardPanel(D2D1_RECT_F box);
 void DrawCalculatorPanel(D2D1_RECT_F box);
 // The icons that are not pinned to the bar. Left and right click reach the app, the middle button pins to the bar.
 void DrawTrayPanel(D2D1_RECT_F box) {
-    Fill(box, 23, T.layer0);
-    Stroke(box, 23, T.outlineVariant);
+    Sheet(box, 23, T.layer0, T.outlineVariant);
     int n = 0;
     for (auto& t : g_tray) n += t.pin.empty();
     if (!n) {
@@ -12470,8 +12895,7 @@ void DrawTrayPanel(D2D1_RECT_F box) {
 }
 void DrawMiniPanel(D2D1_RECT_F box) {
     auto* t=MiniById(miniPopup);
-    Fill(box,16,T.layer0);
-    Stroke(box,16,T.layer0Border);
+    Sheet(box,16,T.layer0,T.layer0Border);
     if (!t) return;
     float x=box.left+10, y=box.top+10, w=box.right-x-10;
     DrawMiniIcon(*t,x+18,y+20,27,1);
@@ -12554,7 +12978,9 @@ void DrawPopup(Surface& s) {
     G.dc->CreateLayer(&layer);
     G.dc->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1::IdentityMatrix(), t), layer.Get());
     // soft shadow
-    for (int i = 3; i >= 1; i--) Fill(R(box.left - i, box.top - i + 2, box.right - box.left + 2 * i, box.bottom - box.top + 2 * i), 14.f + i, T.shadow.alpha(0.05f));
+    if (!IsGlass(C.panelLook) && C.panelLook != L"transparent")
+        for (int i = 3; i >= 1; i--) Fill(R(box.left - i, box.top - i + 2, box.right - box.left + 2 * i, box.bottom - box.top + 2 * i), 14.f + i, T.shadow.alpha(0.05f));
+    OnGlass colors(IsGlass(C.panelLook));
     if (S.popKind==PopKind::AiUsagePanel) DrawAiPanel(box);
     else if (S.popKind==PopKind::TaskPreview || S.popKind==PopKind::TaskMenu) {
         DrawMiniPanel(box);
@@ -12569,8 +12995,7 @@ void DrawPopup(Surface& s) {
     } else if (S.popKind == PopKind::Options) {
         DrawOptionPopup(box);
     } else {
-        Fill(box, 12, T.layer0);
-        Stroke(box, 12, T.layer0Border);
+        Sheet(box, 12, T.layer0, T.layer0Border);
         float x = box.left + 12, y = box.top + 12;
         if (S.popKind == PopKind::Resources) {
             float cw = (box.right - box.left - 24 - 24) / 3;
@@ -12859,6 +13284,7 @@ void PlacePopup() {
     RECT r{left,top,left+pw,top+ph};
     if (!g_popup->shown || !EqualRect(&g_popup->rc, &r) || g_popup->dpi != mon.dpi) {
         if (!g_popup->shown) { SnapAnim(Key("pop-open"), 0); SnapAnim(Key("pop-move"), 0); }
+        if (IsGlass(C.panelLook)) TakeShot(S.popMon);
         DropMiniThumb();
         Place(*g_popup, r, mon.dpi);
     }
@@ -14925,6 +15351,8 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 OnAudioSwitch(3, 0);  // the open device list follows changes made in Windows
                 OptionsTick(heartbeat);
                 PollStats();
+                if (SetLooks(C)) SetTimer(h, TIMER_REBUILD, 10, nullptr);  // battery saver and the like: glass or not
+                AskForDesk();
                 if (g_trayOpen || S.popKind == PopKind::Tray || !trayPins.empty() || NowMs() < trayEditUntil) {
                     PollTray();
                     if (NowMs() < trayEditUntil && g_settingsRedraw) g_settingsRedraw();
@@ -14967,6 +15395,9 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         case WM_SHELL_DATA:
             PullShared();
+            return 0;
+        case PebbleBehind::kFresh:
+            DirtyBars();
             return 0;
         case WM_SHELL_RELOAD:
             LoadConfig();
@@ -15094,6 +15525,7 @@ bool RenderSurface(Surface& s) {
         float lo=s.lo/s.S(),hi=s.hi/s.S();
         G.dc->PushAxisAlignedClip(Vertical()?R(0,lo,s.W(),hi-lo):R(lo,0,hi-lo,s.H()),D2D1_ANTIALIAS_MODE_ALIASED);
     }
+    ChooseBehind(s);
     DrawSurface(s);
     if(clip)G.dc->PopAxisAlignedClip();
     HRESULT hr = G.dc->EndDraw();
@@ -15736,6 +16168,7 @@ void PlaceSidebar() {
     LONG left=SB.side==1?area.left+(area.right-area.left-width)/2:Dock()==2 || SB.side==0?area.left:area.right-width, top=Dock()==1?area.bottom-height:area.top;
     RECT r{left,top,left+width,top+height};
     g_sidebar->mon = S.sidebarMon;
+    if (!g_sidebar->shown && IsGlass(C.panelLook)) TakeShot(S.sidebarMon);
     if (!g_sidebar->shown || !EqualRect(&g_sidebar->rc,&r) || g_sidebar->dpi!=dpi) Place(*g_sidebar,r,dpi,true);
     if (!SB.wide && SB.shownH) {
         SetWindowRgn(g_sidebar->hwnd,nullptr,FALSE);
@@ -16217,8 +16650,7 @@ void DrawOptions(int kind, float x, float y, float w) {
 }
 D2D1_SIZE_F OptionPopupSize() { return {330, OptionHeight(g_optPopup)}; }
 void DrawOptionPopup(D2D1_RECT_F box) {
-    Fill(box, 23, T.layer1);
-    Stroke(box, 23, T.outlineVariant);
+    Sheet(box, 23, T.layer1, T.outlineVariant);
     DrawOptions(g_optPopup, box.left, box.top, box.right - box.left);
 }
 
@@ -17121,7 +17553,7 @@ void DrawTimer(D2D1_RECT_F r) {
 }
 
 void DrawBottomGroup(D2D1_RECT_F r) {
-    Fill(r, 17, T.layer1);
+    Card(r, 17);
     if (SB.collapsed && !SB.wide) {
         D2D1_RECT_F b = R(r.left + 10, r.top + 10, 30, 30);
         if (Button(b, 15, Col{0, 0, 0, 0}, T.onLayer1)) SB.collapsed = false;
@@ -17160,6 +17592,11 @@ void DrawBottomGroup(D2D1_RECT_F r) {
 
 // ---------------------------------------------------------------- the panel
 
+void ShowNotifications(D2D1_RECT_F area) {
+    if (!Apart()) { DrawNotifications(area); return; }
+    Card(area, 17);
+    DrawNotifications({area.left + 8, area.top + 8, area.right - 8, area.bottom - 8});
+}
 void DrawSidebar(Surface& s) {
     bool open = S.sidebarOpen;
     float t = Animate(Key("sb-open"), open ? 1.f : 0.f, open ? 500.f : 200.f, open ? kExprDefault : kEmphAccel);
@@ -17190,20 +17627,27 @@ void DrawSidebar(Surface& s) {
     else G.dc->SetTransform(D2D1::Matrix3x2F::Translation(Dock()==1?0:Dock()==2 || SB.side==0?-slide:slide,Dock()==1?slide:0));
     D2D1_RECT_F panel = R(elev, wide && Dock() == 1 ? s.H() - gap - panelH : gap, W, panelH);
     // shadow
-    for (int i = 4; i >= 1; i--) Fill(R(panel.left - i, panel.top - i + 2, W + 2 * i, panel.bottom - panel.top + 2 * i), 19.f + i, T.shadow.alpha(0.05f));
-    Fill(panel, 19, T.layer0);
-    Stroke(panel, 19, T.layer0Border);
+    const auto& look = C.panelLook;
+    g_cards.clear();
+    OnGlass colors(IsGlass(look));
+    if (look == L"floatGlass" || look == L"rectGlass") GlassSheet(panel, look == L"rectGlass" ? 10 : 26);
+    else if (!Apart()) {
+        const float rad = look == L"rect" ? 10 : 19;
+        for (int i = 4; i >= 1; i--) Fill(R(panel.left - i, panel.top - i + 2, W + 2 * i, panel.bottom - panel.top + 2 * i), rad + i, T.shadow.alpha(0.05f));
+        Fill(panel, rad, T.layer0);
+        Stroke(panel, rad, T.layer0Border);
+    }
     float x = panel.left + pad, w = W - pad * 2, y = panel.top + pad + 5;
 
     // ---- header: uptime pill + system buttons
     std::wstring up = Fmt(L"Up %ls", Uptime().c_str());
     float upW = TextW(up, 16) + 25 + 8 + 24;
     D2D1_RECT_F upr = R(x, y, upW, 40);
-    Fill(upr, 20, T.layer1);
+    Card(upr, 20);
     WindowsLogo(upr.left + 12 + 12, y + 20, 18, T.onLayer0);
     Text(up, R(upr.left + 12 + 25 + 8, y, upW, 40), 16, T.onLayer0);
     D2D1_RECT_F sys = R(x + w - (4 * 40 + 8), y, 4 * 40 + 8, 48 - 8);
-    Fill(sys, 20, T.layer1);
+    Card(sys, 20);
     if (SB.edit) Fill(R(sys.left + 6, y + 2, 36, 36), 18, T.secondaryContainer);
     SysButton(R(sys.left + 4, y, 40, 40), SB.edit ? ic::check : ic::edit, [] {
         SB.edit = !SB.edit;
@@ -17224,7 +17668,7 @@ void DrawSidebar(Surface& s) {
     int sliders = 1 + (hasBright ? 1 : 0);
     float sh = 30, sliderCard = sliders * sh + (sliders - 1) * 8 + 8 + 18;
     D2D1_RECT_F sc = R(x, y, w, sliderCard);
-    Fill(sc, 17, T.layer1);
+    Card(sc, 17);
     float sy = y + 4 + 9;
     if (hasBright) {
         QuickSlider(0, R(x + 12, sy, w - 24, sh), S.brightness / 100.f, ic::brightness_low, ic::light_mode,
@@ -17257,7 +17701,7 @@ void DrawSidebar(Surface& s) {
         if (dt > 0.005f) {
             D2D1_RECT_F card = R(x, y, w, full * std::min(dt, 1.f));
             G.dc->PushAxisAlignedClip(card, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
-            Fill(R(x, y, w, full), 17, T.layer1);
+            Card(R(x, y, w, full), 17);
             Text(L"Output device", R(x + 16, y + 6, w - 60, 26), 13, T.subtext, 600);
             D2D1_RECT_F close = R(x + w - 36, y + 5, 28, 28);
             if (Button(close, 14, Col{0, 0, 0, 0}, T.onLayer1)) SB.devicesOpen = false;
@@ -17336,7 +17780,7 @@ void DrawSidebar(Surface& s) {
     if (!SB.edit) {
         if (!grid.empty()) {
             tgH = gridRows * cellH + (gridRows - 1) * tSp + tPad * 2;
-            Fill(R(x, y, w, tgH), 17, T.layer1);
+            Card(R(x, y, w, tgH), 17);
             for (size_t i = 0; i < grid.size(); i++) {
                 auto& s = spots[i];
                 Toggle t = all[grid[i].id];
@@ -17413,7 +17857,7 @@ void DrawSidebar(Surface& s) {
 
         int shownRows = std::max(1, gridRows);
         tgH = Animate(Key("tg-edit-h"), shownRows * cellH + (shownRows - 1) * tSp + tPad * 2, 220, kEmphDecel);
-        Fill(R(x, y, w, tgH), 17, T.layer1);
+        Card(R(x, y, w, tgH), 17);
         Stroke(R(x, y, w, tgH), 17, T.primary.alpha(.55f), 1.5f);
         if (grid.empty()) Text(L"No buttons", R(x, y, w, tgH), 13, T.subtext, 500, 1);
         auto tile = [&](int i, float tx, float ty, float tw, bool held) {
@@ -17453,7 +17897,7 @@ void DrawSidebar(Surface& s) {
         const float chipH = 38, chipW = (w - tPad * 2 - tSp) / 2;
         int restRows = (int)(rest.size() + 1) / 2;
         float boxH = 40 + (rest.empty() ? 34 : restRows * (chipH + tSp)) + 48;
-        Fill(R(x, y, w, boxH), 17, T.layer1);
+        Card(R(x, y, w, boxH), 17);
         Text(L"Add buttons", R(x + 16, y + 8, w - 32, 26), 13, T.subtext, 600);
         if (rest.empty()) Text(L"All of them are in use", R(x + 16, y + 38, w - 32, 26), 13, T.subtext, 450);
         for (int i = 0; i < (int)rest.size(); i++) {
@@ -17483,7 +17927,7 @@ void DrawSidebar(Surface& s) {
         if (ot > 0.005f && SB.optionShown) {
             float full = Animate(Key("sb-option-h"), OptionHeight(SB.optionShown), 220, kEmphDecel);
             G.dc->PushAxisAlignedClip(R(x, y, w, full * std::min(ot, 1.f)), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
-            Fill(R(x, y, w, full), 17, T.layer1);
+            Card(R(x, y, w, full), 17);
             DrawOptions(SB.optionShown, x, y, w);
             G.dc->PopAxisAlignedClip();
             y += full * ot + pad * std::min(ot, 1.f);
@@ -17495,14 +17939,15 @@ void DrawSidebar(Surface& s) {
         const float rest = panel.right - pad - (columnX + w + pad);
         SB.leftH = y - pad - columnY;
         const auto notes = R(columnX + w + pad, columnY, rest - side - pad, columnH);
-        DrawNotifications(notes);
+        ShowNotifications(notes);
         DrawBottomGroup(R(panel.right - pad - side, columnY, side, columnH));
     } else {
     float bottomH = SB.collapsed ? 50.f : 350.f;
     float bh = Animate(Key("sb-bottom"), bottomH, 400, kExprDefault);
     D2D1_RECT_F bottom = R(x, panel.bottom - pad - bh, w, bh);
-    if (!SB.edit) DrawNotifications({x, y, x + w, bottom.top - pad});
-    G.dc->PushAxisAlignedClip(bottom, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+    if (!SB.edit) ShowNotifications({x, y, x + w, bottom.top - pad});
+    const float rim = Apart() ? 8.f : 0.f;  // its shadow
+    G.dc->PushAxisAlignedClip({bottom.left - rim, bottom.top - rim, bottom.right + rim, bottom.bottom + rim}, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
     DrawBottomGroup(bottom);
     G.dc->PopAxisAlignedClip();
     }
@@ -17514,6 +17959,8 @@ void DrawSidebar(Surface& s) {
             else CloseSidebar();
         }
     if (s.in.click) SB.inputFocus = false;  // click outside the field
+    // Between parts that stand alone nothing is to be seen that could take a click: it closes the panel.
+    if (s.in.click && open && Apart() && !SB.edit && std::none_of(g_cards.begin(), g_cards.end(), [&](auto& r) { return In(r, s.in.cx / s.zoom, s.in.cy / s.zoom); })) CloseSidebar();
     G.dc->SetTransform(D2D1::Matrix3x2F::Identity());
 }
 
@@ -18115,8 +18562,7 @@ void OnClipTimer(UINT_PTR id) {
 }
 
 void DrawClipboardPanel(D2D1_RECT_F box) {
-    Fill(box, 23, T.layer0);
-    Stroke(box, 23, T.layer0Border);
+    Sheet(box, 23, T.layer0, T.layer0Border);
     const float pad = 14;
     float x = box.left + pad, w = box.right - box.left - 2 * pad, y = box.top + pad;
     Icon(ic::content_paste, x + 12, y + 16, 20, T.primary);
@@ -18262,8 +18708,7 @@ void CalcKey(wchar_t k) {
 }
 
 void DrawCalculatorPanel(D2D1_RECT_F box) {
-    Fill(box, 23, T.layer0);
-    Stroke(box, 23, T.layer0Border);
+    Sheet(box, 23, T.layer0, T.layer0Border);
     const float pad = 14;
     float x = box.left + pad, w = box.right - box.left - 2 * pad, y = box.top + pad;
     // keyboard (when the panel has the focus)
@@ -20089,7 +20534,9 @@ const std::vector<CPage>& Pages() {
                 {L"pushWindows",CT::Switch,L"Move tiled windows",ic::grid_view},
             }},
             {L"How it looks", ic::palette, {
-                {L"barStyle", CT::Chips, L"Shape", nullptr, {{L"hug",L"Hug"}, {L"float",L"Float"}, {L"rect",L"Rect"}, {L"simplePills",L"Pills"}, {L"pills",L"Pills (Modern)"}, {L"transparent",L"Transparent"}}},
+                {L"barStyle", CT::Chips, L"Shape", nullptr, {{L"hug",L"Hug"}, {L"float",L"Float"}, {L"rect",L"Rect"}, {L"simplePills",L"Pills"}, {L"pills",L"Pills (Modern)"}, {L"transparent",L"Transparent"}, {L"floatGlass",L"Float (Glass)"}, {L"rectGlass",L"Rect (Glass)"}, {L"pillsGlass",L"Pills (Glass)"}}},
+                {L"panelLink", CT::Switch, L"Panels match the bar", ic::swap_horiz},
+                {L"panelStyle", CT::Chips, L"Shape of the panels", nullptr, {{L"float",L"Float"}, {L"rect",L"Rect"}, {L"simplePills",L"Pills"}, {L"pills",L"Pills (Modern)"}, {L"transparent",L"Transparent"}, {L"floatGlass",L"Float (Glass)"}, {L"rectGlass",L"Rect (Glass)"}, {L"pillsGlass",L"Pills (Glass)"}}},
                 {L"barHeight", CT::Spin, L"Height", ic::open_with, {}, 28, 64, 2},
                 {L"barScale", CT::Chips, L"Size of its content", nullptr, {{L"pct100",L"100%"},{L"pct90",L"90%"},{L"pct80",L"80%"},{L"pct70",L"70%"}}},
             }},
@@ -20413,6 +20860,8 @@ std::wstring CurrentValue(const wchar_t* key) {
     if(k==L"revealParts")return b(C.parts);
     if(k==L"pushWindows")return b(C.push);
     if (k == L"barStyle") return C.barStyle;
+    if (k == L"panelStyle") return C.panelStyle;
+    if (k == L"panelLink") return b(C.panelLink);
     if (k == L"barHeight") return i(C.barHeight);
     if (k == L"barScale") return L"pct"+i(C.barScale);
     if (k == L"panelScale") return L"pct"+i(C.panelScale);
@@ -20491,6 +20940,7 @@ std::wstring CurrentValue(const wchar_t* key) {
 void SyncGestures();
 void ApplyConfigChange() {
     LoadConfig();
+    AskForDesk();
     SyncGestures();
     g_darkNow = C.theme != L"light";
     SyncClipListener(C.showClipboard);
@@ -20517,7 +20967,7 @@ const std::vector<CPage>& SimplePages() {
     static const auto pages = [] {
         auto filtered = Pages();
         static const std::set<std::wstring_view> keep = {
-            L"settingsApp",L"emojiPanel",L"oldMenus",L"oldDialogs",L"oldFiles",L"oldTools",L"fileSearch",L"fileNote",L"leaveGames",L"gameNote",L"openAtPointer",L"ws:apps",L"appWorkspaceFollow",L"altTab",L"altTabSize",L"altTabBackdrop",L"altTabWindows",L"altTabNote",L"language",L"barStyle",L"workspaceStyle",L"notificationCorner",L"previewCard",L"innerGap",L"outerGap",L"timeFormat",L"dateFormat",L"fontFamily",
+            L"settingsApp",L"emojiPanel",L"oldMenus",L"oldDialogs",L"oldFiles",L"oldTools",L"fileSearch",L"fileNote",L"leaveGames",L"gameNote",L"openAtPointer",L"ws:apps",L"appWorkspaceFollow",L"altTab",L"altTabSize",L"altTabBackdrop",L"altTabWindows",L"altTabNote",L"language",L"barStyle",L"panelLink",L"panelStyle",L"workspaceStyle",L"notificationCorner",L"previewCard",L"innerGap",L"outerGap",L"timeFormat",L"dateFormat",L"fontFamily",
             L"lockKeys",L"menuMotion",L"gestures",L"gestureReverse",L"gestureWindows",L"gesture3side",L"gesture3up",L"gesture3down",L"gesture4side",L"gesture4up",L"gesture4down",
             L"fullscreenMode",L"focusBorders",L"borderStyle",L"borderWidth",L"smoothResize",L"layoutCurve",L"wheelWorkspaces",L"secondaryBar",L"barHeight",L"floatsOnTop",
             L"barEdge",L"autoHideBar",L"revealParts",L"pushWindows",
@@ -22563,7 +23013,9 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"autoHideBar", L"çubuk gizle otomatik auto hide"},
         {L"revealParts", L"çubuk gizle bölüm reveal"},
         {L"pushWindows", L"çubuk gizle pencere it push"},
-        {L"barStyle", L"çubuk stil biçim style shape pill"},
+        {L"barStyle", L"çubuk stil biçim style shape pill cam glass"},
+        {L"panelLink", L"panel bildirim eşitle bağla link sync match cam glass"},
+        {L"panelStyle", L"panel bildirim notification stil biçim style shape pill cam glass saydam"},
         {L"barHeight", L"çubuk yükseklik height"},
         {L"barScale", L"çubuk boyut ölçek scale"},
         {L"hideTaskbar", L"windows görev çubuğu gizle taskbar"},
@@ -22727,6 +23179,7 @@ bool ItemUseful(const CItem& it) {
     if (k == L"transparentMode" || k == L"terminalTheme" || k == L"terminalNote") return false;  // only the mod has them
 #endif
     if (k == L"focusedOpacity" || k == L"unfocusedOpacity" || k == L"opaqueApps" || k == L"transparentBlur" || k == L"glassNote") return C.transparentMode;
+    if (k == L"panelStyle") return !C.panelLink;
     if (k == L"runPosition") return C.runPanel;
     if (k == L"clipboardShortcut") return C.showClipboard;
     if (k.starts_with(L"gesture") && k != L"gestures" && k != L"gesture:state") return C.gestures;
@@ -23939,12 +24392,14 @@ void DrawSurface(Surface& s) {
 // ============================================================================
 
 void RenderDue() {
+    if (!g_shots.empty() && !(g_sidebar && g_sidebar->shown) && !(g_popup && g_popup->shown)) g_shots.clear();
     for (auto& s : g_surfaces) if (s->shown && s->wakeAt && NowMs() >= s->wakeAt) s->dirty = true;
     for (size_t i = 0; i < g_surfaces.size(); i++) {
         Surface* s = g_surfaces[i].get();
         if (s->shown && s->dirty) {
             if (!RenderSurface(*s)) {
                 // Device lost: rebuild everything on the next tick.
+                DropGlass();
                 SetTimer(g_msgWnd, 3, 50, nullptr);
                 return;
             }
@@ -24048,6 +24503,8 @@ void UiMain() {
     StartQuiet();
 #endif
     SyncClipListener(C.showClipboard);
+    KeepOldPanel();
+    AskForDesk();
     RequestRefresh(WindowsChanged | SoundChanged);
     SetTimer(g_msgWnd, TIMER_SLOW, 1000, nullptr);
     wchar_t pref[8]{};
@@ -35458,6 +35915,7 @@ struct Veil {
     };
     std::vector<Under> under;
     std::vector<HWND> order;  // from the back, as they lie in the pane
+    std::vector<std::pair<HWND,double>> refused;  // gave no picture, and when
     ComPtr<IDCompositionVisual> live,pane;
     ComPtr<IDCompositionRectangleClip> edge;
     double made=0;        // when it was last put on the screen
@@ -35591,56 +36049,16 @@ bool BlurAllowed() {  // not while the battery is to be saved, nor over a remote
     }
     return yes;
 }
-// The desktop, one eighth of its size and blurred. BLUR BEGIN
-std::vector<uint32_t> Blurred(const uint32_t* px,int w,int h,int& W,int& H) {
-    constexpr int n=8;
-    W=(w+n-1)/n;
-    H=(h+n-1)/n;
-    std::vector<uint32_t> out(size_t(W)*H);
-    std::vector<float> now(size_t(W)*H*3),next(now.size());
-    for (int y=0;y<H;y++) for (int x=0;x<W;x++) {
-        int sum[3]{},count=0;
-        for (int v=y*n;v<std::min(h,y*n+n);v+=2) for (int u=x*n;u<std::min(w,x*n+n);u+=2) {
-            const uint32_t c=px[size_t(v)*w+u];
-            for (int s=0;s<3;s++) sum[s]+=c>>(s*8)&255;
-            count++;
-        }
-        for (int s=0;s<3;s++) now[(size_t(y)*W+x)*3+s]=float(sum[s])/count;
-    }
-    // Three times the mean of the neighbours is as good as a real one. The edge goes on as it is.
-    auto pass=[&](int length,int lines,size_t step,size_t line) {
-        constexpr int r=3;
-        for (int l=0;l<lines;l++) for (int s=0;s<3;s++) {
-            auto at=[&](int i){return now[l*line+std::clamp(i,0,length-1)*step+s];};
-            float sum=0;
-            for (int i=-r;i<=r;i++) sum+=at(i);
-            for (int i=0;i<length;i++) {
-                next[l*line+i*step+s]=sum/(2*r+1);
-                sum+=at(i+r+1)-at(i-r);
-            }
-        }
-        now.swap(next);
-    };
-    for (int i=0;i<3;i++) {
-        pass(W,H,3,size_t(W)*3);
-        pass(H,W,size_t(W)*3,3);
-    }
-    for (size_t i=0;i<out.size();i++) {
-        uint32_t c=0xff000000;
-        for (int s=0;s<3;s++) c|=uint32_t(std::clamp(now[i*3+s]+.5f,0.f,255.f))<<(s*8);
-        out[i]=c;
-    }
-    return out;
-}
-// BLUR END
+using PebbleBehind::Blurred;
 // Programs that play a wallpaper put a window of their own among those of the desktop. They are known by that, not by name.
 // Taking the desktop's picture holds the display up for about 20 ms. That is for a moment in which nothing moves.
 bool Calm(ULONGLONG now,bool must) {
     static ULONGLONG waiting=0;
     LASTINPUTINFO last{sizeof(last)};
     const bool calm=glides.empty() && !Dragging() && GetLastInputInfo(&last) && GetTickCount()-last.dwTime>700;
-    if (!calm && !waiting) waiting=now;
-    if (!calm && (!must || now-waiting<15000)) return false;
+    if (calm || !must) { waiting=0; return calm; }
+    if (!waiting) waiting=now;
+    if (now-waiting<15000) return false;
     waiting=0;
     return true;
 }
@@ -35678,6 +36096,8 @@ struct DeskPicture {
     RECT at{};
     std::atomic<bool> busy{false},moves{false};
     std::vector<uint32_t> last;   // the thread's
+    std::vector<uint32_t> clear;  // the larger one, for glass
+    int cw=0,ch=0;
     HANDLE thread=nullptr;
     // the window manager's
     HWND desk=nullptr;
@@ -35713,7 +36133,13 @@ struct DeskPicture {
                     auto small=Blurred(px,RW(r),RH(r),w,k);
                     me.moves=small!=me.last;
                     me.last=small;
+                    int cw=0,ch=0;
+                    std::vector<uint32_t> clear;
+                    if (PebbleBehind::asks.load()) clear=PebbleBehind::Quarter(px,RW(r),RH(r),cw,ch);
                     std::lock_guard g(me.lock);
+                    me.clear=std::move(clear);
+                    me.cw=cw;
+                    me.ch=ch;
                     me.fresh=std::move(small);
                     me.w=w;
                     me.h=k;
@@ -35819,6 +36245,24 @@ struct DeskPicture {
         surface->EndDraw();
         glideGpu.comp->Commit();
         shown=std::move(px);
+        Share(false);
+    }
+    // For the bar when it is made of glass. While one picture goes over to the next every third step will do.
+    void Share(bool now) {
+        static int step=0;
+        if (!PebbleBehind::asks.load() || shown.empty() || (!now && fadeFrom && ++step%3)) return;
+        PebbleBehind::Picture p;
+        p.soft=shown;
+        p.w=size.cx;
+        p.h=size.cy;
+        p.at=area;
+        {
+            std::lock_guard g(lock);
+            p.clear=clear;
+            p.cw=cw;
+            p.ch=ch;
+        }
+        PebbleBehind::Tell(std::move(p));
     }
     static std::vector<uint32_t> Between(const std::vector<uint32_t>& a,const std::vector<uint32_t>& b,int k) {
         std::vector<uint32_t> o(a.size());
@@ -35828,6 +36272,11 @@ struct DeskPicture {
             o[i]=0xff000000|rb|g;
         }
         return o;
+    }
+    bool Coming() {  // the first one, any moment now
+        if (surface) return true;
+        std::lock_guard g(lock);
+        return !fresh.empty() || (busy && GetTickCount64()-taken<150);
     }
     ComPtr<IDCompositionVisual> Show() {
         ComPtr<IDCompositionVisual> v;
@@ -35907,11 +36356,13 @@ bool PlaceUnders(Veil& v,const RECT& r,const std::vector<HWND>& front) {  // tru
     bool told=false;
     const double now=FrameNow();
     std::vector<Veil::Under> next;
+    std::erase_if(v.refused,[&](auto& x){return now-x.second>3000;});
     for (auto it=front.rbegin();it!=front.rend();++it) {  // from the back
         auto had=std::find_if(v.under.begin(),v.under.end(),[&](auto& u){return u.hwnd==*it;});
         Veil::Under u;
         if (had!=v.under.end()) { u=std::move(*had); v.under.erase(had); }
         u.hwnd=*it;
+        if (std::any_of(v.refused.begin(),v.refused.end(),[&](auto& x){return x.first==u.hwnd;})) continue;
         const RECT at=VisibleRect(u.hwnd),crop=PictureCrop(u.hwnd);
         const BYTE seen=SeenAlpha(u.hwnd);
         if (u.old && now>u.oldUntil) {
@@ -35924,8 +36375,9 @@ bool PlaceUnders(Veil& v,const RECT& r,const std::vector<HWND>& front) {  // tru
             ComPtr<IDCompositionVisual> picture;
             HTHUMBNAIL thumb{};
             if ((!u.visual && FAILED(c->CreateVisual(&u.visual))) || IsRectEmpty(&crop) || !TakePicture(v.blur,u.hwnd,seen,crop,picture,thumb)) {
+                told|=u.picture!=nullptr;
                 DropUnder(u);
-                told=true;
+                v.refused.push_back({u.hwnd,now});
                 continue;
             }
             u.visual->AddVisual(picture.Get(),TRUE,u.picture.Get());
@@ -36048,7 +36500,7 @@ void AnswerOwed() {
         auto it=std::find_if(veils.begin(),veils.end(),[](auto& v){return v.target==owed.hwnd;});
         const bool there=it!=veils.end() && it->blur && IsWindowVisible(it->blur);
         fresh=there && FrameNow()-it->made<50;
-        wait=!there && VeilWanted(n) && !Carried(n->hwnd) && GlassOf(n->hwnd);  // the desktop's picture is on its way
+        wait=!there && VeilWanted(n) && !Carried(n->hwnd) && GlassOf(n->hwnd) && deskPicture.Coming();
     } else {
         bool floats=false;
         wait=std::find(g_ignored.begin(),g_ignored.end(),owed.hwnd)==g_ignored.end() && !PassingWindow(owed.hwnd) && ShouldManage(owed.hwnd,floats);  // it opens just now
@@ -40821,6 +41273,15 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                     SyncRings();  // something may have come between a window and its ring
                     SyncCorners();
                     SyncVeils();
+                    {   // the glass of the bar needs the desktop's picture as well
+                        static HWND asked=nullptr;
+                        const HWND asks=PebbleBehind::asks;
+                        if (asks && !BusyFront()) {
+                            if (asks!=asked && deskPicture.surface) deskPicture.taken=0;  // once with the larger one
+                            deskPicture.Look();
+                        }
+                        asked=asks;
+                    }
                     break;
                 case TIMER_SWEEP:
                     if (!g_paused) Sweep();
