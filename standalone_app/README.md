@@ -27,7 +27,8 @@ Everything the [Windhawk mod](../README.md) has:
 - Search, Run, emoji and clipboard panels
 - Side panel with quick settings, calendar, tasks and timers, and Pebble's own notification cards
 - File Explorer, older windows, message boxes, Open and Save, right-click menus that slide open, Windows' Settings app and Task Manager in Pebble's colors, and Terminal, PowerShell and cmd too if you turn that on
-- Music, system load, session screen, a sign for Caps, Num and Scroll Lock, a button for the input language, nine color schemes, four included fonts and 12 languages
+- Music, system load, session screen, a sign for Caps, Num and Scroll Lock, a button for the input language, nine color schemes, four included fonts, four icon packs and 12 languages
+- Wallpapers of its own in the colors of the theme, or a picture of yours (off at first)
 
 This is **v1.0.1r2**, the same version as [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) in this repository.
 
@@ -67,6 +68,7 @@ Coming from the mod? Export your settings there under **Settings > Backup** and 
 - **Settings > System apps > Theme Terminal, PowerShell and cmd** is off at first. It changes Terminal's settings file, the colors of the old console window and PowerShell's start file. All of it is put back when you turn it off, and when Pebble Shell closes, crashes or is removed.
 - Glass turns solid with the battery saver, over a remote connection and without Windows' transparency effects. Glass and blur were not tried with two displays, and not with the real Wallpaper Engine in the app.
 - League of Legends is meant to be left alone, but this was not tried with the real game.
+- The wallpaper stays when Pebble Shell closes. The one you had comes back when you turn Pebble's off, after a crash and when you remove Pebble Shell. The pictures are in `%LOCALAPPDATA%\PebbleShell\Wallpapers`. This was not tried on a real desktop with the app.
 - Windows' taskbar is hidden by default; its tray icons are in the bar.
 - Windows that run as administrator cannot be moved or hidden, and shortcuts do not work while one is in front.
 - Settings are kept in `%LOCALAPPDATA%\PebbleShell`. There is no telemetry.
@@ -98,4 +100,4 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 It reads [pebble-shell.wh.cpp](../pebble-shell.wh.cpp), applies the small changes in [src/patches.txt](src/patches.txt) and writes to `out`: `PebbleShell.exe`, the two helpers, the two libraries and `PebbleShellAppSetup.exe`, which carries them. The download above was built this way from the mod in this repository.
 
-License: [GPL-3.0](../LICENSE). Hooking uses [MinHook](third_party/minhook/LICENSE.txt). The setup's look comes from [Pebble Shell Windhawk Installer](../installer/README.md). [Thanks](../README.md#thanks) to everyone whose work helped.
+License: [GPL-3.0](../LICENSE). Hooking uses [MinHook](third_party/minhook/LICENSE.txt). The [icons](third_party/icons/LICENSE.txt) are Material Symbols (Apache 2.0), Ionicons, Phosphor and Fluent System Icons (MIT). The setup's look comes from [Pebble Shell Windhawk Installer](../installer/README.md). [Thanks](../README.md#thanks) to everyone whose work helped.

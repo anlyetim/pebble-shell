@@ -45,6 +45,7 @@ inline BOOL Parameters(UINT action, UINT a, void* p, UINT flags) {
         Log((std::string(o.name) + " " + s).c_str());
         return TRUE;
     }
+    if (action == SPI_SETDESKWALLPAPER) { Log("wallpaper refused"); return FALSE; }
     if (action != SPI_SETWORKAREA) return ::SystemParametersInfoW(action, a, p, flags & ~(SPIF_UPDATEINIFILE | SPIF_SENDCHANGE));
     RECT r = *(RECT*)p;
     char s[100];

@@ -39,6 +39,7 @@ int Uninstall(bool quiet) {
     if (!EndOther()) return 1;
     SetAutostart(false);
     if (Storage().Text(kRunning) == L"1") RecoverAll();  // it was killed together with its guard
+    PebbleWall::PutBackNow();  // it stays when the app closes; now it goes, while the settings still know the old one
 #ifndef PEBBLE_TEST
     if (AdminTaskExists()) RemoveAdminTask();  // the one elevated piece; asks once
 #endif
