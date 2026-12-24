@@ -4,6 +4,7 @@
 #include "modsource.h"
 #include "system.h"
 #include <bcrypt.h>
+#include <cwchar>
 #include <shlobj.h>
 #include <tlhelp32.h>
 #include <map>
@@ -25,6 +26,7 @@ struct Windhawk {
     wstring version, dir, exe, data, engine, compiler;
     RegPath reg;
     wstring installedDll, installedRelease;  // installedRelease: v1.0r56, or words for an unknown one
+    int installedOrder = -1;  // installed release against this one: -1 older or unknown, 0 the same, 1 newer
     bool localCopyOn = false, interrupted = false;
 };
 
@@ -117,7 +119,10 @@ public:
             return w;
         }
         w.installedDll = GetText(Mod(w), L"LibraryFileName");
-        if (!w.installedDll.empty()) w.installedRelease = InstalledRelease(w);
+        if (!w.installedDll.empty()) {
+            w.installedRelease = InstalledRelease(w);
+            w.installedOrder = CompareReleases(w.installedRelease, PEBBLE_RELEASE);
+        }
         w.localCopyOn = !GetText(Local(w), L"LibraryFileName").empty() && !GetNumber(Local(w), L"Disabled", 0);
         w.interrupted = Exists(Join(BackupDir(), L"pending"));
         w.state = State::Ready;
@@ -155,7 +160,9 @@ public:
         }
         auto plan = PlanSettings(w);
         say(wstring(L"Pebble Shell ") + PEBBLE_RELEASE +
-            (w.installedDll.empty() ? L": new install" : L": update from " + w.installedRelease + L", active file is " + w.installedDll));
+            (w.installedDll.empty() ? L": new install"
+             : (w.installedOrder == 0 ? L": installed already, install again over " : w.installedOrder > 0 ? L": older than the installed " : L": update from ") +
+                   w.installedRelease + L", active file is " + w.installedDll));
         say(L"1. Compile for 32 and 64 bit in " + WorkDir());
         say(L"2. Back up the registry keys and the source to " + BackupDir());
         for (auto& l : PlanLibs(w)) say(L"   Compiler library to copy: " + l.second);
@@ -329,6 +336,19 @@ private:
     RegPath Mod(const Windhawk& w) const { return w.reg / L"Engine" / L"Mods" / id_; }
     RegPath Local(const Windhawk& w) const { return w.reg / L"Engine" / L"Mods" / (L"local@" + id_); }
     RegPath Writable(const Windhawk& w) const { return w.reg / L"Engine" / L"ModsWritable" / id_; }
+    // v1.0r58 -> 1,0,0,58 and v1.0.1 -> 1,0,1,0, so every v1.0rNN comes before v1.0.1. Empty if it is neither.
+    static vector<int> ReleaseOrder(const wstring& r) {
+        int a = 0, b = 0, c = 0, n = 0;
+        if (swscanf(r.c_str(), L"v%d.%dr%d%n", &a, &b, &c, &n) == 3 && n == (int)r.size()) return {a, b, 0, c};
+        if (swscanf(r.c_str(), L"v%d.%d.%d%n", &a, &b, &c, &n) == 3 && n == (int)r.size()) return {a, b, c, 0};
+        return {};
+    }
+    // -1: installed is older or unknown, 0: the same, 1: installed is newer.
+    static int CompareReleases(const wstring& installed, const wstring& ours) {
+        auto i = ReleaseOrder(installed), o = ReleaseOrder(ours);
+        if (i.empty() || o.empty()) return -1;
+        return i < o ? -1 : i == o ? 0 : 1;
+    }
     // The release written in a source: constexpr wchar_t kRelease[] = L"v1.0r57";
     static string ReleaseIn(const string& src) {
         static const string key = "kRelease[] = L\"";

@@ -22,10 +22,10 @@ $head=[Text.Encoding]::UTF8.GetString($mod,0,[Math]::Min(8192,$mod.Length))
 if($head -notmatch '(?m)^//\s+@id\s+pebble-shell\s*$'){throw 'The source is not pebble-shell'}
 if($head -notmatch '(?m)^//\s+@version\s+(\d+)\.(\d+)(?:\.(\d+))?'){throw 'The source has no version'}
 $ver=@([int]$Matches[1],[int]$Matches[2],[int]('0'+$Matches[3]),0)
-# The release name, written once in the mod: constexpr wchar_t kRelease[] = L"v1.0r57";
+# The release name, written once in the mod: constexpr wchar_t kRelease[] = L"v1.0.1"; (before: L"v1.0r58")
 $all=[Text.Encoding]::UTF8.GetString($mod)
-$found=[regex]::Matches($all,'(?m)^\s*constexpr\s+wchar_t\s+kRelease\[\]\s*=\s*L"(v\d+\.\d+r\d+)"\s*;')
-if($found.Count -ne 1){throw "The source must have exactly one line  constexpr wchar_t kRelease[] = L""v1.0r57"";  (found $($found.Count))"}
+$found=[regex]::Matches($all,'(?m)^\s*constexpr\s+wchar_t\s+kRelease\[\]\s*=\s*L"(v\d+\.\d+(?:r\d+|\.\d+))"\s*;')
+if($found.Count -ne 1){throw "The source must have exactly one line  constexpr wchar_t kRelease[] = L""v1.0.1"";  (found $($found.Count))"}
 $release=$found[0].Groups[1].Value
 $known=(Get-Content "$here\src\releases.txt" -Encoding UTF8|Where-Object{$_ -match '^[0-9a-f]{64} v'}) -join '\n'
 [IO.File]::WriteAllText("$obj\release.h","// Written by build.ps1.`n#define PEBBLE_RELEASE L""$release""`ninline const char* kKnownReleases = ""$known\n"";`n")
@@ -94,7 +94,7 @@ $hash=(Get-FileHash $out).Hash.ToLower()
 if($UpdateReadme){foreach($r in "$here\README.md","$here\README.tr.md"){
  $t=[IO.File]::ReadAllText($r)
  [IO.File]::WriteAllText($r,[regex]::Replace($t,"SHA-256: ``[^``]*``","SHA-256: ``$hash``"))
- $t=[IO.File]::ReadAllText($r);[IO.File]::WriteAllText($r,[regex]::Replace($t,"\*\*(1\.0 \u00B7 r\d+|v\d+\.\d+r\d+)\*\*","**$release**"))
+ $t=[IO.File]::ReadAllText($r);[IO.File]::WriteAllText($r,[regex]::Replace($t,"\*\*(1\.0 \u00B7 r\d+|v\d+\.\d+(?:r\d+|\.\d+))\*\*","**$release**"))
 }}
 "Built $out"
 "Size     $((Get-Item $out).Length) bytes"
