@@ -37,7 +37,7 @@ try{
 'Looking'
 Run --check-update "--test-update=$url";Ok "newer on GitHub ($rel < v1.0.9)" ($code -eq 0 -and $out -match "This file has $([regex]::Escape($rel)), the newest on GitHub is v1\.0\.9: newer")
 Ok 'generic user agent, no cookies, only the one question' ((Get-Content $log) -join "`n" -match '^GET /anlyetim/pebble-shell/releases/latest ua=PebbleShellInstaller cookie=no$' -and @(Get-Content $log).Count -eq 1)
-foreach($x in @(@('v1.0.1r3','newer'),@('v1.0.1r10','newer'),@('v1.0.2','newer'),@('v1.0r99','older, not used'))){Serve $x[0];Run --check-update "--test-update=$url";Ok "order: $($x[0]) is $($x[1].Split(',')[0]) than $rel" ($code -eq 0 -and $out -match ": $($x[1])")}
+foreach($x in @(@('v1.0.1r10','newer'),@('v1.0.1r98','newer'),@('v1.0.1r99','newer'),@('v1.0.1r1','older, not used'),@('v1.0.2','newer'),@('v1.0r99','older, not used'))){Serve $x[0];Run --check-update "--test-update=$url";Ok "order: $($x[0]) is $($x[1].Split(',')[0]) than $rel" ($code -eq 0 -and $out -match ": $($x[1])")}
 Serve $rel;Run --check-update "--test-update=$url";Ok 'the same release' ($code -eq 0 -and $out -match ': the same')
 Serve 'v1.0r58';Run --get-update "--test-update=$url";Ok 'older release is never fetched' ($code -eq 0 -and $out -match 'older, not used' -and (Asked 'download') -eq 0)
 Serve 'v1.0.9' 'badtag';Run --check-update "--test-update=$url";Ok 'a tag it does not know' ($code -eq 1 -and $out -match 'does not know: nightly')
