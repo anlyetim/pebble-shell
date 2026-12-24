@@ -23,6 +23,22 @@
 | **Çubuk**<br>Ekranın istediğin kenarında, üçü camdan dokuz biçimde.<br>Müzik, sistem yükü, tepsi simgeleri, saat ve düğmeler. | **Pencereler**<br>Döşemeli ya da serbest düzen, çalışma alanları,<br>panorama dahil birkaç Alt+Tab görünümü. |
 | **Arama**<br>Uygulama, dosya, hesaplama ve komut<br>tek kutudan. | **Bildirim merkezi**<br>Uygulamaya göre gruplanan mesajlar, hızlı ayarlar,<br>takvim, yapılacaklar ve zamanlayıcılar. |
 | **Her yerde aynı tema**<br>Dokuz renk, koyu ve açık. Dosya Gezgini, menüler,<br>Görev Yöneticisi, Ayarlar ve eski pencereler de uyar. | **12 dil**<br>Windows'un dilini kullanır,<br>istersen başkasını seçersin. |
+| **Duvar kâğıtları**<br>Temanın renklerinde on tasarım<br>ya da kendi resmin. | **Simgeler ve yazı tipleri**<br>Çizgili ya da dolu dört simge paketi ve dört yazı tipi,<br>görerek seçilir. |
+
+<br>
+
+## Duvar kâğıtları
+
+Pebble kendi duvar kâğıtlarını çiziyor. Temanın renklerini alıyorlar ve dikeyden 32:9'a kadar her ekran için kendi boyutunda hazırlanıyorlar.<br>Temayı değiştirince yenisi simgelerinin arkasında daire şeklinde açılıyor.
+
+<img src="preview/wallpaper-circle.webp" width="800" alt="Duvar kâğıdı temayla birlikte değişiyor ve daire şeklinde açılıyor">
+
+| | |
+| :---: | :---: |
+| <img src="preview/wallpaper-settings.webp" alt="Ayarlar: on tasarım ya da kendi resmin (Dalgalar, Ocean)"><br>Ayarlar: on tasarım ya da kendi resmin (Dalgalar, Ocean) | <img src="preview/wallpaper-dunes-orchid.webp" alt="Kum tepeleri, Orchid"><br>Kum tepeleri, Orchid |
+| <img src="preview/wallpaper-mountains-rose-light.webp" alt="Dağlar, Rose açık"><br>Dağlar, Rose açık | <img src="preview/wallpaper-paint-teal.webp" alt="Boya, Teal"><br>Boya, Teal |
+
+**Ayarlar > Duvar kâğıdı** sayfasından birini seçene kadar kapalılar. Kapatınca önceki duvar kâğıdın geri geliyor. Öncelik Wallpaper Engine ve benzeri programlarda.
 
 <br>
 
