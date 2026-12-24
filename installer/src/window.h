@@ -191,8 +191,13 @@ void ShowState() {
         title = site ? T(L"Windhawk comes first", L"Önce Windhawk gerekli") : T(L"This computer is not supported", L"Bu bilgisayar desteklenmiyor");
         text = g_found.message;
     } else {
-        title = wstring(installed ? T(L"Update to Pebble Shell ", L"Güncelle: Pebble Shell ") : T(L"Install Pebble Shell ", L"Kur: Pebble Shell ")) + version;
+        int order = installed ? g_found.installedOrder : -1;
+        title = order == 0 ? L"Pebble Shell " + version + T(L" is installed already", L" zaten kurulu")
+              : order > 0  ? wstring(T(L"A newer Pebble Shell is installed", L"Daha yeni bir Pebble Shell kurulu"))
+              : wstring(installed ? T(L"Update to Pebble Shell ", L"Güncelle: Pebble Shell ") : T(L"Install Pebble Shell ", L"Kur: Pebble Shell ")) + version;
         text = installed ? T(L"•  Installed now: ", L"•  Şu an kurulu: ") + g_found.installedRelease + L"\n" : wstring();
+        if (order == 0) text += T(L"•  You can install it again, for example to repair it.\n", L"•  Örneğin onarmak için yeniden kurabilirsiniz.\n");
+        if (order > 0) text += T(L"•  This setup has the older ", L"•  Bu kurulumdaki sürüm daha eski: ") + version + L"\n";
         text += T(L"•  The code is compiled on this computer, in about half a minute.\n", L"•  Kod bu bilgisayarda derlenir, yaklaşık yarım dakika sürer.\n");
         text += installed ? T(L"•  Your settings stay. Only new settings are added.\n", L"•  Ayarlarınız kalır. Yalnızca yeni ayarlar eklenir.\n") : L"";
         text += T(L"•  If something goes wrong, everything is put back as it was.\n", L"•  Bir sorun çıkarsa her şey eski haline döner.\n");
@@ -205,7 +210,7 @@ void ShowState() {
     SetWindowTextW(g_title, title.c_str());
     SetWindowTextW(g_body, text.c_str());
     SetWindowTextW(g_status, ready ? (L"Windhawk " + g_found.version).c_str() : L"");
-    SetText(g_main, site ? T(L"Open windhawk.net", L"windhawk.net'i aç") : installed ? T(L"Update", L"Güncelle") : T(L"Install", L"Kur"));
+    SetText(g_main, site ? T(L"Open windhawk.net", L"windhawk.net'i aç") : !installed ? T(L"Install", L"Kur") : g_found.installedOrder == 0 ? T(L"Install again", L"Yeniden kur") : g_found.installedOrder > 0 ? T(L"Install anyway", L"Yine de kur") : T(L"Update", L"Güncelle"));
     SetText(g_close, T(L"Close", L"Kapat"));
     EnableWindow(g_main, ready || site);
     g_shield = ready && !g_opt.test && !Elevated();
