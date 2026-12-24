@@ -337,9 +337,10 @@ private:
     RegPath Local(const Windhawk& w) const { return w.reg / L"Engine" / L"Mods" / (L"local@" + id_); }
     RegPath Writable(const Windhawk& w) const { return w.reg / L"Engine" / L"ModsWritable" / id_; }
 public:  // also used for the newest release on GitHub (latest.h)
-    // v1.0r58 -> 1,0,0,58 and v1.0.1 -> 1,0,1,0, so every v1.0rNN comes before v1.0.1. Empty if it is neither.
+    // v1.0r58 -> 1,0,0,58, v1.0.1 -> 1,0,1,0, v1.0.1r1 -> 1,0,1,1: v1.0rNN < v1.0.1 < v1.0.1rNN < v1.0.2. Empty if it is neither.
     static vector<int> ReleaseOrder(const wstring& r) {
-        int a = 0, b = 0, c = 0, n = 0;
+        int a = 0, b = 0, c = 0, d = 0, n = 0;
+        if (swscanf(r.c_str(), L"v%d.%d.%dr%d%n", &a, &b, &c, &d, &n) == 4 && n == (int)r.size()) return {a, b, c, d};
         if (swscanf(r.c_str(), L"v%d.%dr%d%n", &a, &b, &c, &n) == 3 && n == (int)r.size()) return {a, b, 0, c};
         if (swscanf(r.c_str(), L"v%d.%d.%d%n", &a, &b, &c, &n) == 3 && n == (int)r.size()) return {a, b, c, 0};
         return {};
