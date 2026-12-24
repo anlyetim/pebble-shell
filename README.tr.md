@@ -12,7 +12,7 @@
 <a href="installer/README.tr.md"><img src="installer/images/button-tr.svg" height="48" alt="Pebble Shell Windhawk Installer, kendi sayfasını açar"></a>
 <a href="standalone_app/README.tr.md"><img src="standalone_app/images/button-tr.svg" height="48" alt="Bağımsız uygulama, kendi sayfasını açar"></a>
 
-<img src="preview/orchid-english.webp" width="900" alt="Ayarlar ve yan panel, Orchid teması">
+<img src="preview/glass-orchid.webp" width="900" alt="Cam: çubuk ve yan panel, Orchid teması">
 
 <br>
 
@@ -30,9 +30,10 @@
 
 | | |
 | :---: | :---: |
-| <img src="preview/amoled-japanese.webp" alt="AMOLED, Japonca: 12 dil"><br>AMOLED, Japonca: 12 dil | <img src="preview/ocean-german.webp" alt="Ocean, Almanca: çubuk biçimleri ve emoji paneli"><br>Ocean, Almanca: çubuk biçimleri ve emoji paneli |
+| <img src="preview/glass-sunset-light.webp" alt="Cam, Sunset açık: saat ve yan panel"><br>Cam, Sunset açık: saat ve yan panel | <img src="preview/glass-forest-turkish.webp" alt="Cam, Forest, Türkçe: Terminal ve sistem uygulamaları için tema"><br>Cam, Forest, Türkçe: Terminal ve sistem uygulamaları için tema |
+| <img src="preview/amoled-japanese.webp" alt="AMOLED, Japonca: 12 dil"><br>AMOLED, Japonca: 12 dil | <img src="preview/glass-ocean.webp" alt="Cam hap, Ocean: müzik ve yan panel"><br>Cam hap, Ocean: müzik ve yan panel |
 | <img src="preview/forest-french.webp" alt="Forest, Fransızca: pencere düzeni ve yan panel"><br>Forest, Fransızca: pencere düzeni ve yan panel | <img src="preview/sunset-light-spanish.webp" alt="Sunset açık, İspanyolca: Alt+Tab görünümleri"><br>Sunset açık, İspanyolca: Alt+Tab görünümleri |
-| <img src="preview/rose-turkish.webp" alt="Rose, Türkçe: gece ışığı ve uyanık tutma"><br>Rose, Türkçe: gece ışığı ve uyanık tutma | <img src="preview/teal-light-italian.webp" alt="Teal açık, İtalyanca: diller ve emoji paneli"><br>Teal açık, İtalyanca: diller ve emoji paneli |
+| <img src="preview/glass-rose-turkish.webp" alt="Cam hap, Rose, Türkçe: pencere ayarları"><br>Cam hap, Rose, Türkçe: pencere ayarları | <img src="preview/teal-light-italian.webp" alt="Teal açık, İtalyanca: diller ve emoji paneli"><br>Teal açık, İtalyanca: diller ve emoji paneli |
 | <img src="preview/crimson-korean.webp" alt="Crimson, Korece: kısayollar ve emoji paneli"><br>Crimson, Korece: kısayollar ve emoji paneli | <img src="preview/explorer-transparent-teal.webp" alt="Teal: temalı, saydam Dosya Gezgini"><br>Teal: temalı, saydam Dosya Gezgini |
 
 <br>
