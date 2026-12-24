@@ -40,7 +40,7 @@
 /*
 # Pebble Shell
 
-**Version: v1.0r68**
+**Version: v1.0r69**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -6895,6 +6895,7 @@ struct Surface {
     int zone=0, extent=0, lo=0, hi=0;
     int cuts[2]{};
     double hoverTime=0, frameTime=0;
+    double wakeAt=0;  // see WakeIn
     float reveal=0;
     bool hand = false;
     struct TrayHit { D2D1_RECT_F box; std::wstring identity; };
@@ -6909,6 +6910,19 @@ struct Surface {
 };
 
 Surface* g_cur;  // surface being drawn
+// The surface being drawn is to be drawn again in so many ms, and not before if nothing else happens.
+void WakeIn(double ms) {
+    const double at = NowMs() + ms;
+    if (g_cur && (!g_cur->wakeAt || at < g_cur->wakeAt)) g_cur->wakeAt = at;
+}
+// A blinking caret: solid while typing, then on for 600 ms of each second. It needs a frame when it comes or goes, not all the
+// time in between. What else may have changed meanwhile shows a quarter of a second later at most.
+bool CaretOn(double changed) {
+    const double now = NowMs(), phase = fmod(now, 1000);
+    const bool typing = now - changed < 500;
+    WakeIn(std::min(250., (typing ? changed + 500 - now : phase < 600 ? 600 - phase : 1000 - phase) + 1));
+    return typing || phase < 600;
+}
 Input& In() { return g_cur->in; }
 
 bool Hover(const D2D1_RECT_F& r) {
@@ -7145,7 +7159,7 @@ struct Config {
     std::wstring swipes[6];  // three fingers sideways, up, down, then four
 } C;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0r68";
+constexpr wchar_t kRelease[] = L"v1.0r69";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -14284,6 +14298,7 @@ bool RenderSurface(Surface& s) {
     if (!s.target) return false;
     g_cur = &s;
     s.hand = false;
+    s.wakeAt = 0;
     bool before = g_frameWanted;
     g_frameWanted = false;
     G.dc->SetTarget(s.target.Get());
@@ -14714,11 +14729,10 @@ void EditDraw(std::wstring& text, D2D1_RECT_F box, float size, Col color, bool f
     }
     if (focus) {
         // solid while typing, then blinking
-        if (NowMs() - e.changed < 500 || fmod(NowMs(), 1000) < 600) {
+        if (CaretOn(e.changed)) {
             float x = box.left - e.scroll + cx;
             Line(x + 1, box.top + h / 2 - size * .62f, x + 1, box.top + h / 2 + size * .62f, T.primary, 1.5f);
         }
-        g_frameWanted = true;
     }
     G.dc->PopAxisAlignedClip();
 }
@@ -16220,10 +16234,9 @@ void DrawTodo(D2D1_RECT_F r) {
         G.brush->SetColor(T.onLayer2.d2d());
         G.dc->DrawTextLayout(origin, lay.Get(), G.brush.Get());
     } else if (!focus) Text(L"Add a task", R(field.left + 12, field.top, fieldW, 40), 15, T.outline);
-    if (focus && (NowMs() - ed.changed < 500 || fmod(NowMs(), 1000) < 600))
+    if (focus && CaretOn(ed.changed))
         Line(origin.x + caretX + 1, origin.y + caretY + 2, origin.x + caretX + 1, origin.y + caretY + 19, T.primary, 1.5f);
     G.dc->PopAxisAlignedClip();
-    if (focus) g_frameWanted = true;
     if (Button(add, 12, T.primary, T.onPrimary)) submit();
     Icon(ic::add, add.left + 20, add.top + 20, 22, T.onPrimary);
 }
@@ -18368,7 +18381,7 @@ void DrawRun(Surface& s) {
         RN.error.clear();
         StartRun(Trim(run), admin);
     } else if (esc || (s.in.click && !Clicked(pill) && !Clicked(list))) CloseRun();
-    g_frameWanted = true;  // the caret
+    WakeIn(50);  // the caret, and results that come in from another thread
 }
 void OnRunResult(bool ok, std::wstring* typed) {
     std::unique_ptr<std::wstring> text(typed);
@@ -19093,7 +19106,7 @@ void DrawOverview(Surface& s) {
         EditDraw(OV.query, R(sb.left + 54, sb.top, swA - 70, 52), 15, T.onLayer0, true, C.fileSearch ? L"Search, calculate, run or find files" : L"Search, calculate or run", T.subtext);
         Clicked(sb);  // a click in the field keeps the overview open
     }
-    g_frameWanted = true;
+    WakeIn(50);  // the caret, results that come in, windows that change; what moves asks for its own frames
 
     bool enter = false, esc = false;
     for (UINT k : s.in.keys) {
@@ -21619,7 +21632,7 @@ void DrawKeySheet(Surface& s, float t) {
     auto done = [&] {
         G.dc->PopLayer();
         G.dc->SetTransform(D2D1::Matrix3x2F::Identity());
-        g_frameWanted = true;  // the caret blinks
+        WakeIn(50);  // the caret, and results that come in from another thread
     };
     Fill(R(0, 0, W, H), 22, T.layer0);
     Stroke(R(0, 0, W, H), 22, T.layer0Border);
@@ -23125,6 +23138,7 @@ void DrawSurface(Surface& s) {
 // ============================================================================
 
 void RenderDue() {
+    for (auto& s : g_surfaces) if (s->shown && s->wakeAt && NowMs() >= s->wakeAt) s->dirty = true;
     for (size_t i = 0; i < g_surfaces.size(); i++) {
         Surface* s = g_surfaces[i].get();
         if (s->shown && s->dirty) {
@@ -23268,6 +23282,8 @@ void UiMain() {
             if (S.popKind != PopKind::None && !S.popPinned) timeout = 30;
             else if (S.hoverKind != PopKind::None) timeout = 40;
         }
+        if (count == 1) for (auto& s : g_surfaces)
+            if (s->shown && s->wakeAt) timeout = std::min<DWORD>(timeout, DWORD(std::clamp(s->wakeAt - NowMs(), 1., 1000.)));
         if(C.autoHide && count==1) timeout=std::min<DWORD>(timeout,20);
         DWORD r = MsgWaitForMultipleObjectsEx(count, waits, timeout, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
         if (r == WAIT_OBJECT_0) break;
@@ -33757,9 +33773,13 @@ struct Requests {
 // REQUESTS END
 [[clang::no_destroy]] Requests requests;
 bool Dragging();
+ULONGLONG wrongSince = 0;  // the order: for the problem report
 void KeepFloatsAbove() {
-    if (!S.floatsOnTop || S.floatAll || g_paused || Dragging()) return;
-    if (std::none_of(g_wins.begin(), g_wins.end(), [](Node* n) { return n->state == State::Floating && !n->hiddenByWm; })) return;
+    if (!S.floatsOnTop || S.floatAll || g_paused || Dragging() ||
+        std::none_of(g_wins.begin(), g_wins.end(), [](Node* n) { return n->state == State::Floating && !n->hiddenByWm; })) {
+        wrongSince = 0;
+        return;
+    }
     struct Found { std::vector<HWND> windows, owners; std::vector<Lying> lying; } found;
     EnumWindows([](HWND h, LPARAM p) WINAPI -> BOOL {
         auto& all = *reinterpret_cast<Found*>(p);
@@ -33796,7 +33816,6 @@ void KeepFloatsAbove() {
     for (auto& move : plan) wrong.push_back(found.windows[move.first]);
     const auto now = GetTickCount64();
     requests.Look(wrong, now);
-    static ULONGLONG wrongSince = 0;
     if (!wrong.empty()) {
         if (!wrongSince) { wrongSince = now; focusNotes.repairs++; }
         focusNotes.longest = std::max<int>(focusNotes.longest, int(std::min<ULONGLONG>(now - wrongSince, 60000)));
