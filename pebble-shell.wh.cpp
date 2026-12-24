@@ -12292,7 +12292,7 @@ std::wstring Uptime() {
 
 void PopupHeader(float x, float& y, const wchar_t* icon, const std::wstring& label, Col fg) {
     Icon(icon, x + 10, y + 11, 19, fg);
-    Text(label.c_str(), R(x + 26, y, 260, 22), 15, fg, 600);
+    Text(label.c_str(), R(x + 26, y, std::max(260.f, TextW(label.c_str(), 15, 600) + 2), 22), 15, fg, 600);
     y += 28;
 }
 
@@ -12314,7 +12314,8 @@ D2D1_SIZE_F PopupSize(PopKind k) {
     switch (k) {
         case PopKind::Resources: return {C.showResources ? 470.f : 300.f, 128};
         case PopKind::Media: return {440, 160};
-        case PopKind::Clock: return {260, 96};
+        // The long date sets the width: wide fonts and some languages need more than the usual 260.
+        case PopKind::Clock: return {std::max(260.f, std::ceil(TextW(LongDate(S.now), 15, 600)) + 12 + 26 + 14), 96};
         case PopKind::Battery: return {220, 84};
         case PopKind::Clipboard: return {380, 460};
         case PopKind::Calculator: return {300, 420};
