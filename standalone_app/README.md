@@ -30,7 +30,7 @@ Everything the [Windhawk mod](../README.md) has:
 - Music, system load, session screen, a sign for Caps, Num and Scroll Lock, a button for the input language, nine color schemes, four included fonts, four icon packs and 12 languages
 - Wallpapers of its own in the colors of the theme, or a picture of yours (off at first)
 
-This is **v1.0.1r2**, the same version as [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) in this repository.
+This is **v1.0.1r4**, the same version as [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) in this repository.
 
 ## App or mod?
 
@@ -88,7 +88,7 @@ The files are not signed, and the app loads code into other programs, so SmartSc
 (Get-FileHash .\PebbleShellAppSetup.exe).Hash
 ```
 
-SHA-256: `b43bd495b5c10e5384390849ca0b33acbc707754328544788ccd36cd9f7295c3`
+SHA-256: `ed3776f889a93635c6bb8241efef9a2f923cdedf204c47e608758faa5c1c23e1`
 
 ## Build it yourself
 

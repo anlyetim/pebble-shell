@@ -30,7 +30,7 @@
 - Müzik, sistem yükü, oturum ekranı, Caps, Num ve Scroll Lock göstergesi, giriş dili düğmesi, dokuz renk şeması, birlikte gelen dört yazı tipi, dört simge paketi ve 12 dil
 - Temanın renklerinde kendi duvar kâğıtları ya da senin seçtiğin bir resim (başta kapalı)
 
-Bu sürüm **v1.0.1r2**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) ile aynı.
+Bu sürüm **v1.0.1r4**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) ile aynı.
 
 ## Uygulama mı, mod mu?
 
@@ -88,7 +88,7 @@ Dosyalar imzasız ve uygulama diğer programlara kod yüklediği için SmartScre
 (Get-FileHash .\PebbleShellAppSetup.exe).Hash
 ```
 
-SHA-256: `b43bd495b5c10e5384390849ca0b33acbc707754328544788ccd36cd9f7295c3`
+SHA-256: `ed3776f889a93635c6bb8241efef9a2f923cdedf204c47e608758faa5c1c23e1`
 
 ## Kendin derle
 
