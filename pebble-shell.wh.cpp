@@ -40,7 +40,7 @@
 /*
 # Pebble Shell
 
-**Version: v1.0.1r1**
+**Version: v1.0.1r2**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -187,7 +187,7 @@ Notification cards adapted from Compact Notifications 1.2 by Wheatlay,
 with detection techniques from Toast auto-dismiss by nikitor32 and
 Notifications placement by m417z.
 
-The width of the clock panel was contributed by DaeyangTQH.
+The width of the clock panel and the input language button were contributed by DaeyangTQH.
 
 These mods were studied while Pebble Shell was developed. Thank you to
 their authors:
@@ -465,6 +465,7 @@ Licensed under GPL-3.0.
   $name: Input language button
   $name:tr: Giriş dili düğmesi
   $description: Shows the language you are typing in, and あ while Japanese types kana. Click for the next language, right click to switch between あ and Latin letters. Hidden while only one language is installed.
+  $description:tr: Yazdığınız dili, Japoncada kana yazılırken あ gösterir. Tıklayınca sıradaki dile geçer, sağ tık あ ile Latin harfleri arasında değiştirir. Tek dil yüklüyken görünmez.
 - showBattery: true
   $name: Battery in the bar
   $name:tr: Çubukta pil göstergesi
@@ -7280,24 +7281,35 @@ bool CaretOn(double changed) {
 }
 Input& In() { return g_cur->in; }
 
+// While a list is drawn, nothing outside of it reacts: a row that is only partly inside is cut off for the eye, and it must
+// not take a click from what lies below or above the list either.
+const D2D1_RECT_F* g_within = nullptr;
+struct Within {
+    const D2D1_RECT_F* was = g_within;
+    Within(const D2D1_RECT_F& list) { g_within = &list; }
+    ~Within() { g_within = was; }
+    Within(const Within&) = delete;
+};
+bool Reached(const D2D1_RECT_F& r, float x, float y) { return In(r, x, y) && (!g_within || In(*g_within, x, y)); }
+
 bool Hover(const D2D1_RECT_F& r) {
-    return g_cur && g_cur->in.inside && In(r, g_cur->in.x / g_cur->zoom, g_cur->in.y / g_cur->zoom);
+    return g_cur && g_cur->in.inside && Reached(r, g_cur->in.x / g_cur->zoom, g_cur->in.y / g_cur->zoom);
 }
 
 bool Clicked(const D2D1_RECT_F& r) {
-    if (!g_cur || !g_cur->in.click || !In(r, g_cur->in.cx / g_cur->zoom, g_cur->in.cy / g_cur->zoom)) return false;
+    if (!g_cur || !g_cur->in.click || !Reached(r, g_cur->in.cx / g_cur->zoom, g_cur->in.cy / g_cur->zoom)) return false;
     g_cur->in.click = false;
     return true;
 }
 
 bool RightClicked(const D2D1_RECT_F& r) {
-    if (!g_cur || !g_cur->in.rclick || !In(r, g_cur->in.cx / g_cur->zoom, g_cur->in.cy / g_cur->zoom)) return false;
+    if (!g_cur || !g_cur->in.rclick || !Reached(r, g_cur->in.cx / g_cur->zoom, g_cur->in.cy / g_cur->zoom)) return false;
     g_cur->in.rclick = false;
     return true;
 }
 
 bool MiddleClicked(const D2D1_RECT_F& r) {
-    if (!g_cur || !g_cur->in.mclick || !In(r, g_cur->in.cx / g_cur->zoom, g_cur->in.cy / g_cur->zoom)) return false;
+    if (!g_cur || !g_cur->in.mclick || !Reached(r, g_cur->in.cx / g_cur->zoom, g_cur->in.cy / g_cur->zoom)) return false;
     g_cur->in.mclick = false;
     return true;
 }
@@ -7516,7 +7528,7 @@ struct Config {
     std::wstring swipes[6];  // three fingers sideways, up, down, then four
 } C;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0.1r1";
+constexpr wchar_t kRelease[] = L"v1.0.1r2";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -10435,7 +10447,7 @@ void DismissNotes(std::vector<uint32_t> ids, bool all) {
         try {
             auto lis = winrt::Windows::UI::Notifications::Management::UserNotificationListener::Current();
             if (all) lis.ClearNotifications();
-            else for (auto id : ids) lis.RemoveNotification(id);
+            else for (auto id : ids) try { lis.RemoveNotification(id); } catch (...) {}  // one that Windows no longer has must not keep the others
         } catch (...) {
         }
         if (all) g_noteHistory.clear();
@@ -10839,10 +10851,9 @@ struct Behind {
 };
 Behind g_deskBehind;
 std::map<int, Behind> g_shots;   // by display, while a panel is open there
+Behind g_osdShot, g_pickerShot;  // the same for an indicator and the color picker, while they are shown
 const Behind* g_back = nullptr;  // of the surface that is being drawn
-void TakeShot(int mon) {         // before a panel covers it
-    if (mon < 0 || mon >= (int)g_mons.size() || g_shots.contains(mon)) return;
-    const RECT rc = g_mons[mon].rc;
+void Shoot(const RECT& rc, Behind& into) {
     const int w = rc.right - rc.left, h = rc.bottom - rc.top;
     HDC screen = GetDC(nullptr), mem = CreateCompatibleDC(screen);
     BITMAPINFO bi{};
@@ -10858,12 +10869,18 @@ void TakeShot(int mon) {         // before a panel covers it
             p.at = rc;
             p.soft = PebbleBehind::Blurred((uint32_t*)bits, w, h, p.w, p.h);
             p.clear = PebbleBehind::Quarter((uint32_t*)bits, w, h, p.cw, p.ch);
-            g_shots[mon].Set(p);
+            into.Set(p);
         }
         DeleteObject(bmp);
     }
     DeleteDC(mem);
     ReleaseDC(nullptr, screen);
+}
+void TakeShot(int mon) {         // before a panel covers it
+    if (mon < 0 || mon >= (int)g_mons.size() || g_shots.contains(mon)) return;
+    Behind shot;
+    Shoot(g_mons[mon].rc, shot);
+    if (shot.soft) g_shots[mon] = std::move(shot);
 }
 void ChooseBehind(const Surface& s) {
     g_back = nullptr;
@@ -10883,6 +10900,8 @@ void ChooseBehind(const Surface& s) {
     } else if ((s.kind == Kind::Sidebar || s.kind == Kind::Popup) && IsGlass(C.panelLook)) {
         auto it = g_shots.find(s.kind == Kind::Sidebar ? S.sidebarMon : S.popMon);
         if (it != g_shots.end()) g_back = &it->second;
+    } else if ((s.kind == Kind::Osd || s.kind == Kind::Picker) && IsGlass(C.panelLook)) {
+        g_back = s.kind == Kind::Osd ? &g_osdShot : &g_pickerShot;
     }
 }
 void DropGlass();
@@ -10905,7 +10924,7 @@ std::map<std::tuple<int,int,int,int>, Lens> g_lenses;
 void DropGlass() {  // the device is gone, or nothing is made of glass any more
     g_lenses.clear();
     g_shots.clear();
-    g_deskBehind = {};
+    g_deskBehind = g_osdShot = g_pickerShot = {};
     g_back = nullptr;
 }
 constexpr float kBend = 40, kRim = 20;
@@ -11010,7 +11029,8 @@ void GlassSheet(const D2D1_RECT_F& at, float radius) {
         }
         // the tint: from the theme, just enough to read on
         const Col tint = T.dark ? Mix(T.primaryContainer, Col{.04f, .04f, .055f, 1}, .22f) : Mix(T.primaryContainer, Col{1, 1, 1, 1}, .18f);
-        Fill(r, 0, tint.alpha(T.dark ? .42f : .60f));
+        const bool brief = g_cur->kind == Kind::Osd || g_cur->kind == Kind::Picker;  // seen for a moment, often over a white page
+        Fill(r, 0, tint.alpha(!T.dark ? .60f : brief ? .64f : .42f));
     } else Fill(r, 0, T.background);
     {  // light from above
         ComPtr<ID2D1GradientStopCollection> stops;
@@ -14360,7 +14380,7 @@ bool PollForeground() {
 }
 
 // ---- the input language button. Windows tells no other program when the language or the kana mode changes, so it is
-// looked up a few times a second while the button is on. On a thread of its own: the input method has to be asked with
+// looked up a few times a second while the button is on, and every few seconds while there is only one language. On a thread of its own: the input method has to be asked with
 // a message that waits for its answer (Windows refuses the other kinds), and a busy program must not hold up the bar.
 constexpr UINT WM_INPUT_LANGUAGE = WM_APP + 348;  // wp: LANGID; lp: 1 there are several, 2 kana
 [[clang::no_destroy]] std::thread g_inputThread;
@@ -14368,7 +14388,7 @@ HANDLE g_inputWake;
 std::atomic<bool> g_inputWanted{false}, g_kanaSwitch{false};
 
 bool AskIme(HWND ime, WPARAM what, LPARAM value, DWORD_PTR& answer) {
-    return SendMessageTimeoutW(ime, WM_IME_CONTROL, what, value, SMTO_ABORTIFHUNG, 100, &answer) != 0;
+    return !g_exiting && SendMessageTimeoutW(ime, WM_IME_CONTROL, what, value, SMTO_ABORTIFHUNG, 100, &answer) != 0;
 }
 
 void InputMain() {
@@ -14378,7 +14398,8 @@ void InputMain() {
     HANDLE waits[2] = {g_stop, g_inputWake};
     WPARAM toldLang = 0;
     LPARAM toldState = 0;
-    while (WaitForMultipleObjects(2, waits, FALSE, g_inputWanted ? 250 : INFINITE) != WAIT_OBJECT_0 && !g_exiting) {
+    bool choice = true;  // there is something to choose from
+    while (WaitForMultipleObjects(2, waits, FALSE, !g_inputWanted ? INFINITE : choice ? 250 : 3000) != WAIT_OBJECT_0 && !g_exiting) {
         const bool flip = g_kanaSwitch.exchange(false);
         HWND front = GetForegroundWindow();
         if (!g_inputWanted || !front) continue;
@@ -14400,7 +14421,8 @@ void InputMain() {
                 if (AskIme(ime, setOpen, !kana, done)) kana = !kana;
             }
         }
-        const LPARAM state = (japanese || GetKeyboardLayoutList(0, nullptr) > 1 ? 1 : 0) | (kana ? 2 : 0);
+        choice = japanese || GetKeyboardLayoutList(0, nullptr) > 1;
+        const LPARAM state = (choice ? 1 : 0) | (kana ? 2 : 0);
         if (lang == toldLang && state == toldState) continue;
         if (PostMessageW(g_msgWnd, WM_INPUT_LANGUAGE, lang, state)) toldLang = lang, toldState = state;
     }
@@ -14412,7 +14434,8 @@ void SwitchKana() {
 }
 
 void WatchInput() {
-    const bool wanted = AnyBar(BTools) && ((MainTools() | ToolsOn(true)) >> QuickLanguage & 1);
+    const bool wanted = (OnMainBar(BTools) && MainTools() >> QuickLanguage & 1) ||
+                        (C.secondaryBar == L"simple" && OnSimpleBar(BTools) && ToolsOn(true) >> QuickLanguage & 1);
     if (g_inputWanted.exchange(wanted) != wanted && wanted && g_inputWake) SetEvent(g_inputWake);
 }
 
@@ -15698,6 +15721,7 @@ namespace {
 // ============================================================================
 
 Surface* g_osd;
+constexpr float kOsdTall = 132;  // the tallest of them
 int g_osdKind = 0;  // 0 volume, 1 brightness, 2 message, 3 a lock key
 int g_lockKey = 0;  // 0 Caps Lock, 1 Num Lock, 2 Scroll Lock
 bool g_lockOn = false;
@@ -15712,10 +15736,17 @@ void PlaceOsd() {
     auto& m = g_mons[mon];
     float dpi=m.dpi*PanelScale(), sc=dpi/96.f;
     float w=g_osdKind==3?144.f:g_osdKind==2?std::max(200.f,TextW(g_osdText,15)+90):200.f;
-    LONG width=LONG(std::lround(w*sc)),height=LONG(std::lround((g_osdKind==3?132:70)*sc));
+    LONG width=LONG(std::lround(w*sc)),height=LONG(std::lround((g_osdKind==3?kOsdTall:70)*sc));
     RECT area=Interior(m.rc,Dock(),BarPixels(m.dpi));
     LONG x=area.left+(area.right-area.left-width)/2, y=Dock()==1?area.bottom-height:area.top;
     RECT r{x,y,x+width,y+height};
+    // Glass: the strip of the display that every kind of indicator fits into, once when one comes. While it is on the screen
+    // it would only see itself.
+    if (IsGlass(C.panelLook) && (!g_osd->shown || g_osd->mon != mon)) {
+        const LONG tall = std::min(LONG(std::lround(kOsdTall * sc)), area.bottom - area.top);
+        g_osdShot = {};
+        Shoot({m.rc.left, Dock() == 1 ? area.bottom - tall : area.top, m.rc.right, Dock() == 1 ? area.bottom : area.top + tall}, g_osdShot);
+    }
     g_osd->mon = mon;
     if (!g_osd->shown) SnapAnim(Key("osd"), 0);
     if (!g_osd->shown || !EqualRect(&g_osd->rc,&r) || g_osd->dpi!=dpi) Place(*g_osd,r,dpi);
@@ -15768,6 +15799,25 @@ void LockSign(int key, bool on, float cx, float cy, float s) {
         if (full) G.dc->FillGeometry(g.Get(), G.brush.Get());
         else G.dc->DrawGeometry(g.Get(), G.brush.Get(), line);
     };
+    // Room for the stroke: the sign is drawn on both sides of it only. What is behind may be glass, so nothing can be painted over.
+    ComPtr<ID2D1Layer> cut;
+    if (!on) {
+        ComPtr<ID2D1PathGeometry> sides;
+        ComPtr<ID2D1GeometrySink> k;
+        G.factory->CreatePathGeometry(&sides);
+        if (sides && SUCCEEDED(sides->Open(&k))) {
+            const float reach = 2 * s, off = line * 1.5f * 1.4142f;
+            for (float side : {-1.f, 1.f}) {
+                k->BeginFigure({cx + side * reach, cy + side * (reach + off)}, D2D1_FIGURE_BEGIN_FILLED);
+                k->AddLine({cx - side * reach, cy + side * (reach + off)});
+                k->AddLine({cx + side * reach, cy - side * (reach - off)});
+                k->EndFigure(D2D1_FIGURE_END_CLOSED);
+            }
+            k->Close();
+            G.dc->CreateLayer(&cut);
+        }
+        if (cut) G.dc->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), sides.Get()), cut.Get());
+    }
     if (key == 0) {  // the arrow of a Caps Lock key
         shape({{0, -1}, {.92f, -.08f}, {.42f, -.08f}, {.42f, .42f}, {-.42f, .42f}, {-.42f, -.08f}, {-.92f, -.08f}}, ink, on);
         const auto foot = R(cx - .42f * s, cy + .66f * s, .84f * s, .3f * s);
@@ -15782,8 +15832,8 @@ void LockSign(int key, bool on, float cx, float cy, float s) {
             shape({{0, .66f}, {.34f, .24f}, {-.34f, .24f}}, inside, true);
         }
     }
+    if (cut) G.dc->PopLayer();
     if (!on) {
-        Line(cx - 1.05f * s, cy + 1.05f * s, cx + 1.05f * s, cy - 1.05f * s, T.layer0, line * 3);
         Line(cx - 1.05f * s, cy + 1.05f * s, cx + 1.05f * s, cy - 1.05f * s, ink, line);
     }
 }
@@ -15793,8 +15843,10 @@ void DrawOsd(Surface& s) {
     if (live) g_frameWanted = true;
     if (!live && t <= 0.01f) {
         Hide(&s);
+        g_osdShot = {};
         return;
     }
+    OnGlass colors(IsGlass(C.panelLook));
     const float m = 10;
     D2D1_RECT_F box = R(m, m, s.W() - 2 * m, s.H() - 2 * m);
     ComPtr<ID2D1Layer> layer;
@@ -15802,8 +15854,7 @@ void DrawOsd(Surface& s) {
     G.dc->SetTransform(D2D1::Matrix3x2F::Translation(0, (1 - t) * -10));
     G.dc->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1::IdentityMatrix(), t), layer.Get());
     float rad = g_osdKind == 3 ? 26 : (box.bottom - box.top) / 2;
-    Fill(box, rad, T.layer0);
-    Stroke(box, rad, T.layer0Border);
+    Sheet(box, rad, T.layer0, T.layer0Border);
     float cy = (box.top + box.bottom) / 2;
     if (g_osdKind == 3) {
         const wchar_t* names[] = {L"Caps Lock", L"Num Lock", L"Scroll Lock"};
@@ -15851,6 +15902,8 @@ void StartColorPicker() {
     if (!g_picker) return;
     int mon = MonUnderCursor();
     g_picker->mon = mon;
+    g_pickerShot = {};
+    if (IsGlass(C.panelLook)) Shoot(g_mons[mon].rc, g_pickerShot);
     Place(*g_picker, g_mons[mon].rc, g_mons[mon].dpi, true);
 }
 
@@ -16033,7 +16086,7 @@ void EditDraw(std::wstring& text, D2D1_RECT_F box, float size, Col color, bool f
     if (focus && g_cur) {
         auto& in = g_cur->in;
         float z = g_cur->zoom;
-        bool pressHere = In(box, in.px / z, in.py / z);
+        bool pressHere = Reached(box, in.px / z, in.py / z);
         if (in.down && pressHere) {
             size_t at = indexAt(in.x / z - box.left + e.scroll);
             if (!e.pressed) {
@@ -16142,8 +16195,8 @@ void DrawPicker(Surface& s) {
     if (x >= 0) {
         D2D1_RECT_F bubble = R(x + 22, y + 22, 150, 44);
         if (bubble.right > s.W()) bubble = R(x - 172, y + 22, 150, 44);
-        Fill(bubble, 22, T.layer0);
-        Stroke(bubble, 22, T.layer0Border);
+        OnGlass colors(IsGlass(C.panelLook));
+        Sheet(bubble, 22, T.layer0, T.layer0Border);
         Circle(bubble.left + 22, bubble.top + 22, 14, c);
         Text(HexOf(c), R(bubble.left + 44, bubble.top, 100, 44), 15, T.onLayer0, 500);
         g_frameWanted = true;
@@ -16156,10 +16209,14 @@ void DrawPicker(Surface& s) {
         std::wstring hex = HexOf(c);
         CopyText(hex);
         Hide(&s);
+        g_pickerShot = {};
         ShowMessage(Fmt(L"Copied %ls", hex.c_str()), c);
         return;
     }
-    if (cancel) Hide(&s);
+    if (cancel) {
+        Hide(&s);
+        g_pickerShot = {};
+    }
 }
 
 }  // namespace
@@ -16970,6 +17027,11 @@ ComPtr<ID2D1Bitmap> BlockFace(const SenderBlock& b) {
 void SendPanelReply(const Note& n);
 
 // Reply (when the toast has a reply box), then the reply field and its result.
+// Out of the panel at once: Windows drops them a moment later, on the worker thread.
+void ThrowAway(const std::vector<uint32_t>& ids) {
+    SB.gone.insert(ids.begin(), ids.end());
+    DismissNotes(ids, false);
+}
 float NoteActionsH(const Note* target) {
     float h=target->canReply?42.f:0.f;
     if (SB.replyStatus.count(target->id)) h+=20;
@@ -17052,10 +17114,7 @@ void OnPanelReplyResult(LPARAM result) {
         if (result == 1 || result == 2) {
             // answered: the conversation leaves the panel (thrown out like a swipe)
             SB.replyStatus.erase(SB.replyPending);
-            if (!SB.replyIds.empty()) {
-                for (auto id : SB.replyIds) SB.gone.insert(id);
-                DismissNotes(SB.replyIds, false);
-            }
+            if (!SB.replyIds.empty()) ThrowAway(SB.replyIds);
         } else SB.replyStatus[SB.replyPending] = 3;
     }
     SB.replyPending = 0;
@@ -17074,8 +17133,7 @@ void OnCardAnswered(const std::wstring& data) {
         if (app && Lower(Trim(n.title)) == parts[2]) ids.push_back(n.id);
     }
     if (ids.empty()) return;
-    for (auto id : ids) SB.gone.insert(id);
-    DismissNotes(ids, false);
+    ThrowAway(ids);
     DirtyAll();
 }
 void SendPanelReply(const Note& n) {
@@ -17141,8 +17199,7 @@ const NoteGroup& g, float x, float y, float w, bool measureOnly, D2D1_RECT_F vie
                 float side = f.from < 0 ? -1.f : 1.f;
                 float dx = f.from + (side * (w + 16) - f.from) * Bezier(kEmphDecel, t);
                 if (t >= 1) {
-                    for (auto id : f.ids) SB.gone.insert(id);
-                    DismissNotes(f.ids, false);
+                    ThrowAway(f.ids);
                     SB.flings.erase(it);
                 }
                 return dx;
@@ -17275,7 +17332,8 @@ const NoteGroup& g, float x, float y, float w, bool measureOnly, D2D1_RECT_F vie
     if (MiddleClicked(card)) {
         std::vector<uint32_t> ids;
         for (auto* n : g.items) ids.push_back(n->id);
-        DismissNotes(ids, false);
+        ThrowAway(ids);
+        g_frameWanted = true;
     }
     if (Clicked(card) && !open) {open=true; g_frameWanted=true;}
     return h;
@@ -17298,16 +17356,15 @@ void DrawNotifications(D2D1_RECT_F area) {
     // Thrown-away cards stay hidden until Windows has dropped them, and a throw that ended off screen still counts.
     for (auto it = SB.flings.begin(); it != SB.flings.end();) {
         if (it->second.out && NowMs() - it->second.start >= 230) {
-            for (auto id : it->second.ids) SB.gone.insert(id);
-            DismissNotes(it->second.ids, false);
+            ThrowAway(it->second.ids);
             it = SB.flings.erase(it);
         } else ++it;
     }
     for (auto it = SB.gone.begin(); it != SB.gone.end();)
         it = std::any_of(S.notes.begin(), S.notes.end(), [&](const Note& n) { return n.id == *it; }) ? std::next(it) : SB.gone.erase(it);
-    std::vector<Note> shown;
-    for (auto& n : SB.clearing.empty() ? S.notes : SB.clearing) if (!SB.gone.count(n.id)) shown.push_back(n);
-    auto& notes = shown;
+    std::vector<Note> left;
+    for (auto& n : S.notes) if (!SB.gone.count(n.id)) left.push_back(n);
+    auto& notes = SB.clearing.empty() ? left : SB.clearing;  // those that are being cleared fly out first
     const float statusH = 36;
     D2D1_RECT_F list = {area.left, area.top, area.right, area.bottom - statusH - 8};
     float w = list.right - list.left;
@@ -17345,6 +17402,7 @@ void DrawNotifications(D2D1_RECT_F area) {
         float sy = Animate(Key("sb-scroll"), SB.scroll, 220, kEmphDecel);
         ScrollThumb(list,sy,maxScroll);
         G.dc->PushAxisAlignedClip(list, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+        Within only(list);
         float y = list.top - sy;
         int stagger = 0;
         for (auto& g : groups) {
@@ -17376,13 +17434,13 @@ void DrawNotifications(D2D1_RECT_F area) {
     Icon(g_dnd ? ic::do_not_disturb_on : S.quiet ? ic::notifications_paused : ic::notifications_active, (silent.left + silent.right) / 2,
          y + statusH / 2, 22, quietNow ? T.onPrimary : T.onLayer2);
     Fill(count, statusH / 2, T.layer2);
-    Text(Fmt(L"%d notification%s", (int)S.notes.size(), S.notes.size() == 1 ? L"" : L"s"), count, 15, T.onLayer2, 450, 1);
-    if (Button(clear, statusH / 2, T.layer2, T.onLayer2) && SB.clearing.empty() && !S.notes.empty()) {
-        SB.clearing = S.notes;
+    Text(Fmt(L"%d notification%s", (int)left.size(), left.size() == 1 ? L"" : L"s"), count, 15, T.onLayer2, 450, 1);
+    if (Button(clear, statusH / 2, T.layer2, T.onLayer2) && SB.clearing.empty() && !left.empty()) {
+        SB.clearing = left;
         SB.clearStart = NowMs();
         std::vector<uint32_t> ids;
         for (auto& n : SB.clearing) ids.push_back(n.id);
-        DismissNotes(ids, false);
+        ThrowAway(ids);
         g_frameWanted = true;
     }
     Icon(ic::delete_sweep, (clear.left + clear.right) / 2, y + statusH / 2, 22, T.onLayer2);
