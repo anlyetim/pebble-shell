@@ -461,6 +461,10 @@ Licensed under GPL-3.0.
 - showKeys: true
   $name: Shortcut list button
   $name:tr: Kısayol listesi düğmesi
+- showLanguage: true
+  $name: Input language button
+  $name:tr: Giriş dili düğmesi
+  $description: Shows the language you are typing in, and あ while Japanese types kana. Click for the next language, right click to switch between あ and Latin letters. Hidden while only one language is installed.
 - showBattery: true
   $name: Battery in the bar
   $name:tr: Çubukta pil göstergesi
@@ -2973,6 +2977,7 @@ constexpr wchar_t keep[] = L"\xe6aa";
 constexpr wchar_t keyboard[] = L"\xe312";
 constexpr wchar_t keyboard_arrow_down[] = L"\xe313";
 constexpr wchar_t keyboard_arrow_up[] = L"\xe316";
+constexpr wchar_t language[] = L"\xe894";  // not in the fonts: Globe draws it
 constexpr wchar_t lan[] = L"\xeb2f";
 constexpr wchar_t light_mode[] = L"\xe518";
 constexpr wchar_t lock[] = L"\xe88d";
@@ -3507,6 +3512,7 @@ Which terminal opens|Welches Terminal öffnet sich|Quel terminal s'ouvre|Hangi t
 Microphone|Mikrofon|Microphone|Mikrofon|麦克风|マイク|마이크|Micrófono|Microfono|Микрофон|माइक्रोफ़ोन|Microfone
 Volume|Lautstärke|Volume|Ses düzeyi|音量|音量|볼륨|Volumen|Volume|Громкость|आवाज़|Volume
 Dark / light|Dunkel / hell|Sombre / clair|Koyu / açık|深色 / 浅色|ダーク / ライト|어둡게 / 밝게|Oscuro / claro|Scuro / chiaro|Тёмная / светлая|गहरा / हल्का|Escuro / claro
+Input language|Eingabesprache|Langue de saisie|Giriş dili|输入语言|入力言語|입력 언어|Idioma de entrada|Lingua di immissione|Язык ввода|इनपुट भाषा|Idioma de entrada
 Shortcut list|Liste der Kurzbefehle|Liste des raccourcis|Kısayol listesi|快捷键列表|ショートカット一覧|단축키 목록|Lista de atajos|Elenco scorciatoie|Список клавиш|शॉर्टकट सूची|Lista de atalhos
 Change colors|Farben wechseln|Changer les couleurs|Renkleri değiştir|更换颜色|色を変える|색상 바꾸기|Cambiar colores|Cambia colori|Сменить цвета|रंग बदलें|Mudar cores
 "Change colors" picks|„Farben wechseln“ wählt|« Changer les couleurs » choisit|"Renkleri değiştir" ne seçsin|“更换颜色”选择|「色を変える」の選び方|"색상 바꾸기" 방식|«Cambiar colores» elige|"Cambia colori" sceglie|«Сменить цвета» берёт|"रंग बदलें" चुने|"Mudar cores" escolhe
@@ -7122,8 +7128,18 @@ void Text(const wchar_t* s, const D2D1_RECT_F& r, float size, Col c, int weight 
     Text(says, r, size, c, weight, align, wrap);
 }
 
+// Material's "language", which looks the same outlined and filled. On its grid of 24.
+void Globe(float cx, float cy, float size, Col c) {
+    const float u = size / 24, w = 2 * u;
+    G.brush->SetColor(c.d2d());
+    G.dc->DrawEllipse({{cx, cy}, 9 * u, 9 * u}, G.brush.Get(), w);
+    G.dc->DrawEllipse({{cx, cy}, 4 * u, 9 * u}, G.brush.Get(), w);
+    for (float y : {-3 * u, 3 * u}) G.dc->DrawLine({cx - 8.5f * u, cy + y}, {cx + 8.5f * u, cy + y}, G.brush.Get(), w);
+}
+
 void Icon(const wchar_t* ic, float cx, float cy, float size, Col c, bool fill = false) {
     Upright upright(cx,cy);
+    if (*ic == *ic::language) return Globe(cx, cy, size, c);
     auto* f = Format(size, 400, true, fill);
     if (!f) return;
     G.brush->SetColor(c.d2d());
@@ -7466,7 +7482,7 @@ struct Config {
     std::wstring workspaceStyle = L"icons";
     bool showResources = true, showMedia = true;
     bool showScreenshot = true, showPicker = true, showTheme = true, showRandom = true, showKeys = true, showBattery = true;
-    bool showMic = true, showVolume = true, showClipboard = true, showCalculator = true, showTerminal = true;
+    bool showMic = true, showVolume = true, showClipboard = true, showCalculator = true, showTerminal = true, showLanguage = true;
     std::wstring terminal;     // id of the terminal the bar button opens (empty: the first one found)
     bool dndSilence = true;    // the shell's do not disturb also mutes notification sounds
     std::wstring timeFormat = L"HH:mm", dateFormat = L"ddd, dd/MM";
@@ -7596,6 +7612,7 @@ void LoadConfig() {
     c.showTheme = BoolSetting(L"showTheme", true);
     c.showRandom = BoolSetting(L"showRandomTheme", true);
     c.showKeys = BoolSetting(L"showKeys", true);
+    c.showLanguage = BoolSetting(L"showLanguage", true);
     c.sheetKey = Trim(SettingOrEmpty(L"keysShortcut"));
     c.clipKey = Trim(SettingOrEmpty(L"clipboardShortcut"));
     c.fileSearch = BoolSetting(L"fileSearch", true);
@@ -11601,7 +11618,8 @@ struct QuickInfo { const wchar_t* key; const wchar_t* label; const wchar_t* icon
 constexpr QuickInfo kQuick[]={{L"showScreenshot",L"Screenshot",ic::screenshot_region},{L"showPicker",L"Color picker",ic::colorize},
     {L"showClipboard",L"Clipboard history",ic::content_paste},{L"showCalculator",L"Calculator",ic::calculate},{L"showTerminal",L"Terminal",ic::terminal},
     {L"showMic",L"Microphone",ic::mic},{L"showVolume",L"Volume",ic::volume_up},{L"showTheme",L"Dark / light",ic::light_mode},
-    {L"showRandomTheme",L"Change colors",ic::palette},{L"showKeys",L"Shortcut list",ic::keyboard}};
+    {L"showRandomTheme",L"Change colors",ic::palette},{L"showKeys",L"Shortcut list",ic::keyboard},
+    {L"showLanguage",L"Input language",ic::language}};
 constexpr int QuickCount=ARRAYSIZE(kQuick);
 bool OnMainBar(int part) {
     switch (part) {
@@ -11619,12 +11637,21 @@ bool OnSimpleBar(int part) {
 bool PartOn(int part,int mon) { return SimpleBar(mon)?OnSimpleBar(part):OnMainBar(part); }
 bool AnyBar(int part) { return OnMainBar(part) || (C.secondaryBar==L"simple" && OnSimpleBar(part)); }
 unsigned MainTools() {
-    const bool on[QuickCount]={C.showScreenshot,C.showPicker,C.showClipboard,C.showCalculator,C.showTerminal,C.showMic,C.showVolume,C.showTheme,C.showRandom,C.showKeys};
+    const bool on[QuickCount]={C.showScreenshot,C.showPicker,C.showClipboard,C.showCalculator,C.showTerminal,C.showMic,C.showVolume,C.showTheme,C.showRandom,C.showKeys,C.showLanguage};
     unsigned bits=0;
     for (int i=0;i<QuickCount;++i) bits|=unsigned(on[i])<<i;
     return bits;
 }
 unsigned ToolsOn(bool simple) { return simple && simpleTools>=0?unsigned(simpleTools):MainTools(); }
+// The language of the window that is typed in, from InputMain. kana: Japanese is typing あ, not Latin letters.
+constexpr int QuickLanguage=QuickCount-1;
+struct InputLanguage {
+    std::wstring label;
+    bool several=false,kana=false;
+    bool operator==(const InputLanguage&) const = default;
+};
+[[clang::no_destroy]] InputLanguage g_input;
+void SwitchKana();
 // The third of the bar a part is in: 0 left, 1 middle, 2 right (from the top on a bar at the side).
 int ZoneOf(int part,int mon=-1) {
     auto& order=mon>=0 && SimpleBar(mon)?simpleOrder:barOrder;
@@ -12221,7 +12248,8 @@ void DrawBar(Surface& s) {
     auto has = [&](int part) { return simple ? OnSimpleBar(part) : OnMainBar(part); };
     const bool showRes = has(BStats), showMed = has(BMusic), showClock = has(BClock), showSpaces = has(BSpaces), showStatus = has(BStatus), showTray = has(BTray);
     const bool bat = g_stats.hasBattery && has(BPower);
-    const unsigned tools = has(BTools) ? ToolsOn(simple) : 0;
+    unsigned tools = has(BTools) ? ToolsOn(simple) : 0;
+    if (!g_input.several) tools &= ~(1u << QuickLanguage);  // nothing to choose from
     float gTop = top + 4, gH = h - 8;
 
     // ---------- center column ----------
@@ -12390,8 +12418,8 @@ void DrawBar(Surface& s) {
     br.clip = {};
     if (utilW) {
         // screenshot, color picker, clipboard, calculator, terminal, microphone, volume, theme (each can be turned off)
-        enum { Shot, Pick, Clip, Calc, Term, Mic, Vol, Theme, Random, Keys };
-        for (int id = 0; id < 10; id++) {
+        enum { Shot, Pick, Clip, Calc, Term, Mic, Vol, Theme, Random, Keys, Lang };
+        for (int id = 0; id < QuickCount; id++) {
             if (!(tools>>id&1)) continue;
             D2D1_RECT_F r = R(x + 2, cy - 13, 26, 26);
             float bx = x + 15;
@@ -12458,6 +12486,13 @@ void DrawBar(Surface& s) {
                     if (click) PostMessageW(g_msgWnd, WM_SHELL_HOTKEY, 5, s.mon + 1);
                     Icon(ic::keyboard, bx, cy, 17, ink);
                     break;
+                case Lang: {
+                    if (click) SendKeys({VK_LWIN, VK_SPACE});  // Windows' own switch: it knows every input method
+                    if (RightClicked(r)) SwitchKana();
+                    const std::wstring label = g_input.kana ? L"\x3042" : g_input.label;  // あ
+                    Text(label, r, g_input.kana ? 14.f : label.size() > 2 ? 10.f : 12.f, ink, 600, 1);
+                    break;
+                }
             }
             x += 30;
         }
@@ -14324,6 +14359,91 @@ bool PollForeground() {
     return changed;
 }
 
+// ---- the input language button. Windows tells no other program when the language or the kana mode changes, so it is
+// looked up a few times a second while the button is on. On a thread of its own: the input method has to be asked with
+// a message that waits for its answer (Windows refuses the other kinds), and a busy program must not hold up the bar.
+constexpr UINT WM_INPUT_LANGUAGE = WM_APP + 348;  // wp: LANGID; lp: 1 there are several, 2 kana
+[[clang::no_destroy]] std::thread g_inputThread;
+HANDLE g_inputWake;
+std::atomic<bool> g_inputWanted{false}, g_kanaSwitch{false};
+
+bool AskIme(HWND ime, WPARAM what, LPARAM value, DWORD_PTR& answer) {
+    return SendMessageTimeoutW(ime, WM_IME_CONTROL, what, value, SMTO_ABORTIFHUNG, 100, &answer) != 0;
+}
+
+void InputMain() {
+    constexpr WPARAM getMode = 1, setMode = 2, getOpen = 5, setOpen = 6;  // IMC_*
+    constexpr DWORD_PTR native = 1, fullShape = 8;                        // IME_CMODE_*
+    const auto imeWindow = (HWND(WINAPI*)(HWND))GetProcAddress(GetModuleHandleW(L"imm32.dll"), "ImmGetDefaultIMEWnd");
+    HANDLE waits[2] = {g_stop, g_inputWake};
+    WPARAM toldLang = 0;
+    LPARAM toldState = 0;
+    while (WaitForMultipleObjects(2, waits, FALSE, g_inputWanted ? 250 : INFINITE) != WAIT_OBJECT_0 && !g_exiting) {
+        const bool flip = g_kanaSwitch.exchange(false);
+        HWND front = GetForegroundWindow();
+        if (!g_inputWanted || !front) continue;
+        GUITHREADINFO gui{sizeof(gui)};
+        HWND focus = GetGUIThreadInfo(0, &gui) && gui.hwndFocus ? gui.hwndFocus : front;  // a store app's focus is in another process
+        HWND ime = imeWindow ? imeWindow(focus) : nullptr;
+        // A console window claims to belong to the program in it. Its input method's window has the thread that is typed in.
+        HKL layout = GetKeyboardLayout(GetWindowThreadProcessId(ime ? ime : focus, nullptr));
+        if (!layout) continue;
+        const LANGID lang = LOWORD((ULONG_PTR)layout);
+        const bool japanese = PRIMARYLANGID(lang) == LANG_JAPANESE;
+        bool kana = false;
+        DWORD_PTR open = 0, mode = 0, done = 0;
+        // A program running as administrator refuses: then it is only known to be Japanese.
+        if (japanese && ime && AskIme(ime, getOpen, 0, open) && AskIme(ime, getMode, 0, mode)) {
+            kana = open && (mode & native);
+            if (flip) {
+                if (!kana && !(mode & native)) AskIme(ime, setMode, mode | native | fullShape, done);
+                if (AskIme(ime, setOpen, !kana, done)) kana = !kana;
+            }
+        }
+        const LPARAM state = (japanese || GetKeyboardLayoutList(0, nullptr) > 1 ? 1 : 0) | (kana ? 2 : 0);
+        if (lang == toldLang && state == toldState) continue;
+        if (PostMessageW(g_msgWnd, WM_INPUT_LANGUAGE, lang, state)) toldLang = lang, toldState = state;
+    }
+}
+
+void SwitchKana() {
+    g_kanaSwitch = true;
+    if (g_inputWake) SetEvent(g_inputWake);
+}
+
+void WatchInput() {
+    const bool wanted = AnyBar(BTools) && ((MainTools() | ToolsOn(true)) >> QuickLanguage & 1);
+    if (g_inputWanted.exchange(wanted) != wanted && wanted && g_inputWake) SetEvent(g_inputWake);
+}
+
+// "EN". A language without an id of its own gets a passing one when it is added, and LCIDToLocaleName takes that for the
+// user's own language. Its real name is in the list of the user's languages, where .NET's InputLanguage finds it too.
+std::wstring LanguageLabel(LANGID lang) {
+    wchar_t name[LOCALE_NAME_MAX_LENGTH]{}, label[LOCALE_NAME_MAX_LENGTH]{};
+    if (PRIMARYLANGID(lang)) {
+        if (LCIDToLocaleName(lang, name, ARRAYSIZE(name), 0)) GetLocaleInfoEx(name, LOCALE_SISO639LANGNAME, label, ARRAYSIZE(label));
+    } else {
+        HKEY list = nullptr;
+        RegOpenKeyExW(HKEY_CURRENT_USER, L"Control Panel\\International\\User Profile", 0, KEY_READ, &list);
+        for (DWORD i = 0, n = ARRAYSIZE(name); list && RegEnumKeyExW(list, i, name, &n, nullptr, nullptr, nullptr, nullptr) == ERROR_SUCCESS; i++, n = ARRAYSIZE(name)) {
+            DWORD id = 0, size = sizeof(id);
+            if (RegGetValueW(list, name, L"TransientLangId", RRF_RT_REG_DWORD, nullptr, &id, &size) != ERROR_SUCCESS || id != lang) continue;
+            wcsncpy_s(label, name, wcscspn(name, L"-"));  // "nqo" of nqo-GN
+            break;
+        }
+        if (list) RegCloseKey(list);
+    }
+    CharUpperW(label);
+    return *label ? label : L"?";
+}
+
+void OnInputLanguage(LANGID lang, LPARAM state) {
+    InputLanguage now{LanguageLabel(lang), (state & 1) != 0, (state & 2) != 0};
+    if (now == g_input) return;
+    g_input = now;
+    DirtyBars();
+}
+
 // ============================================================================
 // Shortcuts (low-level keyboard hook)
 // ============================================================================
@@ -15366,6 +15486,7 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 PollStats();
                 if (SetLooks(C)) SetTimer(h, TIMER_REBUILD, 10, nullptr);  // battery saver and the like: glass or not
                 AskForDesk();
+                WatchInput();
                 if (g_trayOpen || S.popKind == PopKind::Tray || !trayPins.empty() || NowMs() < trayEditUntil) {
                     PollTray();
                     if (NowMs() < trayEditUntil && g_settingsRedraw) g_settingsRedraw();
@@ -15438,6 +15559,7 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         case WM_ALT_TAB: AltTabMessage(wp, lp); return 0;
         case WM_APP + 347: ShowFiles(); return 0;  // WM_FILES
+        case WM_INPUT_LANGUAGE: OnInputLanguage((LANGID)wp, lp); return 0;
         case WM_KEYS_RECORDED:
             OnKeysRecorded((UINT)wp, (UINT)lp);
             return 0;
@@ -20602,6 +20724,7 @@ const std::vector<CPage>& Pages() {
                 {L"showVolume", CT::Switch, L"Volume", ic::volume_up},
                 {L"showTheme", CT::Switch, L"Dark / light", ic::light_mode},
                 {L"showKeys", CT::Switch, L"Shortcut list", ic::keyboard},
+                {L"showLanguage", CT::Switch, L"Input language", ic::language},
                 {L"showRandomTheme", CT::Switch, L"Change colors", ic::palette},
             }, kBySearch},
         }, L"The strip at the edge of the screen and what is on it."},
@@ -20892,6 +21015,7 @@ std::wstring CurrentValue(const wchar_t* key) {
     if (k == L"showTheme") return b(C.showTheme);
     if (k == L"showRandomTheme") return b(C.showRandom);
     if (k == L"showKeys") return b(C.showKeys);
+    if (k == L"showLanguage") return b(C.showLanguage);
     if (k == L"keysShortcut") return C.sheetKey;
     if (k == L"clipboardShortcut") return C.clipKey;
     if (k == L"fileSearch") return b(C.fileSearch);
@@ -20989,7 +21113,7 @@ const std::vector<CPage>& SimplePages() {
             L"palette", L"theme", L"themeButton", L"nightLightKelvin", L"windowMode", L"hideTaskbar", L"mainMonitor",
             L"showLeftSection", L"floatingTaskbar", L"showAiUsage", L"showResources", L"showMedia",
             L"showScreenshot", L"showPicker", L"showClipboard", L"showCalculator", L"showTerminal",
-            L"terminal", L"showMic", L"showVolume", L"showTheme", L"showRandomTheme", L"showKeys", L"keysShortcut", L"showBattery",
+            L"terminal", L"showMic", L"showVolume", L"showTheme", L"showRandomTheme", L"showKeys", L"showLanguage", L"keysShortcut", L"showBattery",
             L"hoverMedia", L"hoverClock", L"hoverResources", L"hoverBattery", L"hoverAi", L"hoverTasks",
             L"moveKey", L"resizeKey", L"dragNote", L"clipboardShortcut",
             L"mouseMove", L"mouseResize", L"dndSilence", L"dndNote", L"keys:apps", L"replaceStart", L"splitSearch", L"winKeyOpens", L"searchShortcut", L"overviewShortcut", L"sidebarShortcut", L"sessionShortcut"
@@ -23060,6 +23184,7 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"showVolume", L"ses hoparlör düğme button sound"},
         {L"showTheme", L"koyu açık tema düğme button"},
         {L"showKeys", L"kısayol listesi düğme button"},
+        {L"showLanguage", L"klavye giriş dili düğme button keyboard ime"},
         {L"showRandomTheme", L"rastgele tema renk düğme button random"},
         {L"themeButton", L"rastgele sıralı tema renk random order"},
         {L"bar:order", L"çubuk sıra düzen yer layout order"},
@@ -24497,6 +24622,9 @@ void UiMain() {
     }
     g_workEvent = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     g_worker = std::thread(WorkerMain);
+    g_inputWake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    WatchInput();
+    if (g_inputWake) g_inputThread = std::thread(InputMain);
     StartHookThread(inst);
     LoadDnd();  // the shell's do not disturb, kept across restarts
     LoadOptions();
@@ -24572,6 +24700,10 @@ void UiMain() {
     RestoreGamma();
     StopHookThread();
     if (g_worker.joinable()) g_worker.join();
+    if (g_inputWake) SetEvent(g_inputWake);
+    if (g_inputThread.joinable()) g_inputThread.join();
+    if (g_inputWake) CloseHandle(g_inputWake);
+    g_inputWake = nullptr;
 #if !defined(WP_TEST) && !defined(WP_STANDALONE)
     PebbleTerminal::Restore(false);
 #endif
