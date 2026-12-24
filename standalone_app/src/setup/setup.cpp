@@ -163,6 +163,7 @@ void Remove() {
         e.nShow = SW_HIDE;
         if (ShellExecuteExW(&e) && e.hProcess) { WaitForSingleObject(e.hProcess, 30000); CloseHandle(e.hProcess); }
     }
+    Package::ReturnTerminal(g_places, folder);
     Step(60, L"Deleting the files", L"Dosyalar siliniyor");
     Package::Remove(g_places, folder);
     Step(100, L"Done.", L"Bitti.");
@@ -374,7 +375,7 @@ void ShowState() {
     g_modOn = ModOn();
     bool update = !g_installed.empty(), runs = AppRuns();
     wstring there = update ? Package::InstalledVersion(g_places) : L"";
-    int have = Package::ReleaseNumber(there), bring = Package::ReleaseNumber(SETUP_VERSION);
+    ULONGLONG have = Package::ReleaseNumber(there), bring = Package::ReleaseNumber(SETUP_VERSION);
     bool again = update && there == SETUP_VERSION, older = update && have > bring;
     SetWindowTextW(g_title, (wstring(again ? T(L"Reinstall Pebble Shell ", L"Yeniden kur: Pebble Shell ") : older ? T(L"Go back to Pebble Shell ", L"Eskiye dön: Pebble Shell ")
                              : update ? T(L"Update to Pebble Shell ", L"Güncelle: Pebble Shell ") : T(L"Install Pebble Shell ", L"Kur: Pebble Shell ")) + SETUP_VERSION).c_str());

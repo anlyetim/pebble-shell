@@ -124,6 +124,13 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
 #ifndef PEBBLE_TEST
     if (has(L"--admin-task-install") || has(L"--admin-task-remove")) ExitProcess(AdminTask(has(L"--admin-task-install")));
 #endif
+    if (has(L"--put-back")) {  // the setup, before it deletes a copy that did not end well
+        CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+        if (!EndOther()) ExitProcess(1);
+        RecoverAll();
+        Storage().SetText(kRunning, L"");
+        ExitProcess(0);
+    }
     if (has(L"--uninstall")) {
         CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
         ExitProcess(Uninstall(has(L"--quiet")));

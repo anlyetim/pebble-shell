@@ -55,12 +55,22 @@ inline wstring Installed(const Places& p) {
     wstring f = ReadText(HKEY_CURRENT_USER, p.UninstallKey(), L"InstallLocation");
     return !f.empty() && GetFileAttributesW((f + L"\\PebbleShell.exe").c_str()) != INVALID_FILE_ATTRIBUTES ? f : L"";
 }
-// The version of the installed copy: "v1.0r57". Copies before r57 noted only "1.0", whatever they were.
+// The version of the installed copy: "v1.0.1", or "v1.0r58" before that. Copies before r57 noted only "1.0", whatever they were.
 inline wstring InstalledVersion(const Places& p) { return ReadText(HKEY_CURRENT_USER, p.UninstallKey(), L"DisplayVersion"); }
-// Its last number, to tell older from newer; 0 for a copy from before r57.
-inline int ReleaseNumber(const wstring& version) {
-    size_t r = version.rfind(L'r');
-    return version.empty() || version[0] != L'v' || r == wstring::npos ? 0 : _wtoi(version.c_str() + r + 1);
+// One number to tell older from newer: v1.0r58 counts as 1.0.0.58 and v1.0.1 as 1.0.1.0, so every v1.0rNN comes before
+// v1.0.1. 0 for a copy from before r57, or a name that is neither.
+inline ULONGLONG ReleaseNumber(const wstring& version) {
+    unsigned part[4]{};  // main, second, third, r
+    size_t at = 1;
+    auto number = [&](unsigned& n) {
+        const size_t from = at;
+        for (; at < version.size() && version[at] >= L'0' && version[at] <= L'9' && at - from < 5; at++) n = n * 10 + (version[at] - L'0');
+        return at > from && n < 65536;
+    };
+    auto mark = [&](wchar_t c) { return at < version.size() && version[at] == c && ++at; };
+    if (version.empty() || version[0] != L'v' || !number(part[0]) || !mark(L'.') || !number(part[1])) return 0;
+    if (!(mark(L'r') ? number(part[3]) : mark(L'.') && number(part[2])) || at != version.size()) return 0;
+    return ULONGLONG(part[0]) << 48 | ULONGLONG(part[1]) << 32 | ULONGLONG(part[2]) << 16 | part[3];
 }
 inline bool StartsWithWindows(const Places& p) { return !ReadText(HKEY_CURRENT_USER, p.RunKey(), L"PebbleShell").empty(); }
 
@@ -294,6 +304,28 @@ inline void ReturnSwipes(const Places& p) {
         if (put && p.testRoot.empty()) TellExplorer();
         return;
     }
+}
+
+// The same for the colors of Terminal, PowerShell and cmd: only the app knows how to take them back, so it is asked to, if
+// its note about them is still there. Copies that do not know the call have no such note.
+inline void ReturnTerminal(const Places& p, const wstring& folder) {
+    HANDLE f = CreateFileW((p.DataFolder() + L"\\state.dat").c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (f == INVALID_HANDLE_VALUE) return;
+    LARGE_INTEGER size{};
+    std::string all;
+    DWORD got = 0;
+    if (GetFileSizeEx(f, &size) && size.QuadPart < (16 << 20)) all.resize(size_t(size.QuadPart));
+    if (!all.empty() && !ReadFile(f, all.data(), DWORD(all.size()), &got, nullptr)) got = 0;
+    CloseHandle(f);
+    all.resize(got);
+    if (!p.testRoot.empty() || folder.empty() || all.find("\ns\tterminal.") == all.npos) return;
+    wstring exe = folder + L"\\PebbleShell.exe", line = L"\"" + exe + L"\" --put-back";
+    STARTUPINFOW si{sizeof(si)};
+    PROCESS_INFORMATION pi{};
+    if (!CreateProcessW(exe.c_str(), line.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) return;
+    WaitForSingleObject(pi.hProcess, 20000);
+    CloseHandle(pi.hProcess);
+    CloseHandle(pi.hThread);
 }
 
 // Deletes what the setup put there. Files still in use (this very program when it is the app, a library a program is

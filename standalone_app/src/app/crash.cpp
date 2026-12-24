@@ -66,6 +66,9 @@ void RecoverAll() {
     PebbleGlass::Recover();
     RestoreInterruptedGamma();
     RecoverWorkAreas();
+    RecoverQuietFocus();  // Windows' own focus under the pointer, on for a moment while the shell's is used
+    // The colors of Terminal, PowerShell and cmd, if they were on. The next start puts them on again.
+    if (!Storage().Text(L"terminal.console").empty()) PebbleTerminal::Restore(false);
     // Windows' own three- and four-finger swipes. A thread of its own does it and also tells Explorer, which keeps them in
     // memory; the end waits for it and calls that off if Explorer does not answer.
     windowsSwipes.Sync(false, false);

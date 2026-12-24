@@ -44,7 +44,7 @@ Everything is on the [releases page](https://github.com/anlyetim/pebble-shell/re
 
 | Download | For whom |
 | :---: | :---: |
-| [PebbleShellAppSetup.exe](https://github.com/anlyetim/pebble-shell/releases/download/v1.0r58/PebbleShellAppSetup.exe) | **Standalone app**, no Windhawk needed. Still v1.0r58, v1.0.1 follows. [More](standalone_app/README.md) |
+| [PebbleShellAppSetup.exe](https://github.com/anlyetim/pebble-shell/releases/latest/download/PebbleShellAppSetup.exe) | **Standalone app**, no Windhawk needed. [More](standalone_app/README.md) |
 | [PebbleShellWindhawkInstaller.exe](https://github.com/anlyetim/pebble-shell/releases/latest/download/PebbleShellWindhawkInstaller.exe) | **Windhawk mod**, installed or updated with one click. Windhawk must be there first. [More](installer/README.md) |
 | [pebble-shell.wh.cpp](https://github.com/anlyetim/pebble-shell/releases/latest/download/pebble-shell.wh.cpp) | **Windhawk mod by hand**, see below |
 

@@ -190,13 +190,16 @@ int wmain(int argc, wchar_t** argv) {
     Say(_wcsicmp(Reg(L"Uninstall", L"InstallLocation").c_str(), folder.c_str()) == 0, "it is listed in Settings > Apps with its folder");
     const wstring version = FileVersion(exe);
     printf("      version %ls\n", version.c_str());
-    all = version.size() > 5 && version[0] == L'v' && version.find(L'r') != wstring::npos;
+    all = version.size() > 5 && version[0] == L'v';
     for (auto f : files) all &= FileVersion(folder + L"\\" + f) == version;
     Say(all, "the setup and the five files carry the same exact version");
     Say(Reg(L"Uninstall", L"DisplayVersion") == version, "Settings > Apps shows it");
     Over(L"1.0", L"Update to Pebble Shell ", L"a version before v1.0r57", "over r49 or r56: says what it brings and that an older one is there");
     Over(version.c_str(), L"Reinstall Pebble Shell ", version.c_str(), "over the same version: reinstall");
-    Over(L"v1.0r9999", L"Go back to Pebble Shell ", L"v1.0r9999", "over a newer one: says so");
+    Over(L"v1.0r58", L"Update to Pebble Shell ", L"v1.0r58", "over v1.0r58: an update");
+    Over(L"v1.0r9999", L"Update to Pebble Shell ", L"v1.0r9999", "over any v1.0rNN, whatever its number: an update");
+    Over(L"v1.0.99", L"Go back to Pebble Shell ", L"v1.0.99", "over a newer one: says so");
+    Over(L"v1.1.0", L"Go back to Pebble Shell ", L"v1.1.0", "over a newer second number: says so");
     RegSetKeyValueW(HKEY_CURRENT_USER, L"Software\\PebbleShellAppSetupTest\\Uninstall", L"DisplayVersion", REG_SZ, L"1.0", 8);
     Say(Reg(L"Uninstall", L"UninstallString").find(L"--uninstall") != wstring::npos, "Settings > Apps can remove it");
     Say(Reg(L"Run", L"PebbleShell").empty(), "start with Windows stays off unless chosen");

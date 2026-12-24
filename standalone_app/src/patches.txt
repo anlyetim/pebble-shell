@@ -284,3 +284,63 @@ constexpr const wchar_t* kPadKey = L"Software\\Microsoft\\Windows\\CurrentVersio
         ComPtr<IServiceProvider> shell;
         ComPtr<ExplorerChoices> choices;
 @@@ end
+
+@@@ the terminal's colors are put back by the app itself, also when it is removed
+@@@ find
+                {L"terminalNote",CT::Note,L"New windows open without tabs and title bar, with a small close button and a command line in the theme's color. Their settings and PowerShell's start file are changed for this and put back when it is turned off. Turn it off before you remove the mod.",nullptr},
+@@@ replace
+                {L"terminalNote",CT::Note,L"New windows open without tabs and title bar, with a small close button and a command line in the theme's color. Their settings and PowerShell's start file are changed for this and put back when it is turned off.",nullptr},
+@@@ end
+
+@@@ the tests never touch the real Terminal, console colors or PowerShell start files
+@@@ find
+namespace PebbleTerminal {
+std::mutex lock;
+@@@ replace
+#ifdef PEBBLE_TEST
+static HKEY TestUser() { static HKEY k = [] { HKEY h = nullptr; RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\PebbleShellTest\\User", 0, nullptr, 0, KEY_ALL_ACCESS, nullptr, &h, nullptr); return h; }(); return k; }
+#pragma push_macro("HKEY_CURRENT_USER")
+#undef HKEY_CURRENT_USER
+#define HKEY_CURRENT_USER TestUser()
+#endif
+namespace PebbleTerminal {
+std::mutex lock;
+@@@ end
+
+@@@ their Terminal
+@@@ find
+    GetEnvironmentVariableW(L"LOCALAPPDATA", local, MAX_PATH);
+    std::vector<std::wstring> all;
+@@@ replace
+#ifdef PEBBLE_TEST
+    wcscpy_s(local, TestWorld::File(L"local").c_str());
+#else
+    GetEnvironmentVariableW(L"LOCALAPPDATA", local, MAX_PATH);
+#endif
+    std::vector<std::wstring> all;
+@@@ end
+
+@@@ their documents
+@@@ find
+    const std::wstring base = docs;
+    CoTaskMemFree(docs);
+@@@ replace
+#ifdef PEBBLE_TEST
+    const std::wstring base = TestWorld::File(L"docs");
+#else
+    const std::wstring base = docs;
+#endif
+    CoTaskMemFree(docs);
+@@@ end
+
+@@@ and that is over after it
+@@@ find
+}  // namespace PebbleTerminal
+#endif
+@@@ replace
+}  // namespace PebbleTerminal
+#ifdef PEBBLE_TEST
+#pragma pop_macro("HKEY_CURRENT_USER")
+#endif
+#endif
+@@@ end

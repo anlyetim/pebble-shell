@@ -19,12 +19,13 @@ $gen = Join-Path $root "build\$name"
 $out = Join-Path $root 'out'
 [void](New-Item -ItemType Directory -Force $gen, $out)
 $code = Read-Text $Source
-# The exact version, "v1.0r57", stands once in the mod's source. Everything that shows a version here gets it from there.
+# The exact version, "v1.0.1", stands once in the mod's source. Everything that shows a version here gets it from there.
 $release = [regex]::Matches($code, '(?m)^\s*constexpr wchar_t kRelease\[\] = L"([^"\n]*)";')
-if ($release.Count -ne 1) { throw "The source must have one line like: constexpr wchar_t kRelease[] = L`"v1.0r57`";   ($($release.Count) found in $Source)" }
+if ($release.Count -ne 1) { throw "The source must have one line like: constexpr wchar_t kRelease[] = L`"v1.0.1`";   ($($release.Count) found in $Source)" }
 $version = $release[0].Groups[1].Value
-if ($version -notmatch '^v(\d+)\.(\d+)r(\d+)$') { throw "kRelease in the source is '$version'; it must look like v1.0r57" }
-$v = [int]$Matches[1], [int]$Matches[2], [int]$Matches[3], 0   # Windows' own four numbers: 1.0.57.0
+if ($version -notmatch '^v(\d+)\.(\d+)(?:r(\d+)|\.(\d+))$') { throw "kRelease in the source is '$version'; it must look like v1.0.1 (before: v1.0r57)" }
+# Windows' own four numbers, in the same order as the releases: v1.0r58 is 1.0.0.58, v1.0.1 is 1.0.1.0
+$v = [int]$Matches[1], [int]$Matches[2], [int]('0' + $Matches[4]), [int]('0' + $Matches[3])
 if ($code -notmatch '(?m)^// @compilerOptions\s+(.+)$') { throw 'The source has no @compilerOptions' }
 $options = $Matches[1].Trim().Replace('-Wl,--export-all-symbols,', '-Wl,') -split '\s+'
 

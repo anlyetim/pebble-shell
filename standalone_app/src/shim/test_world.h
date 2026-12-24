@@ -33,6 +33,18 @@ inline void Put(const std::wstring& path, const void* p, size_t n) {
     if (f != INVALID_HANDLE_VALUE) { WriteFile(f, p, DWORD(n), &put, nullptr); CloseHandle(f); }
 }
 inline BOOL Parameters(UINT action, UINT a, void* p, UINT flags) {
+    // Windows' focus under the pointer counts for the whole session: kept in files, never changed.
+    static const struct { UINT get, set; PCWSTR file; const char* name; DWORD def; } own[] = {{SPI_GETACTIVEWINDOWTRACKING, SPI_SETACTIVEWINDOWTRACKING, L"tracking.txt", "tracking", 0},
+        {SPI_GETACTIVEWNDTRKZORDER, SPI_SETACTIVEWNDTRKZORDER, L"trackorder.txt", "trackorder", 0}, {SPI_GETACTIVEWNDTRKTIMEOUT, SPI_SETACTIVEWNDTRKTIMEOUT, L"trackdelay.txt", "trackdelay", 0}};
+    for (auto& o : own) {
+        std::string s;
+        if (action == o.get) { *(DWORD*)p = PebbleApp::ReadAll(File(o.file), s) ? strtoul(s.c_str(), nullptr, 10) : o.def; return TRUE; }
+        if (action != o.set) continue;
+        s = std::to_string((unsigned long)(ULONG_PTR)p);
+        Put(File(o.file), s.data(), s.size());
+        Log((std::string(o.name) + " " + s).c_str());
+        return TRUE;
+    }
     if (action != SPI_SETWORKAREA) return ::SystemParametersInfoW(action, a, p, flags & ~(SPIF_UPDATEINIFILE | SPIF_SENDCHANGE));
     RECT r = *(RECT*)p;
     char s[100];
@@ -69,6 +81,9 @@ inline BOOL WINAPI Test_ExitWindowsEx(UINT, DWORD) { TestWorld::Log("exit window
 inline BOOLEAN WINAPI Test_SetSuspendState(BOOLEAN, BOOLEAN, BOOLEAN) { TestWorld::Log("sleep"); return TRUE; }
 inline EXECUTION_STATE WINAPI Test_SetThreadExecutionState(EXECUTION_STATE) { TestWorld::Log("awake"); return ES_CONTINUOUS; }
 inline WINBOOL WINAPI Test_SetMonitorBrightness(HANDLE, DWORD) { TestWorld::Log("brightness"); return FALSE; }
+// A window of the tests stands in for the desktop, which a hidden desktop does not have.
+inline HWND WINAPI Test_GetShellWindow() { return FindWindowW(L"PebbleTestDesk", nullptr); }
+#define GetShellWindow Test_GetShellWindow
 #define SystemParametersInfoW Test_SystemParametersInfoW
 #define GetMonitorInfoW Test_GetMonitorInfoW
 #define GetDeviceGammaRamp Test_GetDeviceGammaRamp
