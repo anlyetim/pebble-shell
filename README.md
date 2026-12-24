@@ -100,7 +100,7 @@ Pebble Shell was made with the help of other people's work.<br>These Windhawk mo
 | [Windows 11 Settings Styler](https://windhawk.net/mods/windows-11-settings-styler) | [m417z](https://github.com/m417z) | Windows' Settings app |
 | [WinUI Context Menu Animation](https://windhawk.net/mods/winui-context-menu-animation) | [DanIsOnGit](https://github.com/DanIsOnGit) | Right-click menus |
 
-The look comes from [illogical impulse](https://github.com/end-4/dots-hyprland) by [end-4](https://github.com/end-4).<br>The window manager is modeled on [GlazeWM](https://github.com/glzr-io/glazewm) by [glzr-io](https://github.com/glzr-io).<br>Everything runs on [Windhawk](https://github.com/ramensoftware/windhawk) by [Ramen Software](https://github.com/ramensoftware).<br>Icons: [Material Symbols](https://github.com/google/material-design-icons) by Google (Apache 2.0).
+The look comes from [illogical impulse](https://github.com/end-4/dots-hyprland) by [end-4](https://github.com/end-4).<br>The window manager is modeled on [GlazeWM](https://github.com/glzr-io/glazewm) by [glzr-io](https://github.com/glzr-io).<br>Everything runs on [Windhawk](https://github.com/ramensoftware/windhawk) by [Ramen Software](https://github.com/ramensoftware).<br>Icons: [Material Symbols](https://github.com/google/material-design-icons) by Google (Apache 2.0), [Ionicons](https://github.com/ionic-team/ionicons), [Phosphor](https://github.com/phosphor-icons/web) and [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT).
 
 <br>
 
