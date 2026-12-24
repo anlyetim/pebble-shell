@@ -90,6 +90,7 @@ int wmain(int argc, wchar_t** argv) {
     if (argc == 2 && !wcscmp(argv[1], L"--desk")) return Painter(false);
     if (argc == 2 && !wcscmp(argv[1], L"--painter")) return Painter(true);
     if (argc == 2 && !wcscmp(argv[1], L"--icon")) return IconApp();
+    if (argc == 2 && !wcscmp(argv[1], L"--typed")) return Typed();
     if (argc == 2 && !wcscmp(argv[1], L"--dialog")) return Dialog();
     if (argc < 4) return 2;
     wchar_t me[1024]; GetModuleFileNameW(nullptr, me, 1024); self = me; exe = argv[1]; dir = argv[2]; std::wstring what = argv[3];

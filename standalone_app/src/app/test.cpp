@@ -127,6 +127,7 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
         case 55: ShowLockKey(1, false); return 1;
         case 56: return (LRESULT)g_osdPixel[0];
         case 57: return (LRESULT)g_osdPixel[1];
+        case 58: return g_input.label.size() < 2 ? 0 : MAKELONG(MAKEWORD(g_input.label[0], g_input.label[1]), (g_input.several ? 1 : 0) | (g_input.kana ? 2 : 0));
         default: if (v >= 200) { SS.page = int(v - 200); if (g_settings) g_settings->dirty = true; return 1; }
     }
     return 0;
