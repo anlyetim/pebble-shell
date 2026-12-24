@@ -11839,10 +11839,13 @@ void CloseMini() {
 }
 #if PEBBLE_SHELL
 // The display a minimized window belongs to: that of its workspace, which may have moved since, else where it was before.
-HMONITOR MiniHome(HWND h) {
+// silent: the window manager is busy. It is not asked for the next window then, and what was known stays until the next look.
+HMONITOR MiniHome(HWND h,HMONITOR known,bool& silent) {
     DWORD_PTR at=0;
-    if (g_tiling.wnd && SendMessageTimeoutW(g_tiling.wnd,WM_APP+178,(WPARAM)h,0,SMTO_ABORTIFHUNG,35,&at) && at && at<=g_tiling.monMap.size())
+    if (g_tiling.wnd && !silent) silent=!SendMessageTimeoutW(g_tiling.wnd,WM_APP+178,(WPARAM)h,0,SMTO_ABORTIFHUNG,35,&at);
+    if (at && at<=g_tiling.monMap.size())
         if (int m=g_tiling.monMap[at-1]; m>=0 && m<(int)g_mons.size()) return g_mons[m].hm;
+    if (silent && known) return known;
     return MonitorFromWindow(h,MONITOR_DEFAULTTONEAREST);
 }
 using MiniPair = std::pair<HWND,DWORD>;
@@ -11861,6 +11864,7 @@ bool PollMiniTasks() {
     std::vector<MiniPair> found;
     if (enabled && !EnumWindows(CollectMini,(LPARAM)&found)) return false;
     const bool own=C.minimizedOwn && g_mons.size()>1;
+    bool silent=false;
     double now = NowMs();
     std::erase_if(miniTasks,[&](MiniTask& t) {
         if (std::find(found.begin(),found.end(),MiniPair{t.hwnd,t.pid}) != found.end()) {
@@ -11880,7 +11884,7 @@ bool PollMiniTasks() {
         auto it=std::find_if(miniTasks.begin(),miniTasks.end(),[&](auto& t){return t.hwnd==h && t.pid==pid;});
         if (it!=miniTasks.end()) {
             if (it->title!=title) { it->title=title; changed=true; }
-            if (HMONITOR home=own?MiniHome(h):nullptr; it->home!=home) {
+            if (HMONITOR home=own?MiniHome(h,it->home,silent):nullptr; it->home!=home) {
                 const int before=MiniMon(it->home),now=MiniMon(home);
                 it->home=home;
                 if (own && now!=before) {
@@ -11893,7 +11897,7 @@ bool PollMiniTasks() {
         }
         MiniTask task{h,pid,++miniNext,AppName(ProcessPath(RealWindow(h))),title,WindowIcon(h)};
         if (task.app.empty()) task.app=L"Application";
-        if (own) task.home=MiniHome(h);
+        if (own) task.home=MiniHome(h,nullptr,silent);
         for (int m=0;m<(int)g_mons.size();++m) SnapAnim(Key("mini-in",task.id,m),0);
         miniTasks.push_back(std::move(task));
         changed=true;
