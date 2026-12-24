@@ -2,7 +2,7 @@
 // @id              pebble-shell
 // @name            Pebble Shell
 // @description     Customize your Windows desktop with a top bar, floating or tiled windows, workspaces, app search, media controls and a notification center.
-// @version         1.0
+// @version         1.0.1
 // @author          moksha
 // @github          https://github.com/anlyetim
 // @license         GPL-3.0
@@ -40,7 +40,7 @@
 /*
 # Pebble Shell
 
-**Version: v1.0r74**
+**Version: v1.0.1**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -116,6 +116,14 @@ bar and follow its layout and scale, independent of the Windows taskbar.
 - Open Bar to dock the shell on any edge. Auto-hide can reveal one section
   or the whole bar. Choose overlay or move windows. Native maximized and
   full-screen windows keep their Windows placement.
+- Bar and panels come in several shapes, three of them glass. **Panels match the bar**
+  in Bar > How it looks gives the notification center and the small panels the shape
+  of the bar; turned off, they are chosen by themselves. Glass turns solid with the
+  battery saver, over a remote connection and without Windows' transparency effects.
+- Transparent mode can blur what is behind the windows, and windows without the focus
+  can be darkened (both off by default). Windows with a video and games stay as they
+  are. A video in a browser is known by the title the browser reports; muted videos
+  and calls may not be, so add such programs to **Apps that stay solid**.
 - Alt+Tab can look like Windows', a grid, thumbnails, a list, icons or a
   panorama. Windows' own opens while a program running as administrator is
   in front. Turn off other Alt+Tab mods, or choose **Windows' own**.
@@ -158,6 +166,8 @@ its provider. Turn off AI usage indicators in Settings to stop these checks.
   Leave it off to prevent these requests.
 - Workspace and closing animations can keep screen captures of windows
   in memory, including overlapping content. Both effects can be disabled.
+- Glass panels take a picture of the display when they open, and blur keeps a small
+  picture of the desktop. Both stay in memory; that of a panel is dropped when it closes.
 - Night light temporarily adjusts the display gamma ramps. Turn it off
   to restore the calibration captured before the adjustment.
 - Do not disturb mutes "System sounds" in the volume mixer while it is on, and
@@ -176,6 +186,8 @@ SIL Open Font License 1.1.
 Notification cards adapted from Compact Notifications 1.2 by Wheatlay,
 with detection techniques from Toast auto-dismiss by nikitor32 and
 Notifications placement by m417z.
+
+The width of the clock panel was contributed by DaeyangTQH.
 
 These mods were studied while Pebble Shell was developed. Thank you to
 their authors:
@@ -7488,7 +7500,7 @@ struct Config {
     std::wstring swipes[6];  // three fingers sideways, up, down, then four
 } C;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0r74";
+constexpr wchar_t kRelease[] = L"v1.0.1";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -14090,10 +14102,11 @@ struct QuietFocus {
         slowInRow = took > 1000 ? slowInRow + 1 : 0;
         if (slowInRow >= 3) seldom = true;
     }
-    void End() {
-        Set(false);
+    void End() {  // in one go: the mouse hook must not switch it on once more in between
         std::lock_guard guard(lock);
-        if (ready.exchange(false)) Restore();
+        const bool was = ready.exchange(false);
+        if (on.exchange(false)) SystemParametersInfoW(SPI_SETACTIVEWINDOWTRACKING, 0, nullptr, 0);
+        if (was) Restore();
     }
 private:
     void Restore() {
@@ -36371,10 +36384,15 @@ bool PlaceUnders(Veil& v,const RECT& r,const std::vector<HWND>& front) {  // tru
             u.old.Reset();
             told=true;
         }
+        if (IsRectEmpty(&crop)) {  // it is just opening: at the next look
+            told|=u.picture!=nullptr;
+            DropUnder(u);
+            continue;
+        }
         if (!u.picture || !EqualRect(&crop,&u.crop) || seen!=u.seen) {
             ComPtr<IDCompositionVisual> picture;
             HTHUMBNAIL thumb{};
-            if ((!u.visual && FAILED(c->CreateVisual(&u.visual))) || IsRectEmpty(&crop) || !TakePicture(v.blur,u.hwnd,seen,crop,picture,thumb)) {
+            if ((!u.visual && FAILED(c->CreateVisual(&u.visual))) || !TakePicture(v.blur,u.hwnd,seen,crop,picture,thumb)) {
                 told|=u.picture!=nullptr;
                 DropUnder(u);
                 v.refused.push_back({u.hwnd,now});

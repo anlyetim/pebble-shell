@@ -20,7 +20,7 @@
 
 | | |
 | :---: | :---: |
-| **Bar**<br>On any edge, in six shapes. Music, system load,<br>tray icons, clock and buttons. | **Windows**<br>Tiling or floating, workspaces, and Alt+Tab<br>in several looks, including a panorama. |
+| **Bar**<br>On any edge, in nine shapes, three of them glass. Music, system load,<br>tray icons, clock and buttons. | **Windows**<br>Tiling or floating, workspaces, and Alt+Tab<br>in several looks, including a panorama. |
 | **Search**<br>Apps, files, calculations and commands<br>from one box. | **Notification center**<br>Messages grouped by app, quick settings,<br>calendar, tasks and timers. |
 | **One theme everywhere**<br>Nine color schemes, dark and light. File Explorer, menus,<br>Task Manager, Settings and older windows follow. | **12 languages**<br>The shell follows the language of Windows,<br>or uses the one you pick. |
 
@@ -39,11 +39,11 @@
 
 ## Install
 
-Everything is in the [latest release](https://github.com/anlyetim/pebble-shell/releases/latest). Pick one:
+Everything is on the [releases page](https://github.com/anlyetim/pebble-shell/releases). Pick one:
 
 | Download | For whom |
 | :---: | :---: |
-| [PebbleShellAppSetup.exe](https://github.com/anlyetim/pebble-shell/releases/latest/download/PebbleShellAppSetup.exe) | **Standalone app**, no Windhawk needed. [More](standalone_app/README.md) |
+| [PebbleShellAppSetup.exe](https://github.com/anlyetim/pebble-shell/releases/download/v1.0r58/PebbleShellAppSetup.exe) | **Standalone app**, no Windhawk needed. Still v1.0r58, v1.0.1 follows. [More](standalone_app/README.md) |
 | [PebbleShellWindhawkInstaller.exe](https://github.com/anlyetim/pebble-shell/releases/latest/download/PebbleShellWindhawkInstaller.exe) | **Windhawk mod**, installed or updated with one click. Windhawk must be there first. [More](installer/README.md) |
 | [pebble-shell.wh.cpp](https://github.com/anlyetim/pebble-shell/releases/latest/download/pebble-shell.wh.cpp) | **Windhawk mod by hand**, see below |
 
