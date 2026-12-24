@@ -32,11 +32,16 @@ void EndShell() {
     MuteSystemSounds(false);
     Storage().SetText(kRunning, L"");
 }
+std::atomic<bool> g_updateFailed{false};  // started by a setup that could not put the new version in place
 LRESULT CALLBACK AppProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     if (msg == WM_QUERYENDSESSION) return TRUE;
     if (msg == WM_ENDSESSION && wp) {
         EndShell();
         TerminateProcess(GetCurrentProcess(), 0);
+    }
+    if (msg == WM_TIMER && g_msgWnd) {
+        if (g_updateFailed.exchange(false)) PostMessageW(g_msgWnd, kCommand, CmdUpdateFailed, 0);
+        PostMessageW(g_msgWnd, kCommand, CmdTick, 0);
     }
     if (msg == WM_TIMER && !g_modTold && ModWindow(L"PebbleCards")) {
         g_modTold = true;
@@ -54,7 +59,7 @@ int Run(bool startup) {
             DWORD pid = 0;
             GetWindowThreadProcessId(other, &pid);
             AllowSetForegroundWindow(pid);
-            if (!startup) PostMessageW(other, kCommand, CmdSettings, 0);
+            if (!startup) PostMessageW(other, kCommand, g_updateFailed ? CmdUpdateFailed : CmdSettings, 0);
             return 0;
         }
         got = g_owner ? WaitForSingleObject(g_owner, 10000) : WAIT_FAILED;  // a guard at work, or a copy that is ending
@@ -135,5 +140,6 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
         ExitProcess(Uninstall(has(L"--quiet")));
     }
+    g_updateFailed = has(L"--update-failed");
     ExitProcess(Run(has(L"--startup")));
 }

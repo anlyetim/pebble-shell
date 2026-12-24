@@ -13,12 +13,19 @@
 #include <string>
 #include <vector>
 
+// The test builds carry the test build of the app, whose files have names of their own.
+#ifdef PEBBLE_TEST
+#define PEBBLE_NAME L"PebbleShellTest"
+#else
+#define PEBBLE_NAME L"PebbleShell"
+#endif
+#define PEBBLE_EXE PEBBLE_NAME L".exe"
+
 namespace Package {
 using std::wstring;
 
 // The five files, in the order the setup carries them (its resources 101 to 105).
-inline const wchar_t* const kFiles[] = {L"PebbleShell.exe", L"PebbleShellHelper64.exe", L"PebbleShellHelper32.exe", L"PebbleShellHost64.dll",
-                                        L"PebbleShellHost32.dll"};
+inline const wchar_t* const kFiles[] = {PEBBLE_EXE, PEBBLE_NAME L"Helper64.exe", PEBBLE_NAME L"Helper32.exe", PEBBLE_NAME L"Host64.dll", PEBBLE_NAME L"Host32.dll"};
 constexpr int kFileCount = 5;
 
 // Where things go. A trial run puts all of it under one folder and one registry key of its own.
@@ -53,12 +60,13 @@ inline wstring ReadText(HKEY root, const wstring& key, const wchar_t* name) {
 // The folder of the installed copy, or empty.
 inline wstring Installed(const Places& p) {
     wstring f = ReadText(HKEY_CURRENT_USER, p.UninstallKey(), L"InstallLocation");
-    return !f.empty() && GetFileAttributesW((f + L"\\PebbleShell.exe").c_str()) != INVALID_FILE_ATTRIBUTES ? f : L"";
+    return !f.empty() && GetFileAttributesW((f + L"\\" PEBBLE_EXE).c_str()) != INVALID_FILE_ATTRIBUTES ? f : L"";
 }
 // The version of the installed copy: "v1.0.1", or "v1.0r58" before that. Copies before r57 noted only "1.0", whatever they were.
 inline wstring InstalledVersion(const Places& p) { return ReadText(HKEY_CURRENT_USER, p.UninstallKey(), L"DisplayVersion"); }
-// One number to tell older from newer: v1.0r58 counts as 1.0.0.58 and v1.0.1 as 1.0.1.0, so every v1.0rNN comes before
-// v1.0.1. 0 for a copy from before r57, or a name that is neither.
+// One number to tell older from newer, in Windows' own four parts: v1.0r58 is 1.0.0.58, v1.0.1 is 1.0.1.0 and its small
+// updates v1.0.1r1, v1.0.1r2 ... are 1.0.1.1, 1.0.1.2 ... So v1.0r58 < v1.0.1 < v1.0.1r1 < v1.0.1r10 < v1.0.2 < v1.0.2r1.
+// 0 for a copy from before r57, or a name that is none of these.
 inline ULONGLONG ReleaseNumber(const wstring& version) {
     unsigned part[4]{};  // main, second, third, r
     size_t at = 1;
@@ -69,7 +77,10 @@ inline ULONGLONG ReleaseNumber(const wstring& version) {
     };
     auto mark = [&](wchar_t c) { return at < version.size() && version[at] == c && ++at; };
     if (version.empty() || version[0] != L'v' || !number(part[0]) || !mark(L'.') || !number(part[1])) return 0;
-    if (!(mark(L'r') ? number(part[3]) : mark(L'.') && number(part[2])) || at != version.size()) return 0;
+    const bool third = mark(L'.');
+    if (third && !number(part[2])) return 0;
+    const bool small = mark(L'r');
+    if ((small && !number(part[3])) || !(third || small) || at != version.size()) return 0;
     return ULONGLONG(part[0]) << 48 | ULONGLONG(part[1]) << 32 | ULONGLONG(part[2]) << 16 | part[3];
 }
 inline bool StartsWithWindows(const Places& p) { return !ReadText(HKEY_CURRENT_USER, p.RunKey(), L"PebbleShell").empty(); }
@@ -207,7 +218,7 @@ inline bool MakeShortcut(const Places& p, const wstring& folder) {
     IShellLinkW* link = nullptr;
     IPersistFile* file = nullptr;
     bool ok = SUCCEEDED(CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&link))) &&
-              SUCCEEDED(link->SetPath((folder + L"\\PebbleShell.exe").c_str())) && SUCCEEDED(link->SetWorkingDirectory(folder.c_str())) &&
+              SUCCEEDED(link->SetPath((folder + L"\\" PEBBLE_EXE).c_str())) && SUCCEEDED(link->SetWorkingDirectory(folder.c_str())) &&
               SUCCEEDED(link->SetDescription(L"Pebble Shell")) && SUCCEEDED(link->QueryInterface(IID_PPV_ARGS(&file))) &&
               SUCCEEDED(file->Save(p.Shortcut().c_str(), TRUE));
     if (file) file->Release();
@@ -218,7 +229,7 @@ inline void SetText(HKEY k, const wchar_t* name, const wstring& v) { RegSetValue
 inline bool Register(const Places& p, const wstring& folder, const wstring& version) {
     HKEY k;
     if (RegCreateKeyExW(HKEY_CURRENT_USER, p.UninstallKey().c_str(), 0, nullptr, 0, KEY_SET_VALUE, nullptr, &k, nullptr)) return false;
-    wstring exe = folder + L"\\PebbleShell.exe";
+    wstring exe = folder + L"\\" PEBBLE_EXE;
     SetText(k, L"DisplayName", L"Pebble Shell");
     SetText(k, L"DisplayVersion", version);
     SetText(k, L"DisplayIcon", exe);
@@ -319,7 +330,7 @@ inline void ReturnTerminal(const Places& p, const wstring& folder) {
     CloseHandle(f);
     all.resize(got);
     if (!p.testRoot.empty() || folder.empty() || all.find("\ns\tterminal.") == all.npos) return;
-    wstring exe = folder + L"\\PebbleShell.exe", line = L"\"" + exe + L"\" --put-back";
+    wstring exe = folder + L"\\" PEBBLE_EXE, line = L"\"" + exe + L"\" --put-back";
     STARTUPINFOW si{sizeof(si)};
     PROCESS_INFORMATION pi{};
     if (!CreateProcessW(exe.c_str(), line.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) return;
@@ -331,7 +342,7 @@ inline void ReturnTerminal(const Places& p, const wstring& folder) {
 // Deletes what the setup put there. Files still in use (this very program when it is the app, a library a program is
 // slow to let go of) are renamed and deleted by Windows' "run once" list at the next sign-in, with the folder.
 inline void Remove(const Places& p, const wstring& folder) {
-    SetAutostart(p, folder + L"\\PebbleShell.exe", false);
+    SetAutostart(p, folder + L"\\" PEBBLE_EXE, false);
     RegDeleteTreeW(HKEY_CURRENT_USER, p.UninstallKey().c_str());
     DeleteFileW(p.Shortcut().c_str());
     ReturnSwipes(p);

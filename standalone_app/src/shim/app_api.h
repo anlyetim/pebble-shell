@@ -28,7 +28,7 @@
 
 namespace PebbleApp {
 constexpr UINT kCommand = WM_APP + 390;  // to the shell's message window; wp: one of these
-enum Command { CmdSettings = 1, CmdQuit, CmdAutostart, CmdFolder, CmdPanel = 100, CmdDump, CmdCount };
+enum Command { CmdSettings = 1, CmdQuit, CmdAutostart, CmdFolder, CmdTick, CmdLooked, CmdUpdate, CmdUpdateStep, CmdUpdateFailed, CmdUpdateCheck, CmdPanel = 100, CmdDump, CmdCount };
 LRESULT OnCommand(WPARAM what, LPARAM value);
 void Presenting(void* chain, int kind, HWND window);  // test build only
 
@@ -338,4 +338,7 @@ int AdminTask(bool install);
 #endif
 bool OwnsQuiet();                                           // Windows' do not disturb was turned on by this app
 void MirrorDnd(bool on);                                    // the shell's do not disturb changed
+bool LooksForUpdates();                                     // src/app/update.cpp
+float UpdateRow(float x, float y, float w);
+void DrawNotice(void* surface);
 }
