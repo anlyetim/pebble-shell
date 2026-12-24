@@ -271,6 +271,7 @@ Licensed under GPL-3.0.
   - peaks: Mountains
   - sea: Sea
   - pines: Forest
+  - waves: Waves
   - picture: Your own picture
   $options:tr:
   - "off": Kapalı
@@ -283,6 +284,7 @@ Licensed under GPL-3.0.
   - peaks: Dağlar
   - sea: Deniz
   - pines: Orman
+  - waves: Dalgalar
   - picture: Kendi resmin
 - wallpaperPicture: ""
   $name: Your own picture
@@ -3311,6 +3313,7 @@ Paint|Farbe|Peinture|Boya|油漆|ペンキ|페인트|Pintura|Vernice|Краск�
 Dunes|Dünen|Dunes|Kum tepeleri|沙丘|砂丘|모래 언덕|Dunas|Dune|Дюны|रेत के टीले|Dunas
 Mountains|Berge|Montagnes|Dağlar|群山|山|산|Montañas|Montagne|Горы|पहाड़|Montanhas
 Sea|Meer|Mer|Deniz|大海|海|바다|Mar|Mare|Море|समुद्र|Mar
+Waves|Wellen|Vagues|Dalgalar|波浪|波|물결|Olas|Onde|Волны|लहरें|Ondas
 Your own picture|Eigenes Bild|Votre image|Kendi resmin|你的图片|自分の画像|내 그림|Tu imagen|La tua immagine|Своя картинка|आपकी तस्वीर|Sua imagem
 Choose another picture|Anderes Bild wählen|Choisir une autre image|Başka resim seç|选择其他图片|別の画像を選ぶ|다른 그림 선택|Elegir otra imagen|Scegli un'altra immagine|Выбрать другую картинку|दूसरी तस्वीर चुनें|Escolher outra imagem
 Pictures|Bilder|Images|Resimler|图片|画像|그림|Imágenes|Immagini|Картинки|तस्वीरें|Imagens
@@ -15850,13 +15853,13 @@ private:
 // the wide dark gradients show steps. ToEightBits() below makes 8 bits of it without steps.
 namespace PebbleWall {
 
-enum class Look { Solid, Face, Filled, Bold, Word, Dunes, Peaks, Sea, Pines, Count };
+enum class Look { Solid, Face, Filled, Bold, Word, Dunes, Peaks, Sea, Pines, Waves, Count };
 constexpr int kDrawing = 1;  // counted up when a drawing changes: the files are made again then
 struct Info { const wchar_t* id; const wchar_t* name; const wchar_t* group; };
 constexpr Info kLooks[] = {  // as in Look
     {L"solid", L"Plain", L"Plain"},     {L"face", L"Pebble", L"Pebble"},     {L"filled", L"Pebble, filled", L"Pebble"}, {L"bold", L"Pebble on color", L"Pebble"},
     {L"word", L"Paint", L"Pebble"},     {L"dunes", L"Dunes", L"Landscape"},  {L"peaks", L"Mountains", L"Landscape"},    {L"sea", L"Sea", L"Landscape"},
-    {L"pines", L"Forest", L"Landscape"},
+    {L"pines", L"Forest", L"Landscape"},    {L"waves", L"Waves", L"Landscape"},
 };
 static_assert(ARRAYSIZE(kLooks) == size_t(Look::Count));  // another design: a name above, a line here and in Draw(), its function, and the setting's options
 
@@ -15887,6 +15890,7 @@ public:
             case Look::Peaks: Peaks(); break;
             case Look::Sea: Sea(); break;
             case Look::Pines: Pines(); break;
+            case Look::Waves: Waves(); break;
             default: break;
         }
     }
@@ -16109,6 +16113,33 @@ private:
             dc->FillRoundedRectangle({{x - w, y - h / 2, x + w, y + h / 2}, h / 2, h / 2}, Ink(D(80, 98, .9, 24).alpha(dark ? .13f : .38f)));
         }
         dc->PopAxisAlignedClip();
+    }
+
+    void Waves() {  // broad bands of light that flow through each other; drawn on a field of 1600 x 1000
+        const float sx = W / 1600, sy = H / 1000, flat = std::clamp(sx / sy * 1.35f, .42f, 1.f);  // on a narrow display they would be too steep
+        // blue has turquoise beside it, the others their warmer neighbour
+        const double turn = hue > 225 && hue < 295 ? -82 : 48;
+        const Col deep = black ? Col{0, 0, 0, 1} : D(7, 93, .9), strong = D(black ? 24 : 43, 74, 1.6), bright = D(black ? 58 : 81, 58, 1.15), other = D(black ? 66 : 87, 82, 1.35, turn);
+        Whole(Radial({W * .82f, H * .12f}, std::max(W, H) * .80f, H * 1.05f, {{0, dark ? bright : D(0, 98, .5)}, {.5f, dark ? strong : D(0, 86, 1)}, {1, deep}}).Get());
+        const float ball = 120 * u;
+        dc->FillEllipse({{W / 2 + std::min(.294f * W, .52f * H), H * .285f}, ball, ball}, Ink(other.alpha(.9f)));
+        const Col band[] = {bright, other, strong, bright, dark ? deep : strong, strong, strong};
+        for (int k = 0; k < 7; k++) {
+            const float y = 120.f + k * 120, h = (90 + (k * 37 + 23) % 70) * flat;
+            auto p = [&](float x, float at) { return P2{x * sx, at * sy}; };
+            ComPtr<ID2D1PathGeometry> g;
+            ComPtr<ID2D1GeometrySink> k2;
+            f->CreatePathGeometry(&g);
+            g->Open(&k2);
+            k2->BeginFigure(p(-50, y + h), D2D1_FIGURE_BEGIN_FILLED);
+            k2->AddBezier({p(290, y - h * 1.6f), p(600, y + h * 2.4f), p(960, y)});
+            k2->AddBezier({p(1320, y - h * 2.4f), p(1450, y - h * 1.5f), p(1660, y + h * .6f)});
+            k2->AddLine(p(1660, 1010));
+            k2->AddLine(p(-50, 1010));
+            k2->EndFigure(D2D1_FIGURE_END_CLOSED);
+            k2->Close();
+            dc->FillGeometry(g.Get(), Ink(band[k].alpha((dark ? .34f : .28f) + .07f * (k % 4))));
+        }
     }
 
     void Pines() {  // a forest on the hills
@@ -16874,6 +16905,13 @@ inline Desk* MakeWindowsDesk() {
     return nullptr;
 }
 #endif
+#ifdef WP_STANDALONE
+// For the app's guard and its uninstaller: whatever was there before the first change comes back, also after a crash.
+inline void PutBackNow() {
+    g_makeDesk = MakeWindowsDesk;
+    Stop(true);
+}
+#endif
 #if !defined(WP_TEST) && !defined(WP_STANDALONE)
 // Why the mod ends. When it is updated or Windhawk closes, the wallpaper stays; when it was turned off or removed, it goes.
 inline bool EndsForGood() {
@@ -16897,7 +16935,7 @@ void AskWallpaper(bool look) {
     o.all = C.wallpaperAll;
     o.black = C.palette == L"amoled";
     o.colors = T;
-    o.main = g_mons[0].rc;
+    for (int i = int(g_mons.size()) - 1; i >= 0; i--) if (!i || IsMainMon(i)) { o.main = g_mons[i].rc; if (IsMainMon(i)) break; }
     const Col c = T.primary;
     const std::wstring now = !o.On() ? o.look : o.look + L"|" + o.picture + Fmt(L"|%d|%d%d|%.3f %.3f %.3f", int(o.all), int(T.dark), int(o.black), c.r, c.g, c.b);
     if (now == last && !look) return;
