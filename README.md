@@ -16,6 +16,19 @@
 
 <br>
 
+## In motion
+
+<img src="preview/motion-themes.webp" width="900" alt="Change the theme: bar, panels and wallpaper follow">
+
+Change the theme: bar, panels and wallpaper follow
+
+| | |
+| :---: | :---: |
+| <img src="preview/motion-notifications.webp" alt="Notification center: open, read, clear"><br>Notification center: open, read, clear | <img src="preview/motion-shapes.webp" alt="Nine shapes for the bar and the panels"><br>Nine shapes for the bar and the panels |
+| <img src="preview/motion-icons.webp" alt="Four icon packs, line or filled"><br>Four icon packs, line or filled | <img src="preview/motion-panels.webp" alt="Music, clock, calculator and indicators"><br>Music, clock, calculator and indicators |
+
+<br>
+
 ## What it does
 
 | | |
@@ -30,8 +43,6 @@
 ## Wallpapers
 
 Pebble draws its own wallpapers. They take the colors of your theme and are made for each display in its own size, from portrait to 32:9.<br>Change the theme, and the new one opens as a circle behind your icons.
-
-<img src="preview/wallpaper-circle.webp" width="800" alt="The wallpaper changes with the theme and opens as a circle">
 
 | | |
 | :---: | :---: |

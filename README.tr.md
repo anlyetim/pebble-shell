@@ -16,6 +16,19 @@
 
 <br>
 
+## Hareket halinde
+
+<img src="preview/motion-themes.webp" width="900" alt="Temayı değiştir: çubuk, paneller ve duvar kâğıdı uyuyor">
+
+Temayı değiştir: çubuk, paneller ve duvar kâğıdı uyuyor
+
+| | |
+| :---: | :---: |
+| <img src="preview/motion-notifications.webp" alt="Bildirim merkezi: aç, oku, temizle"><br>Bildirim merkezi: aç, oku, temizle | <img src="preview/motion-shapes.webp" alt="Çubuk ve paneller için dokuz biçim"><br>Çubuk ve paneller için dokuz biçim |
+| <img src="preview/motion-icons.webp" alt="Çizgili ya da dolu dört simge paketi"><br>Çizgili ya da dolu dört simge paketi | <img src="preview/motion-panels.webp" alt="Müzik, saat, hesap makinesi ve göstergeler"><br>Müzik, saat, hesap makinesi ve göstergeler |
+
+<br>
+
 ## Neler yapıyor
 
 | | |
@@ -30,8 +43,6 @@
 ## Duvar kâğıtları
 
 Pebble kendi duvar kâğıtlarını çiziyor. Temanın renklerini alıyorlar ve dikeyden 32:9'a kadar her ekran için kendi boyutunda hazırlanıyorlar.<br>Temayı değiştirince yenisi simgelerinin arkasında daire şeklinde açılıyor.
-
-<img src="preview/wallpaper-circle.webp" width="800" alt="Duvar kâğıdı temayla birlikte değişiyor ve daire şeklinde açılıyor">
 
 | | |
 | :---: | :---: |
