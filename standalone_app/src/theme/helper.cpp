@@ -1,6 +1,6 @@
 // The helper that loads the library into other programs. The shell is one bitness and cannot reach the other, and Task
 // Manager runs too high for it to reach at all, so small helpers do the loading. Each ends when the shell ends.
-//   ordinary:  PebbleShellHelperNN.exe <shell-process-handle> <library> <data folder>
+//   ordinary:  PebbleShellHelperNN.exe <shell-process-handle>,<stop-event-handle> <library> <data folder>
 //   elevated:  PebbleShellHelperNN.exe --admin <library> <data folder>   (started by a scheduled task, for Task Manager)
 #include <windows.h>
 #include <shellapi.h>
@@ -32,20 +32,24 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     const bool admin = !wcscmp(argv[1], L"--admin");
     Theme::library = argv[2];
     Theme::data = argv[3];
-    HANDLE shell;
+    HANDLE shell, stop = nullptr;
     if (admin) {
         Theme::adminOnly = true;
         shell = FindShell();
         if (!shell) return 1;  // the shell is not running: nothing to do
     } else {
-        shell = (HANDLE)(ULONG_PTR)_wcstoui64(argv[1], nullptr, 10);
+        wchar_t* rest = nullptr;
+        shell = (HANDLE)(ULONG_PTR)_wcstoui64(argv[1], &rest, 10);
+        if (*rest == L',') stop = (HANDLE)(ULONG_PTR)_wcstoui64(rest + 1, nullptr, 10);
         if (WaitForSingleObject(shell, 0) != WAIT_TIMEOUT) return 1;
     }
     // The symbols are only for Explorer's two XAML functions, which are 64-bit; fetching them must not hold up the dressing,
     // so it runs on its own. The classic windows, menus and Task Manager need no symbols.
     HANDLE prep = nullptr;
     if (sizeof(void*) == 8 && !admin) prep = CreateThread(nullptr, 0, [](LPVOID) WINAPI -> DWORD { Symbols::Prepare(Theme::data); return 0; }, nullptr, 0, nullptr);
-    Theme::Run(shell);
-    if (prep) { WaitForSingleObject(prep, 20000); CloseHandle(prep); }
+    Theme::Run(shell, stop);
+    // The shell waits for this program when it closes: then the symbols are left for the next start.
+    if (prep && !(stop && WaitForSingleObject(stop, 0) == WAIT_OBJECT_0)) WaitForSingleObject(prep, 20000);
+    if (prep) CloseHandle(prep);
     return 0;
 }

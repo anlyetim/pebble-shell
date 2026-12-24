@@ -97,6 +97,7 @@ int Guard(HANDLE shell) {
     if (got != WAIT_OBJECT_0 && got != WAIT_ABANDONED) return 0;  // already started again: that copy recovers by itself
     if (SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED))) {
         RecoverAll();
+        PebbleWall::PutBackNow();  // not in RecoverAll: a shell that starts again goes on with its wallpaper
         Storage().SetText(kRunning, L"");
         CoUninitialize();
     }

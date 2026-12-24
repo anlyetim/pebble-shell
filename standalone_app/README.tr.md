@@ -27,9 +27,10 @@
 - Arama, Çalıştır, emoji ve pano panelleri
 - Hızlı ayarlar, takvim, yapılacaklar ve zamanlayıcılarla yan panel; Pebble'ın kendi bildirim kartları
 - Dosya Gezgini, eski pencereler, mesaj kutuları, Aç ve Kaydet, kayarak açılan sağ tık menüleri, Windows'un Ayarlar uygulaması ve Görev Yöneticisi Pebble'ın renklerinde; açarsan Terminal, PowerShell ve cmd de
-- Müzik, sistem yükü, oturum ekranı, Caps, Num ve Scroll Lock göstergesi, dokuz renk şeması, birlikte gelen dört yazı tipi ve 12 dil
+- Müzik, sistem yükü, oturum ekranı, Caps, Num ve Scroll Lock göstergesi, giriş dili düğmesi, dokuz renk şeması, birlikte gelen dört yazı tipi, dört simge paketi ve 12 dil
+- Temanın renklerinde kendi duvar kâğıtları ya da senin seçtiğin bir resim (başta kapalı)
 
-Bu sürüm **v1.0.1r1**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) ile aynı.
+Bu sürüm **v1.0.1r4**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) ile aynı.
 
 ## Uygulama mı, mod mu?
 
@@ -67,6 +68,7 @@ Moddan mı geçiyorsun? Orada **Ayarlar > Yedek** bölümünden ayarlarını dı
 - **Ayarlar > Sistem uygulamaları > Terminal, PowerShell ve cmd temayı izlesin** başta kapalıdır. Terminal'in ayar dosyasını, eski konsol penceresinin renklerini ve PowerShell'in başlangıç dosyasını değiştirir. Kapatınca, Pebble Shell kapanınca, çökünce ya da kaldırılınca hepsi eski haline döner.
 - Cam; pil tasarrufunda, uzak bağlantıda ve Windows'un saydamlık efektleri kapalıyken düz renk olur. Cam ve bulanıklık iki ekranla, uygulamada ayrıca gerçek Wallpaper Engine ile denenmedi.
 - League of Legends'a dokunulmaması amaçlanıyor, ama gerçek oyunla denenmedi.
+- Duvar kâğıdı Pebble Shell kapanınca yerinde kalır. Eskisi, bu özelliği kapatınca, bir çökmeden sonra ve Pebble Shell'i kaldırınca geri gelir. Resimler `%LOCALAPPDATA%\PebbleShell\Wallpapers` klasöründedir. Uygulamada gerçek masaüstünde denenmedi.
 - Windows görev çubuğu varsayılan olarak gizlenir; tepsi simgeleri çubukta durur.
 - Yönetici olarak çalışan pencereler taşınamaz ve gizlenemez. Böyle bir pencere öndeyken kısayollar çalışmaz.
 - Ayarlar `%LOCALAPPDATA%\PebbleShell` klasöründe durur. Telemetri yoktur.
@@ -86,7 +88,7 @@ Dosyalar imzasız ve uygulama diğer programlara kod yüklediği için SmartScre
 (Get-FileHash .\PebbleShellAppSetup.exe).Hash
 ```
 
-SHA-256: `e778b67495b6a3d27d80f2469bd4c3802cf59c476e154973ccfbc0299cd795a5`
+SHA-256: `ed3776f889a93635c6bb8241efef9a2f923cdedf204c47e608758faa5c1c23e1`
 
 ## Kendin derle
 
@@ -98,4 +100,4 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) dosyasını okur, [src/patches.txt](src/patches.txt) içindeki küçük değişiklikleri uygular ve `out` klasörüne yazar: `PebbleShell.exe`, iki yardımcı, iki kütüphane ve hepsini taşıyan `PebbleShellAppSetup.exe`. Yukarıdaki indirme, bu depodaki modla bu şekilde derlendi.
 
-Lisans: [GPL-3.0](../LICENSE). Kancalar için [MinHook](third_party/minhook/LICENSE.txt) kullanılır. Kurulum penceresinin görünüşü [Pebble Shell Windhawk Installer](../installer/README.tr.md)'dan gelir. Emeği geçen herkese [teşekkürler](../README.tr.md#teşekkürler).
+Lisans: [GPL-3.0](../LICENSE). Kancalar için [MinHook](third_party/minhook/LICENSE.txt) kullanılır. [Simgeler](third_party/icons/LICENSE.txt) Material Symbols (Apache 2.0), Ionicons, Phosphor ve Fluent System Icons (MIT). Kurulum penceresinin görünüşü [Pebble Shell Windhawk Installer](../installer/README.tr.md)'dan gelir. Emeği geçen herkese [teşekkürler](../README.tr.md#teşekkürler).

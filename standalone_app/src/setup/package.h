@@ -329,7 +329,10 @@ inline void ReturnTerminal(const Places& p, const wstring& folder) {
     if (!all.empty() && !ReadFile(f, all.data(), DWORD(all.size()), &got, nullptr)) got = 0;
     CloseHandle(f);
     all.resize(got);
-    if (!p.testRoot.empty() || folder.empty() || all.find("\ns\tterminal.") == all.npos) return;
+#ifndef PEBBLE_TEST
+    if (!p.testRoot.empty()) return;
+#endif
+    if (folder.empty() || (all.find("\ns\tterminal.") == all.npos && all.find("\ns\twallpaperMemory\t") == all.npos)) return;
     wstring exe = folder + L"\\" PEBBLE_EXE, line = L"\"" + exe + L"\" --put-back";
     STARTUPINFOW si{sizeof(si)};
     PROCESS_INFORMATION pi{};
@@ -349,6 +352,7 @@ inline void Remove(const Places& p, const wstring& folder) {
     wstring data = p.DataFolder();
     for (auto name : {L"state.dat", L"state.bak", L"state.tmp", L"advanced.ini", L"crash.txt", L"symbols.txt", L"symbols.pdb", L"symbols.txt.new"})
         DeleteFileW((data + L"\\" + name).c_str());
+    RemoveDirectoryW((data + L"\\Wallpapers").c_str());  // only if empty: a picture the desktop shows stays
     RemoveDirectoryW(data.c_str());
     if (folder.empty()) return;
     bool left = false;
