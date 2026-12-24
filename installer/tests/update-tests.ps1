@@ -1,7 +1,7 @@
 # The newest release on GitHub, tried against a stand-in on 127.0.0.1 (fake-github.js). Never goes online.
 #   .\update-tests.ps1              trials
 #   .\update-tests.ps1 -Pictures X  also the window states, saved in folder X
-# Builds a stand-in newer installer (v1.0.1r2) from a copy of the mod source, in its own folder.
+# Builds a stand-in newer installer (v1.0.9) from a copy of the mod source, in its own folder.
 param([string]$Pictures)
 $ErrorActionPreference='Stop'
 $here=$PSScriptRoot
@@ -13,18 +13,18 @@ function Ok($what,$cond){if($cond){$script:pass++;"  ok    $what"}else{$script:f
 if(Test-Path $t){Remove-Item $t -Recurse -Force}
 New-Item $new,$liar,$srv -ItemType Directory|Out-Null
 
-# The stand-in newer release: the same code, named v1.0.1r2.
+# The stand-in newer release: the same code, named v1.0.9.
 $src=if(Test-Path "$here\..\mod-source.txt"){(Get-Content "$here\..\mod-source.txt" -TotalCount 1).Trim()}else{"$here\..\..\pebble-shell.wh.cpp"}
-$s=[IO.File]::ReadAllText($src) -replace '(?m)^(\s*constexpr\s+wchar_t\s+kRelease\[\]\s*=\s*L")[^"]*(")','${1}v1.0.1r2$2'
+$s=[IO.File]::ReadAllText($src) -replace '(?m)^(\s*constexpr\s+wchar_t\s+kRelease\[\]\s*=\s*L")[^"]*(")','${1}v1.0.9$2'
 [IO.File]::WriteAllText("$t\mod.wh.cpp",$s,(New-Object Text.UTF8Encoding $false))
 & "$here\..\build.ps1" -ModSource "$t\mod.wh.cpp" -Dist $new|Out-Null
 $vi=(Get-Item "$new\PebbleShellWindhawkInstaller.exe").VersionInfo
-Ok 'stand-in newer installer built as v1.0.1r2' ($vi.ProductVersion -eq 'v1.0.1r2' -and $vi.FileVersion -eq '1.0.1.2')
+Ok 'stand-in newer installer built as v1.0.9' ($vi.ProductVersion -eq 'v1.0.9' -and $vi.FileVersion -eq '1.0.9.0')
 Copy-Item $exe "$liar\PebbleShellWindhawkInstaller.exe"   # names itself the old release: must be refused
 
 $cfg="$srv\config.json";$log="$srv\requests.log"
 function Serve($tag,$mode='ok',$folder=$new){@{tag=$tag;mode=$mode;folder=$folder}|ConvertTo-Json|Set-Content $cfg -Encoding ASCII;Set-Content $log '' -NoNewline}
-Serve 'v1.0.1r2'
+Serve 'v1.0.9'
 $node=Start-Process node @("""$here\fake-github.js""","""$cfg""","""$srv\port""","""$log""") -PassThru -WindowStyle Hidden
 for($i=0;$i -lt 50 -and !(Test-Path "$srv\port");$i++){Start-Sleep -Milliseconds 100}
 $url="http://127.0.0.1:$(Get-Content "$srv\port")/anlyetim/pebble-shell"
@@ -35,25 +35,25 @@ function Left{@(Get-ChildItem $env:TEMP -Directory -Filter 'PebbleShellUpdate-*'
 
 try{
 'Looking'
-Run --check-update "--test-update=$url";Ok "newer on GitHub ($rel < v1.0.1r2)" ($code -eq 0 -and $out -match "This file has $([regex]::Escape($rel)), the newest on GitHub is v1\.0\.1r2: newer")
+Run --check-update "--test-update=$url";Ok "newer on GitHub ($rel < v1.0.9)" ($code -eq 0 -and $out -match "This file has $([regex]::Escape($rel)), the newest on GitHub is v1\.0\.9: newer")
 Ok 'generic user agent, no cookies, only the one question' ((Get-Content $log) -join "`n" -match '^GET /anlyetim/pebble-shell/releases/latest ua=PebbleShellInstaller cookie=no$' -and @(Get-Content $log).Count -eq 1)
 foreach($x in @(@('v1.0.1r3','newer'),@('v1.0.1r10','newer'),@('v1.0.2','newer'),@('v1.0r99','older, not used'))){Serve $x[0];Run --check-update "--test-update=$url";Ok "order: $($x[0]) is $($x[1].Split(',')[0]) than $rel" ($code -eq 0 -and $out -match ": $($x[1])")}
 Serve $rel;Run --check-update "--test-update=$url";Ok 'the same release' ($code -eq 0 -and $out -match ': the same')
 Serve 'v1.0r58';Run --get-update "--test-update=$url";Ok 'older release is never fetched' ($code -eq 0 -and $out -match 'older, not used' -and (Asked 'download') -eq 0)
-Serve 'v1.0.1r2' 'badtag';Run --check-update "--test-update=$url";Ok 'a tag it does not know' ($code -eq 1 -and $out -match 'does not know: nightly')
+Serve 'v1.0.9' 'badtag';Run --check-update "--test-update=$url";Ok 'a tag it does not know' ($code -eq 1 -and $out -match 'does not know: nightly')
 Run --check-update '--test-update=http://127.0.0.1:9/anlyetim/pebble-shell';Ok "offline (nothing listening), $([int]$secs) s" ($code -eq 1 -and $out -match 'No answer from GitHub' -and $secs -lt 8)
-Serve 'v1.0.1r2' 'slow';Run --check-update "--test-update=$url";Ok "no answer, gives up after $([int]$secs) s" ($code -eq 1 -and $out -match 'No answer from GitHub' -and $secs -lt 12)
+Serve 'v1.0.9' 'slow';Run --check-update "--test-update=$url";Ok "no answer, gives up after $([int]$secs) s" ($code -eq 1 -and $out -match 'No answer from GitHub' -and $secs -lt 12)
 
 'Fetching'
 $before=Left
-Serve 'v1.0.1r2' 'wronghash';Run --get-update --dry-run "--test-update=$url";Ok 'wrong SHA-256: not started, nothing saved' ($code -eq 1 -and $out -match 'wrong SHA-256' -and $out -notmatch 'Starting' -and (Left) -eq $before)
-Serve 'v1.0.1r2' 'broken';Run --get-update --dry-run "--test-update=$url";Ok 'download that stops half way' ($code -eq 1 -and $out -match 'not completed' -and (Left) -eq $before)
-Serve 'v1.0.1r2' 'ok' $liar;Run --get-update --dry-run "--test-update=$url";Ok "right hash, but the file is $rel, not v1.0.1r2" ($code -eq 1 -and $out -match 'not the installer of v1\.0\.1r2' -and (Left) -eq $before)
-Serve 'v1.0.1r2';Run --get-update --dry-run "--test-update=$url"
-Ok 'newer: downloaded, checked, started; it does the work' ($code -eq 0 -and $out -match 'Downloaded and checked v1\.0\.1r2' -and $out -match 'Pebble Shell v1\.0\.1r2')
+Serve 'v1.0.9' 'wronghash';Run --get-update --dry-run "--test-update=$url";Ok 'wrong SHA-256: not started, nothing saved' ($code -eq 1 -and $out -match 'wrong SHA-256' -and $out -notmatch 'Starting' -and (Left) -eq $before)
+Serve 'v1.0.9' 'broken';Run --get-update --dry-run "--test-update=$url";Ok 'download that stops half way' ($code -eq 1 -and $out -match 'not completed' -and (Left) -eq $before)
+Serve 'v1.0.9' 'ok' $liar;Run --get-update --dry-run "--test-update=$url";Ok "right hash, but the file is $rel, not v1.0.9" ($code -eq 1 -and $out -match 'not the installer of v1\.0\.9' -and (Left) -eq $before)
+Serve 'v1.0.9';Run --get-update --dry-run "--test-update=$url"
+Ok 'newer: downloaded, checked, started; it does the work' ($code -eq 0 -and $out -match 'Downloaded and checked v1\.0\.9' -and $out -match 'Pebble Shell v1\.0\.9')
 Ok 'no loop: the started one did not look again' ((Asked 'releases/latest') -eq 1)
-Ok 'only the release''s own files' (@(Get-Content $log|Where-Object{$_ -and $_ -notmatch '^GET (/anlyetim/pebble-shell/releases/(latest|download/v1\.0\.1r2/(SHA256SUMS\.txt|PebbleShellWindhawkInstaller\.exe))|/storage/(SHA256SUMS\.txt|PebbleShellWindhawkInstaller\.exe)) ua=PebbleShellInstaller cookie=no$'}).Count -eq 0)
-Serve 'v1.0.1r2';$script:out=(& "$new\PebbleShellWindhawkInstaller.exe" @trial --no-update --check-update "--test-update=$url"|Out-String);$code=$LASTEXITCODE
+Ok 'only the release''s own files' (@(Get-Content $log|Where-Object{$_ -and $_ -notmatch '^GET (/anlyetim/pebble-shell/releases/(latest|download/v1\.0\.9/(SHA256SUMS\.txt|PebbleShellWindhawkInstaller\.exe))|/storage/(SHA256SUMS\.txt|PebbleShellWindhawkInstaller\.exe)) ua=PebbleShellInstaller cookie=no$'}).Count -eq 0)
+Serve 'v1.0.9';$script:out=(& "$new\PebbleShellWindhawkInstaller.exe" @trial --no-update --check-update "--test-update=$url"|Out-String);$code=$LASTEXITCODE
 Ok '--no-update never asks' ($code -eq 2 -and (Asked 'GET') -eq 0)
 
 'Never online by accident'
