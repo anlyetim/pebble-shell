@@ -100,7 +100,7 @@ Pebble Shell başkalarının emeğinden de yararlanılarak yapıldı.<br>Gelişt
 | [Windows 11 Settings Styler](https://windhawk.net/mods/windows-11-settings-styler) | [m417z](https://github.com/m417z) | Windows Ayarları |
 | [WinUI Context Menu Animation](https://windhawk.net/mods/winui-context-menu-animation) | [DanIsOnGit](https://github.com/DanIsOnGit) | Sağ tık menüleri |
 
-Görünümün kaynağı [end-4](https://github.com/end-4)'ün [illogical impulse](https://github.com/end-4/dots-hyprland) kabuğu.<br>Pencere yöneticisi, [glzr-io](https://github.com/glzr-io)'nun [GlazeWM](https://github.com/glzr-io/glazewm) programı örnek alınarak yazıldı.<br>Hepsi [Ramen Software](https://github.com/ramensoftware)'in [Windhawk](https://github.com/ramensoftware/windhawk) programı üzerinde çalışır.<br>Simgeler: Google'ın [Material Symbols](https://github.com/google/material-design-icons) seti (Apache 2.0).
+Görünümün kaynağı [end-4](https://github.com/end-4)'ün [illogical impulse](https://github.com/end-4/dots-hyprland) kabuğu.<br>Pencere yöneticisi, [glzr-io](https://github.com/glzr-io)'nun [GlazeWM](https://github.com/glzr-io/glazewm) programı örnek alınarak yazıldı.<br>Hepsi [Ramen Software](https://github.com/ramensoftware)'in [Windhawk](https://github.com/ramensoftware/windhawk) programı üzerinde çalışır.<br>Simgeler: Google'ın [Material Symbols](https://github.com/google/material-design-icons) seti (Apache 2.0), [Ionicons](https://github.com/ionic-team/ionicons), [Phosphor](https://github.com/phosphor-icons/web) ve [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT).
 
 <br>
 
