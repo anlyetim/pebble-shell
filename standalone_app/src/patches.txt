@@ -401,3 +401,27 @@ void DrawNotifications(D2D1_RECT_F area) {
     PebbleApp::g_listUnit = g_cur->zoom * g_cur->S();
 #endif
 @@@ end
+
+@@@ wallpapers in the app's own folder: the mod keeps the user's old picture in its own, which must not be tidied away from here
+@@@ find
+        const std::wstring local = LocalAiPath(L"\\Pebble Shell");
+        return local.empty() ? local : local + L"\\Wallpapers";
+@@@ replace
+        const std::wstring own = PebbleApp::DataFolder();
+        return own.empty() ? own : own + L"\\Wallpapers";
+@@@ end
+
+@@@ the tests never touch the real wallpaper
+@@@ find
+inline Desk* MakeWindowsDesk() {
+    auto* d = new WindowsDesk;
+@@@ replace
+#ifdef PEBBLE_TEST
+#include "app/test_wall.h"
+#endif
+inline Desk* MakeWindowsDesk() {
+#ifdef PEBBLE_TEST
+    return new TestDesk;
+#endif
+    auto* d = new WindowsDesk;
+@@@ end
