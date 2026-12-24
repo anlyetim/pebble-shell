@@ -133,6 +133,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
         if (!EndOther()) ExitProcess(1);
         RecoverAll();
+        PebbleWall::PutBackNow();
         Storage().SetText(kRunning, L"");
         ExitProcess(0);
     }

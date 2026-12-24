@@ -11,6 +11,7 @@ namespace {
 struct Helper { HANDLE process = nullptr; };
 Helper g_helpers[2];  // 64-bit, 32-bit
 bool g_theming = false;
+HANDLE g_helpersEnd = nullptr;  // set when the shell closes: they must not wait for its process, which waits for them
 
 std::wstring Beside(const std::wstring& leaf) { auto p = OwnPath(); return p.substr(0, p.rfind(L'\\') + 1) + leaf; }
 
@@ -19,6 +20,8 @@ void StartTheming() {
     g_theming = true;
     auto data = DataFolder();
     CreateDirectoryW(data.c_str(), nullptr);
+    SECURITY_ATTRIBUTES inherit{sizeof(inherit), nullptr, TRUE};
+    if (!g_helpersEnd) g_helpersEnd = CreateEventW(&inherit, TRUE, FALSE, nullptr);
     const std::wstring helpers[2] = {L"PebbleShell" APP_SUFFIX L"Helper64.exe", L"PebbleShell" APP_SUFFIX L"Helper32.exe"};
     const std::wstring libraries[2] = {L"PebbleShell" APP_SUFFIX L"Host64.dll", L"PebbleShell" APP_SUFFIX L"Host32.dll"};
     for (int i = 0; i < 2; i++) {
@@ -28,7 +31,7 @@ void StartTheming() {
             continue;
         HANDLE self = nullptr;  // the helper inherits this and ends when it is signalled
         if (!DuplicateHandle(GetCurrentProcess(), GetCurrentProcess(), GetCurrentProcess(), &self, SYNCHRONIZE, TRUE, 0)) continue;
-        std::wstring line = L"\"" + helper + L"\" " + std::to_wstring((unsigned long long)(ULONG_PTR)self) + L" \"" + library + L"\" \"" + data + L"\"";
+        std::wstring line = L"\"" + helper + L"\" " + std::to_wstring((unsigned long long)(ULONG_PTR)self) + L"," + std::to_wstring((unsigned long long)(ULONG_PTR)g_helpersEnd) + L" \"" + library + L"\" \"" + data + L"\"";
         STARTUPINFOW si{sizeof(si)};
         si.dwFlags = STARTF_FORCEOFFFEEDBACK;
         PROCESS_INFORMATION pi{};
@@ -40,7 +43,8 @@ void StartTheming() {
     }
 }
 void StopTheming() {
-    // Ending this process signals the helpers, which undress the programs. Give them a moment, then make sure they are gone.
+    // The helpers end, which undresses the programs. Give them a moment, then make sure they are gone.
+    if (g_helpersEnd) SetEvent(g_helpersEnd);
     for (auto& h : g_helpers)
         if (h.process) {
             if (WaitForSingleObject(h.process, 4000) == WAIT_TIMEOUT) TerminateProcess(h.process, 1);

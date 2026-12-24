@@ -45,6 +45,7 @@ inline BOOL Parameters(UINT action, UINT a, void* p, UINT flags) {
         Log((std::string(o.name) + " " + s).c_str());
         return TRUE;
     }
+    if (action == SPI_SETDESKWALLPAPER) { Log("wallpaper refused"); return FALSE; }
     if (action != SPI_SETWORKAREA) return ::SystemParametersInfoW(action, a, p, flags & ~(SPIF_UPDATEINIFILE | SPIF_SENDCHANGE));
     RECT r = *(RECT*)p;
     char s[100];
@@ -82,7 +83,13 @@ inline BOOLEAN WINAPI Test_SetSuspendState(BOOLEAN, BOOLEAN, BOOLEAN) { TestWorl
 inline EXECUTION_STATE WINAPI Test_SetThreadExecutionState(EXECUTION_STATE) { TestWorld::Log("awake"); return ES_CONTINUOUS; }
 inline WINBOOL WINAPI Test_SetMonitorBrightness(HANDLE, DWORD) { TestWorld::Log("brightness"); return FALSE; }
 // A window of the tests stands in for the desktop, which a hidden desktop does not have.
+// A window of the tests that is typed in, in Japanese: a hidden desktop has no window in front.
+inline HWND TestTyped() { return FindWindowW(L"PebbleTestTyped", nullptr); }
+inline HWND WINAPI Test_GetForegroundWindow() { HWND h = TestTyped(); return h ? h : ::GetForegroundWindow(); }
+inline HKL WINAPI Test_GetKeyboardLayout(DWORD thread) { HWND h = TestTyped(); return h && thread && thread == GetWindowThreadProcessId(h, nullptr) ? (HKL)(ULONG_PTR)0x04110411 : ::GetKeyboardLayout(thread); }
 inline HWND WINAPI Test_GetShellWindow() { return FindWindowW(L"PebbleTestDesk", nullptr); }
+#define GetForegroundWindow Test_GetForegroundWindow
+#define GetKeyboardLayout Test_GetKeyboardLayout
 #define GetShellWindow Test_GetShellWindow
 #define SystemParametersInfoW Test_SystemParametersInfoW
 #define GetMonitorInfoW Test_GetMonitorInfoW

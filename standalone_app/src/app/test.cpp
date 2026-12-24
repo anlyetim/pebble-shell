@@ -3,6 +3,7 @@
 namespace PebbleApp {
 bool g_dump = false;
 int g_dumped = 0;
+uint32_t g_osdPixel[2];  // of the indicator as drawn (alpha, red, green, blue): on its background, and just inside its corner
 void Presenting(void* chain, int kind, HWND window) {
     if (!g_dump) return;
     ComPtr<ID3D11Texture2D> back, copy;
@@ -18,6 +19,12 @@ void Presenting(void* chain, int kind, HWND window) {
     context->CopyResource(copy.Get(), back.Get());
     D3D11_MAPPED_SUBRESOURCE m;
     if (FAILED(context->Map(copy.Get(), 0, D3D11_MAP_READ, 0, &m))) return;
+    if (kind == (int)Kind::Osd) {
+        const float u = g_osd ? g_osd->S() : 1;
+        auto at = [&](float x, float y) { return *(uint32_t*)((BYTE*)m.pData + std::clamp<int>(int(y), 0, d.Height - 1) * m.RowPitch + 4 * std::clamp<int>(int(x), 0, d.Width - 1)); };
+        g_osdPixel[0] = at(17 * u, d.Height / 2.f);
+        g_osdPixel[1] = at(15 * u, 15 * u);
+    }
     Gdiplus::Bitmap picture(d.Width, d.Height, m.RowPitch, PixelFormat32bppPARGB, (BYTE*)m.pData), flat(d.Width, d.Height, PixelFormat24bppRGB);
     Gdiplus::Graphics g(&flat);
     g.Clear(Gdiplus::Color(70, 90, 110));
@@ -107,6 +114,20 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
         case 41: return LRESULT(U.stage) | (U.open ? 16 : 0) | (U.looking ? 32 : 0) | (U.wanted ? 64 : 0);
         case 42: return U.card && U.card->shown ? (LRESULT)U.card->hwnd : 0;
         case 43: return U.next > GetTickCount64() ? LRESULT((U.next - GetTickCount64()) / 1000) : 0;
+        case 44: return g_sidebar && g_sidebar->shown ? (LRESULT)g_sidebar->hwnd : 0;
+        case 45: return LRESULT(S.notes.size()) | (g_dnd ? 0x10000 : 0);
+        case 46: return MAKELONG(int(g_listRight - 28 * g_listUnit), int(g_listBottom - 18 * g_listUnit));  // the middle of the Clear button
+        case 47: return MAKELONG(int(g_listLeft + 28 * g_listUnit), int(g_listBottom - 18 * g_listUnit));   // of the do not disturb button
+        case 48: DismissNotes({}, true); return 1;
+        case 50: ShowOsd(0); return 1;
+        case 51: ShowOsd(1); return 1;
+        case 52: ShowMessage(L"A message", {1, .4f, .2f, 1}); return 1;
+        case 53: ShowMessageIcon(L"Speakers", ic::volume_up); return 1;  // as when the output changes
+        case 54: ShowLockKey(0, true); return 1;
+        case 55: ShowLockKey(1, false); return 1;
+        case 56: return (LRESULT)g_osdPixel[0];
+        case 57: return (LRESULT)g_osdPixel[1];
+        case 58: return g_input.label.size() < 2 ? 0 : MAKELONG(MAKEWORD(g_input.label[0], g_input.label[1]), (g_input.several ? 1 : 0) | (g_input.kana ? 2 : 0));
         default: if (v >= 200) { SS.page = int(v - 200); if (g_settings) g_settings->dirty = true; return 1; }
     }
     return 0;
