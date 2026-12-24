@@ -336,6 +336,7 @@ private:
     RegPath Mod(const Windhawk& w) const { return w.reg / L"Engine" / L"Mods" / id_; }
     RegPath Local(const Windhawk& w) const { return w.reg / L"Engine" / L"Mods" / (L"local@" + id_); }
     RegPath Writable(const Windhawk& w) const { return w.reg / L"Engine" / L"ModsWritable" / id_; }
+public:  // also used for the newest release on GitHub (latest.h)
     // v1.0r58 -> 1,0,0,58 and v1.0.1 -> 1,0,1,0, so every v1.0rNN comes before v1.0.1. Empty if it is neither.
     static vector<int> ReleaseOrder(const wstring& r) {
         int a = 0, b = 0, c = 0, n = 0;
@@ -373,6 +374,7 @@ private:
         }
         return hex;
     }
+private:
     // Which release is installed: its kRelease line, else a published source with the same SHA-256.
     wstring InstalledRelease(const Windhawk& w) const {
         const wchar_t* older = T(L"an older version", L"eski bir sürüm");

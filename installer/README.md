@@ -37,12 +37,27 @@ The version inside is **v1.0.1**, the same as [pebble-shell.wh.cpp](../pebble-sh
 
 <img src="images/update-en.png" width="420" alt="Update and Remove buttons"> <img src="images/remove-en.png" width="420" alt="Remove Pebble Shell?">
 
+## It goes online: the newest version
+
+From the release after v1.0.1 on, the setup asks GitHub for the newest Pebble Shell release when it opens. The window appears at once; the answer follows within a few seconds. If the release on GitHub is newer than the one inside the file, the window offers it:
+
+<img src="images/up-newer-en.png" width="420" alt="Pebble Shell v9.9.9 is out, with Get and Install buttons">
+
+- **Get** downloads that release's own `PebbleShellWindhawkInstaller.exe` and `SHA256SUMS.txt` from `github.com/anlyetim/pebble-shell/releases` into a new folder of its own, checks the SHA-256 and that the file names itself that release, and then starts it. The newer setup does the installing, with its own code and its own steps. It does not look again.
+- **Install** next to it installs the version inside this file, without going online.
+- An older or the same release on GitHub is never downloaded.
+- No answer in 6 seconds, offline, a broken download or a wrong SHA-256: the window says so and offers the version inside. A file that failed the check is never started.
+- It only talks to github.com over https. It sends nothing about you or your computer: plain requests with the name `PebbleShellInstaller`, no cookies.
+- To skip it: `PebbleShellWindhawkInstaller.exe --no-update`.
+
+**What the check cannot do:** the SHA-256 comes from the same place as the file. It finds broken downloads, not a GitHub account that someone else has taken over.
+
 ## Good to know
 
 - **It is new.** A full update with administrator access went well on one Windows 11 computer. Other computers are not tested yet. Details: [TESTING.md](TESTING.md). Please [report problems](https://github.com/anlyetim/pebble-shell/issues).
 - Everything is backed up first. If a step fails, or the power goes out, the setup puts it back.
 - It needs Windows 11, a 64-bit Intel or AMD computer and a normal (not portable) Windhawk 1.x. Otherwise it says so and stops.
-- It downloads nothing and sends nothing. The log is `C:\ProgramData\PebbleShellSetup\setup.log` and does not contain your user name.
+- Apart from asking GitHub for the newest version (above), it downloads nothing and sends nothing. The log is `C:\ProgramData\PebbleShellSetup\setup.log` and does not contain your user name.
 
 ## The warning from Windows
 

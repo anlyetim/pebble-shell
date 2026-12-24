@@ -15,6 +15,7 @@
 - `tests/run-tests.ps1 -Real`: the real Pebble Shell code, compiled for 32 and 64 bit and installed into the test folder. 25 seconds, at most 1242 MB of memory.
 - `tests/compare-exports.js`: the compiled DLLs offer Windhawk the same entry points as the hand-built v1.0.1.
 - `tests/compare-settings.js`: the settings reader against js-yaml on 45 mods. 41 equal, 0 different, 4 refused because of a notation it does not support (Pebble Shell is not one of them).
+- `tests/update-tests.ps1`: the newest release, against a stand-in for GitHub on 127.0.0.1 (`tests/fake-github.js`) and a stand-in newer installer built as v9.9.9. Newer, the same, older (never fetched), an unknown tag, offline, no answer, wrong SHA-256, a download that stops half way, a file with the right hash that names another release, no loop (the started one does not look again), only the release's own files asked for, generic user agent and no cookies. 19 trials. With `-Pictures` also every window state, in English and Turkish. Not tried: the real github.com, a proxy, an administrator window downloading into ProgramData.
 - `tests/window.ps1`: all states of the window, its buttons, the removal question and cancelling, in English and Turkish.
 - Taking over from the r47 setup under its old name: undoing an install it left half done, updating and removing.
 

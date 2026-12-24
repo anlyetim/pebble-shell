@@ -37,12 +37,27 @@
 
 <img src="images/update-tr.png" width="420" alt="Güncelle ve Kaldır düğmeleri"> <img src="images/remove-tr.png" width="420" alt="Pebble Shell kaldırılsın mı?">
 
+## İnternete çıkar: en yeni sürüm
+
+v1.0.1'den sonraki sürümden itibaren kurulum açılınca GitHub'a en yeni Pebble Shell sürümünü sorar. Pencere hemen açılır, yanıt birkaç saniye içinde gelir. GitHub'daki sürüm dosyanın içindekinden yeniyse pencere onu önerir:
+
+<img src="images/up-newer-tr.png" width="420" alt="Pebble Shell v9.9.9 çıktı, İndir ve Kur düğmeleri">
+
+- **İndir**, o sürümün kendi `PebbleShellWindhawkInstaller.exe` ve `SHA256SUMS.txt` dosyalarını `github.com/anlyetim/pebble-shell/releases` adresinden kendine ait yeni bir klasöre indirir, SHA-256'yı ve dosyanın kendini o sürüm olarak tanıttığını denetler, sonra başlatır. Kurulumu yeni sürüm kendi kodu ve kendi adımlarıyla yapar. O bir daha aramaz.
+- Yanındaki **Kur**, bu dosyanın içindeki sürümü internete çıkmadan kurar.
+- GitHub'daki sürüm daha eski ya da aynıysa asla indirilmez.
+- 6 saniyede yanıt yoksa, internet yoksa, indirme yarıda kaldıysa ya da SHA-256 yanlışsa pencere bunu söyler ve içindeki sürümü önerir. Denetimden geçmeyen dosya asla başlatılmaz.
+- Yalnızca github.com ile https üzerinden konuşur. Sen ya da bilgisayarın hakkında hiçbir şey göndermez: `PebbleShellInstaller` adıyla sade istekler, çerez yok.
+- Atlamak için: `PebbleShellWindhawkInstaller.exe --no-update`.
+
+**Denetimin yapamadığı:** SHA-256 dosyayla aynı yerden gelir. Bozuk indirmeleri yakalar, başkasının eline geçmiş bir GitHub hesabını değil.
+
 ## Bilmen iyi olur
 
 - **Yeni bir program.** Yönetici izniyle tam güncelleme bir Windows 11 bilgisayarda sorunsuz geçti. Başka bilgisayarlarda henüz denenmedi. Ayrıntılar: [TESTING.md](TESTING.md). Sorun olursa [bildir](https://github.com/anlyetim/pebble-shell/issues).
 - Önce her şey yedeklenir. Bir adım bozulursa ya da elektrik kesilirse kurulum eski haline döndürür.
 - Windows 11, 64 bit Intel ya da AMD bilgisayar ve normal (taşınabilir olmayan) Windhawk 1.x gerekir. Değilse bunu söyleyip durur.
-- Hiçbir şey indirmez, hiçbir şey göndermez. Günlük dosyası `C:\ProgramData\PebbleShellSetup\setup.log`, içinde kullanıcı adın geçmez.
+- GitHub'a en yeni sürümü sormak dışında (yukarıda) hiçbir şey indirmez, hiçbir şey göndermez. Günlük dosyası `C:\ProgramData\PebbleShellSetup\setup.log`, içinde kullanıcı adın geçmez.
 
 ## Windows'un uyarısı
 

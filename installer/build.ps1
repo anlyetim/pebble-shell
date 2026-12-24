@@ -4,13 +4,14 @@
 param(
  [string]$ModSource,
  [string]$Windhawk="$env:ProgramFiles\Windhawk",
- [switch]$UpdateReadme   # writes the new SHA-256 into the README files
+ [switch]$UpdateReadme,  # writes the new SHA-256 into the README files
+ [string]$Dist          # another output folder (the tests build a stand-in newer installer)
 )
 $ErrorActionPreference='Stop'
 $here=$PSScriptRoot
 if(!$ModSource){$ModSource=if(Test-Path "$here\mod-source.txt"){(Get-Content "$here\mod-source.txt" -Encoding UTF8 -TotalCount 1).Trim()}else{"$here\..\pebble-shell.wh.cpp"}}
 $obj="$here\obj"
-$dist="$here\dist"
+$dist=if($Dist){$Dist}else{"$here\dist"}
 $clang="$Windhawk\Compiler\bin\clang++.exe"
 if(!(Test-Path -LiteralPath $clang)){throw "Windhawk's compiler was not found: $clang"}
 New-Item -ItemType Directory -Force $obj,$dist | Out-Null
@@ -83,8 +84,8 @@ Add-Res 16 1 (Block 'VS_VERSION_INFO' $fixed.ToArray() 52 0 @($sfi,$vfi))
 # Static: the .exe needs only what comes with Windows.
 $out="$dist\PebbleShellWindhawkInstaller.exe"
 & $clang --target=x86_64-w64-mingw32 -std=c++23 -Os -s -static -mwindows -municode -DUNICODE -D_UNICODE -DWINVER=0x0A00 -D_WIN32_WINNT=0x0A00 -DNTDDI_VERSION=0x0A000008 `
- -Wall -Wextra -Wno-missing-field-initializers -Wno-unused-parameter -ffunction-sections "-Wl,--gc-sections,--delayload=version.dll,--delayload=bcrypt.dll,--delayload=d2d1.dll,--delayload=dwrite.dll,--delayload=dwmapi.dll" `
- -include "$obj\release.h"  "$here\src\setup.cpp" "$obj\setup.res" -lcomctl32 -lshell32 -lole32 -luuid -ladvapi32 -luser32 -lgdi32 -lversion -lbcrypt -ld2d1 -ldwrite -ldwmapi -ldelayimp -o $out
+ -Wall -Wextra -Wno-missing-field-initializers -Wno-unused-parameter -ffunction-sections "-Wl,--gc-sections,--delayload=version.dll,--delayload=bcrypt.dll,--delayload=d2d1.dll,--delayload=dwrite.dll,--delayload=dwmapi.dll,--delayload=winhttp.dll" `
+ -include "$obj\release.h"  "$here\src\setup.cpp" "$obj\setup.res" -lcomctl32 -lshell32 -lole32 -luuid -ladvapi32 -luser32 -lgdi32 -lversion -lbcrypt -ld2d1 -ldwrite -ldwmapi -lwinhttp -ldelayimp -o $out
 if($LASTEXITCODE){throw "The compiler failed ($LASTEXITCODE)"}
 # The setup must understand this source. Found out here, not on someone's computer.
 $check=& $out --dry-run --lang=en "--test-root=$obj\none" --test-reg=build | Out-String

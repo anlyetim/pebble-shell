@@ -1,5 +1,6 @@
 # Opens the window off screen in trial mode, presses its buttons and saves pictures.
-param([Parameter(Mandatory)][string]$Out,[switch]$Pictures)  # -Pictures: only the ones for the README, both languages
+param([Parameter(Mandatory)][string]$Out,[switch]$Pictures,  # -Pictures: only the ones for the README, both languages
+ [string]$Update,[string]$Config,[string]$Newer)  # from update-tests.ps1: the stand-in for GitHub, its config.json, the v9.9.9 folder
 $ErrorActionPreference='Stop'
 Add-Type -ReferencedAssemblies System.Drawing @'
 using System;using System.Text;using System.Drawing;using System.Collections.Generic;using System.Runtime.InteropServices;
@@ -47,6 +48,24 @@ $made=!(Test-Path $src);New-Item $src -ItemType Directory -Force|Out-Null
 [IO.File]::WriteAllText("$src\v1.cpp","// ==WindhawkMod==`n// @id pebble-shell`n// @version 1.0`n// @include a.exe`n// ==/WindhawkMod==`nBOOL Wh_ModInit(){return TRUE;}`n")
 [IO.File]::WriteAllText("$src\windhawk.ini","[Storage]`r`nPortable=1`r`n")
 try{
+ if($Update){
+  function Serve($tag,$mode){@{tag=$tag;mode=$mode;folder=$Newer}|ConvertTo-Json|Set-Content $Config -Encoding ASCII}
+  $u="--test-update=$Update";$rel=(Get-Item $exe).VersionInfo.ProductVersion
+  foreach($l in 'en','tr'){
+   $a=@("--lang=$l",'--test-dpi=144',$fast,$u)
+   Serve 'v9.9.9' 'slow';Open $a;Pic "up-looking-$l";Start-Sleep 7;Pic "up-noanswer-$l";Close
+   Serve 'v9.9.9' 'ok';Open $a;Start-Sleep 1;Pic "up-newer-$l";Close
+   Serve $rel 'ok';Open $a;Start-Sleep 1;Pic "up-newest-$l";Close
+   Serve 'v9.9.9' 'wronghash';Open $a;Start-Sleep 1;Press 101;Start-Sleep 2;Pic "up-wronghash-$l";Close
+   Serve 'v9.9.9' 'slowfile';Open $a;Start-Sleep 1;Press 101;Start-Sleep 2;Pic "up-downloading-$l"
+   if(!$p.WaitForExit(15000)){"did not hand over";$p.Kill()}
+   # The started v9.9.9 installer, in the same trial folder and language.
+   for($i=0;$i -lt 50 -and !($q=Get-Process PebbleShellWindhawkInstaller -ErrorAction SilentlyContinue|Where-Object{$_.Path -like "$env:TEMP\PebbleShellUpdate-*"});$i++){Start-Sleep -Milliseconds 100}
+   for($i=0;$i -lt 50 -and ($h=[W]::Find($q.Id,'PebbleShellSetup')) -eq [IntPtr]::Zero;$i++){Start-Sleep -Milliseconds 100}
+   Start-Sleep -Milliseconds 500;$p=$q;Pic "up-started-$l";Close
+  }
+  return
+ }
  if($Pictures){
   foreach($l in 'en','tr'){
    $a=@("--lang=$l",'--test-dpi=144')
