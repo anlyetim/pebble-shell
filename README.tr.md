@@ -20,7 +20,7 @@
 
 | | |
 | :---: | :---: |
-| **Çubuk**<br>Ekranın istediğin kenarında, altı biçimde.<br>Müzik, sistem yükü, tepsi simgeleri, saat ve düğmeler. | **Pencereler**<br>Döşemeli ya da serbest düzen, çalışma alanları,<br>panorama dahil birkaç Alt+Tab görünümü. |
+| **Çubuk**<br>Ekranın istediğin kenarında, üçü camdan dokuz biçimde.<br>Müzik, sistem yükü, tepsi simgeleri, saat ve düğmeler. | **Pencereler**<br>Döşemeli ya da serbest düzen, çalışma alanları,<br>panorama dahil birkaç Alt+Tab görünümü. |
 | **Arama**<br>Uygulama, dosya, hesaplama ve komut<br>tek kutudan. | **Bildirim merkezi**<br>Uygulamaya göre gruplanan mesajlar, hızlı ayarlar,<br>takvim, yapılacaklar ve zamanlayıcılar. |
 | **Her yerde aynı tema**<br>Dokuz renk, koyu ve açık. Dosya Gezgini, menüler,<br>Görev Yöneticisi, Ayarlar ve eski pencereler de uyar. | **12 dil**<br>Windows'un dilini kullanır,<br>istersen başkasını seçersin. |
 
@@ -39,11 +39,11 @@
 
 ## Kurulum
 
-Hepsi [son sürümün](https://github.com/anlyetim/pebble-shell/releases/latest) sayfasında. Sana uyanı seç:
+Hepsi [sürümler sayfasında](https://github.com/anlyetim/pebble-shell/releases). Sana uyanı seç:
 
 | İndir | Kimin için |
 | :---: | :---: |
-| [PebbleShellAppSetup.exe](https://github.com/anlyetim/pebble-shell/releases/latest/download/PebbleShellAppSetup.exe) | **Bağımsız uygulama**, Windhawk gerekmez. [Ayrıntılar](standalone_app/README.tr.md) |
+| [PebbleShellAppSetup.exe](https://github.com/anlyetim/pebble-shell/releases/download/v1.0r58/PebbleShellAppSetup.exe) | **Bağımsız uygulama**, Windhawk gerekmez. Henüz v1.0r58, v1.0.1 arkadan geliyor. [Ayrıntılar](standalone_app/README.tr.md) |
 | [PebbleShellWindhawkInstaller.exe](https://github.com/anlyetim/pebble-shell/releases/latest/download/PebbleShellWindhawkInstaller.exe) | **Windhawk modu**, tek tıkla kurar ya da günceller. Önce Windhawk kurulu olmalı. [Ayrıntılar](installer/README.tr.md) |
 | [pebble-shell.wh.cpp](https://github.com/anlyetim/pebble-shell/releases/latest/download/pebble-shell.wh.cpp) | **Elle kurulan Windhawk modu**, aşağıya bak |
 
