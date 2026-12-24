@@ -40,7 +40,7 @@
 /*
 # Pebble Shell
 
-**Version: v1.0r72**
+**Version: v1.0r73**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -7343,7 +7343,7 @@ struct Config {
     std::wstring swipes[6];  // three fingers sideways, up, down, then four
 } C;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0r72";
+constexpr wchar_t kRelease[] = L"v1.0r73";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -12304,6 +12304,15 @@ void PopupRow(float x, float& y, float w, const wchar_t* icon, const std::wstrin
 }
 
 D2D1_SIZE_F OptionPopupSize();
+// What a line of a small panel needs, see PopupRow and PopupHeader.
+float RowNeeds(const wchar_t* label, const std::wstring& value) { return 24 + TextW(label, 13) + (value.empty() ? 0.f : 10 + TextW(value.c_str(), 13, 500)) + 1; }
+float HeaderNeeds(const std::wstring& label) { return 26 + TextW(label.c_str(), 15, 600) + 2; }
+float AtLeast(float usual, std::initializer_list<float> needs) { return std::ceil(std::max(usual, std::max(needs))); }
+float ResourceColumn() {
+    const auto most = Gb(888);
+    return AtLeast(82, {HeaderNeeds(L"RAM"), HeaderNeeds(L"Swap"), HeaderNeeds(L"CPU"), RowNeeds(L"Used:", most), RowNeeds(L"Free:", most), RowNeeds(L"Total:", most),
+                        RowNeeds(L"Load:", L"100%"), 25 + TextW(Fmt(L"Up %ls", L"88d 88h").c_str(), 13)});
+}
 // In the middle there is no side to slide out to: the icons drop down under the arrow in one column (beside a bar at the side in one row).
 int TrayColumns(int n) {
     if (C.trayPanel || ZoneOf(BTray, S.popMon) != 1) return std::clamp(n, 3, 5);
@@ -12312,11 +12321,11 @@ int TrayColumns(int n) {
 D2D1_SIZE_F PopupSize(PopKind k) {
     if (k == PopKind::Options) return OptionPopupSize();
     switch (k) {
-        case PopKind::Resources: return {C.showResources ? 470.f : 300.f, 128};
+        case PopKind::Resources: return {std::max(C.showResources ? 470.f : 300.f, ResourceColumn() * 3 + 48), 128};
         case PopKind::Media: return {440, 160};
         // The long date sets the width: wide fonts and some languages need more than the usual 260.
-        case PopKind::Clock: return {std::max(260.f, std::ceil(TextW(LongDate(S.now), 15, 600)) + 12 + 26 + 14), 96};
-        case PopKind::Battery: return {220, 84};
+        case PopKind::Clock: return {AtLeast(260, {std::ceil(TextW(LongDate(S.now), 15, 600)) + 12 + 26 + 14, 24 + RowNeeds(L"Uptime", L"88d 88h"), 24 + RowNeeds(L"Notifications", L"888")}), 96};
+        case PopKind::Battery: return {AtLeast(220, {24 + HeaderNeeds(L"Battery"), 24 + RowNeeds(L"Charge:", L"100%"), 24 + RowNeeds(L"State:", L"Charging"), 24 + RowNeeds(L"State:", L"Discharging")}), 84};
         case PopKind::Clipboard: return {380, 460};
         case PopKind::Calculator: return {300, 420};
         case PopKind::Tray: {
@@ -34787,7 +34796,7 @@ void KeepFloatsAbove() {
                          SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS);
 }
 // Windows tells about a new front window before the window is there. So the order is looked at again a few times right after.
-constexpr UINT_PTR TIMER_ORDER = 14;
+constexpr UINT_PTR TIMER_ORDER = 14, TIMER_WALLPAPER = 15;
 int orderLooks = 0;
 bool FromPointer(HWND fg);
 void LookAtOrderSoon(HWND h) {
@@ -35320,6 +35329,7 @@ struct GlidePiece {
     ComPtr<IDCompositionVisual> still,base;
     ComPtr<IDCompositionVisual> shade,behind;  // darker without the focus; what is behind a transparent one, blurred
     RECT behindAt{};
+    std::vector<HTHUMBNAIL> behindThumbs;
     SIZE asked{};         // the size the window was last given
     double held=0,placed=0,sized=0,stepped=0;
     std::vector<Old> olds;  // a new picture shows a frame or two late: the ones before stay under it that long
@@ -35435,6 +35445,21 @@ struct Veil {
     double since=0;
     float bent=-1;
     void* shows=nullptr;  // the picture on it
+    // Under a floating window: the windows below it, live, blurred by the compositor. At rest that costs nothing either.
+    struct Under {
+        HWND hwnd{};
+        RECT at{},crop{};
+        BYTE seen=255;
+        ComPtr<IDCompositionVisual> visual,picture;
+        HTHUMBNAIL thumb{};
+        ComPtr<IDCompositionVisual> old;  // of another size, until the new one is there
+        HTHUMBNAIL oldThumb{};
+        double oldUntil=0;
+    };
+    std::vector<Under> under;
+    std::vector<HWND> order;  // from the back, as they lie in the pane
+    ComPtr<IDCompositionVisual> live,pane;
+    ComPtr<IDCompositionRectangleClip> edge;
     double made=0;        // when it was last put on the screen
     POINT from0{};
     float Now(double now) const { return since && now-since<kVeilMs?float(from+(to-from)*kVeilCurve.sample((now-since)/kVeilMs)):to; }
@@ -35446,7 +35471,22 @@ HWND lastFront=nullptr;  // the window with the focus. A panel of the shell or t
 BYTE SeenAlpha(HWND h);
 bool Carried(HWND h);  // by the mouse
 bool IsShade(HWND h) { return h && std::any_of(veils.begin(),veils.end(),[h](auto& v){return v.shade==h;}); }
+std::vector<HTHUMBNAIL> oldPictures;  // until the next commit
+void DropUnder(Veil::Under& u) {
+    for (auto t:{u.thumb,u.oldThumb}) if (t) oldPictures.push_back(t);
+}
+void ForgetPictures() {  // after a commit
+    for (auto t:oldPictures) DwmUnregisterThumbnail(t);
+    oldPictures.clear();
+}
 void DropBlur(Veil& v) {
+    const bool lived=!v.under.empty();
+    for (auto& u:v.under) DropUnder(u);
+    v.under.clear();
+    v.order.clear();
+    v.live.Reset();
+    v.pane.Reset();
+    v.edge.Reset();
     v.picture.Reset();
     v.sheet.Reset();
     v.cut.Reset();
@@ -35455,6 +35495,10 @@ void DropBlur(Veil& v) {
     v.blurAt={};
     v.bent=-1;
     v.shows=nullptr;
+    if (lived) {
+        if (glideGpu.comp) glideGpu.comp->Commit();
+        ForgetPictures();
+    }
 }
 void DropVeil(Veil& v) {
     v.top.Reset();
@@ -35589,6 +35633,44 @@ std::vector<uint32_t> Blurred(const uint32_t* px,int w,int h,int& W,int& H) {
     return out;
 }
 // BLUR END
+// Programs that play a wallpaper put a window of their own among those of the desktop. They are known by that, not by name.
+// Taking the desktop's picture holds the display up for about 20 ms. That is for a moment in which nothing moves.
+bool Calm(ULONGLONG now,bool must) {
+    static ULONGLONG waiting=0;
+    LASTINPUTINFO last{sizeof(last)};
+    const bool calm=glides.empty() && !Dragging() && GetLastInputInfo(&last) && GetTickCount()-last.dwTime>700;
+    if (!calm && !waiting) waiting=now;
+    if (!calm && (!must || now-waiting<15000)) return false;
+    waiting=0;
+    return true;
+}
+struct Painter {
+    HWND desk=nullptr;  // the desktop's window that holds the picture
+    size_t sign=0;      // of these windows; 0: Windows' own wallpaper
+};
+size_t PaintedIn(HWND desk) {
+    struct Look { DWORD shell=0; size_t sign=0; } look;
+    GetWindowThreadProcessId(desk,&look.shell);
+    EnumChildWindows(desk,[](HWND h,LPARAM p) WINAPI -> BOOL {
+        auto& l=*(Look*)p;
+        DWORD pid=0;
+        RECT r{};
+        if (GetWindowThreadProcessId(h,&pid) && pid!=l.shell && IsWindowVisible(h) && GetWindowRect(h,&r) && RW(r)>=320 && RH(r)>=200)
+            for (size_t v:{size_t(h),size_t(r.left),size_t(r.top),size_t(r.right),size_t(r.bottom)}) l.sign=(l.sign^v)*16777619u+1;
+        return TRUE;
+    },(LPARAM)&look);
+    return look.sign;
+}
+Painter FindPainter() {
+    Painter p{GetShellWindow()};
+    if (!p.desk || (p.sign=PaintedIn(p.desk))) return p;
+    // Up to Windows 11 23H2 the window behind the icons is one of its own, beside the desktop's.
+    DWORD shell=0,pid=0;
+    GetWindowThreadProcessId(p.desk,&shell);
+    for (HWND h=nullptr;(h=FindWindowExW(nullptr,h,L"WorkerW",nullptr));)
+        if (IsWindowVisible(h) && GetWindowThreadProcessId(h,&pid) && pid==shell) if (const size_t sign=PaintedIn(h)) return {h,sign};
+    return p;
+}
 struct DeskPicture {
     std::mutex lock;
     std::vector<uint32_t> fresh;  // from the thread, not on the display yet
@@ -35601,10 +35683,15 @@ struct DeskPicture {
     HWND desk=nullptr;
     FILETIME told{};              // when the wallpaper's entry in the registry was last written
     ULONGLONG taken=0,looked=0;
+    size_t painted=0;            // see Painter
+    int again=0;                 // times it is to be taken once more: whoever paints may be late
+    std::vector<uint32_t> shown,from,to;  // from one picture to the next without a jump
+    double fadeFrom=0;
+    static constexpr double kFadeMs=1200;
     ComPtr<IDCompositionSurface> surface;
     SIZE size{};
     RECT area{};
-    void Forget() { surface.Reset(); size={}; taken=looked=0; }
+    void Forget() { surface.Reset(); size={}; taken=looked=0; fadeFrom=0; shown.clear(); }
     static DWORD WINAPI Take(LPVOID p) {
         auto& me=*(DeskPicture*)p;
         const HWND h=me.desk;
@@ -35651,7 +35738,8 @@ struct DeskPicture {
         const auto now=GetTickCount64();
         if (!busy && now-looked>1000) {
             looked=now;
-            HWND h=GetShellWindow();
+            const Painter who=FindPainter();
+            HWND h=who.desk;
             RECT r{};
             FILETIME written{};
             HKEY key;
@@ -35659,29 +35747,57 @@ struct DeskPicture {
                 RegQueryInfoKeyW(key,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,&written);
                 RegCloseKey(key);
             }
-            const bool other=h!=desk || CompareFileTime(&written,&told) || (GetWindowRect(h,&r) && surface && !EqualRect(&r,&area));
-            if (h && (other || !taken || now-taken>(!surface?3000u:moves?60000u:600000u))) {
+            const bool other=h!=desk || who.sign!=painted || CompareFileTime(&written,&told) || (GetWindowRect(h,&r) && surface && !EqualRect(&r,&area));
+            if (other && surface) again=3;
+            // Every time costs the display a few frames, so not more often than it is worth.
+            const ULONGLONG wait=!surface || again?3000u:who.sign?(moves?kMovingMs:kPaintedMs):600000u;
+            if (h && (other || !taken || now-taken>wait) && (!surface || Calm(now,other || again))) {
+                if (again && !other) again--;
+                painted=who.sign;
                 Close(INFINITE);  // it has ended
                 desk=h;
                 told=written;
-                // Windows fades to a new wallpaper: once more when that is over.
-                taken=other && surface?now-597000:now;
+                taken=now;  // Windows fades to a new wallpaper: once more when that is over
                 busy=true;
                 thread=CreateThread(nullptr,0,Take,this,0,nullptr);
                 if (!thread) busy=false;
             }
         }
+        Next();
+    }
+    static constexpr ULONGLONG kMovingMs=20000,kPaintedMs=30000;
+    // What the thread has brought goes to the layers, also in between: see TIMER_WALLPAPER.
+    void Next() {
         std::vector<uint32_t> px;
         int W=0,H=0;
         RECT r{};
         {
             std::lock_guard g(lock);
-            if (fresh.empty()) return;
-            px=std::move(fresh);
-            fresh.clear();
-            W=w;
-            H=h;
-            r=at;
+            if (!fresh.empty()) {
+                px=std::move(fresh);
+                fresh.clear();
+                W=w;
+                H=h;
+                r=at;
+            }
+        }
+        if (!px.empty() && surface && size.cx==W && size.cy==H && shown.size()==px.size() && EqualRect(&r,&area) && !S.noMotion) {
+            if (px==shown) { fadeFrom=0; return; }
+            from=shown;
+            to=std::move(px);
+            fadeFrom=FrameNow();
+            if (g_hwnd) SetTimer(g_hwnd,TIMER_WALLPAPER,40,nullptr);
+            return;
+        }
+        if (!px.empty()) fadeFrom=0;
+        else {
+            if (!fadeFrom || !surface) { if (g_hwnd) KillTimer(g_hwnd,TIMER_WALLPAPER); return; }
+            const double k=(FrameNow()-fadeFrom)/kFadeMs;
+            W=size.cx;
+            H=size.cy;
+            r=area;
+            if (k>=1) { px=std::move(to); fadeFrom=0; from.clear(); if (g_hwnd) KillTimer(g_hwnd,TIMER_WALLPAPER); }
+            else px=Between(from,to,int(k*k*(3-2*k)*256));
         }
         if (!glideGpu.Init()) return;
         if (!surface || size.cx!=W || size.cy!=H) {
@@ -35702,6 +35818,16 @@ struct DeskPicture {
         dx.Reset();
         surface->EndDraw();
         glideGpu.comp->Commit();
+        shown=std::move(px);
+    }
+    static std::vector<uint32_t> Between(const std::vector<uint32_t>& a,const std::vector<uint32_t>& b,int k) {
+        std::vector<uint32_t> o(a.size());
+        for (size_t i=0;i<o.size();i++) {
+            const uint32_t x=a[i],y=b[i];
+            const uint32_t rb=((x&0xff00ff)*(256-k)+(y&0xff00ff)*k+0x800080)>>8&0xff00ff,g=((x&0xff00)*(256-k)+(y&0xff00)*k+0x8000)>>8&0xff00;
+            o[i]=0xff000000|rb|g;
+        }
+        return o;
     }
     ComPtr<IDCompositionVisual> Show() {
         ComPtr<IDCompositionVisual> v;
@@ -35722,8 +35848,132 @@ bool GlassOf(HWND h) {
     const auto mark=UINT_PTR(GetPropW(h,L"Pebble.Glass"));
     return mark && !(mark&4) && SeenAlpha(h)>0;
 }
+bool TakePicture(HWND host,HWND source,BYTE seen,const RECT& crop,ComPtr<IDCompositionVisual>& picture,HTHUMBNAIL& thumb);
+RECT PictureCrop(HWND h);
+constexpr float kSoft=22;  // about as soft as the picture of the desktop
+bool SoftPane(ComPtr<IDCompositionVisual>& live,float scale) {
+    ComPtr<IDCompositionDevice3> device;
+    ComPtr<IDCompositionGaussianBlurEffect> soft;
+    return SUCCEEDED(glideGpu.desk.As(&device)) && SUCCEEDED(glideGpu.comp->CreateVisual(live.ReleaseAndGetAddressOf())) && SUCCEEDED(device->CreateGaussianBlurEffect(&soft)) &&
+        SUCCEEDED(soft->SetStandardDeviation(kSoft*scale)) && SUCCEEDED(soft->SetBorderMode(D2D1_BORDER_MODE_SOFT)) && SUCCEEDED(live->SetEffect(soft.Get()));
+}
+// From the front to the back, down to the first one that hides everything behind it.
+std::vector<HWND> WindowsUnder(HWND target,const RECT& r) {
+    std::vector<HWND> list;
+    int looked=0;
+    for (HWND h=GetWindow(target,GW_HWNDNEXT);h && looked<600 && list.size()<8;h=GetWindow(h,GW_HWNDNEXT),looked++) {
+        if (!IsWindowVisible(h) || IsIconic(h)) continue;
+        const LONG ex=GetWindowLongW(h,GWL_EXSTYLE);
+        if ((ex&WS_EX_LAYERED) && (ex&WS_EX_TRANSPARENT)) continue;  // an overlay, ours too
+        const RECT at=VisibleRect(h);
+        RECT both{};
+        if (!IntersectRect(&both,&at,&r) || RW(both)<3 || RH(both)<3) continue;
+        DWORD pid=0,cloaked=0;
+        if (h==GetShellWindow()) break;
+        GetWindowThreadProcessId(h,&pid);
+        if (pid==GetCurrentProcessId()) continue;
+        DwmGetWindowAttribute(h,DWMWA_CLOAKED,&cloaked,sizeof(cloaked));
+        const BYTE seen=SeenAlpha(h);
+        if (cloaked || !seen) continue;
+        wchar_t cls[32]{};
+        GetClassNameW(h,cls,32);
+        if (!wcscmp(cls,L"Progman") || !wcscmp(cls,L"WorkerW")) break;
+        list.push_back(h);
+        if (seen==255 && EqualRect(&both,&r)) break;
+    }
+    return list;
+}
+bool PlaceUnders(Veil& v,const RECT& r,const std::vector<HWND>& front) {  // true: something is to be committed
+    auto* c=glideGpu.comp.Get();
+    if (front.empty()) {
+        if (v.under.empty()) return false;
+        for (auto& u:v.under) DropUnder(u);
+        v.under.clear();
+        v.order.clear();
+        v.pane->RemoveAllVisuals();
+        return true;
+    }
+    if (!PictureMaker()) return false;
+    const float scale=GetDpiForWindow(v.target)/96.f;
+    if (!v.live) {
+        if (!SoftPane(v.live,scale) || FAILED(c->CreateVisual(&v.pane)) || FAILED(c->CreateRectangleClip(&v.edge)) || FAILED(v.pane->SetClip(v.edge.Get())) ||
+            FAILED(v.live->AddVisual(v.pane.Get(),TRUE,nullptr)) || FAILED(v.sheet->AddVisual(v.live.Get(),FALSE,nullptr))) {
+            v.live.Reset();
+            v.pane.Reset();
+            v.edge.Reset();
+            return false;
+        }
+    }
+    bool told=false;
+    const double now=FrameNow();
+    std::vector<Veil::Under> next;
+    for (auto it=front.rbegin();it!=front.rend();++it) {  // from the back
+        auto had=std::find_if(v.under.begin(),v.under.end(),[&](auto& u){return u.hwnd==*it;});
+        Veil::Under u;
+        if (had!=v.under.end()) { u=std::move(*had); v.under.erase(had); }
+        u.hwnd=*it;
+        const RECT at=VisibleRect(u.hwnd),crop=PictureCrop(u.hwnd);
+        const BYTE seen=SeenAlpha(u.hwnd);
+        if (u.old && now>u.oldUntil) {
+            u.visual->RemoveVisual(u.old.Get());
+            oldPictures.push_back(std::exchange(u.oldThumb,nullptr));
+            u.old.Reset();
+            told=true;
+        }
+        if (!u.picture || !EqualRect(&crop,&u.crop) || seen!=u.seen) {
+            ComPtr<IDCompositionVisual> picture;
+            HTHUMBNAIL thumb{};
+            if ((!u.visual && FAILED(c->CreateVisual(&u.visual))) || IsRectEmpty(&crop) || !TakePicture(v.blur,u.hwnd,seen,crop,picture,thumb)) {
+                DropUnder(u);
+                told=true;
+                continue;
+            }
+            u.visual->AddVisual(picture.Get(),TRUE,u.picture.Get());
+            if (u.old) { u.visual->RemoveVisual(u.old.Get()); oldPictures.push_back(u.oldThumb); }
+            u.old=u.picture;
+            u.oldThumb=u.thumb;
+            u.oldUntil=now+60;
+            u.picture=picture;
+            u.thumb=thumb;
+            u.crop=crop;
+            u.seen=seen;
+            u.at={};
+            told=true;
+        }
+        const RECT there{at.left-r.left,at.top-r.top,at.right-r.left,at.bottom-r.top};
+        if (!EqualRect(&there,&u.at)) {
+            u.visual->SetOffsetX(float(there.left));
+            u.visual->SetOffsetY(float(there.top));
+            u.at=there;
+            told=true;
+        }
+        next.push_back(std::move(u));
+    }
+    // the order: only when it is another one
+    bool same=v.under.empty() && v.order.size()==next.size();
+    for (size_t i=0;same && i<next.size();i++) same=v.order[i]==next[i].hwnd;
+    for (auto& u:v.under) DropUnder(u);
+    v.under=std::move(next);
+    if (!same) {
+        v.pane->RemoveAllVisuals();
+        v.order.clear();
+        for (auto& u:v.under) { v.pane->AddVisual(u.visual.Get(),FALSE,nullptr); v.order.push_back(u.hwnd); }
+        told=true;
+    }
+    const float more=std::ceil(kSoft*scale*3);
+    v.edge->SetLeft(-more);
+    v.edge->SetTop(-more);
+    v.edge->SetRight(RW(r)+more);
+    v.edge->SetBottom(RH(r)+more);
+    return told;
+}
+bool BusyFront() {
+    const HWND h=GetForegroundWindow();
+    return h && (NativeFullscreen(h) || PebbleStill::Game(h));
+}
 void PlaceBlur(Veil& v,RECT r,float round) {
-    deskPicture.Look();
+    // Behind a solid window nobody sees it, and a game or a film is not to be disturbed.
+    if (!deskPicture.surface || (SeenAlpha(v.target)<255 && !BusyFront())) deskPicture.Look();
     if (!deskPicture.surface) return;  // not taken yet
     InflateRect(&r,-1,-1);  // nothing of it may look out
     auto* c=glideGpu.comp.Get();
@@ -35762,7 +36012,12 @@ void PlaceBlur(Veil& v,RECT r,float round) {
         v.from0=from;
         told=true;
     }
+    if (Node* n=FindNode(v.target)) {
+        const bool floats=n->state==State::Floating && !IsZoomed(n->hwnd);
+        if (floats || !v.under.empty()) told|=PlaceUnders(v,r,floats?WindowsUnder(v.target,r):std::vector<HWND>{});
+    }
     if (told) c->Commit();
+    if (told) ForgetPictures();
     if (GetWindow(v.target,GW_HWNDNEXT)!=v.blur) SetWindowPos(v.blur,v.target,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|veilFlags);
     if (!IsWindowVisible(v.blur)) { ShowWindow(v.blur,SW_SHOWNOACTIVATE); v.made=FrameNow(); }
 }
@@ -35844,6 +36099,13 @@ void NeedLayer(HWND h,UINT which) {
 }
 void MoveVeil(HWND h) {
     if (veils.empty()) return;
+    // One that moves may come under a floating window or out from there.
+    if (S.blur) for (auto& v:veils) if (v.target!=h && v.blur && IsWindowVisible(v.blur)) {
+        Node* n=FindNode(v.target);
+        if (!n || n->state!=State::Floating || !VeilWanted(n)) continue;
+        RECT at=VisibleRect(h),mine=VisibleRect(v.target),both{};
+        if (std::any_of(v.under.begin(),v.under.end(),[h](auto& u){return u.hwnd==h;}) || IntersectRect(&both,&at,&mine)) PlaceVeil(v,n);
+    }
     for (auto& v:veils) if (v.target==h) {
         Node* n=FindNode(h);
         if (n && VeilWanted(n)) PlaceVeil(v,n);
@@ -35852,7 +36114,7 @@ void MoveVeil(HWND h) {
     }
 }
 // The same two for a picture. Below it lies the desktop, blurred: it stays where it is while the picture moves over it.
-void DressPiece(GlidePiece& p) {
+void DressPiece(HWND host,GlidePiece& p) {
     auto it=std::find_if(veils.begin(),veils.end(),[&](auto& v){return v.target==p.hwnd;});
     if (it==veils.end()) return;
     if (const float dark=it->to; dark>0) {
@@ -35860,8 +36122,22 @@ void DressPiece(GlidePiece& p) {
         if (DarkPlate(p.shade,level) && SUCCEEDED(level->SetOpacity(dark))) p.visual->AddVisual(p.shade.Get(),FALSE,nullptr);
     }
     if (p.seen==255 || !it->blur || !IsWindowVisible(it->blur)) return;
-    ComPtr<IDCompositionVisual> all=deskPicture.Show();
-    if (!all || FAILED(p.visual->AddVisual(all.Get(),TRUE,nullptr))) return;
+    ComPtr<IDCompositionVisual> all,desk=deskPicture.Show(),live;
+    if (!desk || FAILED(glideGpu.comp->CreateVisual(&all)) || FAILED(all->AddVisual(desk.Get(),TRUE,nullptr)) || FAILED(p.visual->AddVisual(all.Get(),TRUE,nullptr))) return;
+    if (!it->under.empty() && SoftPane(live,GetDpiForWindow(p.hwnd)/96.f)) {
+        for (auto& u:it->under) {
+            ComPtr<IDCompositionVisual> place,picture;
+            HTHUMBNAIL thumb{};
+            if (FAILED(glideGpu.comp->CreateVisual(&place)) || !TakePicture(host,u.hwnd,u.seen,u.crop,picture,thumb)) continue;
+            const RECT at=VisibleRect(u.hwnd);
+            place->SetOffsetX(float(at.left-deskPicture.area.left));
+            place->SetOffsetY(float(at.top-deskPicture.area.top));
+            place->AddVisual(picture.Get(),TRUE,nullptr);
+            live->AddVisual(place.Get(),FALSE,nullptr);
+            p.behindThumbs.push_back(thumb);
+        }
+        all->AddVisual(live.Get(),FALSE,nullptr);
+    }
     p.behind=all;
     p.behindAt=deskPicture.area;
 }
@@ -35873,6 +36149,7 @@ void PlaceBehind(GlidePiece& p,const RECT& at) {
 void DropPieces(Glide& g) {
     if (g.root) g.root->RemoveAllVisuals();
     for (auto& p:g.pieces) {
+        for (auto t:p.behindThumbs) DwmUnregisterThumbnail(t);
         if (p.thumb) DwmUnregisterThumbnail(p.thumb);
         for (auto& o:p.olds) DwmUnregisterThumbnail(o.thumb);
     }
@@ -35989,7 +36266,6 @@ bool MakePiece(Glide& g,HWND source,const RECT& crop,SIZE size,GlidePiece& p) {
     return SUCCEEDED(g.layer->AddVisual(p.visual.Get(),FALSE,nullptr));  // above the ones before
 }
 // Its window has another size by now. A picture like this cannot be changed: another one takes its place.
-std::vector<HTHUMBNAIL> oldPictures;  // until the next commit
 bool FollowWindow(Glide& g,GlidePiece& p) {
     const double now=FrameNow();
     bool told=false;
@@ -36021,8 +36297,7 @@ bool FollowWindow(Glide& g,GlidePiece& p) {
 }
 void CommitGlides() {
     glideGpu.comp->Commit();
-    for (auto t:oldPictures) DwmUnregisterThumbnail(t);
-    oldPictures.clear();
+    ForgetPictures();
 }
 // The screen as it is, at the place of a window, and beyond that what each row and column mostly consists of: the title bar
 // and the page go on, without letters. The window's rounded corners and its border would be in the middle: they are filled too.
@@ -36297,7 +36572,7 @@ bool ComposeGlide(Monitor* m,double now,bool live) {
             if (p.moving) ok=false;
             continue;  // a window that lets nobody take its picture
         }
-        DressPiece(p);
+        DressPiece(g->host,p);
         g->pieces.push_back(std::move(p));
     }
     if (ok) for (size_t i=0;i<g->pieces.size();i++) {
@@ -36352,6 +36627,7 @@ bool ComposeGlide(Monitor* m,double now,bool live) {
         MonitorBorders(m->h);
     } else c->Commit();
     for (auto& p:oldPieces) {
+        for (auto t:p.behindThumbs) DwmUnregisterThumbnail(t);
         if (p.thumb) DwmUnregisterThumbnail(p.thumb);
         for (auto& o:p.olds) DwmUnregisterThumbnail(o.thumb);
     }
@@ -40562,6 +40838,9 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                     if (--orderLooks <= 0) KillTimer(h, TIMER_ORDER);
                     KeepFloatsAbove();
                     SyncVeils();
+                    break;
+                case TIMER_WALLPAPER:
+                    deskPicture.Next();
                     break;
                 case TIMER_FRONT:
                     FrontDue();
