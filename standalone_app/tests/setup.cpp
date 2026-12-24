@@ -4,6 +4,7 @@
 //   setup.exe <the published PebbleShellAppSetup.exe> <empty folder> after <a newer PebbleShellAppSetup.exe>    updating the published one
 //   setup.exe <PebbleShellTestAppSetup.exe> <empty folder> newest <a newer PebbleShellTestAppSetup.exe>    looking for a newer release
 #include "github.h"
+#include "names.h"
 #include "../src/setup/package.h"
 #include <windows.h>
 #include <aclapi.h>
@@ -117,7 +118,8 @@ static void Over(const wchar_t* version, const wchar_t* title, const wchar_t* no
     CloseHandle(p);
 }
 static void Press(HWND h, int id) { PostMessageW(h, WM_COMMAND, MAKEWPARAM(id, 0), (LPARAM)GetDlgItem(h, id)); }
-static bool Ended(HWND h) { auto t = Text(GetDlgItem(h, 103)); return (t == L"Close" || t == L"Kapat") && IsWindowEnabled(GetDlgItem(h, 103)) && !IsWindowVisible(GetDlgItem(h, 101)); }
+// While it downloads, Close can be used as well: it calls that off.
+static bool Ended(HWND h) { auto t = Text(GetDlgItem(h, 103)); return !Shows(h, L"Downloading") && !Shows(h, L"indiriliyor") && !Shows(h, L"Looking") && !Shows(h, L"bak\u0131l\u0131yor") && (t == L"Close" || t == L"Kapat") && IsWindowEnabled(GetDlgItem(h, 103)) && !IsWindowVisible(GetDlgItem(h, 101)); }
 static void Window(const wchar_t* lang) {
     wstring l = lang, a = L"--window --no-look --lang=" + l;
     HANDLE p;
@@ -166,15 +168,15 @@ static int After(const wstring& newer) {
     wstring folder = root + L"\\programs\\PebbleShell";
     RegDeleteTreeW(HKEY_CURRENT_USER, L"Software\\PebbleShellAppSetupTest");
     const wstring version = FileVersion(newer); printf("      %ls, then %ls\n", FileVersion(exe).c_str(), version.c_str());
-    Say(Run(L"--install --autostart") == 0 && Reg(L"Uninstall", L"DisplayVersion") == L"v1.0.1", "the published v1.0.1 is installed, starting with Windows");
+    Say(Run(L"--install --autostart") == 0 && Reg(L"Uninstall", L"DisplayVersion") == V(L"v1.0.1"), V("the published v1.0.1 is installed, starting with Windows"));
     if (FILE* f = _wfopen((root + L"\\data\\state.dat").c_str(), L"wb")) { fputs("mine", f); fclose(f); }
     const wstring old = exe; exe = newer;
     auto check = [&] { bool all = true; for (auto f : Package::kFiles) all &= FileVersion(folder + L"\\" + f) == version; char b[9]{}; if (FILE* f = _wfopen((root + L"\\data\\state.dat").c_str(), L"rb")) { fread(b, 1, 8, f); fclose(f); } return all && Reg(L"Uninstall", L"DisplayVersion") == version && !Reg(L"Run", L"PebbleShell").empty() && !strcmp(b, "mine"); };
     HANDLE p; Run(L"--window --no-look --lang=en", 0, &p); HWND h = nullptr; Until([&] { return (h = Find(GetProcessId(p))) != nullptr; }, 8000); Sleep(400);
-    Say(Shows(h, L"Update to Pebble Shell " + version) && Shows(h, L"Installed now: v1.0.1.") && Text(GetDlgItem(h, 101)) == L"Update", "the new setup offers the update from v1.0.1"); Shot(h, dir + L"\\update-from-v1.0.1.png");
+    Say(Shows(h, L"Update to Pebble Shell " + version) && Shows(h, V(L"Installed now: v1.0.1.")) && Text(GetDlgItem(h, 101)) == L"Update", V("the new setup offers the update from v1.0.1")); Shot(h, dir + V(L"\\update-from-v1.0.1.png"));
     Press(h, 101); Say(Until([&] { return Ended(h); }, 30000) && check(), "all five files are new; settings and start with Windows stayed"); Press(h, 103); WaitForSingleObject(p, 5000); CloseHandle(p);
     exe = old; Run(L"--install --autostart"); exe = newer; Say(Run(L"--update") == 0 && check(), "the same without a window, as the app does it"); 
-    Over(L"v1.0.1r2", L"Go back to Pebble Shell ", L"v1.0.1r2", "over v1.0.1r2: says that it is newer"); Over(L"v1.0.1r10", L"Go back to Pebble Shell ", L"v1.0.1r10", "over v1.0.1r10 as well");
+    Over(L"v1.0.1r9", L"Go back to Pebble Shell ", L"v1.0.1r9", "over v1.0.1r9: says that it is newer"); Over(L"v1.0.1r10", L"Go back to Pebble Shell ", L"v1.0.1r10", "over v1.0.1r10 as well");
     Run(L"--remove"); RegDeleteTreeW(HKEY_CURRENT_USER, L"Software\\PebbleShellAppSetupTest"); printf("%s: %d failed\n", failed ? "FAILED" : "PASSED", failed); return failed;
 }
 static int Newest(const wstring& newer) {
@@ -182,31 +184,31 @@ static int Newest(const wstring& newer) {
     const auto good = GitHub::Load(newer), sums = GitHub::Sums(GitHub::Sha(good));
     SetEnvironmentVariableW(L"PEBBLE_TEST_DIR", dir.c_str());
     RegDeleteTreeW(HKEY_CURRENT_USER, L"Software\\PebbleShellAppSetupTest");
-    Say(GitHub::Open() && FileVersion(exe) == L"v1.0.1" && FileVersion(newer) == L"v1.0.1r1", "(a setup of v1.0.1, and GitHub with v1.0.1r1)");
+    Say(GitHub::Open() && FileVersion(exe) == V(L"v1.0.1") && FileVersion(newer) == V(L"v1.0.1r1"), V("(a setup of v1.0.1, and GitHub with v1.0.1r1)"));
     auto left = [] { WIN32_FIND_DATAW f; HANDLE h = FindFirstFileW((dir + L"\\PebbleShellUpdate-*").c_str(), &f); if (h != INVALID_HANDLE_VALUE) FindClose(h); return h != INVALID_HANDLE_VALUE; };
     Order();
     HANDLE p; HWND h;
     for (auto l : {L"en", L"tr"}) {
         const wstring n = wstring(L"-") + l + L".png";
         const bool en = !wcscmp(l, L"en");
-        GitHub::Offer("v1.0.1", "", ""); { std::lock_guard g(GitHub::lock); GitHub::asked.clear(); } GitHub::wait = 1500;
-        h = Open(l, p); Shot(h, dir + L"\\looking" + n); Say(IsWindowEnabled(GetDlgItem(h, 101)) && Shows(h, L"v1.0.1"), "the window is there at once, while it still looks");
+        GitHub::Offer(V("v1.0.1"), "", ""); { std::lock_guard g(GitHub::lock); GitHub::asked.clear(); } GitHub::wait = 1500;
+        h = Open(l, p); Shot(h, dir + L"\\looking" + n); Say(IsWindowEnabled(GetDlgItem(h, 101)) && Shows(h, V(L"v1.0.1")), "the window is there at once, while it still looks");
         GitHub::wait = 0; Say(Until([&] { return Shows(h, en ? L"This is the newest version" : L"En yeni s\u00fcr\u00fcm bu"); }), "the same version: says that it is the newest"); Sleep(300); Shot(h, dir + L"\\same" + n); Shut(h, p);
-        GitHub::Offer("v1.0.1r1", good, sums);
-        h = Open(l, p); Say(Until([&] { return Shows(h, L"Pebble Shell v1.0.1r1"); }), "a newer one: shows it"); Sleep(300); Shot(h, dir + L"\\newer" + n);
+        GitHub::Offer(V("v1.0.1r1"), good, sums);
+        h = Open(l, p); Say(Until([&] { return Shows(h, V(L"Pebble Shell v1.0.1r1")); }), "a newer one: shows it"); Sleep(300); Shot(h, dir + L"\\newer" + n);
         Say(!GitHub::Asked().empty() && GitHub::Asked().find("/PebbleShellAppSetup.exe") == std::string::npos, "nothing is downloaded before the click");
         if (en) Press(h, 106);  // start with Windows
         const int before = GitHub::count; GitHub::slow = 25; Press(h, 101); Sleep(1300); Shot(h, dir + L"\\getting" + n); Say(Until([&] { return Ended(h); }, 60000), "a click downloads and installs it"); GitHub::slow = 0; Sleep(500); Shot(h, dir + L"\\done" + n);
-        Say(Shows(h, L"Pebble Shell v1.0.1r1") && FileVersion(app) == L"v1.0.1r1" && Reg(L"Uninstall", L"DisplayVersion") == L"v1.0.1r1", "v1.0.1r1 is installed");
+        Say(Shows(h, V(L"Pebble Shell v1.0.1r1")) && FileVersion(app) == V(L"v1.0.1r1") && Reg(L"Uninstall", L"DisplayVersion") == V(L"v1.0.1r1"), V("v1.0.1r1 is installed"));
         Say(GitHub::count == before + 2, "the downloaded setup did not look again (no loop)"); Say(!left(), "the download is deleted"); Say(Reg(L"Run", L"PebbleShell").empty() != en, "start with Windows only where it was chosen"); Shut(h, p);
         // on top of the newer one
-        h = Open(l, p); Say(Until([&] { return Shows(h, en ? L"Reinstall Pebble Shell v1.0.1r1" : L"Yeniden kur: Pebble Shell v1.0.1r1"); }), "opened again: v1.0.1r1 is there and is the newest"); Shot(h, dir + L"\\again" + n); Shut(h, p);
+        h = Open(l, p); Say(Until([&] { return Shows(h, en ? V(L"Reinstall Pebble Shell v1.0.1r1") : V(L"Yeniden kur: Pebble Shell v1.0.1r1")); }), V("opened again: v1.0.1r1 is there and is the newest")); Shot(h, dir + L"\\again" + n); Shut(h, p);
         if (en) { Say(Run(L"--remove") == 0 && Until([&] { return !Exists(app); }, 20000), "removed"); }
     }
     Run(L"--remove"); Until([&] { return !Exists(app); }, 20000);
     // a click before the answer is there still gets the newest
-    GitHub::wait = 1500; h = Open(L"en", p); Press(h, 101); Sleep(200); GitHub::wait = 0; Say(Until([&] { return Ended(h); }, 60000) && FileVersion(app) == L"v1.0.1r1", "a click before the answer waits for it and installs v1.0.1r1"); Shut(h, p); Run(L"--remove"); Until([&] { return !Exists(app); }, 20000);
-    GitHub::slow = 60; h = Open(L"en", p); Until([&] { return Shows(h, L"Pebble Shell v1.0.1r1"); }); Press(h, 101); Sleep(1000); Press(h, 103); Say(WaitForSingleObject(p, 3000) == WAIT_OBJECT_0 && !Exists(app), "a download can be called off with Close; nothing is installed"); CloseHandle(p); GitHub::slow = 0;
+    GitHub::wait = 1500; h = Open(L"en", p); Press(h, 101); Sleep(200); GitHub::wait = 0; Say(Until([&] { return Ended(h); }, 60000) && FileVersion(app) == V(L"v1.0.1r1"), V("a click before the answer waits for it and installs v1.0.1r1")); Shut(h, p); Run(L"--remove"); Until([&] { return !Exists(app); }, 20000);
+    GitHub::slow = 60; h = Open(L"en", p); Until([&] { return Shows(h, V(L"Pebble Shell v1.0.1r1")); }); Press(h, 101); Sleep(1000); Press(h, 103); Say(WaitForSingleObject(p, 3000) == WAIT_OBJECT_0 && !Exists(app), "a download can be called off with Close; nothing is installed"); CloseHandle(p); GitHub::slow = 0;
     { WIN32_FIND_DATAW f; HANDLE x = FindFirstFileW((dir + L"\\PebbleShellUpdate-*").c_str(), &f); if (x != INVALID_HANDLE_VALUE) { FindClose(x); DeleteFileW((dir + L"\\" + f.cFileName + L"\\PebbleShellAppSetup.exe").c_str()); RemoveDirectoryW((dir + L"\\" + f.cFileName).c_str()); } }
     // no usable download: says so, and offers the version inside
     struct { const char* what; const wchar_t* pic; std::string file, list; bool cut; const wchar_t* says; } bad[] = {
@@ -214,16 +216,16 @@ static int Newest(const wstring& newer) {
         {"a file that is too short", L"short", good.substr(0, good.size() / 2), sums, false, L"The download was damaged"},
         {"the connection breaks", L"cut", good, sums, true, L"GitHub could not be reached"}};
     for (auto& b : bad) {
-        GitHub::Offer("v1.0.1r1", b.file, b.list); GitHub::cut = b.cut; h = Open(L"en", p); Until([&] { return Shows(h, L"Pebble Shell v1.0.1r1"); }); Press(h, 101);
-        printf("      %s:\n", b.what); Say(Until([&] { return Shows(h, b.says) && IsWindowVisible(GetDlgItem(h, 101)); }, 40000) && Shows(h, L"Install Pebble Shell v1.0.1") && !Shows(h, L"v1.0.1r1"), "says so and offers v1.0.1"); Sleep(300); Shot(h, dir + L"\\" + b.pic + L"-en.png"); Say(!Exists(app) && !left(), "nothing was installed or kept");
-        Press(h, 101); Say(Until([&] { return Ended(h); }, 30000) && FileVersion(app) == L"v1.0.1", "a second click installs v1.0.1"); Shut(h, p); Run(L"--remove"); Until([&] { return !Exists(app); }, 20000); GitHub::cut = false;
+        GitHub::Offer(V("v1.0.1r1"), b.file, b.list); GitHub::cut = b.cut; h = Open(L"en", p); Until([&] { return Shows(h, V(L"Pebble Shell v1.0.1r1")); }); Press(h, 101);
+        printf("      %s:\n", b.what); Say(Until([&] { return Shows(h, b.says) && IsWindowVisible(GetDlgItem(h, 101)); }, 40000) && Shows(h, V(L"Install Pebble Shell v1.0.1")) && !Shows(h, V(L"v1.0.1r1")), V("says so and offers v1.0.1")); Sleep(300); Shot(h, dir + L"\\" + b.pic + L"-en.png"); Say(!Exists(app) && !left(), "nothing was installed or kept");
+        Press(h, 101); Say(Until([&] { return Ended(h); }, 30000) && FileVersion(app) == V(L"v1.0.1"), V("a second click installs v1.0.1")); Shut(h, p); Run(L"--remove"); Until([&] { return !Exists(app); }, 20000); GitHub::cut = false;
     }
-    GitHub::Offer("v1.0.1r1", "", ""); h = Open(L"en", p); Say(Until([&] { return Shows(h, L"This is the newest version"); }) && !Shows(h, L"v1.0.1r1"), "a newer release without the app is not offered"); Shut(h, p);
+    GitHub::Offer(V("v1.0.1r1"), "", ""); h = Open(L"en", p); Say(Until([&] { return Shows(h, L"This is the newest version"); }) && !Shows(h, V(L"v1.0.1r1")), "a newer release without the app is not offered"); Shut(h, p);
     GitHub::Offer("v1.0r58", good, sums); h = Open(L"en", p); Say(Until([&] { return Shows(h, L"This is the newest version"); }), "an older release is not offered"); Shut(h, p);
-    GitHub::Offer("v1.0.1r1", good, sums); int before = GitHub::count; h = Open(L"en", p, L" --no-look"); Sleep(1500); Say(GitHub::count == before && Shows(h, L"v1.0.1") && !Shows(h, L"v1.0.1r1"), "--no-look: asks nobody"); Shut(h, p); Say(Run(L"--install") == 0 && GitHub::count == before && FileVersion(app) == L"v1.0.1", "nor does --install without a window");
-    Say(Run(L"--update") == 0 && FileVersion(app) == L"v1.0.1", "--update over the same version works"); RegSetKeyValueW(HKEY_CURRENT_USER, L"Software\\PebbleShellAppSetupTest\\Uninstall", L"DisplayVersion", REG_SZ, L"v1.0.9", 14); Say(Run(L"--update") == 1, "--update never goes back to an older one"); Run(L"--remove"); Until([&] { return !Exists(app); }, 20000);
+    GitHub::Offer(V("v1.0.1r1"), good, sums); int before = GitHub::count; h = Open(L"en", p, L" --no-look"); Sleep(1500); Say(GitHub::count == before && Shows(h, V(L"v1.0.1")) && !Shows(h, V(L"v1.0.1r1")), "--no-look: asks nobody"); Shut(h, p); Say(Run(L"--install") == 0 && GitHub::count == before && FileVersion(app) == V(L"v1.0.1"), "nor does --install without a window");
+    Say(Run(L"--update") == 0 && FileVersion(app) == V(L"v1.0.1"), "--update over the same version works"); RegSetKeyValueW(HKEY_CURRENT_USER, L"Software\\PebbleShellAppSetupTest\\Uninstall", L"DisplayVersion", REG_SZ, L"v1.0.9", 14); Say(Run(L"--update") == 1, "--update never goes back to an older one"); Run(L"--remove"); Until([&] { return !Exists(app); }, 20000);
     closesocket(GitHub::door); Sleep(200);
-    for (auto l : {L"en", L"tr"}) { h = Open(l, p); Say(Until([&] { return Shows(h, !wcscmp(l, L"en") ? L"GitHub could not be reached" : L"ula\u015f\u0131lamad\u0131"); }, 40000) && Shows(h, L"v1.0.1"), "offline: says so and offers v1.0.1"); Sleep(300); Shot(h, dir + L"\\offline-" + l + L".png"); if (*l == L't') { Press(h, 101); Say(Until([&] { return Ended(h); }, 30000) && FileVersion(app) == L"v1.0.1", "which installs"); } Shut(h, p); }
+    for (auto l : {L"en", L"tr"}) { h = Open(l, p); Say(Until([&] { return Shows(h, !wcscmp(l, L"en") ? L"GitHub could not be reached" : L"ula\u015f\u0131lamad\u0131"); }, 40000) && Shows(h, V(L"v1.0.1")), V("offline: says so and offers v1.0.1")); Sleep(300); Shot(h, dir + L"\\offline-" + l + L".png"); if (*l == L't') { Press(h, 101); Say(Until([&] { return Ended(h); }, 30000) && FileVersion(app) == V(L"v1.0.1"), "which installs"); } Shut(h, p); }
     Run(L"--remove");
     RegDeleteTreeW(HKEY_CURRENT_USER, L"Software\\PebbleShellAppSetupTest");
     printf("%s: %d failed\n", failed ? "FAILED" : "PASSED", failed);
@@ -247,6 +249,7 @@ int wmain(int argc, wchar_t** argv) {
     SetInformationJobObject(job, JobObjectExtendedLimitInformation, &lim, sizeof(lim));
     HDESK d = CreateDesktopW(L"PebbleSetupTest", nullptr, nullptr, 0, GENERIC_ALL, nullptr);
     if (!d || !SetThreadDesktop(d)) { printf("no desktop\n"); return 3; }
+    if (argc > 4) { oldName = FileVersion(exe); newName = FileVersion(argv[4]); }
     if (argc > 4 && !wcscmp(argv[3], L"after")) return After(argv[4]);
     if (argc > 4 && !wcscmp(argv[3], L"newest")) return Newest(argv[4]);
     if (pictures) {

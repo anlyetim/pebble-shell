@@ -1,6 +1,7 @@
 // Runs the test build on a desktop of its own that is never shown. Everything it starts sits in one job: at most 1.5 GB,
 // and all of it ends with this program.   desk.exe <PebbleShellTest.exe> <empty folder> <scenario>
 #include "github.h"
+#include "names.h"
 #include <windows.h>
 #include <psapi.h>
 #include <tlhelp32.h>
@@ -8,6 +9,7 @@
 #include <string>
 #include <vector>
 #include <functional>
+#include <algorithm>
 static HANDLE job; static std::wstring exe, dir, self; static int failed = 0;
 static void Say(bool ok, const char* what) { printf("%s  %s\n", ok ? "ok  " : "FAIL", what); failed += !ok; fflush(stdout); }
 static LRESULT CALLBACK Proc(HWND h, UINT m, WPARAM w, LPARAM l) { if (m == WM_COPYDATA) { SetPropW(h, L"got", (HANDLE)((INT_PTR)GetPropW(h, L"got") + 1)); return TRUE; } if (m == WM_DESTROY) PostQuitMessage(0); return DefWindowProcW(h, m, w, l); }
@@ -20,7 +22,7 @@ static bool HasModule(DWORD pid, const wchar_t* part) {
     HANDLE s = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, pid);
     if (s == INVALID_HANDLE_VALUE) return false;
     MODULEENTRY32W e{sizeof(e)}; bool found = false;
-    for (BOOL k = Module32FirstW(s, &e); k && !found; k = Module32NextW(s, &e)) if (wcsstr(e.szModule, part)) found = true;
+    for (BOOL k = Module32FirstW(s, &e); k && !found; k = Module32NextW(s, &e)) { std::wstring n = e.szModule, w = part; for (auto* s : {&n, &w}) CharLowerW(s->data()); if (n.find(w) != n.npos) found = true; }
     CloseHandle(s); return found;
 }
 static int Window(int n) {
@@ -79,6 +81,7 @@ static void Drop(HWND t, HWND w, int ws) { Ask(t, WM_APP + 175, (WPARAM)w, ws); 
 #include "games.h"
 #include "behind.h"
 #include "fresh.h"
+#include "panel.h"
 int wmain(int argc, wchar_t** argv) {
     if (argc == 3 && !wcscmp(argv[1], L"--window")) return Window(_wtoi(argv[2]));
     if (argc > 2 && !wcscmp(argv[1], L"--stand")) { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); return Stand(argc, argv); }
@@ -146,6 +149,9 @@ int wmain(int argc, wchar_t** argv) {
     Terminal(what, p, pid, t, g);
     Focus(what, p, pid, t, g);
     Fresh(what, p, pid, t, g);
+    Clear(what, p);
+    Indicators(what, p);
+    Language(what, p, pid, t);
     if (what == L"stress") {
         auto s = Samples(); LRESULT n = Ask(t, WM_APP + 170, 0, 0); Cmd(100, 4); Cmd(100, 18); Cmd(100, 4); Drop(t, s[0], 1); Drop(t, s[1], 2); srand(argc > 4 ? _wtoi(argv[4]) : 1); ULONGLONG end = GetTickCount64() + 45000; int steps = 0; std::string last;
         while (GetTickCount64() < end && WaitForSingleObject(p, 0) == WAIT_TIMEOUT) { int k = rand() % 14; last += " " + std::to_string(k); steps++; if (k < 9) { static const int panels[] = {1, 2, 3, 4, 5, 6, 7, 11, 9}; Cmd(100, panels[k]); if (k == 8) { Sleep(150); Cmd(100, 10); } } else SwitchTo(t, rand() % (int)n); Sleep(rand() % 5 * 40); }

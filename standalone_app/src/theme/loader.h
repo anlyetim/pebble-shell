@@ -168,15 +168,17 @@ inline void CALLBACK OnWindow(HWINEVENTHOOK, DWORD, HWND h, LONG object, LONG, D
     DWORD pid = 0;
     if (h && object == OBJID_WINDOW && GetWindowThreadProcessId(h, &pid)) Meet(pid);
 }
-// Runs until the shell's process ends. idle: called about once a second.
-inline void Run(HANDLE shell, void (*idle)() = nullptr) {
+// Runs until the shell's process ends, or until it asks for the end (stop, may be missing). idle: called about once a second.
+inline void Run(HANDLE shell, HANDLE stop = nullptr, void (*idle)() = nullptr) {
+    const HANDLE ends[2] = {shell, stop};
+    const DWORD count = stop ? 2 : 1;
     HWINEVENTHOOK hooks[] = {
         SetWinEventHook(EVENT_OBJECT_CREATE, EVENT_OBJECT_CREATE, nullptr, OnWindow, 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS),
         SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, nullptr, OnWindow, 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS)};
     EnumWindows([](HWND h, LPARAM) CALLBACK -> BOOL { DWORD pid = 0; GetWindowThreadProcessId(h, &pid); last = 0; Meet(pid); return TRUE; }, 0);
     for (;;) {
         bool waits = Tend();
-        if (MsgWaitForMultipleObjectsEx(1, &shell, waits ? 15 : 2000, QS_ALLINPUT, MWMO_INPUTAVAILABLE) == WAIT_OBJECT_0) break;
+        if (MsgWaitForMultipleObjectsEx(count, ends, waits ? 15 : 2000, QS_ALLINPUT, MWMO_INPUTAVAILABLE) < WAIT_OBJECT_0 + count) break;
         MSG m;
         while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) DispatchMessageW(&m);
         if (idle) idle();
