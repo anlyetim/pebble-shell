@@ -40,7 +40,7 @@
 /*
 # Pebble Shell
 
-**Version: v1.0.1r3**
+**Version: v1.0.1r4**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -168,6 +168,9 @@ its provider. Turn off AI usage indicators in Settings to stop these checks.
   in memory, including overlapping content. Both effects can be disabled.
 - Glass panels take a picture of the display when they open, and blur keeps a small
   picture of the desktop. Both stay in memory; that of a panel is dropped when it closes.
+- Wallpapers (off by default) are written to %LOCALAPPDATA%\Pebble Shell\Wallpapers and
+  set through Windows. The one you had is put back when they are turned off or the mod
+  is removed or disabled. Only Windows Spotlight has to be turned on again by yourself.
 - Night light temporarily adjusts the display gamma ramps. Turn it off
   to restore the calibration captured before the adjustment.
 - Do not disturb mutes "System sounds" in the volume mixer while it is on, and
@@ -252,6 +255,43 @@ Licensed under GPL-3.0.
   $options:tr:
   - dark: Koyu
   - light: Açık
+- wallpaper: "off"
+  $name: Wallpaper
+  $name:tr: Duvar kâğıdı
+  $description: Drawn in the colors of the shell, in the size of each display. Off keeps the wallpaper of Windows.
+  $description:tr: Kabuğun renklerinde, her ekranın kendi boyutunda çizilir. Kapalıyken Windows'un duvar kâğıdı kalır.
+  $options:
+  - "off": "Off"
+  - solid: Plain
+  - face: Pebble
+  - filled: Pebble, filled
+  - bold: Pebble on color
+  - word: Paint
+  - dunes: Dunes
+  - peaks: Mountains
+  - sea: Sea
+  - pines: Forest
+  - picture: Your own picture
+  $options:tr:
+  - "off": Kapalı
+  - solid: Düz
+  - face: Pebble
+  - filled: Pebble, dolu
+  - bold: Renk üstünde Pebble
+  - word: Boya
+  - dunes: Kum tepeleri
+  - peaks: Dağlar
+  - sea: Deniz
+  - pines: Orman
+  - picture: Kendi resmin
+- wallpaperPicture: ""
+  $name: Your own picture
+  $name:tr: Kendi resmin
+  $description: The path of the file. Easier to choose in the shell's own settings.
+  $description:tr: Dosyanın yolu. Kabuğun kendi ayarlarında seçmek daha kolay.
+- wallpaperAll: true
+  $name: Wallpaper on the other displays too
+  $name:tr: Duvar kâğıdı diğer ekranlarda da
 - iconStyle: rounded
   $name: Icon style
   $name:tr: Simge stili
@@ -2713,6 +2753,36 @@ inline void Vivid(std::vector<uint32_t>& px, float much) {
         c = 0xff000000 | more(r) << 16 | more(g) << 8 | more(b);
     }
 }
+inline std::atomic<bool> hold{false};   // a new wallpaper is just opening: not in the middle of it
+inline std::atomic<int> another{0};    // the shell has set one
+// Programs that play a wallpaper put a window of their own among those of the desktop. They are known by that, not by name.
+struct Painter {
+    HWND desk=nullptr;  // the desktop's window that holds the picture
+    size_t sign=0;      // of these windows; 0: Windows' own wallpaper
+};
+inline size_t PaintedIn(HWND desk) {
+    struct Look { DWORD shell=0; size_t sign=0; } look;
+    GetWindowThreadProcessId(desk,&look.shell);
+    EnumChildWindows(desk,[](HWND h,LPARAM p) WINAPI -> BOOL {
+        auto& l=*(Look*)p;
+        DWORD pid=0;
+        RECT r{};
+        if (GetWindowThreadProcessId(h,&pid) && pid!=l.shell && pid!=GetCurrentProcessId() && IsWindowVisible(h) && GetWindowRect(h,&r) && r.right-r.left>=320 && r.bottom-r.top>=200)
+            for (size_t v:{size_t(h),size_t(r.left),size_t(r.top),size_t(r.right),size_t(r.bottom)}) l.sign=(l.sign^v)*16777619u+1;
+        return TRUE;
+    },(LPARAM)&look);
+    return look.sign;
+}
+inline Painter FindPainter() {
+    Painter p{GetShellWindow()};
+    if (!p.desk || (p.sign=PaintedIn(p.desk))) return p;
+    // Up to Windows 11 23H2 the window behind the icons is one of its own, beside the desktop's.
+    DWORD shell=0,pid=0;
+    GetWindowThreadProcessId(p.desk,&shell);
+    for (HWND h=nullptr;(h=FindWindowExW(nullptr,h,L"WorkerW",nullptr));)
+        if (IsWindowVisible(h) && GetWindowThreadProcessId(h,&pid) && pid==shell) if (const size_t sign=PaintedIn(h)) return {h,sign};
+    return p;
+}
 inline void Tell(Picture&& p) {
     { std::lock_guard g(lock); desk = std::move(p); version++; }
     if (HWND h = asks) PostMessageW(h, kFresh, 0, 0);
@@ -3230,6 +3300,23 @@ Windows without the focus|Fenster ohne Fokus|Fenêtres inactives|Aktif olmayan p
 Darken them|Abdunkeln|Les assombrir|Karart|调暗|暗くする|어둡게|Oscurecerlas|Scuriscile|Затемнять|गहरा करें|Escurecer
 Font and icons|Schrift und Symbole|Police et icônes|Yazı tipi ve simgeler|字体和图标|フォントとアイコン|글꼴 및 아이콘|Letra e iconos|Carattere e icone|Шрифт и значки|फ़ॉन्ट और आइकन|Fonte e ícones
 Font|Schriftart|Police|Yazı tipi|字体|フォント|글꼴|Letra|Carattere|Шрифт|फ़ॉन्ट|Fonte
+Wallpaper|Hintergrundbild|Fond d'écran|Duvar kâğıdı|壁纸|壁紙|배경 화면|Fondo de pantalla|Sfondo|Обои|वॉलपेपर|Papel de parede
+Also on the other displays|Auch auf den anderen Bildschirmen|Aussi sur les autres écrans|Diğer ekranlarda da|也用于其他显示器|ほかのディスプレイにも|다른 디스플레이에도|También en las otras pantallas|Anche sugli altri schermi|И на других экранах|दूसरे डिस्प्ले पर भी|Também nas outras telas
+Each display gets a picture of its own size, in the colors of the shell. Turned off, the wallpaper you had comes back. While Wallpaper Engine or a similar program shows its own, this one waits.|Jeder Bildschirm bekommt ein Bild in seiner Größe und in den Farben der Shell. Ausgeschaltet kommt dein voriges Hintergrundbild zurück. Solange Wallpaper Engine oder ein ähnliches Programm seines zeigt, wartet dieses.|Chaque écran reçoit une image à sa taille, aux couleurs du shell. Désactivé, votre ancien fond revient. Tant que Wallpaper Engine ou un programme similaire affiche le sien, celui-ci attend.|Her ekran kendi boyutunda, kabuğun renklerinde bir resim alır. Kapatınca önceki duvar kâğıdın geri gelir. Wallpaper Engine ya da benzeri bir program kendininkini gösterirken bu bekler.|每个显示器都有与其尺寸相符、采用外壳配色的图片。关闭后会恢复原来的壁纸。当 Wallpaper Engine 等程序显示自己的壁纸时，此壁纸会等待。|各ディスプレイに合ったサイズの画像を、シェルの色で表示します。オフにすると元の壁紙に戻ります。Wallpaper Engine などが壁紙を表示している間は待機します。|디스플레이마다 크기에 맞는 그림을 셸 색상으로 표시합니다. 끄면 이전 배경 화면이 돌아옵니다. Wallpaper Engine 같은 프로그램이 배경을 표시하는 동안에는 기다립니다.|Cada pantalla recibe una imagen de su tamaño, con los colores del shell. Al desactivarlo vuelve el fondo que tenías. Mientras Wallpaper Engine u otro programa parecido muestra el suyo, este espera.|Ogni schermo riceve un'immagine della sua dimensione, nei colori della shell. Se lo disattivi torna lo sfondo di prima. Finché Wallpaper Engine o un programma simile mostra il suo, questo aspetta.|Каждый экран получает картинку своего размера в цветах оболочки. Если выключить, вернутся прежние обои. Пока Wallpaper Engine или похожая программа показывает свои, эти ждут.|हर डिस्प्ले को उसके आकार की तस्वीर शेल के रंगों में मिलती है। बंद करने पर पुराना वॉलपेपर लौट आता है। जब तक Wallpaper Engine या ऐसा कोई प्रोग्राम अपना दिखाता है, यह रुका रहता है।|Cada tela recebe uma imagem do seu tamanho, nas cores do shell. Ao desativar, volta o papel de parede anterior. Enquanto o Wallpaper Engine ou outro programa parecido mostra o dele, este espera.
+Drawn by Pebble, or a picture of your own.|Von Pebble gezeichnet oder ein eigenes Bild.|Dessiné par Pebble, ou votre propre image.|Pebble'ın çizdikleri ya da kendi resmin.|由 Pebble 绘制，或使用你自己的图片。|Pebble が描いたもの、または自分の画像。|Pebble이 그린 그림 또는 내 그림.|Dibujado por Pebble o una imagen tuya.|Disegnato da Pebble o una tua immagine.|Нарисованы Pebble или своя картинка.|Pebble के बनाए या आपकी अपनी तस्वीर।|Desenhado pelo Pebble ou uma imagem sua.
+Plain|Einfarbig|Uni|Düz|纯色|無地|단색|Liso|Tinta unita|Однотонные|सादा|Liso
+Pebble, filled|Pebble, gefüllt|Pebble, plein|Pebble, dolu|Pebble，填充|Pebble（塗り）|Pebble, 채움|Pebble, relleno|Pebble, pieno|Pebble, с заливкой|Pebble, भरा|Pebble, cheio
+Pebble on color|Pebble auf Farbe|Pebble sur couleur|Renk üstünde Pebble|彩色背景 Pebble|色の上の Pebble|색 위의 Pebble|Pebble sobre color|Pebble su colore|Pebble на цвете|रंग पर Pebble|Pebble sobre cor
+Paint|Farbe|Peinture|Boya|油漆|ペンキ|페인트|Pintura|Vernice|Краска|पेंट|Tinta
+Dunes|Dünen|Dunes|Kum tepeleri|沙丘|砂丘|모래 언덕|Dunas|Dune|Дюны|रेत के टीले|Dunas
+Mountains|Berge|Montagnes|Dağlar|群山|山|산|Montañas|Montagne|Горы|पहाड़|Montanhas
+Sea|Meer|Mer|Deniz|大海|海|바다|Mar|Mare|Море|समुद्र|Mar
+Your own picture|Eigenes Bild|Votre image|Kendi resmin|你的图片|自分の画像|내 그림|Tu imagen|La tua immagine|Своя картинка|आपकी तस्वीर|Sua imagem
+Choose another picture|Anderes Bild wählen|Choisir une autre image|Başka resim seç|选择其他图片|別の画像を選ぶ|다른 그림 선택|Elegir otra imagen|Scegli un'altra immagine|Выбрать другую картинку|दूसरी तस्वीर चुनें|Escolher outra imagem
+Pictures|Bilder|Images|Resimler|图片|画像|그림|Imágenes|Immagini|Картинки|तस्वीरें|Imagens
+This picture can't be opened|Dieses Bild lässt sich nicht öffnen|Impossible d'ouvrir cette image|Bu resim açılamıyor|无法打开此图片|この画像を開けません|이 그림을 열 수 없습니다|No se puede abrir esta imagen|Impossibile aprire l'immagine|Не удаётся открыть картинку|यह तस्वीर नहीं खुलती|Não foi possível abrir esta imagem
+Turn Windows Spotlight on again in Windows' settings|Schalte Windows-Blickpunkt in den Windows-Einstellungen wieder ein|Réactivez Windows à la une dans les paramètres de Windows|Windows Öne Çıkanlar'ı Windows ayarlarından yeniden aç|请在 Windows 设置中重新开启 Windows 聚焦|Windows の設定で Windows スポットライトをもう一度オンにしてください|Windows 설정에서 Windows 추천을 다시 켜세요|Vuelve a activar Contenido destacado de Windows en su configuración|Riattiva Contenuti in evidenza di Windows nelle impostazioni|Снова включите «Windows: интересное» в параметрах Windows|Windows सेटिंग्स में Windows स्पॉटलाइट फिर चालू करें|Ative de novo o Destaques do Windows nas configurações
+You chose another wallpaper in Windows, so Pebble's is off|Du hast in Windows ein anderes Hintergrundbild gewählt, das von Pebble ist aus|Vous avez choisi un autre fond dans Windows, celui de Pebble est désactivé|Windows'ta başka bir duvar kâğıdı seçtin, Pebble'ınki kapandı|你在 Windows 中选择了其他壁纸，Pebble 的已关闭|Windows で別の壁紙を選んだため、Pebble の壁紙をオフにしました|Windows에서 다른 배경을 선택해 Pebble 배경을 껐습니다|Elegiste otro fondo en Windows; el de Pebble está desactivado|Hai scelto un altro sfondo in Windows, quello di Pebble è disattivato|В Windows выбраны другие обои, обои Pebble выключены|आपने Windows में दूसरा वॉलपेपर चुना, इसलिए Pebble का बंद है|Você escolheu outro papel de parede no Windows; o do Pebble foi desativado
 Icons|Symbole|Icônes|Simgeler|图标|アイコン|아이콘|Iconos|Icone|Значки|आइकन|Ícones
 Rounded|Rund|Arrondies|Yuvarlak|圆润|丸み|둥글게|Redondeados|Arrotondate|Круглые|गोल|Arredondados
 Rounded, filled|Rund, gefüllt|Arrondies, pleines|Yuvarlak, dolu|圆润，填充|丸み（塗り）|둥글게, 채움|Redondeados, llenos|Arrotondate, piene|Круглые, с заливкой|गोल, भरे|Arredondados, cheios
@@ -7316,6 +7403,8 @@ std::atomic<bool> replaceStartEnabled{true};
 struct Config {
     bool replaceStart = true, hoverMedia = true, hoverClock = true, hoverResources = true, hoverBattery = true, hoverAi = true, hoverTasks = true;
     std::wstring palette = L"orchid", theme = L"dark";
+    std::wstring wallpaper = L"off", wallpaperPicture;
+    bool wallpaperAll = true;
     int iconStyle = 0;
     bool iconFilled = false;
     std::wstring font = L"Segoe UI Variable Text";
@@ -7364,7 +7453,7 @@ struct Config {
     std::wstring swipes[6];  // three fingers sideways, up, down, then four
 } C;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0.1r3";
+constexpr wchar_t kRelease[] = L"v1.0.1r4";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -7420,6 +7509,9 @@ void LoadConfig() {
     Config c;
     c.palette = Setting(L"palette", L"orchid");
     c.theme = Setting(L"theme", L"dark");
+    c.wallpaper = Setting(L"wallpaper", L"off");
+    c.wallpaperPicture = Trim(SettingOrEmpty(L"wallpaperPicture"));
+    c.wallpaperAll = BoolSetting(L"wallpaperAll", true);
 #if PEBBLE_SHELL
     c.iconStyle = PackOf(Setting(L"iconStyle", L"rounded"), c.iconFilled);
 #endif
@@ -13891,9 +13983,11 @@ void PublishCardStyle() {
         PostMessageW(cards,WM_APP+201,0,0);
 }
 
+void AskWallpaper(bool look = false);
 void RefreshTheme() {
     ApplyTheme();
     PublishCardStyle();
+    AskWallpaper();
     DirtyAll();
 }
 
@@ -15264,9 +15358,12 @@ void OnRawInput(HRAWINPUT handle) {
 }
 
 void ShowLockKey(int key, bool on);
+void WatchWallpaper();
+void OnWallpaper(WPARAM what);
+void DropWallShots();
 LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     static const UINT explorerStarted = RegisterWindowMessageW(L"TaskbarCreated");
-    if (msg == explorerStarted) windowsSwipes.Look();
+    if (msg == explorerStarted) { windowsSwipes.Look(); AskWallpaper(true); }
     switch (msg) {
         case WM_POWERBROADCAST: if (wp == PBT_APMRESUMEAUTOMATIC) windowsSwipes.Look(); break;
         case WM_LOCK_KEY: ShowLockKey((int)wp, lp != 0); return 0;
@@ -15345,6 +15442,7 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 PollStats();
                 if (SetLooks(C)) SetTimer(h, TIMER_REBUILD, 10, nullptr);  // battery saver and the like: glass or not
                 AskForDesk();
+                WatchWallpaper();
                 WatchInput();
                 if (g_trayOpen || S.popKind == PopKind::Tray || !trayPins.empty() || NowMs() < trayEditUntil) {
                     PollTray();
@@ -15366,6 +15464,7 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 BuildSurfaces();
                 RequestRefresh(WindowsChanged);
                 PlaceSurfaces();
+                AskWallpaper(true);  // perhaps another display, or another size
                 if (S.sidebarOpen) PlaceSidebar();
                 DirtyAll();
             }
@@ -15476,7 +15575,9 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         case WM_SETTINGCHANGE:
             if ((lp && !wcscmp((LPCWSTR)lp, L"ImmersiveColorSet")) || wp == SPI_SETDESKWALLPAPER) RefreshTheme();
+            if (wp == SPI_SETDESKWALLPAPER) AskWallpaper(true);  // perhaps the user has chosen one
             return 0;
+        case WM_APP + 370: OnWallpaper(wp); return 0;  // PebbleWall::kSays
         case WM_DISPLAYCHANGE:
         case WM_DPICHANGED:
             SetTimer(h, TIMER_REBUILD, 300, nullptr);
@@ -15551,6 +15652,1273 @@ int FrameHz() {
 
 #if PEBBLE_SHELL
 namespace {
+
+// "pebble" in thick, shiny paint that runs down. Not a picture: round strokes in space that melt into each other, looked at
+// from the front and lit by two soft lamps. Runs on the processor once for each wallpaper that is made (a few cores, see Lines).
+namespace PebbleWall {
+struct Paint3 { float r, g, b; };  // linear light
+class Drip {
+    struct V { float x, y, z; };
+    struct Knot { float x, y, r, z; };
+    struct Seg { V a, b; float ra, rb; int stroke, letter; };
+    std::vector<Seg> segs;
+    int strokes = 0, letters = 0;
+    static float Smooth(float a, float b, float k) {
+        const float h = std::max(k - std::fabs(a - b), 0.f) / k;
+        return std::min(a, b) - h * h * k * .25f;
+    }
+    static float Step(float a, float b, float x) { x = std::clamp((x - a) / (b - a), 0.f, 1.f); return x * x * (3 - 2 * x); }
+    static float To(const Seg& s, V p) {
+        const float bx = s.b.x - s.a.x, by = s.b.y - s.a.y, bz = s.b.z - s.a.z, px = p.x - s.a.x, py = p.y - s.a.y, pz = p.z - s.a.z;
+        const float t = std::clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz + 1e-9f), 0.f, 1.f);
+        const float x = px - bx * t, y = py - by * t, z = pz - bz * t;
+        return std::sqrt(x * x + y * y + z * z) - (s.ra + (s.rb - s.ra) * t);
+    }
+    // How far it is from here to the paint. around: the segments that matter there, in their order.
+    static float Far(const std::vector<Seg>& around, V p) {
+        float all = 9, letter = 9, stroke = 9;
+        for (size_t i = 0; i < around.size(); i++) {
+            stroke = std::min(stroke, To(around[i], p));
+            const bool last = i + 1 == around.size();
+            if (last || around[i + 1].stroke != around[i].stroke) { letter = Smooth(letter, stroke, .13f); stroke = 9; }
+            if (last || around[i + 1].letter != around[i].letter) { all = Smooth(all, letter, .045f); letter = 9; }
+        }
+        return all;
+    }
+    struct Place { float x, y, size, turn, z; };
+    void Stroke(const Place& at, std::vector<Knot> k, bool falls = false) {
+        const float co = std::cos(at.turn * .01745329f), si = std::sin(at.turn * .01745329f);
+        // What runs down does so straight, however the letter leans.
+        const Knot first = k[0];
+        for (auto& q : k) {
+            const float bx = falls ? first.x : q.x, by = falls ? first.y : q.y, dx = falls ? q.x - first.x : 0, dy = falls ? q.y - first.y : 0;
+            q = {at.x + at.size * (bx * co - by * si + dx), at.y + at.size * (bx * si + by * co + dy), q.r * at.size, q.z * at.size + at.z};
+        }
+        Knot before{};
+        const int parts = 14, n = int(k.size());
+        for (int i = 0; i + 1 < n; i++) {
+            const Knot &p0 = k[std::max(i - 1, 0)], &p1 = k[i], &p2 = k[i + 1], &p3 = k[std::min(i + 2, n - 1)];
+            for (int j = i ? 1 : 0; j <= parts; j++) {
+                const float t = j / float(parts);
+                auto c = [&](float a, float b, float c, float d) { return .5f * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); };
+                const Knot q{c(p0.x, p1.x, p2.x, p3.x), c(p0.y, p1.y, p2.y, p3.y), std::max(.004f, c(p0.r, p1.r, p2.r, p3.r)), c(p0.z, p1.z, p2.z, p3.z)};
+                if (i || j) segs.push_back({{before.x, before.y, before.z}, {q.x, q.y, q.z}, before.r, q.r, strokes, letters});
+                before = q;
+            }
+        }
+        strokes++;
+    }
+    void Run(const Place& at, float x, float y, float r, float len) {  // a drop on its way down
+        Stroke(at, {{x, y, r, .03f}, {x + .004f, y + r * .95f, r * .50f, .04f}, {x, y + r + len * .45f, r * .20f, .05f}, {x, y + r + len * .86f, r * .24f, .05f}, {x, y + r + len, r * .36f, .05f}}, true);
+    }
+
+public:
+    float left = 9, top = 9, right = -9, bottom = -9;
+    Drip() {
+        // Letters: 0 the top of an "e", 1 the line they stand on.
+        auto bowl = [&](const Place& p, float r) {
+            Stroke(p, {{.02f, .30f, r * .9f, 0}, {.25f, .06f, r, .03f}, {.60f, .05f, r * 1.05f, .04f}, {.86f, .36f, r * 1.12f, .03f}, {.80f, .76f, r * 1.12f, .02f}, {.46f, .97f, r * 1.1f, .02f}, {.05f, .84f, r * .95f, 0}});
+        };
+        auto e = [&](const Place& p, float r) {
+            Stroke(p, {{.10f, .56f, r * .82f, .05f}, {.45f, .55f, r * .84f, .07f}, {.80f, .42f, r * .92f, .05f}, {.72f, .10f, r, .02f}, {.38f, -.03f, r * 1.05f, 0}, {.05f, .22f, r * 1.1f, -.01f},
+                       {.00f, .62f, r * 1.14f, -.01f}, {.24f, .95f, r * 1.14f, 0}, {.62f, 1.00f, r * 1.08f, .02f}, {.93f, .80f, r * .98f, .04f}});
+        };
+        Place p{-2.98f, .12f, 1.02f, -9, .02f};
+        Stroke(p, {{-.05f, -.06f, .185f, .04f}, {.00f, .45f, .19f, .05f}, {.02f, 1.05f, .20f, .05f}, {-.02f, 1.60f, .20f, .04f}});
+        bowl(p, .172f);
+        Run(p, -.02f, 1.62f, .16f, .42f); Run(p, .62f, .96f, .15f, .30f);
+        letters++;
+        p = {-1.88f, -.03f, 1.0f, -5, .12f};
+        e(p, .172f);
+        Run(p, .30f, .99f, .15f, .52f);
+        letters++;
+        p = {-.86f, -.10f, 1.04f, -3, .0f};
+        Stroke(p, {{-.06f, -.92f, .19f, .03f}, {.00f, -.30f, .185f, .04f}, {.03f, .30f, .185f, .04f}, {.05f, .88f, .19f, .03f}});
+        bowl(p, .172f);
+        Run(p, .06f, .92f, .15f, .24f); Run(p, .56f, .97f, .16f, .66f);
+        letters++;
+        p = {.26f, -.09f, 1.0f, 4, .13f};
+        Stroke(p, {{-.03f, -.86f, .185f, .03f}, {.02f, -.30f, .185f, .04f}, {.02f, .30f, .185f, .04f}, {.05f, .88f, .19f, .03f}});
+        bowl(p, .17f);
+        Run(p, .50f, .97f, .15f, .32f);
+        letters++;
+        p = {1.36f, -.08f, 1.05f, 3, .03f};
+        Stroke(p, {{.02f, -.96f, .19f, .02f}, {.00f, -.35f, .185f, .03f}, {.00f, .30f, .19f, .03f}, {.06f, .82f, .195f, .02f}, {.32f, .98f, .175f, .02f}});
+        Run(p, .08f, .92f, .16f, .56f);
+        letters++;
+        p = {1.99f, .10f, 1.10f, 8, .14f};
+        e(p, .172f);
+        Run(p, .34f, 1.00f, .15f, .30f); Run(p, .70f, .98f, .16f, .62f);
+        letters++;
+        for (auto& s : segs) for (auto& q : {std::pair{s.a, s.ra}, std::pair{s.b, s.rb}}) {
+            left = std::min(left, q.first.x - q.second); right = std::max(right, q.first.x + q.second);
+            top = std::min(top, q.first.y - q.second); bottom = std::max(bottom, q.first.y + q.second);
+        }
+    }
+    // Lines from..to of a picture w wide whose upper left corner is at (x0, y0), one of its pixels being "unit" large.
+    // out: four floats a pixel, premultiplied sRGB. color: of the paint.
+    void Lines(float* out, int w, int from, int to, float x0, float y0, float unit, Paint3 color) const {
+        constexpr int tile = 24;
+        constexpr float reach = .34f;
+        std::vector<Seg> around;
+        for (int ty = from; ty < to; ty += tile) for (int tx = 0; tx < w; tx += tile) {
+            const float cx = x0 + (tx + tile / 2.f) * unit, cy = y0 + (ty + tile / 2.f) * unit, half = tile * unit * .71f;
+            around.clear();
+            float closest = 9;
+            for (auto& s : segs) {
+                const float bx = s.b.x - s.a.x, by = s.b.y - s.a.y, t = std::clamp(((cx - s.a.x) * bx + (cy - s.a.y) * by) / (bx * bx + by * by + 1e-9f), 0.f, 1.f);
+                const float d = std::hypot(cx - s.a.x - bx * t, cy - s.a.y - by * t) - std::max(s.ra, s.rb) - half;
+                closest = std::min(closest, d);
+                if (d < reach) around.push_back(s);
+            }
+            if (closest > .06f) continue;
+            struct Dot { float c[3], a; };
+            auto look = [&](float px, float py) -> Dot {
+                V p{x0 + px * unit, y0 + py * unit, .50f};
+                for (int i = 0; i < 64 && p.z > -.35f; i++) {
+                    const float d = Far(around, p);
+                    if (d < .0012f) { const Paint3 c = Shine(around, p, color); return {{c.r, c.g, c.b}, 1}; }
+                    p.z -= std::min(d, reach);
+                }
+                return {};
+            };
+            // Once for each pixel; four times only where something changes from one to the next.
+            constexpr int side = tile + 2;
+            Dot once[side * side];
+            for (int y = 0; y < side; y++) for (int x = 0; x < side; x++) once[y * side + x] = look(tx + x - .5f, ty + y - .5f);
+            for (int y = ty; y < std::min(ty + tile, to); y++) for (int x = tx; x < std::min(tx + tile, w); x++) {
+                const Dot* at = once + (y - ty + 1) * side + x - tx + 1;
+                float most = 0;
+                for (int q : {-1, 1, -side, side}) most = std::max({most, std::fabs(at[q].a - at->a), std::fabs(at[q].c[1] - at->c[1])});
+                Dot sum = *at;
+                if (most > .035f) {
+                    sum = {};
+                    for (int s = 0; s < 4; s++) {
+                        const Dot k = look(x + (s & 1 ? .87f : .37f) - (s & 2 ? .24f : 0), y + (s & 2 ? .75f : .25f));
+                        for (int i = 0; i < 3; i++) sum.c[i] += k.c[i] / 4;
+                        sum.a += k.a / 4;
+                    }
+                }
+                float* o = out + (size_t(y - from) * w + x) * 4;
+                for (int i = 0; i < 3; i++) o[i] = sum.c[i];
+                o[3] = sum.a;
+            }
+        }
+    }
+
+private:
+    static Paint3 Shine(const std::vector<Seg>& around, V p, Paint3 color) {
+        constexpr float e = .011f;
+        V n{0, 0, 0};
+        for (auto& k : {V{1, -1, -1}, V{-1, -1, 1}, V{-1, 1, -1}, V{1, 1, 1}}) {
+            const float d = Far(around, {p.x + k.x * e, p.y + k.y * e, p.z + k.z * e});
+            n.x += k.x * d; n.y += k.y * d; n.z += k.z * d;
+        }
+        const float l = 1 / std::sqrt(n.x * n.x + n.y * n.y + n.z * n.z + 1e-12f);
+        n = {n.x * l, n.y * l, n.z * l};
+        float open = 1;  // less light in the folds
+        for (int i = 1; i <= 4; i++) { const float h = .035f * i; open -= (h - Far(around, {p.x + n.x * h, p.y + n.y * h, p.z + n.z * h})) * 2.6f / i; }
+        open = std::clamp(open, .12f, 1.f);
+        const V lamp{-.42f, -.66f, .62f};
+        const float key = std::max(0.f, (n.x * lamp.x + n.y * lamp.y + n.z * lamp.z + .22f) / 1.22f);
+        float shade = 1;  // of one letter on the next
+        for (float t = .05f; t < .55f; ) {
+            const float d = Far(around, {p.x + lamp.x * t, p.y + lamp.y * t, p.z + lamp.z * t});
+            shade = std::min(shade, d * 7 / t);
+            if (d < .002f) { shade = 0; break; }
+            t += std::max(d, .03f);
+        }
+        shade = .35f + .65f * std::clamp(shade, 0.f, 1.f);
+        const float sky = .5f - .5f * n.y, body = (.10f + .20f * sky + .74f * key * shade) * open;
+        // What it mirrors: a wide lamp above on the left, a narrow one on the right, dark below.
+        const V r{2 * n.z * n.x, 2 * n.z * n.y, 2 * n.z * n.z - 1};
+        auto lampAt = [&](float x, float y, float w, float h, float soft) { return Step(w + soft, w, std::fabs(r.x - x)) * Step(h + soft, h, std::fabs(r.y - y)); };
+        const float front = Step(-.55f, .1f, r.z);
+        const float mirror = (lampAt(-.36f, -.74f, .16f, .11f, .20f) * 1.5f + lampAt(.80f, -.18f, .03f, .30f, .14f) * .55f + lampAt(-.86f, .10f, .02f, .26f, .12f) * .30f) * front * (.45f + .55f * open)
+                             + .10f * Step(.3f, -.9f, r.y);
+        const float edge = std::pow(1 - std::clamp(n.z, 0.f, 1.f), 4.f) * .22f * sky;
+        auto out = [&](float c) {
+            const float v = c * body + mirror * .85f + edge * (.3f + .7f * c), m = v < .75f ? v : .75f + .25f * (1 - std::exp(-(v - .75f) / .25f));
+            return m <= .0031308f ? m * 12.92f : 1.055f * std::pow(m, 1 / 2.4f) - .055f;
+        };
+        return {out(color.r), out(color.g), out(color.b)};
+    }
+};
+}  // namespace PebbleWall
+// Pebble Shell's own wallpapers. All of them are drawn, none is a picture: so each fits every display and every color scheme.
+// Draw() only draws. It is called with a target of the display's own size, best DXGI_FORMAT_R16G16B16A16_FLOAT: in 8 bits
+// the wide dark gradients show steps. ToEightBits() below makes 8 bits of it without steps.
+namespace PebbleWall {
+
+enum class Look { Solid, Face, Filled, Bold, Word, Dunes, Peaks, Sea, Pines, Count };
+constexpr int kDrawing = 1;  // counted up when a drawing changes: the files are made again then
+struct Info { const wchar_t* id; const wchar_t* name; const wchar_t* group; };
+constexpr Info kLooks[] = {  // as in Look
+    {L"solid", L"Plain", L"Plain"},     {L"face", L"Pebble", L"Pebble"},     {L"filled", L"Pebble, filled", L"Pebble"}, {L"bold", L"Pebble on color", L"Pebble"},
+    {L"word", L"Paint", L"Pebble"},     {L"dunes", L"Dunes", L"Landscape"},  {L"peaks", L"Mountains", L"Landscape"},    {L"sea", L"Sea", L"Landscape"},
+    {L"pines", L"Forest", L"Landscape"},
+};
+static_assert(ARRAYSIZE(kLooks) == size_t(Look::Count));  // another design: a name above, a line here and in Draw(), its function, and the setting's options
+
+using P2 = D2D1_POINT_2F;
+struct Stop { float at; Col c; };
+
+class Painter {
+public:
+    // black: the AMOLED scheme.
+    Painter(ID2D1DeviceContext* dc, const Scheme& t, bool black, float w, float h)
+        : dc(dc), dark(t.dark), black(black), W(w), H(h), u(std::min(w, h) / 1080.f) {
+        dc->GetFactory(&f);
+        dc->CreateSolidColorBrush({1, 1, 1, 1}, &solid);
+        const Lch k = ToLch(t.primary);
+        hue = k.h;
+        chroma = k.c < 3 ? 0 : std::max(k.c, 30.0);
+    }
+    void Draw(Look look) {
+        dc->SetTransform(D2D1::Matrix3x2F::Identity());
+        dc->SetAntialiasMode(D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+        switch (look) {
+            case Look::Solid: Whole(Flat()); break;
+            case Look::Face: Icon(0); break;
+            case Look::Filled: Icon(1); break;
+            case Look::Bold: Icon(2); break;
+            case Look::Word: Word(); break;
+            case Look::Dunes: Dunes(); break;
+            case Look::Peaks: Peaks(); break;
+            case Look::Sea: Sea(); break;
+            case Look::Pines: Pines(); break;
+            default: break;
+        }
+    }
+
+private:
+    ID2D1DeviceContext* dc;
+    ComPtr<ID2D1Factory> f;
+    ComPtr<ID2D1SolidColorBrush> solid;
+    bool dark, black;
+    float W, H, u;  // u: 1 on a display 1080 high
+    double hue, chroma;
+
+    // A tone (0 black, 100 white) of the scheme's hue. c: share of its chroma, turn: degrees to a neighbouring hue.
+    Col P(double tone, double c = 1, double turn = 0) const {
+        // Beside orange lies olive, which looks like mud in the dark: there the neighbours are pink and gold instead.
+        if (hue > 45 && hue < 115) turn = turn > 0 ? -turn * 1.15 : -turn * .45;
+        double h = std::fmod(hue + turn + 720, 360);
+        return Tone(h, chroma * c, std::clamp(tone, 0., 100.));
+    }
+    // The same place in the picture, dark or light.
+    Col D(double inDark, double inLight, double c = 1, double turn = 0) const { return P(dark ? inDark : inLight, c, turn); }
+
+    ComPtr<ID2D1GradientStopCollection> Stops(std::initializer_list<Stop> s) {
+        std::vector<D2D1_GRADIENT_STOP> g;
+        for (auto& x : s) g.push_back({x.at, x.c.d2d()});
+        ComPtr<ID2D1GradientStopCollection> c;
+        ComPtr<ID2D1GradientStopCollection1> c1;
+        // 16 bits inside, else the gradient itself has steps
+        dc->CreateGradientStopCollection(g.data(), (UINT32)g.size(), D2D1_COLOR_SPACE_SRGB, D2D1_COLOR_SPACE_SRGB, D2D1_BUFFER_PRECISION_16BPC_FLOAT,
+                                         D2D1_EXTEND_MODE_CLAMP, D2D1_COLOR_INTERPOLATION_MODE_PREMULTIPLIED, &c1);
+        c1.As(&c);
+        return c;
+    }
+    ComPtr<ID2D1Brush> Linear(P2 a, P2 b, std::initializer_list<Stop> s) {
+        ComPtr<ID2D1LinearGradientBrush> g;
+        dc->CreateLinearGradientBrush({a, b}, Stops(s).Get(), &g);
+        return g;
+    }
+    ComPtr<ID2D1Brush> Radial(P2 c, float rx, float ry, std::initializer_list<Stop> s, P2 off = {0, 0}) {
+        ComPtr<ID2D1RadialGradientBrush> g;
+        dc->CreateRadialGradientBrush({c, off, rx, ry}, Stops(s).Get(), &g);
+        return g;
+    }
+    ID2D1Brush* Ink(Col c) { solid->SetColor(c.d2d()); return solid.Get(); }
+    void Whole(Col c) { dc->Clear(c.d2d()); }
+    void Whole(ID2D1Brush* b) { dc->FillRectangle({0, 0, W, H}, b); }
+    void Glow(P2 c, float r, Col k, float a) {
+        Whole(Radial(c, r, r, {{0, k.alpha(a)}, {.25f, k.alpha(a * .74f)}, {.5f, k.alpha(a * .36f)}, {.75f, k.alpha(a * .1f)}, {1, k.alpha(0)}}).Get());
+    }
+    // ---- the logo (logo.svg, 512 wide). Its middle is at 256, 259.
+    ComPtr<ID2D1PathGeometry> head;
+    ID2D1PathGeometry* Head() {
+        if (head) return head.Get();
+        ComPtr<ID2D1GeometrySink> k;
+        f->CreatePathGeometry(&head);
+        head->Open(&k);
+        k->BeginFigure({96, 278}, D2D1_FIGURE_BEGIN_FILLED);
+        const D2D1_BEZIER_SEGMENT s[] = {
+            {{96, 202}, {108, 134}, {134, 124}}, {{156, 116}, {184, 152}, {200, 176}}, {{234, 166}, {278, 166}, {312, 176}}, {{328, 152}, {356, 116}, {378, 124}},
+            {{404, 134}, {416, 202}, {416, 278}}, {{416, 352}, {348, 394}, {256, 394}}, {{164, 394}, {96, 352}, {96, 278}}};
+        k->AddBeziers(s, ARRAYSIZE(s));
+        k->EndFigure(D2D1_FIGURE_END_CLOSED);
+        k->Close();
+        return head.Get();
+    }
+    // size: of the head's width. What is drawn inside uses the logo's own coordinates.
+    template <class F> void AtLogo(P2 middle, float size, float turn, F draw) {
+        D2D1::Matrix3x2F was;
+        dc->GetTransform(&was);
+        const float k = size / 320;
+        dc->SetTransform(D2D1::Matrix3x2F::Translation(-256, -259) * D2D1::Matrix3x2F::Scale(k, k) * D2D1::Matrix3x2F::Rotation(turn) *
+                         D2D1::Matrix3x2F::Translation(middle.x, middle.y) * was);
+        draw();
+        dc->SetTransform(was);
+    }
+    ComPtr<ID2D1StrokeStyle> round;
+    ID2D1StrokeStyle* Round() {
+        if (!round) f->CreateStrokeStyle(D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_LINE_JOIN_ROUND), nullptr, 0, &round);
+        return round.Get();
+    }
+    void Eyes(ID2D1Brush* b, float r = 19, float dx = 0, float dy = 0) {
+        for (float x : {198.f, 314.f}) dc->FillEllipse({{x + dx, 284 + dy}, r, r}, b);
+    }
+    void Logo(P2 middle, float size, ID2D1Brush* b, float line = 28, float turn = 0) {
+        AtLogo(middle, size, turn, [&] { dc->DrawGeometry(Head(), b, line, Round()); Eyes(b); });
+    }
+    // A soft shadow under a shape, without an effect: the shape a few times, wider and fainter.
+    void Shade(ID2D1Geometry* g, float wide, float a, float down) {
+        D2D1::Matrix3x2F was;
+        dc->GetTransform(&was);
+        dc->SetTransform(D2D1::Matrix3x2F::Translation(0, down) * was);
+        constexpr int n = 26;
+        for (int i = n; i >= 1; i--) dc->DrawGeometry(g, Ink(Col{0, 0, 0, a * (n + 1 - i) / (n * n) * 2}), wide * 2 * i / n, Round());
+        dc->SetTransform(was);
+    }
+
+
+    // ================================================================ the wallpapers
+
+    Col Flat() const { return black ? Col{0, 0, 0, 1} : D(15, 86, .75); }
+
+    // Only the logo on one plain color. 0: its line, 1: filled, 2: filled on the strong color of the scheme.
+    void Icon(int kind) {
+        const Col ground = kind == 2 ? D(76, 48, 1.15) : Flat(), ink = kind == 2 ? D(16, 96, .7) : D(82, 42, 1.1);
+        Whole(ground);
+        const P2 c{W / 2, H / 2};
+        if (!kind) { Logo(c, 330 * u, Ink(ink)); return; }
+        AtLogo(c, 360 * u, 0, [&] { dc->FillGeometry(Head(), Ink(ink)); Eyes(Ink(ground), 20); });
+    }
+    void Word() {  // the name in shiny paint on one plain color
+        Whole(Flat());
+        const Drip drip;
+        const float wide = std::min(1130 * u, W * .80f), unit = (drip.right - drip.left) / wide;
+        const int w = int(wide) + 4, h = int((drip.bottom - drip.top) / unit) + 4;
+        const Col c = dark ? P(90, .42) : P(62, 1.25);
+        const Paint3 paint{float(SrgbToLinear(c.r)), float(SrgbToLinear(c.g)), float(SrgbToLinear(c.b))};
+        std::vector<float> px(size_t(w) * h * 4);
+        std::vector<std::thread> all;
+        std::atomic<int> next{0};
+        for (unsigned i = 0, n = std::clamp(std::thread::hardware_concurrency() / 2, 1u, 6u); i < n; i++)
+            all.emplace_back([&] { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_LOWEST); for (int y; (y = next.fetch_add(24)) < h;) drip.Lines(px.data() + size_t(y) * w * 4, w, y, std::min(y + 24, h), drip.left - 2 * unit, drip.top - 2 * unit, unit, paint); });
+        for (auto& t : all) t.join();
+        ComPtr<ID2D1Bitmap> b;
+        dc->CreateBitmap({UINT32(w), UINT32(h)}, px.data(), w * 16, {{DXGI_FORMAT_R32G32B32A32_FLOAT, D2D1_ALPHA_MODE_PREMULTIPLIED}, 96, 96}, &b);
+        const float x = std::round((W - w) / 2), y = std::round((H - h) / 2 + H * .015f);
+        if (b) dc->DrawBitmap(b.Get(), D2D1::RectF(x, y, x + w, y + h), 1, D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR);
+    }
+
+    // ---- landscapes: a sky, a pale sun and ground in layers, the nearest the darkest
+    void Sky(P2 sun, float r) {
+        if (black) Whole(Col{0, 0, 0, 1});
+        else Whole(Linear({0, 0}, {0, H}, {{0, D(9, 93, .8, -18)}, {.62f, D(24, 85, 1.0, 8)}, {1, D(32, 80, 1.1, 30)}}).Get());
+        Glow(sun, 760 * u, D(62, 99, 1.2, 40), dark ? .40f : .85f);
+        dc->FillEllipse({sun, r, r}, Linear({sun.x, sun.y - r}, {sun.x, sun.y + r}, {{0, D(93, 100, .6, 46)}, {1, D(76, 92, 1.1, 38)}}).Get());
+    }
+    // The sun keeps its place over the hills on every wide display and moves in on a narrow one. to: -.5 left, .5 right.
+    float SunX(float to) const { return W / 2 + to * std::min(W, 1.778f * H); }
+    double GroundTone(double k) const { return dark ? (black ? 34 : 44) - 37 * k : 80 - 34 * k; }
+    // k: 0 the farthest layer, 1 the nearest. haze: how much lighter it is at its foot, where the air is thick.
+    void Ground(ID2D1Geometry* g, double k, float top, float foot, double haze = 0, float shade = 1) {
+        const double t = GroundTone(k), low = haze ? t + haze : t - (dark ? 11 : 9);
+        if (shade > 0) Shade(g, 26 * u * shade, (dark ? .16f : .05f) * shade, -3 * u);
+        dc->FillGeometry(g, Linear({0, top}, {0, foot}, {{0, P(t, 1.15, 34 - 44 * k)}, {1, P(std::max(2., low), 1.1, 20 - 40 * k)}}).Get());
+    }
+    template <class Y> ComPtr<ID2D1PathGeometry> Below(Y y, float step) {  // everything under a line
+        ComPtr<ID2D1PathGeometry> g;
+        ComPtr<ID2D1GeometrySink> s;
+        f->CreatePathGeometry(&g);
+        g->Open(&s);
+        s->BeginFigure({-4, H + 2}, D2D1_FIGURE_BEGIN_FILLED);
+        for (float x = -4; x <= W + step; x += step) s->AddLine({x, y(x)});
+        s->AddLine({W + step, H + 2});
+        s->EndFigure(D2D1_FIGURE_END_CLOSED);
+        s->Close();
+        return g;
+    }
+    static float Dice(int n) {  // always the same numbers
+        uint32_t v = uint32_t(n) * 747796405u + 2891336453u;
+        v = ((v >> ((v >> 28) + 4)) ^ v) * 277803737u;
+        return float((v >> 22 ^ v) & 0xffff) / 65535;
+    }
+    // The line of hill i of n; lift moves all of them, in heights.
+    float HillY(float x, int i, int n, float lift = 0) const {
+        const float k = i / float(n - 1), base = H * (.50f + lift + .088f * i * 5 / (n - 1)), high = H * (.050f + .022f * k);
+        const float a = 1.05f + .38f * ((i * 3) % 4), b = 2.3f + .5f * (i % 3), p = i * 2.1f + .6f, t = ((x - W / 2) / (1.78f * H) + .5f) * 6.2831853f;
+        return base + high * (std::sin(t * a * .5f + p) + .42f * std::sin(t * b * .5f + p * 1.7f));
+    }
+
+    void Dunes() {
+        Sky({SunX(.18f), H * .37f}, 118 * u);
+        constexpr int n = 6;
+        for (int i = 0; i < n; i++) {
+            const float base = H * (.50f + .088f * i), high = H * (.050f + .022f * i / (n - 1));
+            Ground(Below([&](float x) { return HillY(x, i, n); }, 4).Get(), i / double(n - 1), base - high * 1.4f, base + H * .22f);
+        }
+    }
+
+    void Peaks() {  // mountains, the air between them lighter at the foot
+        Sky({SunX(-.17f), H * .30f}, 104 * u);
+        struct M { float base, high, wide; int seed; double k; };
+        const M all[] = {{.66f, .330f, 520, 11, 0}, {.72f, .270f, 430, 58, .22}, {.80f, .230f, 360, 86, .46}, {.90f, .185f, 300, 33, .72}, {1.0f, .135f, 250, 71, 1}};
+        for (auto& m : all) {
+            auto y = [&](float x) {
+                float sum = 0, part = 1;
+                const float at = (x - W / 2) / (m.wide * u) + 400;
+                for (int o = 0; o < 6; o++, part *= .47f) {
+                    const float q = at * (1 << o), n = std::floor(q), t = q - n;
+                    const float a = Dice(m.seed + int(n) * 7 + o * 911), b = Dice(m.seed + (int(n) + 1) * 7 + o * 911);
+                    sum += part * (a + (b - a) * t);
+                }
+                return H * (m.base - m.high * (sum - .55f));
+            };
+            Ground(Below(y, std::max(1.5f, 3 * u)).Get(), m.k, H * (m.base - m.high * .95f), H * (m.base + .12f), dark ? 5 : 7);
+        }
+    }
+
+    void Sea() {  // the sun just over the water, its way of light, a few far islands
+        const float line = H * .60f, r = 150 * u;
+        const P2 sun{W * .5f, line - r * .62f};
+        Sky(sun, r);
+        for (int i = 0; i < 2; i++) {  // land on both sides
+            auto y = [&](float x) {
+                const float side = i ? (x - W * .60f) / (W * .40f) : (W * .36f - x) / (W * .36f), q = std::clamp(side, 0.f, 1.f), t = x / (1.78f * H) * 6.2831853f;
+                return line + 3 - H * (i ? .125f : .095f) * q * q * (3 - 2 * q) * (1 + .16f * std::sin(t * 3.1f + i * 2) + .06f * std::sin(t * 7.7f));
+            };
+            Ground(Below(y, 4).Get(), i ? .22 : .06, line - H * .13f, line + H * .02f);
+        }
+        const D2D1_RECT_F water{0, line, W, H};
+        const double t = GroundTone(.30);
+        dc->FillRectangle(water, Linear({0, line}, {0, H}, {{0, P(t + (dark ? 9 : 7), 1.15, 26)}, {.35f, P(t - 6, 1.15, 6)}, {1, P(std::max(4., GroundTone(1)), 1.1, -14)}}).Get());
+        dc->FillRectangle(water, Radial({sun.x, line}, W * .34f, H * .40f, {{0, D(80, 98, 1.1, 40).alpha(dark ? .42f : .60f)}, {.5f, D(66, 94, 1.2, 40).alpha(dark ? .13f : .24f)}, {1, D(60, 90, 1.2, 40).alpha(0)}}).Get());
+        dc->PushAxisAlignedClip(water, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+        for (int i = 0; i < 17; i++) {  // the way of light: strokes that get wider and rarer towards us
+            const float k = i / 16.f, y = line + 9 * u + std::pow(k, 1.45f) * (H - line) * .92f, h = (5 + 11 * k) * u;
+            const float w = r * (1.02f - .55f * k + .42f * (Dice(i * 3 + 5) - .5f)), dx = (Dice(i * 5 + 2) - .5f) * r * (.18f + .5f * k);
+            dc->FillRoundedRectangle({{sun.x + dx - w, y - h / 2, sun.x + dx + w, y + h / 2}, h / 2, h / 2}, Ink(D(88, 99, .85, 42).alpha((dark ? .78f : .90f) * (1 - .72f * k))));
+        }
+        for (int i = 0; i < 26; i++) {  // small waves
+            const float k = (i + .5f) / 26, y = line + 16 * u + std::pow(k, 1.3f) * (H - line), h = (2.5f + 3.5f * k) * u, w = (40 + 130 * Dice(i * 7 + 1)) * u, x = W * Dice(i * 11 + 3);
+            dc->FillRoundedRectangle({{x - w, y - h / 2, x + w, y + h / 2}, h / 2, h / 2}, Ink(D(80, 98, .9, 24).alpha(dark ? .13f : .38f)));
+        }
+        dc->PopAxisAlignedClip();
+    }
+
+    void Pines() {  // a forest on the hills
+        Sky({SunX(.20f), H * .32f}, 112 * u);
+        constexpr int n = 5;
+        for (int i = 0; i < n; i++) {
+            const double k = i / double(n - 1);
+            auto hill = Below([&](float x) { return HillY(x, i, n, .035f); }, 4);
+            const float base = H * (.535f + .11f * i);
+            if (i) {
+                ComPtr<ID2D1PathGeometry> wood;
+                ComPtr<ID2D1GeometrySink> s;
+                f->CreatePathGeometry(&wood);
+                wood->Open(&s);
+                s->SetFillMode(D2D1_FILL_MODE_WINDING);
+                const float tall = (46 + 190 * float(k * k)) * u;
+                int j = 0;
+                for (float x = -tall; x < W + tall; j++) {
+                    const float grove = std::sin(x / (tall * 3.4f) + i * 2.3f), h = tall * (.62f + .30f * grove + .42f * Dice(i * 401 + j)), w = h * .235f;
+                    if (grove > -.72f) {
+                        const float foot = HillY(x, i, n, .035f) + h * .10f;
+                        s->BeginFigure({x, foot - h}, D2D1_FIGURE_BEGIN_FILLED);  // three skirts, each wider than the one above
+                        const P2 side[] = {{.42f, .64f}, {.22f, .62f}, {.72f, .34f}, {.40f, .32f}, {1, .02f}};
+                        for (auto& p : side) s->AddLine({x + w * p.x, foot - h * p.y});
+                        for (int q = 4; q >= 0; q--) s->AddLine({x - w * side[q].x, foot - h * side[q].y});
+                        s->EndFigure(D2D1_FIGURE_END_CLOSED);
+                    }
+                    x += h * (.20f + .22f * Dice(i * 211 + j * 5));
+                }
+                s->Close();
+                Ground(wood.Get(), k, base - H * .09f, base + H * .20f, 0, float(k) * .5f);
+            }
+            Ground(hill.Get(), k, base - H * .09f, base + H * .22f);
+        }
+    }
+
+};
+
+// 16 bit float (premultiplied RGBA, opaque) to 8 bit BGRA. The rest of each value decides, with an even pattern, which of two
+// neighbouring steps a pixel gets: no bands, and hardly larger as a file.
+inline float Half(uint16_t h) {
+    const uint32_t s = (h & 0x8000u) << 16, e = h >> 10 & 31, m = h & 1023;
+    if (!e) return (s ? -1.f : 1.f) * std::ldexp(float(m), -24);
+    const uint32_t v = s | (e == 31 ? 255u : e + 112) << 23 | m << 13;
+    float o;
+    memcpy(&o, &v, 4);
+    return o;
+}
+inline void ToEightBits(const uint8_t* from, UINT pitch, uint32_t* to, int w, int h, int first = 0) {  // first: the line of the picture it begins with
+    for (int row = 0; row < h; row++) {
+        const int y = first + row;
+        auto* p = (const uint16_t*)(from + size_t(row) * pitch);
+        for (int x = 0; x < w; x++, p += 4) {
+            const float n = 52.9829189f * std::fmod(.06711056f * x + .00583715f * y, 1.f), d = n - std::floor(n);
+            auto b = [&](uint16_t v) { return uint32_t(std::clamp(Half(v) * 255.f + d, 0.f, 255.f)); };
+            *to++ = 0xff000000u | b(p[0]) << 16 | b(p[1]) << 8 | b(p[2]);
+        }
+    }
+}
+}  // namespace PebbleWall
+// ============================================================================
+// Wallpapers of the shell's own. One thread makes them when something changed and ends again: at rest there is no thread, no
+// timer, no window and no picture in memory.
+// ============================================================================
+namespace PebbleWall {
+constexpr UINT kSays = WM_APP + 370;  // to the shell's window, wp:
+enum { SaysChosen = 1, SaysNoPicture, SaysSpotlight, SaysPicked, SaysShot };
+struct Display { std::wstring id; RECT at{}; };
+struct Slides { std::vector<std::wstring> items; int options = 0; UINT every = 0; };
+
+// What Windows is asked and told. The tests have one of their own: they never touch the real wallpaper.
+struct Desk {
+    virtual ~Desk() = default;
+    virtual std::vector<Display> Displays() = 0;
+    virtual std::wstring Get(const std::wstring& id) = 0;
+    virtual bool Set(const std::wstring& id, const std::wstring& file) = 0;
+    virtual int Position() = 0;
+    virtual void SetPosition(int p) = 0;
+    virtual COLORREF Color() = 0;
+    virtual void SetColor(COLORREF c) = 0;
+    virtual bool GetSlides(Slides& s) = 0;
+    virtual void SetSlides(const Slides& s) = 0;
+    virtual bool Spotlight() = 0;
+    virtual std::wstring Folder() = 0;
+    virtual std::wstring Copied(int display, int displays) = 0;  // Windows' own copy of the picture that is shown
+    virtual bool Busy() = 0;         // a game or something else fills the display
+    virtual bool OtherPaints() = 0;  // Wallpaper Engine and its like
+    virtual bool Seen(const RECT& r) = 0;
+};
+
+struct Order {
+    std::wstring look = L"off", picture;  // look: of kLooks, "picture" or "off"
+    bool all = true, black = false, circle = false;
+    RECT main{};
+    Scheme colors{};
+    bool On() const { return look != L"off"; }
+};
+// What is remembered: how it was before, and what the shell has set. Kept from before the first change until all is put back.
+struct Memory {
+    struct Was { std::wstring id, file; };
+    struct Now { std::wstring id, file, key; };  // key: what it shows; empty: about to be set
+    std::vector<Was> was;
+    std::vector<Now> now;
+    int position = 4;
+    COLORREF color = 0;
+    bool spotlight = false;
+    Slides slides;
+    bool Any() const { return !was.empty() || !now.empty(); }
+    Was* Before(const std::wstring& id) { for (auto& w : was) if (w.id == id) return &w; return nullptr; }
+    Now* Ours(const std::wstring& id) { for (auto& n : now) if (n.id == id) return &n; return nullptr; }
+    std::wstring Text() const {
+        std::wstring s = Fmt(L"P\t%d\t%u\t%d\n", position, unsigned(color), int(spotlight));
+        if (!slides.items.empty()) {
+            s += Fmt(L"S\t%d\t%u", slides.options, slides.every);
+            for (auto& i : slides.items) s += L"\t" + i;
+            s += L"\n";
+        }
+        for (auto& w : was) s += L"W\t" + w.id + L"\t" + w.file + L"\n";
+        for (auto& n : now) s += L"N\t" + n.id + L"\t" + n.file + L"\t" + n.key + L"\n";
+        return s;
+    }
+    static Memory From(const std::wstring& text) {
+        Memory m;
+        for (size_t at = 0, end; at < text.size(); at = end + 1) {
+            if ((end = text.find(L'\n', at)) == std::wstring::npos) end = text.size();
+            std::vector<std::wstring> p;
+            for (size_t a = at, b; a <= end; a = b + 1) {
+                b = std::min(text.find(L'\t', a), end);
+                p.push_back(text.substr(a, b - a));
+                if (b == end) break;
+            }
+            if (p[0] == L"P" && p.size() == 4) {
+                m.position = _wtoi(p[1].c_str());
+                m.color = COLORREF(wcstoul(p[2].c_str(), nullptr, 10));
+                m.spotlight = p[3] == L"1";
+            } else if (p[0] == L"S" && p.size() > 3) {
+                m.slides.options = _wtoi(p[1].c_str());
+                m.slides.every = UINT(wcstoul(p[2].c_str(), nullptr, 10));
+                m.slides.items.assign(p.begin() + 3, p.end());
+            } else if (p[0] == L"W" && p.size() == 3) m.was.push_back({p[1], p[2]});
+            else if (p[0] == L"N" && p.size() == 4) m.now.push_back({p[1], p[2], p[3]});
+        }
+        return m;
+    }
+    static Memory Load() {
+        std::vector<wchar_t> buf(32768);
+        return Wh_GetStringValue(L"wallpaperMemory", buf.data(), buf.size()) ? From(buf.data()) : Memory{};
+    }
+    void Save() const { Wh_SetStringValue(L"wallpaperMemory", Any() ? Text().c_str() : L""); }
+};
+
+inline bool Same(const std::wstring& a, const std::wstring& b) { return !_wcsicmp(a.c_str(), b.c_str()); }
+inline bool There(const std::wstring& file) { return !file.empty() && GetFileAttributesW(file.c_str()) != INVALID_FILE_ATTRIBUTES; }
+
+// ---- the thread and what it is asked for
+[[clang::no_destroy]] inline std::mutex g_lock;
+[[clang::no_destroy]] inline Order g_next;
+[[clang::no_destroy]] inline std::thread g_thread;
+inline unsigned g_wanted = 0, g_seen = 0;
+inline bool g_running = false;
+inline HANDLE g_wake = nullptr;
+inline std::atomic<bool> g_end{false};
+inline Desk* (*g_makeDesk)() = nullptr;
+inline void Say(WPARAM what, LPARAM lp = 0) { if (g_msgWnd) PostMessageW(g_msgWnd, kSays, what, lp); }
+inline bool Stale() {  // something newer is wanted
+    std::lock_guard g(g_lock);
+    return g_end || g_seen != g_wanted;
+}
+inline void Rest(DWORD ms, bool untilNews = false) {  // this thread has windows for a moment: they must be answered for
+    const ULONGLONG end = GetTickCount64() + ms;
+    for (ULONGLONG now; (now = GetTickCount64()) < end && !g_end && !(untilNews && Stale());) {
+        MsgWaitForMultipleObjects(1, &g_wake, FALSE, DWORD(end - now), QS_ALLINPUT);
+        for (MSG m; PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE);) DispatchMessageW(&m);
+    }
+}
+
+// ---- making a picture: on a device of its own that is gone afterwards
+struct Easel {
+    ComPtr<ID3D11Device> d3;
+    ComPtr<ID3D11DeviceContext> cx;
+    ComPtr<IDXGIDevice> dx;
+    ComPtr<ID2D1DeviceContext> dc;
+    ~Easel() {  // else the memory of the large pictures comes back seconds later only
+        dc.Reset();
+        if (cx) { cx->ClearState(); cx->Flush(); }
+        if (ComPtr<IDXGIDevice3> all; dx && SUCCEEDED(dx.As(&all))) all->Trim();
+    }
+    bool Open() {
+        if (dc) return true;
+#ifndef WP_TEST
+        if (FAILED(D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, D3D11_CREATE_DEVICE_BGRA_SUPPORT, nullptr, 0, D3D11_SDK_VERSION, &d3, nullptr, &cx)))
+#endif
+            if (FAILED(D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, D3D11_CREATE_DEVICE_BGRA_SUPPORT, nullptr, 0, D3D11_SDK_VERSION, &d3, nullptr, &cx))) return false;
+        ComPtr<ID2D1Factory1> f;
+        ComPtr<ID2D1Device> dev;
+        return SUCCEEDED(d3.As(&dx)) && SUCCEEDED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, IID_PPV_ARGS(f.GetAddressOf()))) &&
+               SUCCEEDED(f->CreateDevice(dx.Get(), &dev)) && SUCCEEDED(dev->CreateDeviceContext(D2D1_DEVICE_CONTEXT_OPTIONS_NONE, &dc));
+    }
+    bool Draw(Look look, const Scheme& t, bool black, int w, int h, std::vector<uint32_t>& px) {
+        if (!Open()) return false;
+        // Read back in strips: the whole of it twice would be much for one display of the largest kind.
+        constexpr int strip = 256;
+        D3D11_TEXTURE2D_DESC d{UINT(w), UINT(h), 1, 1, DXGI_FORMAT_R16G16B16A16_FLOAT, {1, 0}, D3D11_USAGE_DEFAULT, D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE, 0, 0};
+        ComPtr<ID3D11Texture2D> tex, part;
+        ComPtr<IDXGISurface> surface;
+        ComPtr<ID2D1Bitmap1> target;
+        if (FAILED(d3->CreateTexture2D(&d, nullptr, &tex)) || FAILED(tex.As(&surface))) return false;
+        d.Height = strip;
+        d.Usage = D3D11_USAGE_STAGING;
+        d.BindFlags = 0;
+        d.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+        D2D1_BITMAP_PROPERTIES1 bp{{DXGI_FORMAT_R16G16B16A16_FLOAT, D2D1_ALPHA_MODE_PREMULTIPLIED}, 96, 96, D2D1_BITMAP_OPTIONS_TARGET, nullptr};
+        if (FAILED(d3->CreateTexture2D(&d, nullptr, &part)) || FAILED(dc->CreateBitmapFromDxgiSurface(surface.Get(), &bp, &target))) return false;
+        dc->SetTarget(target.Get());
+        dc->BeginDraw();
+        { Painter(dc.Get(), t, black, float(w), float(h)).Draw(look); }
+        const HRESULT hr = dc->EndDraw();
+        dc->SetTarget(nullptr);
+        if (FAILED(hr)) return false;
+        px.resize(size_t(w) * h);
+        for (int y = 0; y < h; y += strip) {
+            const int n = std::min(strip, h - y);
+            const D3D11_BOX box{0, UINT(y), 0, UINT(w), UINT(y + n), 1};
+            D3D11_MAPPED_SUBRESOURCE m{};
+            cx->CopySubresourceRegion(part.Get(), 0, 0, 0, 0, tex.Get(), 0, &box);
+            if (FAILED(cx->Map(part.Get(), 0, D3D11_MAP_READ, 0, &m))) return false;
+            ToEightBits((const uint8_t*)m.pData, m.RowPitch, px.data() + size_t(y) * w, w, n, y);
+            cx->Unmap(part.Get(), 0);
+        }
+        return true;
+    }
+};
+inline ComPtr<IWICImagingFactory> Wic() {
+    ComPtr<IWICImagingFactory> f;
+    CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&f));
+    return f;
+}
+// The user's own picture: as large as needed to fill the display, what sticks out is cut off on both sides.
+inline bool Fill(const std::wstring& file, int w, int h, std::vector<uint32_t>& px) {
+    auto wic = Wic();
+    ComPtr<IWICBitmapDecoder> d;
+    ComPtr<IWICBitmapFrameDecode> frame;
+    if (!wic || file.empty() || FAILED(wic->CreateDecoderFromFilename(file.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand, &d)) || FAILED(d->GetFrame(0, &frame))) return false;
+    ComPtr<IWICBitmapSource> src = frame;
+    ComPtr<IWICMetadataQueryReader> meta;
+    if (SUCCEEDED(frame->GetMetadataQueryReader(&meta))) {  // a photo that was taken sideways
+        PROPVARIANT v;
+        PropVariantInit(&v);
+        if (SUCCEEDED(meta->GetMetadataByName(L"/app1/ifd/{ushort=274}", &v)) && v.vt == VT_UI2) {
+            const auto turn = v.uiVal == 3 ? WICBitmapTransformRotate180 : v.uiVal == 6 ? WICBitmapTransformRotate90 : v.uiVal == 8 ? WICBitmapTransformRotate270 : WICBitmapTransformRotate0;
+            ComPtr<IWICBitmapFlipRotator> r;
+            ComPtr<IWICBitmap> whole;  // turning line by line out of the file would take for ever
+            if (turn != WICBitmapTransformRotate0 && SUCCEEDED(wic->CreateBitmapFromSource(src.Get(), WICBitmapCacheOnLoad, &whole)) && SUCCEEDED(wic->CreateBitmapFlipRotator(&r)) &&
+                SUCCEEDED(r->Initialize(whole.Get(), turn))) src = r;
+        }
+        PropVariantClear(&v);
+    }
+    UINT sw = 0, sh = 0;
+    if (FAILED(src->GetSize(&sw, &sh)) || !sw || !sh) return false;
+    const double k = std::max(double(w) / sw, double(h) / sh);
+    const UINT W = std::max(UINT(w), UINT(std::lround(sw * k))), H = std::max(UINT(h), UINT(std::lround(sh * k)));
+    ComPtr<IWICBitmapScaler> large;
+    ComPtr<IWICFormatConverter> plain;
+    if (FAILED(wic->CreateFormatConverter(&plain)) || FAILED(plain->Initialize(src.Get(), GUID_WICPixelFormat32bppBGR, WICBitmapDitherTypeNone, nullptr, 0, WICBitmapPaletteTypeCustom)) ||
+        FAILED(wic->CreateBitmapScaler(&large)) || FAILED(large->Initialize(plain.Get(), W, H, W < sw ? WICBitmapInterpolationModeFant : WICBitmapInterpolationModeCubic))) return false;
+    px.resize(size_t(w) * h);
+    const WICRect at{int(W - w) / 2, int(H - h) / 2, w, h};
+    if (FAILED(large->CopyPixels(&at, UINT(w) * 4, UINT(px.size() * 4), (BYTE*)px.data()))) return false;
+    for (auto& c : px) c |= 0xff000000;
+    return true;
+}
+// Written under another name first: nobody ever reads half a file.
+inline bool WriteFileOf(const std::wstring& file, const std::vector<uint32_t>& px, int w, int h) {
+    auto wic = Wic();
+    const std::wstring part = file + L".part";
+    bool ok = false;
+    if (wic) {
+        ComPtr<IWICStream> s;
+        ComPtr<IWICBitmapEncoder> e;
+        ComPtr<IWICBitmapFrameEncode> f;
+        ComPtr<IPropertyBag2> bag;
+        ComPtr<IWICBitmap> b;
+        if (SUCCEEDED(wic->CreateStream(&s)) && SUCCEEDED(s->InitializeFromFilename(part.c_str(), GENERIC_WRITE)) && SUCCEEDED(wic->CreateEncoder(GUID_ContainerFormatJpeg, nullptr, &e)) &&
+            SUCCEEDED(e->Initialize(s.Get(), WICBitmapEncoderNoCache)) && SUCCEEDED(e->CreateNewFrame(&f, &bag))) {
+            PROPBAG2 name[2]{};
+            VARIANT v[2]{};
+            name[0].pstrName = const_cast<LPOLESTR>(L"ImageQuality");
+            v[0].vt = VT_R4;
+            v[0].fltVal = .95f;
+            name[1].pstrName = const_cast<LPOLESTR>(L"JpegYCrCbSubsampling");
+            v[1].vt = VT_UI1;
+            v[1].bVal = WICJpegYCrCbSubsampling444;
+            bag->Write(2, name, v);
+            auto format = GUID_WICPixelFormat24bppBGR;
+            ok = SUCCEEDED(f->Initialize(bag.Get())) && SUCCEEDED(f->SetSize(UINT(w), UINT(h))) && SUCCEEDED(f->SetPixelFormat(&format)) &&
+                 SUCCEEDED(wic->CreateBitmapFromMemory(UINT(w), UINT(h), GUID_WICPixelFormat32bppBGR, UINT(w) * 4, UINT(px.size() * 4), (BYTE*)px.data(), &b)) &&
+                 SUCCEEDED(f->WriteSource(b.Get(), nullptr)) && SUCCEEDED(f->Commit()) && SUCCEEDED(e->Commit());
+        }
+    }
+    if (ok) ok = MoveFileExW(part.c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING) != FALSE;
+    if (!ok) DeleteFileW(part.c_str());
+    return ok;
+}
+
+// ---- the circle: the new wallpaper opens from the middle over the old one, behind the icons of the desktop. Windows runs the
+// animation by itself after one Commit. The windows are only there for that moment and die with this process.
+struct Picture { Display on; int w = 0, h = 0; std::vector<uint32_t> px; std::wstring file, key; bool circle = false; };
+inline LRESULT CALLBACK CurtainProc(HWND h, UINT m, WPARAM w, LPARAM l) {
+    if (m == WM_NCHITTEST) return HTTRANSPARENT;
+    if (m == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
+    if (m == WM_ERASEBKGND) return 1;
+    return DefWindowProcW(h, m, w, l);
+}
+// Where Windows itself shows the wallpaper, below the icons. 24H2 and later keep that window among those of the desktop, 23H2
+// beside it. It is only there after Explorer was asked for it once, as Windows does for its own fade.
+inline HWND FindStage(HWND shell, bool ask = true) {
+    if (!shell) return nullptr;
+    if (HWND w = FindWindowExW(shell, nullptr, L"WorkerW", nullptr); w && IsWindowVisible(w)) return w;
+    DWORD own = 0, pid = 0;
+    GetWindowThreadProcessId(shell, &own);
+    if (!FindWindowExW(shell, nullptr, L"SHELLDLL_DefView", nullptr))  // the icons are in another window, so there is one below
+        for (HWND h = nullptr; (h = FindWindowExW(nullptr, h, L"WorkerW", nullptr));)
+            if (IsWindowVisible(h) && GetWindowThreadProcessId(h, &pid) && pid == own && !FindWindowExW(h, nullptr, L"SHELLDLL_DefView", nullptr)) return h;
+    DWORD_PTR done = 0;
+    if (!ask || !SendMessageTimeoutW(shell, 0x052C, 0, 0, SMTO_ABORTIFHUNG, 1000, &done)) return nullptr;
+    return FindStage(shell, false);
+}
+struct Curtain {
+    ComPtr<IDCompositionDesktopDevice> comp;
+    struct One {
+        HWND window = nullptr;
+        ComPtr<IDCompositionTarget> target;
+        ComPtr<IDCompositionVisual2> visual;
+        ComPtr<IDCompositionRectangleClip> clip;
+        ComPtr<IDCompositionSurface> picture;
+    };
+    std::vector<One> all;
+    static constexpr double kSeconds = .9;
+    static constexpr wchar_t kName[] = L"PebbleCurtain";
+    bool Prepare(IDXGIDevice* dx) {
+        WNDCLASSW wc{};
+        wc.lpfnWndProc = CurtainProc;
+        wc.hInstance = GetModuleHandleW(nullptr);
+        wc.lpszClassName = kName;
+        RegisterClassW(&wc);
+        return SUCCEEDED(DCompositionCreateDevice2(dx, IID_PPV_ARGS(&comp)));
+    }
+    bool Add(HWND stage, const Picture& p) {
+        One o;
+        POINT at{p.on.at.left, p.on.at.top};
+        MapWindowPoints(nullptr, stage, &at, 1);
+        o.window = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_NOPARENTNOTIFY | WS_EX_NOREDIRECTIONBITMAP, kName, L"", WS_CHILD, at.x, at.y, p.w, p.h, stage, nullptr, GetModuleHandleW(nullptr), nullptr);
+        if (!o.window) return false;
+        all.push_back(o);
+        auto& me = all.back();
+        POINT to{};
+        ComPtr<IDXGISurface> dx;
+        ComPtr<ID3D11Texture2D> tex;
+        ComPtr<ID3D11Device> d3;
+        ComPtr<ID3D11DeviceContext> cx;
+        if (FAILED(comp->CreateSurface(UINT(p.w), UINT(p.h), DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_ALPHA_MODE_IGNORE, &me.picture)) || FAILED(me.picture->BeginDraw(nullptr, IID_PPV_ARGS(dx.GetAddressOf()), &to))) return false;
+        if (SUCCEEDED(dx.As(&tex))) {
+            tex->GetDevice(&d3);
+            d3->GetImmediateContext(&cx);
+            const D3D11_BOX box{UINT(to.x), UINT(to.y), 0, UINT(to.x + p.w), UINT(to.y + p.h), 1};
+            cx->UpdateSubresource(tex.Get(), 0, &box, p.px.data(), UINT(p.w) * 4, 0);
+        }
+        me.picture->EndDraw();
+        const float x = p.w / 2.f, y = p.h / 2.f, R = std::hypot(x, y) + 2;
+        if (FAILED(comp->CreateTargetForHwnd(me.window, TRUE, &me.target)) || FAILED(comp->CreateVisual(&me.visual)) || FAILED(comp->CreateRectangleClip(&me.clip))) return false;
+        auto moving = [&](float from, float way) {  // starts quickly, comes to rest softly
+            ComPtr<IDCompositionAnimation> a;
+            if (FAILED(comp->CreateAnimation(&a))) return a;
+            constexpr double d = kSeconds;
+            a->AddCubic(0, from, float(3 * way / d), float(-3 * way / (d * d)), float(way / (d * d * d)));
+            a->End(d, from + way);
+            return a;
+        };
+        auto left = moving(x, -R), top = moving(y, -R), right = moving(x, R), bottom = moving(y, R), round = moving(0, R);
+        if (!left || !top || !right || !bottom || !round) return false;
+        auto* c = me.clip.Get();
+        c->SetLeft(left.Get()); c->SetTop(top.Get()); c->SetRight(right.Get()); c->SetBottom(bottom.Get());
+        c->SetTopLeftRadiusX(round.Get()); c->SetTopLeftRadiusY(round.Get()); c->SetTopRightRadiusX(round.Get()); c->SetTopRightRadiusY(round.Get());
+        c->SetBottomLeftRadiusX(round.Get());
+        c->SetBottomLeftRadiusY(round.Get());
+        c->SetBottomRightRadiusX(round.Get());
+        c->SetBottomRightRadiusY(round.Get());
+        me.visual->SetBorderMode(DCOMPOSITION_BORDER_MODE_SOFT);
+        return SUCCEEDED(me.visual->SetContent(me.picture.Get())) && SUCCEEDED(me.visual->SetClip(c)) && SUCCEEDED(me.target->SetRoot(me.visual.Get()));
+    }
+    void Drop() {
+        for (auto& o : all) {
+            o.target.Reset();
+            DestroyWindow(o.window);
+        }
+        all.clear();
+        if (comp) comp->Commit();
+    }
+    bool Open() {
+        for (auto& o : all) ShowWindow(o.window, SW_SHOWNOACTIVATE);
+        return SUCCEEDED(comp->Commit()) && SUCCEEDED(comp->WaitForCommitCompletion());
+    }
+    ~Curtain() {
+        Drop();
+        UnregisterClassW(kName, GetModuleHandleW(nullptr));
+    }
+};
+inline HWND (*g_stage)() = [] { return FindStage(GetShellWindow()); };  // the tests have one of their own
+
+// ---- one order from beginning to end
+struct Job {
+    Desk& d;
+    const Order& o;
+    std::wstring folder;
+    Memory m = Memory::Load();
+    std::vector<Display> displays;
+
+    bool Made(const std::wstring& file) const { return file.size() > folder.size() + 8 && Same(file.substr(0, folder.size() + 8), folder + L"\\pebble-"); }
+    // Files nobody needs any more.
+    void Tidy() {
+        std::vector<std::wstring> keep;
+        for (auto& w : m.was) keep.push_back(w.file);
+        for (auto& n : m.now) keep.push_back(n.file);
+        for (auto& s : displays) keep.push_back(d.Get(s.id));
+        WIN32_FIND_DATAW f{};
+        HANDLE h = FindFirstFileW((folder + L"\\*").c_str(), &f);
+        if (h == INVALID_HANDLE_VALUE) return;
+        do {
+            const std::wstring name = f.cFileName, path = folder + L"\\" + name;
+            if ((f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || !(name.starts_with(L"pebble-") || name.starts_with(L"before-"))) continue;
+            if (std::none_of(keep.begin(), keep.end(), [&](auto& k) { return Same(k, path); })) DeleteFileW(path.c_str());
+        } while (FindNextFileW(h, &f));
+        FindClose(h);
+    }
+    // Back to what it was: on all displays, or only on those that are not wanted any more.
+    void PutBack(const std::vector<std::wstring>* keep) {
+        auto stays = [&](const std::wstring& id) { return keep && std::find(keep->begin(), keep->end(), id) != keep->end(); };
+        bool ours = false;
+        for (auto& w : m.was) {
+            if (stays(w.id)) continue;
+            if (!m.Ours(w.id) || !Made(d.Get(w.id))) continue;  // it was never set, or somebody has chosen another one since
+            ours = true;
+            if (w.file.empty() || There(w.file)) d.Set(w.id, w.file);
+        }
+        std::erase_if(m.now, [&](auto& n) { return !stays(n.id); });
+        std::erase_if(m.was, [&](auto& w) { return !stays(w.id); });
+        if (m.was.empty()) {
+            if (ours) {
+                if (d.Position() != m.position) d.SetPosition(m.position);
+                if (d.Color() != m.color) d.SetColor(m.color);
+                if (!m.slides.items.empty()) d.SetSlides(m.slides);
+                if (m.spotlight) Say(SaysSpotlight);
+            }
+            m = {};
+        }
+        m.Save();
+    }
+    std::wstring Key(const Display& s) const {
+        const int w = s.at.right - s.at.left, h = s.at.bottom - s.at.top;
+        std::wstring k = o.look + Fmt(L"|%dx%d|", w, h);
+        if (o.look != L"picture") {
+            const auto c = o.colors.primary;
+            return k + Fmt(L"%02x%02x%02x|%d%d|%d", int(std::lround(c.r * 255)), int(std::lround(c.g * 255)), int(std::lround(c.b * 255)), int(o.colors.dark), int(o.black), kDrawing);
+        }
+        WIN32_FILE_ATTRIBUTE_DATA a{};
+        GetFileAttributesExW(o.picture.c_str(), GetFileExInfoStandard, &a);
+        return k + o.picture + Fmt(L"|%08x%08x", unsigned(a.ftLastWriteTime.dwHighDateTime), unsigned(a.ftLastWriteTime.dwLowDateTime));
+    }
+    void Remember(const std::vector<Picture>& todo) {
+        if (m.was.empty()) {
+            m.position = d.Position();
+            m.color = d.Color();
+            m.spotlight = d.Spotlight();
+            if (!d.GetSlides(m.slides)) m.slides = {};
+        }
+        for (auto& p : todo) {
+            if (m.Before(p.on.id)) continue;
+            std::wstring file = d.Get(p.on.id);
+            // Windows' copy is about to be written over, and the picture itself may be gone long since.
+            if (!file.empty() && (!There(file) || file.find(L"\\Microsoft\\Windows\\Themes\\") != std::wstring::npos)) {
+                const int i = int(std::find_if(displays.begin(), displays.end(), [&](auto& s) { return s.id == p.on.id; }) - displays.begin());
+                const std::wstring copy = d.Copied(i, int(displays.size())), mine = folder + Fmt(L"\\before-%d-%llx.jpg", i, GetTickCount64());
+                if (There(copy) && CopyFileW(copy.c_str(), mine.c_str(), FALSE)) file = mine;
+            }
+            m.was.push_back({p.on.id, file});
+        }
+        m.Save();  // before the first change, so that it can be undone whatever happens
+    }
+    void Run() {
+        folder = d.Folder();
+        displays = d.Displays();
+        if (!o.On()) {
+            if (m.Any()) PutBack(nullptr);
+            if (There(folder)) Tidy();
+            return;
+        }
+        if (d.OtherPaints() || displays.empty() || folder.empty()) return;  // asked again when that program has ended
+        // Another wallpaper was chosen in Windows: that is what the user wants. It stays, the shell's is off.
+        for (auto& n : m.now) {
+            if (std::none_of(displays.begin(), displays.end(), [&](auto& s) { return s.id == n.id; })) continue;
+            const auto there = d.Get(n.id);
+            auto* before = m.Before(n.id);
+            if (!Made(there) && !(n.key.empty() && before && Same(there, before->file))) {  // not if it ended just before the change
+                m = {};
+                m.Save();
+                Tidy();
+                Say(SaysChosen);
+                return;
+            }
+            if (!Same(there, n.file)) n.key.clear();
+        }
+        std::vector<Picture> todo;
+        std::vector<std::wstring> wanted;
+        for (auto& s : displays) {
+            if (!o.all && !EqualRect(&s.at, &o.main) && displays.size() > 1) continue;
+            wanted.push_back(s.id);
+            const auto key = Key(s);
+            if (auto* n = m.Ours(s.id); n && n->key == key && There(n->file)) continue;
+            todo.push_back({s, int(s.at.right - s.at.left), int(s.at.bottom - s.at.top), {}, {}, key});
+        }
+        for (auto& w : m.was)  // a display that is away for now keeps what it had
+            if (std::none_of(displays.begin(), displays.end(), [&](auto& s) { return s.id == w.id; })) wanted.push_back(w.id);
+        if (std::any_of(m.was.begin(), m.was.end(), [&](auto& w) { return std::find(wanted.begin(), wanted.end(), w.id) == wanted.end(); })) PutBack(&wanted);
+        if (todo.empty()) return;
+        while (d.Busy()) { if (Stale()) return; Rest(3000, true); }
+        if (Stale()) return;
+        CreateDirectoryW(folder.substr(0, folder.rfind(L'\\')).c_str(), nullptr);
+        CreateDirectoryW(folder.c_str(), nullptr);
+        Easel easel;
+        int look = -1;
+        for (int i = 0; i < int(Look::Count); i++) if (o.look == kLooks[i].id) look = i;
+        for (size_t i = 0; i < todo.size(); i++) {
+            auto& p = todo[i];
+            for (size_t k = 0; k < i && p.file.empty(); k++) if (todo[k].w == p.w && todo[k].h == p.h) { p.file = todo[k].file; p.px = todo[k].px; }
+            if (p.file.empty()) {
+                if (!(look >= 0 ? easel.Draw(Look(look), o.colors, o.black, p.w, p.h, p.px) : Fill(o.picture, p.w, p.h, p.px))) {
+                    if (look < 0) Say(SaysNoPicture);
+                    p.px.clear();
+                } else if (p.file = folder + Fmt(L"\\pebble-%zu-%llx.jpg", i, GetTickCount64()); !WriteFileOf(p.file, p.px, p.w, p.h)) p.file.clear();
+            }
+            p.circle = !p.file.empty() && o.circle && d.Seen(p.on.at);
+            if (!p.circle) std::vector<uint32_t>().swap(p.px);
+            if (Stale()) { Tidy(); return; }  // the theme has changed once more: only the last one counts
+        }
+        std::erase_if(todo, [](auto& p) { return p.file.empty(); });
+        if (todo.empty() || d.OtherPaints()) { Tidy(); return; }
+        Remember(todo);
+        std::unique_ptr<Curtain> curtain;
+        if (std::any_of(todo.begin(), todo.end(), [](auto& p) { return p.circle; }) && easel.Open()) {
+            curtain = std::make_unique<Curtain>();
+            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);  // Explorer's thread and this one share their input while the window is there
+            HWND stage = g_stage();
+            bool ok = stage && curtain->Prepare(easel.dx.Get());
+            for (auto& p : todo) {
+                if (ok && p.circle) ok = curtain->Add(stage, p);
+                std::vector<uint32_t>().swap(p.px);
+            }
+            PebbleBehind::hold = true;
+            if (ok && curtain->Open()) Rest(DWORD(Curtain::kSeconds * 1000) + 60);
+            else curtain.reset();
+        }
+        if (d.Position() != 4) d.SetPosition(4);
+        for (auto& p : todo) {  // noted before it is done: whatever ends the shell here, the way back is known
+            if (auto* n = m.Ours(p.on.id)) *n = {p.on.id, p.file, L""};
+            else m.now.push_back({p.on.id, p.file, L""});
+        }
+        m.Save();
+        for (auto& p : todo) if (d.Set(p.on.id, p.file)) m.Ours(p.on.id)->key = p.key;
+        m.Save();
+        PebbleBehind::hold = false;
+        PebbleBehind::another++;
+        if (curtain) Rest(1600);  // Windows fades to the new one below it
+        curtain.reset();
+        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_LOWEST);
+        Tidy();
+    }
+};
+
+inline void Main() {
+    SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_LOWEST);
+    const bool com = SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED));
+    for (bool first = true;; first = false) {
+        Order o;
+        {
+            std::lock_guard g(g_lock);
+            if (g_end || (!first && g_seen == g_wanted)) { g_running = false; break; }
+            o = g_next;
+            g_seen = g_wanted;
+            g_next.circle = false;
+        }
+        Rest(250, true);  // several changes in a row
+        if (Stale()) {
+            std::lock_guard g(g_lock);
+            g_next.circle |= o.circle;
+            if (g_end) { g_running = false; break; }
+            continue;
+        }
+        std::unique_ptr<Desk> desk(g_makeDesk());
+        if (desk) Job{*desk, o}.Run();
+        PebbleBehind::hold = false;
+        if (std::lock_guard g(g_lock); g_seen != g_wanted) g_next.circle |= o.circle;
+    }
+    if (com) CoUninitialize();
+}
+inline void Ask(Order o) {  // from the shell's thread
+    std::lock_guard g(g_lock);
+    if (g_end || !g_makeDesk) return;
+    if (!g_wake) g_wake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    o.circle |= g_running && g_next.circle;
+    g_next = std::move(o);
+    g_wanted++;
+    if (g_running) { SetEvent(g_wake); return; }
+    if (g_thread.joinable()) g_thread.join();  // it has ended
+    g_running = true;
+    g_thread = std::thread(Main);
+}
+// Waits for a thread and answers messages meanwhile: Windows tells every window when the wallpaper changes.
+inline void Await(std::thread& t, DWORD most) {
+    if (!t.joinable()) return;
+    HANDLE h = (HANDLE)t.native_handle();
+    const ULONGLONG end = GetTickCount64() + most;
+    for (ULONGLONG now; (now = GetTickCount64()) < end && MsgWaitForMultipleObjects(1, &h, FALSE, DWORD(end - now), QS_SENDMESSAGE) != WAIT_OBJECT_0;)
+        for (MSG m; PeekMessageW(&m, nullptr, 0, 0, PM_NOREMOVE | PM_QS_SENDMESSAGE);) break;
+    t.join();
+}
+// The shell ends. putBack: for good, so the desktop gets back what it had.
+inline void Stop(bool putBack) {
+    g_end = true;
+    if (g_wake) SetEvent(g_wake);
+    Await(g_thread, 10000);
+    if (putBack && g_makeDesk && Memory::Load().Any()) {
+        std::thread last([] {
+            const bool com = SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED));
+            if (std::unique_ptr<Desk> desk(g_makeDesk()); desk) Job{*desk, Order{}}.Run();
+            if (com) CoUninitialize();
+        });
+        Await(last, 10000);
+    }
+    if (g_wake) CloseHandle(g_wake);
+    g_wake = nullptr;
+}
+
+#if !defined(WP_TEST)
+struct WindowsDesk : Desk {
+    ComPtr<IDesktopWallpaper> w;
+    WindowsDesk() { CoCreateInstance(CLSID_DesktopWallpaper, nullptr, CLSCTX_ALL, IID_PPV_ARGS(&w)); }
+    std::vector<Display> Displays() override {
+        std::vector<Display> all;
+        UINT n = 0;
+        w->GetMonitorDevicePathCount(&n);
+        for (UINT i = 0; i < n; i++) {
+            LPWSTR id = nullptr;
+            RECT r{};
+            if (FAILED(w->GetMonitorDevicePathAt(i, &id)) || !id) continue;
+            if (w->GetMonitorRECT(id, &r) == S_OK && r.right > r.left && r.bottom > r.top) all.push_back({id, r});  // not one that is only known from earlier
+            CoTaskMemFree(id);
+        }
+        return all;
+    }
+    std::wstring Get(const std::wstring& id) override {
+        LPWSTR f = nullptr;
+        std::wstring s;
+        if (SUCCEEDED(w->GetWallpaper(id.c_str(), &f)) && f) s = f;
+        CoTaskMemFree(f);
+        return s;
+    }
+    bool Set(const std::wstring& id, const std::wstring& file) override {
+        if (file.empty()) return SystemParametersInfoW(SPI_SETDESKWALLPAPER, 0, (void*)L"", SPIF_UPDATEINIFILE | SPIF_SENDCHANGE) != FALSE;  // only a color
+        return SUCCEEDED(w->SetWallpaper(id.c_str(), file.c_str()));
+    }
+    int Position() override { DESKTOP_WALLPAPER_POSITION p = DWPOS_FILL; w->GetPosition(&p); return int(p); }
+    void SetPosition(int p) override { w->SetPosition(DESKTOP_WALLPAPER_POSITION(p)); }
+    COLORREF Color() override { COLORREF c = 0; w->GetBackgroundColor(&c); return c; }
+    void SetColor(COLORREF c) override { w->SetBackgroundColor(c); }
+    bool GetSlides(Slides& s) override {
+        DESKTOP_SLIDESHOW_STATE state{};
+        ComPtr<IShellItemArray> items;
+        DESKTOP_SLIDESHOW_OPTIONS options{};
+        DWORD n = 0;
+        if (FAILED(w->GetStatus(&state)) || !(state & DSS_SLIDESHOW) || FAILED(w->GetSlideshow(&items)) || !items || FAILED(items->GetCount(&n))) return false;
+        w->GetSlideshowOptions(&options, &s.every);
+        s.options = int(options);
+        for (DWORD i = 0; i < std::min<DWORD>(n, 64); i++) {
+            ComPtr<IShellItem> it;
+            LPWSTR name = nullptr;
+            if (SUCCEEDED(items->GetItemAt(i, &it)) && SUCCEEDED(it->GetDisplayName(SIGDN_DESKTOPABSOLUTEPARSING, &name)) && name) s.items.push_back(name);
+            CoTaskMemFree(name);
+        }
+        return !s.items.empty();
+    }
+    void SetSlides(const Slides& s) override {
+        std::vector<LPITEMIDLIST> ids;
+        for (auto& i : s.items) if (LPITEMIDLIST id = nullptr; SUCCEEDED(SHParseDisplayName(i.c_str(), nullptr, &id, 0, nullptr))) ids.push_back(id);
+        ComPtr<IShellItemArray> items;
+        if (!ids.empty() && SUCCEEDED(SHCreateShellItemArrayFromIDLists(UINT(ids.size()), (LPCITEMIDLIST*)ids.data(), &items))) {
+            w->SetSlideshow(items.Get());
+            w->SetSlideshowOptions(DESKTOP_SLIDESHOW_OPTIONS(s.options), s.every);
+        }
+        for (auto id : ids) CoTaskMemFree(id);
+    }
+    static DWORD Number(const wchar_t* key, const wchar_t* name) {
+        DWORD v = 0, size = sizeof(v);
+        return RegGetValueW(HKEY_CURRENT_USER, key, name, RRF_RT_REG_DWORD, nullptr, &v, &size) == ERROR_SUCCESS ? v : 0;
+    }
+    bool Spotlight() override {
+        return Number(L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Wallpapers", L"BackgroundType") == 3 ||
+               Number(L"Software\\Microsoft\\Windows\\CurrentVersion\\DesktopSpotlight\\Settings", L"EnabledState") == 1;
+    }
+    std::wstring Folder() override {
+        const std::wstring local = LocalAiPath(L"\\Pebble Shell");
+        return local.empty() ? local : local + L"\\Wallpapers";
+    }
+    std::wstring Copied(int display, int displays) override {
+        wchar_t roaming[MAX_PATH]{};
+        if (!GetEnvironmentVariableW(L"APPDATA", roaming, MAX_PATH)) return {};
+        const std::wstring themes = std::wstring(roaming) + L"\\Microsoft\\Windows\\Themes\\", own = themes + Fmt(L"Transcoded_%03d", display);
+        return displays > 1 && There(own) ? own : themes + L"TranscodedWallpaper";
+    }
+    bool Busy() override {
+        QUERY_USER_NOTIFICATION_STATE s{};
+        return SUCCEEDED(SHQueryUserNotificationState(&s)) && (s == QUNS_RUNNING_D3D_FULL_SCREEN || s == QUNS_BUSY || s == QUNS_PRESENTATION_MODE);
+    }
+    bool OtherPaints() override { return PebbleBehind::FindPainter().sign != 0; }
+    // Whether anything of the desktop shows on a display. Nobody sees a circle behind a maximized window or the lock screen.
+    bool Seen(const RECT& r) override {
+        HDESK input = OpenInputDesktop(0, FALSE, DESKTOP_READOBJECTS);
+        if (!input) return false;
+        CloseDesktop(input);
+        struct Left { HRGN free; } left{CreateRectRgnIndirect(&r)};
+        EnumWindows([](HWND h, LPARAM p) WINAPI -> BOOL {
+            if (!IsWindowVisible(h) || IsIconic(h)) return TRUE;
+            const LONG ex = GetWindowLongW(h, GWL_EXSTYLE);
+            BYTE alpha = 255;
+            DWORD flags = 0, cloaked = 0;
+            if ((ex & WS_EX_TRANSPARENT) || ((ex & WS_EX_LAYERED) && !(GetLayeredWindowAttributes(h, nullptr, &alpha, &flags) && (!(flags & LWA_ALPHA) || alpha == 255)))) return TRUE;
+            if (SUCCEEDED(DwmGetWindowAttribute(h, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) && cloaked) return TRUE;
+            wchar_t cls[32]{};
+            GetClassNameW(h, cls, ARRAYSIZE(cls));
+            if (!wcscmp(cls, L"Progman") || !wcscmp(cls, L"WorkerW")) return TRUE;
+            RECT at{};
+            if (FAILED(DwmGetWindowAttribute(h, DWMWA_EXTENDED_FRAME_BOUNDS, &at, sizeof(at))) || IsRectEmpty(&at)) return TRUE;
+            HRGN one = CreateRectRgnIndirect(&at);
+            CombineRgn(((Left*)p)->free, ((Left*)p)->free, one, RGN_DIFF);
+            DeleteObject(one);
+            return TRUE;
+        }, (LPARAM)&left);
+        double area = 0;
+        if (const DWORD size = GetRegionData(left.free, 0, nullptr)) {
+            std::vector<BYTE> buf(size);
+            auto* data = (RGNDATA*)buf.data();
+            if (GetRegionData(left.free, size, data))
+                for (DWORD i = 0; i < data->rdh.nCount; i++) { const RECT& q = ((RECT*)data->Buffer)[i]; area += double(q.right - q.left) * (q.bottom - q.top); }
+        }
+        DeleteObject(left.free);
+        return area > .03 * (r.right - r.left) * (r.bottom - r.top);
+    }
+};
+inline Desk* MakeWindowsDesk() {
+    auto* d = new WindowsDesk;
+    if (d->w) return d;
+    delete d;
+    return nullptr;
+}
+#endif
+#if !defined(WP_TEST) && !defined(WP_STANDALONE)
+// Why the mod ends. When it is updated or Windhawk closes, the wallpaper stays; when it was turned off or removed, it goes.
+inline bool EndsForGood() {
+    HKEY mods = nullptr;
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Windhawk\\Engine\\Mods", 0, KEY_READ | KEY_WOW64_64KEY, &mods) != ERROR_SUCCESS) return true;  // a portable Windhawk does not say
+    DWORD off = 0, size = sizeof(off);
+    const LSTATUS there = RegGetValueW(mods, WH_MOD_ID, L"LibraryFileName", RRF_RT_REG_SZ, nullptr, nullptr, nullptr);
+    RegGetValueW(mods, WH_MOD_ID, L"Disabled", RRF_RT_REG_DWORD, nullptr, &off, &size);
+    RegCloseKey(mods);
+    return there != ERROR_SUCCESS || off;
+}
+#endif
+}  // namespace PebbleWall
+// Asked for when the colors, the design or the displays have changed. look: also if nothing here is different, Windows' side may be.
+void AskWallpaper(bool look) {
+    static std::wstring last;
+    if (!PebbleWall::g_makeDesk || g_mons.empty()) return;
+    PebbleWall::Order o;
+    o.look = C.wallpaper;
+    o.picture = C.wallpaperPicture;
+    o.all = C.wallpaperAll;
+    o.black = C.palette == L"amoled";
+    o.colors = T;
+    o.main = g_mons[0].rc;
+    const Col c = T.primary;
+    const std::wstring now = !o.On() ? o.look : o.look + L"|" + o.picture + Fmt(L"|%d|%d%d|%.3f %.3f %.3f", int(o.all), int(T.dark), int(o.black), c.r, c.g, c.b);
+    if (now == last && !look) return;
+    if (!o.On() && !PebbleWall::Memory::Load().Any()) { last = now; return; }
+    BOOL moves = TRUE;
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &moves, 0);
+    o.circle = !last.empty() && now != last && !g_noAnimations && PebbleBehind::Allowed() && moves;
+    last = now;
+    PebbleWall::Ask(std::move(o));
+}
+// Wallpaper Engine and its like come first. When such a program has ended, the shell's own is looked after again.
+void WatchWallpaper() {
+    static bool other = false;
+    static int gone = 0;
+    if (C.wallpaper == L"off" || !PebbleWall::g_makeDesk) { other = false; return; }
+    if (PebbleBehind::FindPainter().sign) { other = true; gone = 0; }
+    else if (other && ++gone >= 3) {  // not while it only starts again
+        other = false;
+        AskWallpaper(true);
+    }
+}
 
 // ============================================================================
 // On-screen display (ii OnScreenDisplay: volume / brightness pill)
@@ -20555,6 +21923,13 @@ const std::vector<CPage>& Pages() {
                 {L"frameRate", CT::Spin, L"Frame rate of the shell (0 = monitor)", ic::graphic_eq, {}, 0, 360, 10},
             }},
         }, L"Colors, fonts, sizes and transparency."},
+        {L"Wallpaper", ic::wallpaper, {
+            {L"", nullptr, {
+                {L"wallpaper", CT::Custom, L"Wallpaper", ic::wallpaper},
+                {L"wallpaperAll", CT::Switch, L"Also on the other displays", ic::monitor},
+                {L"wallpaperNote", CT::Note, L"Each display gets a picture of its own size, in the colors of the shell. Turned off, the wallpaper you had comes back. While Wallpaper Engine or a similar program shows its own, this one waits.", nullptr},
+            }},
+        }, L"Drawn by Pebble, or a picture of your own."},
         {L"Bar", ic::dashboard, {
             {L"Where it is", ic::monitor, {
                 {L"barEdge",CT::Chips,L"Bar position",nullptr,{{L"top",L"Top"},{L"bottom",L"Bottom"},{L"left",L"Left"},{L"right",L"Right"}}},
@@ -20867,6 +22242,9 @@ std::wstring CurrentValue(const wchar_t* key) {
     if (k == L"hoverAi") return b(C.hoverAi);
     if (k == L"hoverTasks") return b(C.hoverTasks);
     if (k == L"theme") return C.theme;
+    if (k == L"wallpaper") return C.wallpaper;
+    if (k == L"wallpaperPicture") return C.wallpaperPicture;
+    if (k == L"wallpaperAll") return b(C.wallpaperAll);
     if (k == L"iconStyle") return std::wstring(kIconPacks[C.iconStyle].key) + (C.iconFilled ? L"Filled" : L"");
     if(k==L"explorerEnabled")return b(C.explorerEnabled);
     if(k==L"explorerMotion")return b(C.explorerMotion);
@@ -21003,7 +22381,7 @@ const std::vector<CPage>& SimplePages() {
             L"barEdge",L"autoHideBar",L"revealParts",L"pushWindows",
             L"explorerEnabled",L"folderIcons",L"classicMenu",L"explorerMotion",L"copyWindow",L"taskManager",L"terminalTheme",L"terminalNote",
             L"transparentMode",L"focusedOpacity",L"unfocusedOpacity",L"transparentBlur",L"dimInactive",L"glassNote",L"runPanel",L"runPosition",L"trayPanel",L"explorerDialogs",L"quietApps",
-            L"palette", L"theme", L"themeButton", L"iconStyle", L"nightLightKelvin", L"windowMode", L"hideTaskbar", L"mainMonitor",
+            L"palette", L"theme", L"wallpaper", L"wallpaperAll", L"wallpaperNote", L"themeButton", L"iconStyle", L"nightLightKelvin", L"windowMode", L"hideTaskbar", L"mainMonitor",
             L"showLeftSection", L"floatingTaskbar", L"showAiUsage", L"showResources", L"showMedia",
             L"showScreenshot", L"showPicker", L"showClipboard", L"showCalculator", L"showTerminal",
             L"terminal", L"showMic", L"showVolume", L"showTheme", L"showRandomTheme", L"showKeys", L"showLanguage", L"keysShortcut", L"showBattery",
@@ -23083,6 +24461,8 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
     static const std::map<std::wstring_view, const wchar_t*> words = {
         {L"language", L"dil lisan language sprache langue idioma lingua язык 语言 言語 언어 भाषा"},
         {L"palette", L"renk tema scheme color"},
+        {L"wallpaper", L"duvar kağıdı kâğıdı arka plan masaüstü resim background desktop picture wallpaper"},
+        {L"wallpaperAll", L"duvar kağıdı kâğıdı ekran wallpaper monitor"},
         {L"theme", L"koyu açık karanlık aydınlık dark light mode tema"},
         {L"iconStyle", L"simge ikon icon ionicons phosphor fluent material yuvarlak rounded dolu filled"},
         {L"fontFamily", L"yazı tipi font"},
@@ -23271,6 +24651,7 @@ bool ItemUseful(const CItem& it) {
 #endif
     if (k == L"focusedOpacity" || k == L"unfocusedOpacity" || k == L"opaqueApps" || k == L"transparentBlur" || k == L"glassNote") return C.transparentMode;
     if (k == L"panelStyle") return !C.panelLink;
+    if (k == L"wallpaperAll") return C.wallpaper != L"off" && g_mons.size() > 1;
     if (k == L"runPosition") return C.runPanel;
     if (k == L"clipboardShortcut") return C.showClipboard;
     if (k.starts_with(L"gesture") && k != L"gestures" && k != L"gesture:state") return C.gestures;
@@ -24101,6 +25482,105 @@ float AltPicker(const CItem& it, float x, float y, float w) {
     }
     return 26 + 92 * float((it.opts.size() + cols - 1) / cols) + 8;
 }
+// Small pictures of the wallpapers in the colors of the moment: made on the worker thread, dropped with the window.
+constexpr int kWallShots = int(PebbleWall::Look::Count) + 1;  // the last one: the user's own picture
+struct WallShots { std::wstring key; ComPtr<ID2D1Bitmap> of[kWallShots]; };
+WallShots g_wallShots;
+struct { std::mutex lock; std::wstring key; std::vector<uint32_t> px[kWallShots]; } g_madeShots;  // key: those that are wanted
+void DropWallShots() {
+    if (g_wallShots.key.empty()) return;
+    g_wallShots = {};
+    std::lock_guard g(g_madeShots.lock);
+    g_madeShots.key.clear();
+    for (auto& px : g_madeShots.px) std::vector<uint32_t>().swap(px);
+}
+ID2D1Bitmap* WallShot(int look, int w, int h) {
+    const bool black = C.palette == L"amoled";
+    const auto key = Fmt(L"%dx%d|%.3f %.3f %.3f|%d%d|", w, h, T.primary.r, T.primary.g, T.primary.b, int(T.dark), int(black)) + C.wallpaperPicture;
+    if (g_wallShots.key != key) {
+        DropWallShots();
+        g_wallShots.key = key;
+        { std::lock_guard g(g_madeShots.lock); g_madeShots.key = key; }
+        Work([key, w, h, black, colors = T, own = C.wallpaperPicture] {
+            PebbleWall::Easel easel;
+            for (int i = 0; i < kWallShots; i++) {
+                { std::lock_guard g(g_madeShots.lock); if (g_madeShots.key != key || g_exiting) return; }
+                std::vector<uint32_t> px;
+                if (i + 1 < kWallShots) easel.Draw(PebbleWall::Look(i), colors, black, w, h, px);
+                else PebbleWall::Fill(own, w, h, px);
+                { std::lock_guard g(g_madeShots.lock); if (g_madeShots.key == key) g_madeShots.px[i] = std::move(px); }
+                if (g_msgWnd) PostMessageW(g_msgWnd, PebbleWall::kSays, PebbleWall::SaysShot, 0);
+            }
+        });
+    }
+    auto& b = g_wallShots.of[look];
+    if (std::lock_guard g(g_madeShots.lock); !b && g_madeShots.px[look].size() == size_t(w) * h) {
+        D2D1_BITMAP_PROPERTIES bp{{DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_IGNORE}, 96, 96};
+        G.dc->CreateBitmap({UINT(w), UINT(h)}, g_madeShots.px[look].data(), w * 4, bp, &b);
+        std::vector<uint32_t>().swap(g_madeShots.px[look]);
+    }
+    return b.Get();
+}
+float DrawWallpapers(const CItem& it, float x, float y, float w, const D2D1_RECT_F& panel) {
+    constexpr int designs = int(PebbleWall::Look::Count), count = designs + 2;  // off first, the user's own picture last
+    auto id = [](int i) -> const wchar_t* { return !i ? L"off" : i <= designs ? PebbleWall::kLooks[i - 1].id : L"picture"; };
+    int chosen = 0;
+    for (int i = 0; i < count; i++) if (C.wallpaper == id(i)) chosen = i;
+    TileGrid grid;
+    const int cols = std::clamp(int((w + 8) / 158), 1, 3);
+    const float wide = (w + 8) / cols - 8, high = std::round((wide - 12) * 9 / 16);
+    const int taken = grid.Show(it.key, count, chosen, x, y, w, 150, 3, high + 38, panel, [&](int i, const D2D1_RECT_F& r, Col fg) {
+        const auto box = R(r.left + 6, r.top + 6, r.right - r.left - 12, high);
+        const float k = g_cur->S();
+        ID2D1Bitmap* shot = i ? WallShot(i - 1, int(std::lround((box.right - box.left) * k)), int(std::lround(high * k))) : nullptr;
+        if (shot) Image(shot, box, 9, 1, true);
+        else {
+            Fill(box, 9, T.layer3);
+            Icon(i ? ic::wallpaper : ic::do_not_disturb_on, (box.left + box.right) / 2, (box.top + box.bottom) / 2, 28, T.subtext);
+        }
+        Text(!i ? L"Off" : i <= designs ? PebbleWall::kLooks[i - 1].name : L"Your own picture", R(r.left + 6, box.bottom, r.right - r.left - 12, 30), 13, fg, i == chosen ? 600 : 500, 1);
+    });
+    y += grid.height + 4;
+    if (taken == count - 1 && C.wallpaperPicture.empty()) PostMessageW(g_msgWnd, PebbleWall::kSays, PebbleWall::SaysPicked, 0);
+    else if (taken >= 0) Change(it, id(taken));
+    float used = grid.height + 4;
+    if (chosen == count - 1) {
+        const std::wstring word = Tr(L"Choose another picture");
+        const auto b = R(x, y, TextW(word, 14, 550) + 32, 36);
+        if (Button(b, 18, T.secondaryContainer, T.onSecondaryContainer)) PostMessageW(g_msgWnd, PebbleWall::kSays, PebbleWall::SaysPicked, 0);
+        Text(word, b, 14, T.onSecondaryContainer, 550, 1);
+        used += 48;
+    }
+    return used + 6;
+}
+void ChooseWallpaper() {
+    if (!g_settings || !SS.open) return;
+    ComPtr<IFileOpenDialog> dlg;
+    if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg)))) return;
+    const std::wstring name = Tr(L"Pictures");
+    COMDLG_FILTERSPEC type{name.c_str(), L"*.jpg;*.jpeg;*.png;*.bmp;*.webp;*.heic;*.avif;*.tif;*.tiff"};
+    dlg->SetFileTypes(1, &type);
+    dlg->SetOptions(FOS_FORCEFILESYSTEM | FOS_NOCHANGEDIR | FOS_PATHMUSTEXIST | FOS_FILEMUSTEXIST);
+    ComPtr<IShellItem> result;
+    PWSTR path = nullptr;
+    if (FAILED(dlg->Show(g_settings->hwnd)) || FAILED(dlg->GetResult(&result)) || FAILED(result->GetDisplayName(SIGDN_FILESYSPATH, &path))) return;
+    SetOverride(L"wallpaperPicture", path, false);
+    CoTaskMemFree(path);
+    SetOverride(L"wallpaper", L"picture", false);
+    ApplyConfigChange();
+}
+void OnWallpaper(WPARAM what) {
+    using namespace PebbleWall;
+    if (what == SaysShot && g_settings) g_settings->dirty = true;
+    if (what == SaysPicked) ChooseWallpaper();
+    if (what == SaysNoPicture) ShowMessage(L"This picture can't be opened");
+    if (what == SaysSpotlight) ShowMessage(L"Turn Windows Spotlight on again in Windows' settings");
+    if (what == SaysChosen && C.wallpaper != L"off") {
+        SetOverride(L"wallpaper", L"off", false);
+        ApplyConfigChange();
+        ShowMessage(L"You chose another wallpaper in Windows, so Pebble's is off");
+    }
+}
 // One setting with its control; returns its height.
 float DrawItem(const CItem& it, float cx, float y, float cw, D2D1_RECT_F panel) {
     std::wstring_view key = it.key;
@@ -24122,6 +25602,7 @@ float DrawItem(const CItem& it, float cx, float y, float cw, D2D1_RECT_F panel) 
     }
     if (key == L"fontFamily") return DrawFontRow(it, cx, y, cw, panel);
     if (key == L"iconStyle") return DrawIconPacks(it, cx, y, cw, panel);
+    if (key == L"wallpaper") return DrawWallpapers(it, cx, y, cw, panel);
     if (key == L"showLeftSection") {  // open apps, or the search button with the title: the button changes between them
         static const CItem kind{L"floatingTaskbar", CT::Switch, L"", nullptr};
         const std::wstring word = Tr(L"Change");
@@ -24501,6 +25982,7 @@ void DrawSurface(Surface& s) {
 // ============================================================================
 
 void RenderDue() {
+    if (!(g_settings && g_settings->shown)) DropWallShots();
     if (!g_shots.empty() && !(g_sidebar && g_sidebar->shown) && !(g_popup && g_popup->shown)) g_shots.clear();
     for (auto& s : g_surfaces) if (s->shown && s->wakeAt && NowMs() >= s->wakeAt) s->dirty = true;
     for (size_t i = 0; i < g_surfaces.size(); i++) {
@@ -24509,6 +25991,7 @@ void RenderDue() {
             if (!RenderSurface(*s)) {
                 // Device lost: rebuild everything on the next tick.
                 DropGlass();
+                DropWallShots();
                 SetTimer(g_msgWnd, 3, 50, nullptr);
                 return;
             }
@@ -24597,6 +26080,10 @@ void UiMain() {
     WatchInput();
     if (g_inputWake) g_inputThread = std::thread(InputMain);
     StartHookThread(inst);
+#ifndef WP_TEST
+    PebbleWall::g_makeDesk = PebbleWall::MakeWindowsDesk;
+    AskWallpaper(true);
+#endif
     LoadDnd();  // the shell's do not disturb, kept across restarts
     LoadOptions();
     RestoreStates();
@@ -24677,6 +26164,13 @@ void UiMain() {
     g_inputWake = nullptr;
 #if !defined(WP_TEST) && !defined(WP_STANDALONE)
     PebbleTerminal::Restore(false);
+#endif
+#ifndef WP_TEST
+#ifdef WP_STANDALONE
+    PebbleWall::Stop(false);
+#else
+    PebbleWall::Stop(PebbleWall::EndsForGood());
+#endif
 #endif
     StopFiles();
     TilingGoodbye();
@@ -36166,7 +37660,6 @@ bool BlurAllowed() {  // not while the battery is to be saved, nor over a remote
     return yes;
 }
 using PebbleBehind::Blurred;
-// Programs that play a wallpaper put a window of their own among those of the desktop. They are known by that, not by name.
 // Taking the desktop's picture holds the display up for about 20 ms. That is for a moment in which nothing moves.
 bool Calm(ULONGLONG now,bool must) {
     static ULONGLONG waiting=0;
@@ -36178,33 +37671,9 @@ bool Calm(ULONGLONG now,bool must) {
     waiting=0;
     return true;
 }
-struct Painter {
-    HWND desk=nullptr;  // the desktop's window that holds the picture
-    size_t sign=0;      // of these windows; 0: Windows' own wallpaper
-};
-size_t PaintedIn(HWND desk) {
-    struct Look { DWORD shell=0; size_t sign=0; } look;
-    GetWindowThreadProcessId(desk,&look.shell);
-    EnumChildWindows(desk,[](HWND h,LPARAM p) WINAPI -> BOOL {
-        auto& l=*(Look*)p;
-        DWORD pid=0;
-        RECT r{};
-        if (GetWindowThreadProcessId(h,&pid) && pid!=l.shell && IsWindowVisible(h) && GetWindowRect(h,&r) && RW(r)>=320 && RH(r)>=200)
-            for (size_t v:{size_t(h),size_t(r.left),size_t(r.top),size_t(r.right),size_t(r.bottom)}) l.sign=(l.sign^v)*16777619u+1;
-        return TRUE;
-    },(LPARAM)&look);
-    return look.sign;
-}
-Painter FindPainter() {
-    Painter p{GetShellWindow()};
-    if (!p.desk || (p.sign=PaintedIn(p.desk))) return p;
-    // Up to Windows 11 23H2 the window behind the icons is one of its own, beside the desktop's.
-    DWORD shell=0,pid=0;
-    GetWindowThreadProcessId(p.desk,&shell);
-    for (HWND h=nullptr;(h=FindWindowExW(nullptr,h,L"WorkerW",nullptr));)
-        if (IsWindowVisible(h) && GetWindowThreadProcessId(h,&pid) && pid==shell) if (const size_t sign=PaintedIn(h)) return {h,sign};
-    return p;
-}
+using PebbleBehind::Painter;
+using PebbleBehind::PaintedIn;
+using PebbleBehind::FindPainter;
 struct DeskPicture {
     std::mutex lock;
     std::vector<uint32_t> fresh;  // from the thread, not on the display yet
@@ -36220,6 +37689,7 @@ struct DeskPicture {
     FILETIME told{};              // when the wallpaper's entry in the registry was last written
     ULONGLONG taken=0,looked=0;
     size_t painted=0;            // see Painter
+    int another=0;               // see PebbleBehind::another
     int again=0;                 // times it is to be taken once more: whoever paints may be late
     std::vector<uint32_t> shown,from,to;  // from one picture to the next without a jump
     double fadeFrom=0;
@@ -36278,8 +37748,9 @@ struct DeskPicture {
     // Another wallpaper, another display, a new Explorer: taken again. Also now and then, for wallpapers that move.
     void Look() {
         const auto now=GetTickCount64();
-        if (!busy && now-looked>1000) {
+        if (!busy && now-looked>1000 && !PebbleBehind::hold) {
             looked=now;
+            const bool ours=std::exchange(another,PebbleBehind::another.load())!=PebbleBehind::another;
             const Painter who=FindPainter();
             HWND h=who.desk;
             RECT r{};
@@ -36289,7 +37760,7 @@ struct DeskPicture {
                 RegQueryInfoKeyW(key,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,&written);
                 RegCloseKey(key);
             }
-            const bool other=h!=desk || who.sign!=painted || CompareFileTime(&written,&told) || (GetWindowRect(h,&r) && surface && !EqualRect(&r,&area));
+            const bool other=ours || h!=desk || who.sign!=painted || CompareFileTime(&written,&told) || (GetWindowRect(h,&r) && surface && !EqualRect(&r,&area));
             if (other && surface) again=3;
             // Every time costs the display a few frames, so not more often than it is worth.
             const ULONGLONG wait=!surface || again?3000u:who.sign?(moves?kMovingMs:kPaintedMs):600000u;
