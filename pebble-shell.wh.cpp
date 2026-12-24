@@ -2977,6 +2977,7 @@ constexpr wchar_t keep[] = L"\xe6aa";
 constexpr wchar_t keyboard[] = L"\xe312";
 constexpr wchar_t keyboard_arrow_down[] = L"\xe313";
 constexpr wchar_t keyboard_arrow_up[] = L"\xe316";
+constexpr wchar_t language[] = L"\xe894";  // not in the fonts: Globe draws it
 constexpr wchar_t lan[] = L"\xeb2f";
 constexpr wchar_t light_mode[] = L"\xe518";
 constexpr wchar_t lock[] = L"\xe88d";
@@ -7127,8 +7128,18 @@ void Text(const wchar_t* s, const D2D1_RECT_F& r, float size, Col c, int weight 
     Text(says, r, size, c, weight, align, wrap);
 }
 
+// Material's "language", which looks the same outlined and filled. On its grid of 24.
+void Globe(float cx, float cy, float size, Col c) {
+    const float u = size / 24, w = 2 * u;
+    G.brush->SetColor(c.d2d());
+    G.dc->DrawEllipse({{cx, cy}, 9 * u, 9 * u}, G.brush.Get(), w);
+    G.dc->DrawEllipse({{cx, cy}, 4 * u, 9 * u}, G.brush.Get(), w);
+    for (float y : {-3 * u, 3 * u}) G.dc->DrawLine({cx - 8.5f * u, cy + y}, {cx + 8.5f * u, cy + y}, G.brush.Get(), w);
+}
+
 void Icon(const wchar_t* ic, float cx, float cy, float size, Col c, bool fill = false) {
     Upright upright(cx,cy);
+    if (*ic == *ic::language) return Globe(cx, cy, size, c);
     auto* f = Format(size, 400, true, fill);
     if (!f) return;
     G.brush->SetColor(c.d2d());
@@ -11608,7 +11619,7 @@ constexpr QuickInfo kQuick[]={{L"showScreenshot",L"Screenshot",ic::screenshot_re
     {L"showClipboard",L"Clipboard history",ic::content_paste},{L"showCalculator",L"Calculator",ic::calculate},{L"showTerminal",L"Terminal",ic::terminal},
     {L"showMic",L"Microphone",ic::mic},{L"showVolume",L"Volume",ic::volume_up},{L"showTheme",L"Dark / light",ic::light_mode},
     {L"showRandomTheme",L"Change colors",ic::palette},{L"showKeys",L"Shortcut list",ic::keyboard},
-    {L"showLanguage",L"Input language",ic::keyboard}};
+    {L"showLanguage",L"Input language",ic::language}};
 constexpr int QuickCount=ARRAYSIZE(kQuick);
 bool OnMainBar(int part) {
     switch (part) {
@@ -20713,7 +20724,7 @@ const std::vector<CPage>& Pages() {
                 {L"showVolume", CT::Switch, L"Volume", ic::volume_up},
                 {L"showTheme", CT::Switch, L"Dark / light", ic::light_mode},
                 {L"showKeys", CT::Switch, L"Shortcut list", ic::keyboard},
-                {L"showLanguage", CT::Switch, L"Input language", ic::keyboard},
+                {L"showLanguage", CT::Switch, L"Input language", ic::language},
                 {L"showRandomTheme", CT::Switch, L"Change colors", ic::palette},
             }, kBySearch},
         }, L"The strip at the edge of the screen and what is on it."},
