@@ -29,7 +29,7 @@
 - Dosya Gezgini, eski pencereler, mesaj kutuları, Aç ve Kaydet, kayarak açılan sağ tık menüleri, Windows'un Ayarlar uygulaması ve Görev Yöneticisi Pebble'ın renklerinde; açarsan Terminal, PowerShell ve cmd de
 - Müzik, sistem yükü, oturum ekranı, Caps, Num ve Scroll Lock göstergesi, dokuz renk şeması, birlikte gelen dört yazı tipi ve 12 dil
 
-Bu sürüm **v1.0.1**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) ile aynı.
+Bu sürüm **v1.0.1r1**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) ile aynı.
 
 ## Uygulama mı, mod mu?
 
@@ -86,7 +86,7 @@ Dosyalar imzasız ve uygulama diğer programlara kod yüklediği için SmartScre
 (Get-FileHash .\PebbleShellAppSetup.exe).Hash
 ```
 
-SHA-256: `bc8ca6af8d588f79a6d5bdf444c380ca1cf80cd76e84998e39b1eaac7d2281e4`
+SHA-256: `e778b67495b6a3d27d80f2469bd4c3802cf59c476e154973ccfbc0299cd795a5`
 
 ## Kendin derle
 
