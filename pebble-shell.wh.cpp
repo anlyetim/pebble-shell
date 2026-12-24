@@ -40,7 +40,7 @@
 /*
 # Pebble Shell
 
-**Version: v1.0r69**
+**Version: v1.0r70**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -105,6 +105,11 @@ bar and follow its layout and scale, independent of the Windows taskbar.
 - Search also finds files by name. For this the shell lists the names in your user
   folder and on the other fixed drives, not on the Windows drive, in memory only.
   **Find files in the search** turns it off.
+- "Theme Terminal, PowerShell and cmd" (off by default) changes a few entries
+  of Windows Terminal's settings file, the colors of the old console window in
+  the registry of the user, and adds a prompt to PowerShell's start file.
+  Whether PowerShell may run scripts is never changed. All of it is put back
+  when the switch or the mod is turned off; what you changed since then stays.
 - While the bar hides the Windows taskbar, the work area of the display is
   enlarged for maximized windows. It is put back when the taskbar returns, when
   the mod is turned off and after a crash.
@@ -259,6 +264,11 @@ Licensed under GPL-3.0.
   $name:tr: Görev Yöneticisi temayı izlesin
   $description: Colors Task Manager's pages, charts and usage columns with the Pebble palette. Open Task Manager again after installing.
   $description:tr: Görev Yöneticisi'nin sayfalarını, grafiklerini ve kullanım sütunlarını Pebble renkleriyle boyar. Kurulumdan sonra Görev Yöneticisi'ni yeniden açın.
+- terminalTheme: false
+  $name: Style Terminal, PowerShell and cmd
+  $name:tr: Terminal, PowerShell ve cmd temayı izlesin
+  $description: New windows open without tabs and title bar, in the Pebble palette, with a small close button in the corner and a command line in the theme's color. This changes a few entries of Terminal's settings file, the colors of the old console window and PowerShell's start file. All of it is put back when this is turned off.
+  $description:tr: Yeni pencereler sekmesiz ve başlık çubuksuz, Pebble renkleriyle, köşede küçük bir kapatma düğmesi ve tema renginde bir komut satırıyla açılır. Bunun için Terminal'in ayar dosyasında birkaç satır, eski konsol penceresinin renkleri ve PowerShell'in başlangıç dosyası değişir. Kapatınca hepsi eski haline döner.
 - classicMenu: true
   $name: Classic themed right-click menu
   $name:tr: Klasik, temalı sağ tık menüsü
@@ -3282,6 +3292,8 @@ Theme the copy and move window|Kopier- und Verschiebefenster einfärben|Thème p
 Theme questions and warnings|Fragen und Warnungen einfärben|Thème pour les questions et avertissements|Sorular ve uyarılar temayı izlesin|为询问和警告应用主题|確認と警告にテーマを適用|질문과 경고에 테마 적용|Aplicar el tema a preguntas y avisos|Applica il tema a domande e avvisi|Тема для вопросов и предупреждений|प्रश्नों और चेतावनियों पर थीम|Aplicar tema a perguntas e avisos
 Task Manager|Task-Manager|Gestionnaire des tâches|Görev Yöneticisi|任务管理器|タスクマネージャー|작업 관리자|Administrador de tareas|Gestione attività|Диспетчер задач|टास्क मैनेजर|Gerenciador de Tarefas
 Theme Task Manager|Task-Manager einfärben|Thème pour le Gestionnaire des tâches|Görev Yöneticisi temayı izlesin|为任务管理器应用主题|タスクマネージャーにテーマを適用|작업 관리자에 테마 적용|Aplicar el tema al Administrador de tareas|Applica il tema a Gestione attività|Тема для Диспетчера задач|टास्क मैनेजर पर थीम|Aplicar tema ao Gerenciador de Tarefas
+Theme Terminal, PowerShell and cmd|Terminal, PowerShell und cmd einfärben|Thème pour Terminal, PowerShell et cmd|Terminal, PowerShell ve cmd temayı izlesin|为终端、PowerShell 和 cmd 应用主题|ターミナル、PowerShell、cmd にテーマを適用|터미널, PowerShell, cmd에 테마 적용|Aplicar el tema a Terminal, PowerShell y cmd|Applica il tema a Terminale, PowerShell e cmd|Тема для Терминала, PowerShell и cmd|Terminal, PowerShell और cmd पर थीम|Aplicar tema ao Terminal, PowerShell e cmd
+New windows open without tabs and title bar, with a small close button and a command line in the theme's color. Their settings and PowerShell's start file are changed for this and put back when it is turned off.|Neue Fenster öffnen ohne Tabs und Titelleiste, mit kleiner Schließen-Taste und einer Eingabezeile in der Farbe des Themas. Dafür werden ihre Einstellungen und die Startdatei von PowerShell geändert und beim Ausschalten zurückgesetzt.|Les nouvelles fenêtres s’ouvrent sans onglets ni barre de titre, avec un petit bouton de fermeture et une invite à la couleur du thème. Leurs réglages et le fichier de démarrage de PowerShell sont modifiés, puis rétablis à la désactivation.|Yeni pencereler sekmesiz ve başlık çubuksuz, küçük bir kapatma düğmesi ve tema renginde bir komut satırıyla açılır. Bunun için ayarları ve PowerShell’in başlangıç dosyası değiştirilir, kapatınca geri alınır.|新窗口打开时没有标签页和标题栏，带有小的关闭按钮和主题颜色的命令行。为此会更改它们的设置和 PowerShell 的启动文件，关闭后会恢复。|新しいウィンドウはタブとタイトルバーなしで、小さな閉じるボタンとテーマ色のプロンプト付きで開きます。そのために設定と PowerShell の起動ファイルを変更し、オフにすると元に戻します。|새 창이 탭과 제목 표시줄 없이 작은 닫기 버튼과 테마 색의 명령줄로 열립니다. 이를 위해 설정과 PowerShell 시작 파일을 변경하며, 끄면 되돌립니다.|Las ventanas nuevas se abren sin pestañas ni barra de título, con un pequeño botón de cierre y una línea de comandos del color del tema. Para ello se cambian sus ajustes y el archivo de inicio de PowerShell, y se restauran al desactivarlo.|Le nuove finestre si aprono senza schede e barra del titolo, con un piccolo pulsante di chiusura e un prompt nel colore del tema. Le loro impostazioni e il file di avvio di PowerShell vengono modificati e ripristinati alla disattivazione.|Новые окна открываются без вкладок и заголовка, с маленькой кнопкой закрытия и строкой ввода в цвете темы. Для этого меняются их настройки и файл запуска PowerShell; при выключении они возвращаются.|नई विंडो बिना टैब और शीर्षक पट्टी के, छोटे बंद बटन और थीम के रंग की कमांड पंक्ति के साथ खुलती हैं। इसके लिए उनकी सेटिंग और PowerShell की आरंभ फ़ाइल बदली जाती है और बंद करने पर लौटा दी जाती है।|As novas janelas abrem sem abas e barra de título, com um pequeno botão de fechar e uma linha de comando na cor do tema. As configurações delas e o arquivo de início do PowerShell são alterados e restaurados ao desativar.
 Projects|Projekte|Projets|Projeler|项目|プロジェクト|프로젝트|Proyectos|Progetti|Проекты|प्रोजेक्ट|Projetos
 Photos|Fotos|Photos|Fotoğraflar|照片|写真|사진|Fotos|Foto|Фото|फ़ोटो|Fotos
 Notes|Notizen|Notes|Notlar|笔记|メモ|메모|Notas|Note|Заметки|नोट्स|Notas
@@ -7148,7 +7160,7 @@ struct Config {
     bool showLeft = true, overviewBlur = true;
     bool floatingTaskbar = true;
     bool explorerEnabled=true,explorerMotion=true;
-    bool folderIcons=true,classicMenu=true,taskManager=true,copyWindow=true;
+    bool folderIcons=true,classicMenu=true,taskManager=true,copyWindow=true,terminalTheme=false;
     bool transparentMode=false,runPanel=true,trayPanel=true,explorerDialogs=true;
     std::wstring runPosition=L"top",quietApps;
     int focusedOpacity=95,unfocusedOpacity=85;
@@ -7159,7 +7171,7 @@ struct Config {
     std::wstring swipes[6];  // three fingers sideways, up, down, then four
 } C;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0r69";
+constexpr wchar_t kRelease[] = L"v1.0r70";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -7211,6 +7223,7 @@ void LoadConfig() {
     c.classicMenu=BoolSetting(L"classicMenu",true);
     c.taskManager=BoolSetting(L"taskManager",true);
     c.copyWindow=BoolSetting(L"copyWindow",true);
+    c.terminalTheme=BoolSetting(L"terminalTheme",false);
     c.transparentMode=BoolSetting(L"transparentMode",false);
     c.runPanel=BoolSetting(L"runPanel",true);
     c.runPosition=Setting(L"runPosition",L"top");
@@ -10818,6 +10831,9 @@ const std::vector<TermInfo>& Terminals(bool refresh = false) {
     add(L"alacritty", L"Alacritty", pf + L"\\Alacritty\\alacritty.exe");
     return list;
 }
+#if !defined(WP_TEST) && !defined(WP_STANDALONE)
+namespace PebbleTerminal { std::wstring CmdPrompt(bool rounded); bool InTerminal(); }
+#endif
 // The chosen terminal (setting "terminal"), or the first one found.
 const TermInfo* ChosenTerminal() {
     auto& all = Terminals();
@@ -10829,7 +10845,11 @@ void LaunchTerminal() {
     if (!t) return;
     wchar_t home[MAX_PATH]{};
     GetEnvironmentVariableW(L"USERPROFILE", home, MAX_PATH);
-    ShellExecuteW(nullptr, L"open", t->path.c_str(), nullptr, home[0] ? home : nullptr, SW_SHOWNORMAL);
+    std::wstring args;
+#if !defined(WP_TEST) && !defined(WP_STANDALONE)
+    if (C.terminalTheme && t->id == L"cmd") args = PebbleTerminal::CmdPrompt(PebbleTerminal::InTerminal());
+#endif
+    ShellExecuteW(nullptr, L"open", t->path.c_str(), args.empty() ? nullptr : args.c_str(), home[0] ? home : nullptr, SW_SHOWNORMAL);
 }
 #endif
 
@@ -12735,6 +12755,565 @@ void SendKeys(std::initializer_list<BYTE> keys) {
 }
 
 #if PEBBLE_SHELL
+// Windows Terminal is themed through its own settings file, which it reads again by itself: no code of ours is in it. The file
+// belongs to the user. So it is changed as text, comments and order stay, each entry is noted with what stood there before, and
+// one that was changed by somebody else since is left alone. JSON BEGIN
+namespace PebbleJson {
+size_t Skip(const std::string& s, size_t i) {  // over blanks and comments
+    while (i < s.size()) {
+        if (isspace((unsigned char)s[i])) i++;
+        else if (s.compare(i, 2, "//") == 0) i = std::min(s.find('\n', i), s.size());
+        else if (s.compare(i, 2, "/*") == 0) { i = s.find("*/", i + 2); i = i == s.npos ? s.size() : i + 2; }
+        else break;
+    }
+    return i;
+}
+size_t End(const std::string& s, size_t i) {  // the end of the value that starts at i; npos: not valid
+    if (i >= s.size()) return s.npos;
+    if (s[i] == '"') {
+        for (i++; i < s.size() && s[i] != '"'; i++) if (s[i] == '\\') i++;
+        return i < s.size() ? i + 1 : s.npos;
+    }
+    if (s[i] == '{' || s[i] == '[') {
+        const char close = s[i] == '{' ? '}' : ']';
+        const bool object = close == '}';
+        for (i = Skip(s, i + 1); i < s.size();) {
+            if (s[i] == close) return i + 1;
+            if (object) {
+                if (s[i] != '"' || (i = End(s, i)) == s.npos || (i = Skip(s, i)) >= s.size() || s[i] != ':') return s.npos;
+                i = Skip(s, i + 1);
+            }
+            if ((i = End(s, i)) == s.npos) return i;
+            i = Skip(s, i);
+            if (i < s.size() && s[i] == ',') i = Skip(s, i + 1);
+            else if (i >= s.size() || s[i] != close) return s.npos;
+        }
+        return s.npos;
+    }
+    size_t e = i;
+    while (e < s.size() && (isalnum((unsigned char)s[e]) || strchr("+-.", s[e]))) e++;
+    return e > i ? e : s.npos;
+}
+struct Spot { size_t key = std::string::npos, from = 0, to = 0; explicit operator bool() const { return key != std::string::npos; } };
+Spot Member(const std::string& s, size_t object, const std::string& name) {  // the last one of that name counts
+    Spot found;
+    if (object >= s.size() || s[object] != '{') return found;
+    for (size_t i = Skip(s, object + 1); i < s.size() && s[i] == '"';) {
+        const size_t key = i, end = End(s, i);
+        if (end == s.npos) break;
+        const size_t from = Skip(s, Skip(s, end) + 1), to = End(s, from);
+        if (to == s.npos) break;
+        if (s.compare(key + 1, end - key - 2, name) == 0 && end - key - 2 == name.size()) found = {key, from, to};
+        i = Skip(s, to);
+        if (i < s.size() && s[i] == ',') i = Skip(s, i + 1);
+    }
+    return found;
+}
+size_t Root(const std::string& s) {
+    size_t i = Skip(s, s.compare(0, 3, "\xef\xbb\xbf") == 0 ? 3 : 0);
+    const size_t end = i < s.size() && s[i] == '{' ? End(s, i) : s.npos;
+    return end != s.npos && Skip(s, end) == s.size() ? i : s.npos;
+}
+using Path = std::vector<std::string>;
+Spot Step(const std::string& s, size_t at, const std::string& name) {  // "[guid={...}]": the entry of a list that has it
+    if (name.empty() || name[0] != '[') return Member(s, at, name);
+    const size_t is = name.find('=');
+    if (at >= s.size() || s[at] != '[' || is == name.npos) return {};
+    const std::string key = name.substr(1, is - 1), value = "\"" + name.substr(is + 1, name.size() - is - 2) + "\"";
+    for (size_t i = Skip(s, at + 1); i < s.size() && s[i] != ']';) {
+        const size_t end = End(s, i);
+        if (end == s.npos) break;
+        if (Spot n = Member(s, i, key); n && s.compare(n.from, n.to - n.from, value) == 0) return {i, i, end};
+        i = Skip(s, end);
+        if (i < s.size() && s[i] == ',') i = Skip(s, i + 1);
+    }
+    return {};
+}
+Spot Find(const std::string& s, const Path& path) {
+    size_t at = Root(s);
+    Spot spot;
+    for (auto& name : path) {
+        if (at == s.npos || !(spot = Step(s, at, name))) return {};
+        at = spot.from;
+    }
+    return spot;
+}
+void Insert(std::string& s, size_t open, const std::string& what, size_t depth) {  // as the first thing in {} or []
+    const size_t first = Skip(s, open + 1);
+    const bool empty = first < s.size() && (s[first] == '}' || s[first] == ']');
+    s.insert(open + 1, "\n" + std::string(4 * depth, ' ') + what + (empty ? "\n" + std::string(4 * (depth - 1), ' ') : ","));
+}
+bool Set(std::string& s, const Path& path, const std::string& value) {
+    if (Spot spot = Find(s, path)) { s.replace(spot.from, spot.to - spot.from, value); return true; }
+    size_t at = Root(s);
+    if (at == s.npos) return false;
+    for (size_t k = 0; k < path.size(); k++) {
+        const bool entry = path[k][0] == '[';
+        if (s[at] != (entry ? '[' : '{')) return false;  // an older form of the file: not touched
+        Spot spot = Step(s, at, path[k]);
+        if (!spot && entry) return false;
+        if (!spot) {
+            std::string rest = value;
+            for (size_t j = path.size() - 1; j > k; j--) rest = "{ \"" + path[j] + "\": " + rest + " }";
+            Insert(s, at, "\"" + path[k] + "\": " + rest, k + 1);
+            return true;
+        }
+        at = spot.from;
+    }
+    return false;
+}
+void Cut(std::string& s, size_t from, size_t to) {  // an entry with its comma and the empty line it leaves
+    const size_t next = Skip(s, to);
+    if (next < s.size() && s[next] == ',') to = next + 1;
+    else for (size_t i = from; i-- > 0;) {  // the last one: the comma before it
+        if (isspace((unsigned char)s[i])) continue;
+        if (s[i] == ',') { s.erase(i, 1); from--; to--; }
+        break;
+    }
+    size_t line = from;
+    while (line > 0 && (s[line - 1] == ' ' || s[line - 1] == '\t')) line--;
+    if (line > 0 && s[line - 1] == '\n') {
+        line--;
+        if (line > 0 && s[line - 1] == '\r') line--;
+        from = line;
+    }
+    s.erase(from, to - from);
+}
+bool Drop(std::string& s, const Path& path) {
+    Spot spot = Find(s, path);
+    if (!spot) return false;
+    Cut(s, spot.key, spot.to);
+    return true;
+}
+// The object with this "name" in a list.
+Spot Named(const std::string& s, const Path& list, const std::string& name) {
+    Spot spot = Find(s, list);
+    if (!spot || s[spot.from] != '[') return {};
+    for (size_t i = Skip(s, spot.from + 1); i < s.size() && s[i] != ']';) {
+        const size_t end = End(s, i);
+        if (end == s.npos) break;
+        if (Spot n = Member(s, i, "name"); n && s.compare(n.from, n.to - n.from, "\"" + name + "\"") == 0) return {i, i, end};
+        i = Skip(s, end);
+        if (i < s.size() && s[i] == ',') i = Skip(s, i + 1);
+    }
+    return {};
+}
+bool SetNamed(std::string& s, const Path& list, const std::string& name, const std::string& value) {
+    if (Spot spot = Named(s, list, name)) { s.replace(spot.from, spot.to - spot.from, value); return true; }
+    if (Spot spot = Find(s, list)) {
+        if (s[spot.from] != '[') return false;
+        Insert(s, spot.from, value, 2);
+        return true;
+    }
+    return Set(s, list, "[\n        " + value + "\n    ]");
+}
+void DropNamed(std::string& s, const Path& list, const std::string& name, bool alsoList) {
+    if (Spot spot = Named(s, list, name)) Cut(s, spot.from, spot.to);
+    if (Spot spot = Find(s, list); alsoList && spot && s[spot.from] == '[' && s.find_first_not_of(" \t\r\n", spot.from + 1) == spot.to - 1) Drop(s, list);
+}
+// One entry of the file: ours, and what stood there before ("\x01": nothing, and how much of the way to it there was).
+struct Entry { std::string path, ours, before; };
+Path Split(const std::string& path) {
+    Path all;
+    for (size_t a = 0, b; a <= path.size(); a = b + 1) { b = std::min(path.find('/', a), path.size()); all.push_back(path.substr(a, b - a)); }
+    return all;
+}
+constexpr const char* kScheme = "Pebble Shell";
+std::string Sum(const std::string& s) {  // to see whether the file is still as we left it
+    unsigned long long h = 1469598103934665603ull;
+    for (unsigned char c : s) h = (h ^ c) * 1099511628211ull;
+    return std::to_string(s.size()) + "." + std::to_string(h);
+}
+// want: path and value. notes: from the last time, empty at first; changed to what is noted now. False: the file stays as it is.
+bool Apply(std::string& s, const std::vector<std::pair<std::string, std::string>>& want, const std::string& scheme, std::vector<Entry>& notes) {
+    if (Root(s) == s.npos) return false;
+    std::string t = s;
+    std::vector<Entry> now;
+    // Whether there was a list of schemes: the first entry of the notes, never set or put back as the others.
+    now.push_back(notes.empty() ? Entry{"schemes", "\x02", Find(t, {"schemes"}) ? "list" : "none"} : notes[0]);
+    for (auto& [path, value] : want) {
+        const Path p = Split(path);
+        // Entries of lists are only changed, never made.
+        if (auto entry = std::find_if(p.begin(), p.end(), [](auto& x) { return x[0] == '['; }); entry != p.end() && !Find(t, Path(p.begin(), entry + 1))) continue;
+        const Spot spot = Find(t, p);
+        std::string there = "\x01";
+        if (spot) there = t.substr(spot.from, spot.to - spot.from);
+        else {
+            size_t k = 0;
+            while (k + 1 < p.size() && Find(t, Path(p.begin(), p.begin() + k + 1))) k++;
+            there += std::to_string(k);
+        }
+        auto old = std::find_if(notes.begin(), notes.end(), [&](auto& n) { return n.path == path; });
+        if (old != notes.end() && there != old->ours) { now.push_back({path, "\x02", old->before}); continue; }  // somebody else's now
+        if (old != notes.end() && old->ours == "\x02") { now.push_back(*old); continue; }
+        if (!Set(t, p, value)) return false;
+        now.push_back({path, value, old != notes.end() ? old->before : there});
+    }
+    if (!SetNamed(t, {"schemes"}, kScheme, scheme) || Root(t) == t.npos) return false;
+    s = std::move(t);
+    notes = std::move(now);
+    return true;
+}
+bool Restore(std::string& s, const std::vector<Entry>& notes) {
+    if (Root(s) == s.npos) return false;
+    std::string t = s;
+    for (auto n = notes.rbegin(); n != notes.rend(); ++n) {  // the last one first: then what was made for them is empty
+        const Path p = Split(n->path);
+        const Spot spot = Find(t, p);
+        if (!spot || t.substr(spot.from, spot.to - spot.from) != n->ours) continue;
+        if (n->before[0] != '\x01') { Set(t, p, n->before); continue; }
+        Drop(t, p);
+        for (size_t k = p.size() - 1; k > size_t(atoi(n->before.c_str() + 1)); k--) {
+            const Path up(p.begin(), p.begin() + k);
+            const Spot around = Find(t, up);
+            if (!around || t[around.from] != '{' || t.find_first_not_of(" \t\r\n", around.from + 1) != around.to - 1) break;
+            Drop(t, up);
+        }
+    }
+    DropNamed(t, {"schemes"}, kScheme, !notes.empty() && notes[0].before == "none");
+    if (Root(t) == t.npos) return false;
+    s = std::move(t);
+    return true;
+}
+std::string Pack(const std::vector<Entry>& notes) {
+    std::string all;
+    for (auto& n : notes) all += n.path + "\x1f" + n.ours + "\x1f" + n.before + "\x1e";
+    return all;
+}
+std::vector<Entry> Unpack(const std::string& all) {
+    std::vector<Entry> notes;
+    for (size_t a = 0; a < all.size();) {
+        const size_t b = all.find('\x1f', a), c = b == all.npos ? b : all.find('\x1f', b + 1), d = c == all.npos ? c : all.find('\x1e', c + 1);
+        if (d == all.npos) break;
+        notes.push_back({all.substr(a, b - a), all.substr(b + 1, c - b - 1), all.substr(c + 1, d - c - 1)});
+        a = d + 1;
+    }
+    return notes;
+}
+}  // namespace PebbleJson
+// JSON END
+#if !defined(WP_TEST) && !defined(WP_STANDALONE)
+namespace PebbleTerminal {
+std::mutex lock;
+std::string Utf8(const std::wstring& w) {
+    std::string s(WideCharToMultiByte(CP_UTF8, 0, w.data(), int(w.size()), nullptr, 0, nullptr, nullptr), 0);
+    WideCharToMultiByte(CP_UTF8, 0, w.data(), int(w.size()), s.data(), int(s.size()), nullptr, nullptr);
+    return s;
+}
+std::wstring Wide(const std::string& s) {
+    std::wstring w(MultiByteToWideChar(CP_UTF8, 0, s.data(), int(s.size()), nullptr, 0), 0);
+    MultiByteToWideChar(CP_UTF8, 0, s.data(), int(s.size()), w.data(), int(w.size()));
+    return w;
+}
+std::vector<std::wstring> Files() {
+    wchar_t local[MAX_PATH]{};
+    GetEnvironmentVariableW(L"LOCALAPPDATA", local, MAX_PATH);
+    std::vector<std::wstring> all;
+    for (auto f : {L"\\Packages\\Microsoft.WindowsTerminal_8wekyb3d8bbwe\\LocalState\\settings.json",
+                   L"\\Packages\\Microsoft.WindowsTerminalPreview_8wekyb3d8bbwe\\LocalState\\settings.json", L"\\Microsoft\\Windows Terminal\\settings.json"}) {
+        const std::wstring path = std::wstring(local) + f;
+        if (*local && GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES) all.push_back(path);
+    }
+    return all;
+}
+bool Read(const std::wstring& path, std::string& s) {
+    HANDLE f = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (f == INVALID_HANDLE_VALUE) return false;
+    LARGE_INTEGER size{};
+    DWORD got = 0;
+    bool ok = GetFileSizeEx(f, &size) && size.QuadPart > 0 && size.QuadPart < 4 << 20;
+    if (ok) {
+        s.resize(size_t(size.QuadPart));
+        ok = ReadFile(f, s.data(), DWORD(s.size()), &got, nullptr) && got == s.size();
+    }
+    CloseHandle(f);
+    return ok;
+}
+bool Put(const std::wstring& path, const std::string& s) {
+    HANDLE f = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (f == INVALID_HANDLE_VALUE) return false;
+    DWORD put = 0;
+    const bool ok = WriteFile(f, s.data(), DWORD(s.size()), &put, nullptr) && put == s.size() && FlushFileBuffers(f);
+    CloseHandle(f);
+    return ok;
+}
+// Never half a file: written beside it first. A link (settings kept elsewhere) stays a link.
+bool Write(const std::wstring& path, const std::string& s) {
+    if (GetFileAttributesW(path.c_str()) & FILE_ATTRIBUTE_REPARSE_POINT) return Put(path, s);
+    const std::wstring next = path + L".pebble";
+    if (Put(next, s) && ReplaceFileW(path.c_str(), next.c_str(), nullptr, REPLACEFILE_IGNORE_MERGE_ERRORS, nullptr, nullptr)) return true;
+    DeleteFileW(next.c_str());
+    return false;
+}
+// ---- The command line itself, for PowerShell and for cmd: the path in a pill of the theme's color, below it where one types.
+// It uses the "blue" of the color scheme, which is the main color of the palette: with another palette also lines that stand
+// there already change. No other program and no font is needed.
+constexpr const char* kPrompt = "function global:prompt{$k=$?;$e=[string][char]27;$p=$ExecutionContext.SessionState.Path.CurrentLocation.Path;"
+    "if($HOME -and $p.StartsWith($HOME,[StringComparison]::OrdinalIgnoreCase) -and ($p.Length -eq $HOME.Length -or $p[$HOME.Length] -eq '\\')){$p='~'+$p.Substring($HOME.Length)};"
+    "$l='';$r='';$g='>';if($env:WT_SESSION){$l=[string][char]0xE0B6;$r=[string][char]0xE0B4;$g=[string][char]0x276F};$c='31';if($k){$c='34'};"
+    "$e+'[34m'+$l+$e+'[7m '+[char]0x2192+' '+$p+' '+$e+'[27m'+$r+$e+'[0m'+[char]10+'  '+$e+'['+$c+'m'+[char]0x25CF+' '+$g+$e+'[0m '}";
+constexpr const char *kBegin = "# >>> Pebble Shell: the command line in the colors of the theme. Turned off in the settings of Pebble Shell. >>>", *kEnd = "# <<< Pebble Shell <<<";
+std::wstring CmdPrompt(bool rounded) {
+    return rounded ? L"/k prompt $E[34m\xE0B6$E[7m \x2192 $P $E[27m\xE0B4$E[0m$_  $E[34m\x25CF \x276F$E[0m$S" : L"/k prompt $E[34m$E[7m \x2192 $P $E[27m$E[0m$_  $E[34m\x25CF $G$E[0m$S";
+}
+// Whether console programs open in Windows Terminal: the usual choice of Windows 11, unless the old window was chosen.
+bool InTerminal() {
+    wchar_t v[64]{};
+    DWORD n = sizeof(v);
+    RegGetValueW(HKEY_CURRENT_USER, L"Console\\%%Startup", L"DelegationTerminal", RRF_RT_REG_SZ, nullptr, v, &n);
+    return _wcsicmp(v, L"{B23D10C0-E52E-411E-9D5B-C09FDF709C7D}") && !Files().empty();
+}
+// Windows PowerShell reads its start file only where scripts are allowed. That choice is the user's, it is never changed here.
+bool ScriptsRun() {
+    for (auto [root, key, name] : {std::tuple{HKEY_LOCAL_MACHINE, L"Software\\Policies\\Microsoft\\Windows\\PowerShell", L"ExecutionPolicy"}, std::tuple{HKEY_CURRENT_USER, L"Software\\Policies\\Microsoft\\Windows\\PowerShell", L"ExecutionPolicy"},
+                                   std::tuple{HKEY_CURRENT_USER, L"Software\\Microsoft\\PowerShell\\1\\ShellIds\\Microsoft.PowerShell", L"ExecutionPolicy"}, std::tuple{HKEY_LOCAL_MACHINE, L"Software\\Microsoft\\PowerShell\\1\\ShellIds\\Microsoft.PowerShell", L"ExecutionPolicy"}}) {
+        wchar_t v[40]{};
+        DWORD n = sizeof(v);
+        if (RegGetValueW(root, key, name, RRF_RT_REG_SZ | RRF_SUBKEY_WOW6464KEY, nullptr, v, &n) == ERROR_SUCCESS && *v)
+            return !_wcsicmp(v, L"RemoteSigned") || !_wcsicmp(v, L"Unrestricted") || !_wcsicmp(v, L"Bypass");
+    }
+    return false;
+}
+struct StartFile { std::wstring folder, path; bool wanted; };
+std::vector<StartFile> StartFiles() {
+    std::vector<StartFile> all;
+    PWSTR docs = nullptr;
+    if (FAILED(SHGetKnownFolderPath(FOLDERID_Documents, 0, nullptr, &docs))) return all;
+    const std::wstring base = docs;
+    CoTaskMemFree(docs);
+    bool seven = false;
+    for (auto& t : Terminals()) seven |= t.id == L"pwsh";
+    all.push_back({base + L"\\WindowsPowerShell", base + L"\\WindowsPowerShell\\Microsoft.PowerShell_profile.ps1", ScriptsRun()});
+    all.push_back({base + L"\\PowerShell", base + L"\\PowerShell\\Microsoft.PowerShell_profile.ps1", seven});
+    return all;
+}
+// The user's start file keeps everything it has. Ours comes after it, so that it also wins over another prompt, and goes again.
+bool WithoutPrompt(std::string& s, bool wide) {
+    auto w = [&](std::string x) { if (wide) { std::string y; for (char c : x) { y += c; y += '\0'; } return y; } return x; };
+    const size_t a = s.find(w(kBegin)), b = a == s.npos ? a : s.find(w(kEnd), a);
+    if (b == s.npos) return false;
+    size_t from = a;
+    if (const auto nl = w("\r\n"); from >= nl.size() && s.compare(from - nl.size(), nl.size(), nl) == 0) from -= nl.size();
+    s.erase(from, b + w(kEnd).size() - from);
+    return true;
+}
+void Prompts(bool on) {
+    for (auto& f : StartFiles()) {
+        std::string s, was;
+        const bool there = GetFileAttributesW(f.path.c_str()) != INVALID_FILE_ATTRIBUTES;
+        if (there && !Read(f.path, s)) {
+            // An empty file is not read, but it is fine. Any other reason: hands off.
+            WIN32_FILE_ATTRIBUTE_DATA d{};
+            if (!GetFileAttributesExW(f.path.c_str(), GetFileExInfoStandard, &d) || d.nFileSizeLow || d.nFileSizeHigh) continue;
+            s.clear();
+        }
+        was = s;
+        const bool wide = s.compare(0, 2, "\xff\xfe") == 0;
+        WithoutPrompt(s, wide);
+        if (on && f.wanted && s.find("# SIG # Begin") == s.npos) {
+            std::string add = (s.empty() ? "" : "\r\n") + std::string(kBegin) + "\r\n" + kPrompt + "\r\n" + kEnd;
+            if (wide) { std::string y; for (char c : add) { y += c; y += '\0'; } add = y; }
+            s += add;
+        }
+        if (s == was) continue;
+        if (!there) CreateDirectoryW(f.folder.c_str(), nullptr);
+        if (s.empty()) DeleteFileW(f.path.c_str());  // it was only ours
+        else if (there) Write(f.path, s);
+        else Put(f.path, s);
+    }
+}
+// ---- The old console window, where that one opens instead of Terminal: its sixteen colors, in the registry of the user.
+std::string ReadNote(const std::wstring& name);
+struct ConsoleValue { std::wstring key, name; DWORD value; };
+void Console(const std::vector<ConsoleValue>& want) {
+    // Note: key, name, ours, before (-: nothing), each time.
+    std::map<std::wstring, std::pair<DWORD, std::wstring>> notes;
+    const std::wstring noted = Wide(ReadNote(L"terminal.console"));
+    for (size_t a = 0; a < noted.size();) {
+        const size_t e = std::min(noted.find(L'\x1e', a), noted.size());
+        const std::wstring line = noted.substr(a, e - a);
+        const size_t one = line.find(L'\x1f'), two = one == line.npos ? one : line.find(L'\x1f', one + 1);
+        if (two != line.npos) notes[line.substr(0, one)] = {wcstoul(line.c_str() + one + 1, nullptr, 10), line.substr(two + 1)};
+        a = e + 1;
+    }
+    auto get = [](const std::wstring& key, const std::wstring& name) -> std::wstring {
+        DWORD v = 0, n = sizeof(v);
+        return RegGetValueW(HKEY_CURRENT_USER, key.c_str(), name.c_str(), RRF_RT_REG_DWORD, nullptr, &v, &n) == ERROR_SUCCESS ? std::to_wstring(v) : L"-";
+    };
+    auto cut = [](const std::wstring& id) { const size_t at = id.rfind(L'|'); return std::pair{id.substr(0, at), id.substr(at + 1)}; };
+    std::map<std::wstring, std::pair<DWORD, std::wstring>> now;
+    std::set<std::wstring> theirs;
+    for (auto& w : want) {
+        const std::wstring id = w.key + L"|" + w.name, there = get(w.key, w.name);
+        auto old = notes.find(id);
+        if (old != notes.end() && there != std::to_wstring(old->second.first)) { now[id] = old->second; theirs.insert(id); continue; }  // changed by somebody else since
+        now[id] = {w.value, old != notes.end() ? old->second.second : there};
+    }
+    std::wstring all;
+    for (auto& [id, v] : now) all += id + L"\x1f" + std::to_wstring(v.first) + L"\x1f" + v.second + L"\x1e";
+    if (!all.empty() && all != noted && !Wh_SetStringValue(L"terminal.console", all.c_str())) return;
+    for (auto& w : want) if (!theirs.contains(w.key + L"|" + w.name)) RegSetKeyValueW(HKEY_CURRENT_USER, w.key.c_str(), w.name.c_str(), REG_DWORD, &w.value, sizeof(DWORD));
+    if (!want.empty()) return;
+    for (auto& [id, v] : notes) {
+        const auto [key, name] = cut(id);
+        if (get(key, name) != std::to_wstring(v.first)) continue;
+        if (v.second == L"-") RegDeleteKeyValueW(HKEY_CURRENT_USER, key.c_str(), name.c_str());
+        else { const DWORD old = wcstoul(v.second.c_str(), nullptr, 10); RegSetKeyValueW(HKEY_CURRENT_USER, key.c_str(), name.c_str(), REG_DWORD, &old, sizeof(old)); }
+    }
+    Wh_DeleteValue(L"terminal.console");
+}
+std::vector<ConsoleValue> ConsoleColors(const std::string& scheme) {
+    auto color = [&](const char* name) -> DWORD {
+        const auto spot = PebbleJson::Member(scheme, 0, name);
+        const DWORD c = spot ? strtoul(scheme.c_str() + spot.from + 2, nullptr, 16) : 0;
+        return (c & 255) << 16 | (c & 0xff00) | c >> 16;  // blue first
+    };
+    // Its order is an older one. The first is the background and the eighth the text.
+    const char* names[] = {"background", "blue", "green", "cyan", "red", "purple", "yellow", "foreground", "brightBlack", "brightBlue", "brightGreen", "brightCyan", "brightRed", "brightPurple", "brightYellow", "brightWhite"};
+    std::vector<ConsoleValue> all;
+    for (int i = 0; i < 16; i++) { wchar_t name[16]; swprintf(name, 16, L"ColorTable%02d", i); all.push_back({L"Console", name, color(names[i])}); }
+    all.push_back({L"Console", L"CursorColor", color("cursorColor")});
+    all.push_back({L"Console", L"ScreenColors", 7});
+    // Windows PowerShell has some of its own, which would make it blue.
+    for (auto sub : {L"Console\\%SystemRoot%_System32_WindowsPowerShell_v1.0_powershell.exe", L"Console\\%SystemRoot%_SysWOW64_WindowsPowerShell_v1.0_powershell.exe"}) {
+        HKEY k;
+        if (RegOpenKeyExW(HKEY_CURRENT_USER, sub, 0, KEY_READ, &k) != ERROR_SUCCESS) continue;
+        RegCloseKey(k);
+        all.push_back({sub, L"ColorTable05", color("purple")});
+        all.push_back({sub, L"ColorTable06", color("yellow")});
+        all.push_back({sub, L"ScreenColors", 7});
+    }
+    return all;
+}
+std::wstring NoteName(const std::wstring& path) {
+    return path.find(L"Preview") != path.npos ? L"terminal.preview" : path.find(L"Packages") != path.npos ? L"terminal.store" : L"terminal.plain";
+}
+std::string ReadNote(const std::wstring& name) {
+    std::vector<wchar_t> buf(65536);
+    if (!Wh_GetStringValue(name.c_str(), buf.data(), buf.size())) return {};
+    return Utf8(buf.data());
+}
+// The prompt's symbols are only in such a font.
+std::string SymbolFont() {
+    ComPtr<IDWriteFactory> factory;
+    ComPtr<IDWriteFontCollection> fonts;
+    if (FAILED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory), &factory)) || FAILED(factory->GetSystemFontCollection(&fonts, TRUE))) return {};
+    for (auto name : {L"JetBrainsMono Nerd Font", L"JetBrainsMono NF", L"CaskaydiaCove Nerd Font", L"CaskaydiaCove NF", L"FiraCode Nerd Font", L"Hack Nerd Font"}) {
+        UINT32 at = 0;
+        BOOL there = FALSE;
+        if (SUCCEEDED(fonts->FindFamilyName(name, &at, &there)) && there) return Utf8(name);  // as Terminal looks for it
+    }
+    return {};
+}
+void Apply(const std::string& scheme) {
+    std::lock_guard guard(lock);
+    Prompts(true);
+    Console(ConsoleColors(scheme));
+    const std::string font = SymbolFont();
+    for (auto& path : Files()) {
+        std::string s;
+        if (!Read(path, s)) continue;
+        const std::wstring name = NoteName(path);
+        const std::string noted = ReadNote(name);
+        auto notes = PebbleJson::Unpack(noted);
+        std::vector<std::pair<std::string, std::string>> want{{"launchMode", "\"focus\""}, {"windowingBehavior", "\"useNew\""},
+            {"profiles/defaults/colorScheme", "\"Pebble Shell\""}, {"profiles/defaults/padding", "\"14\""}};
+        // The two kinds of command line of Windows, if they are still started as they came. cmd gets its prompt here.
+        auto plain = [&](const char* entry, std::initializer_list<const char*> asCame) {
+            if (std::any_of(notes.begin(), notes.end(), [&](auto& n) { return n.path == entry; })) return true;
+            const auto spot = PebbleJson::Find(s, PebbleJson::Split(entry));
+            const std::string there = spot ? s.substr(spot.from, spot.to - spot.from) : "";
+            return !spot || std::any_of(asCame.begin(), asCame.end(), [&](auto x) { return there == x; });
+        };
+        constexpr const char *cmd = "profiles/list/[guid={0caa0dad-35be-5f56-a8ff-afceeeaa6101}]/commandline", *power = "profiles/list/[guid={61c54bbd-c2c6-5271-96e7-009a87ff44bf}]/commandline";
+        if (plain(cmd, {"\"%SystemRoot%\\\\System32\\\\cmd.exe\"", "\"cmd.exe\""})) want.push_back({cmd, "\"%SystemRoot%\\\\System32\\\\cmd.exe " + Utf8(CmdPrompt(true)) + "\""});
+        if (plain(power, {"\"%SystemRoot%\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\"", "\"powershell.exe\""})) {
+            // Where its start file is not read the prompt comes with the call.
+            std::string call = "%SystemRoot%\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe -NoLogo";
+            if (!ScriptsRun()) {
+                std::string p = kPrompt;
+                for (size_t i = 0; (i = p.find('\\', i)) != p.npos; i += 2) p.insert(i, 1, '\\');
+                call += " -NoExit -Command " + p;
+            }
+            want.push_back({power, "\"" + call + "\""});
+        }
+        // Only where the user has not chosen one.
+        const bool ours = std::any_of(notes.begin(), notes.end(), [](auto& n) { return n.path == "profiles/defaults/font/face"; });
+        if (!font.empty() && (ours || !PebbleJson::Find(s, {"profiles", "defaults", "font"}))) want.push_back({"profiles/defaults/font/face", "\"" + font + "\""});
+        // What the user has set back stays so, also after the next start.
+        const std::string off = ReadNote(name + L".off");
+        std::erase_if(want, [&](auto& w) { return off.find(w.first + "\x1e") != off.npos; });
+        const std::string was = s;
+        if (!PebbleJson::Apply(s, want, scheme, notes)) continue;
+        if (noted.empty() && !Put(path + L".before-pebble", was)) continue;  // as it was, to be put back whole if nobody else changes it
+        // The note first: a change without one could not be taken back.
+        if (const std::string pack = PebbleJson::Pack(notes); pack != noted && !Wh_SetStringValue(name.c_str(), Wide(pack).c_str())) continue;
+        // Whether nobody else has written to it since the first change. Once somebody has, it is never put back whole any more.
+        const std::wstring sum = name + L".sum";
+        const bool alone = noted.empty() || PebbleJson::Sum(was) == ReadNote(sum);
+        if (!alone) Wh_DeleteValue(sum.c_str());
+        if (s != was && Write(path, s) && alone) Wh_SetStringValue(sum.c_str(), Wide(PebbleJson::Sum(s)).c_str());
+    }
+}
+void Restore(bool forGood) {
+    std::lock_guard guard(lock);
+    Prompts(false);
+    Console({});
+    for (auto& path : Files()) {
+        const std::wstring name = NoteName(path);
+        const std::string noted = ReadNote(name);
+        std::string s, off = forGood ? "" : ReadNote(name + L".off");
+        if (forGood) Wh_DeleteValue((name + L".off").c_str());
+        if (noted.empty() || !Read(path, s)) continue;
+        const std::string was = s;
+        const auto notes = PebbleJson::Unpack(noted);
+        for (auto& n : notes) {
+            const auto spot = PebbleJson::Find(s, PebbleJson::Split(n.path));
+            if (!forGood && n.path != "schemes" && (!spot || s.substr(spot.from, spot.to - spot.from) != n.ours)) off += n.path + "\x1e";
+        }
+        if (!off.empty()) Wh_SetStringValue((name + L".off").c_str(), Wide(off).c_str());
+        const std::wstring kept = path + L".before-pebble";
+        std::string whole;
+        const bool same = PebbleJson::Sum(s) == ReadNote(name + L".sum") && Read(kept, whole) && PebbleJson::Root(whole) != whole.npos;
+        if (same) s = whole;
+        if ((same || PebbleJson::Restore(s, notes)) && (s == was || Write(path, s))) {
+            Wh_DeleteValue(name.c_str());
+            Wh_DeleteValue((name + L".sum").c_str());
+            if (same) DeleteFileW(kept.c_str());
+        }
+    }
+}
+// The palette as a color scheme. The sixteen named colors keep their meaning and lean a little to the theme.
+std::string MakeSchemeText() {
+    auto hex = [](Col c) {
+        auto byte = [](float x) { return int(std::clamp(x, 0.f, 1.f) * 255 + .5f); };
+        char b[12];
+        snprintf(b, sizeof(b), "\"#%02X%02X%02X\"", byte(c.r), byte(c.g), byte(c.b));
+        return std::string(b);
+    };
+    const bool dark = T.dark;
+    auto tone = [&](const wchar_t* onDark, const wchar_t* onLight) { return Mix(Hex(dark ? onDark : onLight), T.primary, .84f); };
+    struct { const char* name; Col c; } all[] = {
+        {"background", T.layer0}, {"foreground", T.onLayer0}, {"cursorColor", T.primary}, {"selectionBackground", T.secondaryContainer},
+        {"black", dark ? T.surfaceHighest : T.onSurface}, {"red", tone(L"F28B82", L"B3261E")}, {"green", tone(L"A8D29F", L"2E6B30")}, {"yellow", tone(L"E8C882", L"7A5900")},
+        {"blue", T.primary}, {"purple", tone(L"C9A6F0", L"7441A8")}, {"cyan", tone(L"80CBC4", L"00696B")}, {"white", dark ? T.onSurfaceVariant : T.surfaceHighest},
+        {"brightBlack", T.outline}, {"brightRed", tone(L"FFB4AB", L"D0453B")}, {"brightGreen", tone(L"C4EBB9", L"44884A")}, {"brightYellow", tone(L"FFDF9E", L"977216")},
+        {"brightBlue", tone(L"B3CEFF", L"3F7BD9")}, {"brightPurple", tone(L"E2C9FF", L"8F5CC4")}, {"brightCyan", tone(L"A6EDE6", L"1F8A8C")}, {"brightWhite", dark ? T.onSurface : T.surfaceLowest}};
+    std::string s = "{ \"name\": \"Pebble Shell\"";
+    for (auto& e : all) s += std::string(", \"") + e.name + "\": " + hex({e.c.r, e.c.g, e.c.b, 1});
+    return s + " }";
+}
+void Sync() {
+    static int last = -1;
+    static std::string lastScheme;
+    const std::string scheme = C.terminalTheme ? MakeSchemeText() : std::string();
+    if (last == int(C.terminalTheme) && scheme == lastScheme) return;
+    last = C.terminalTheme;
+    lastScheme = scheme;
+    Work([scheme] { if (scheme.empty()) Restore(true); else Apply(scheme); });
+}
+}  // namespace PebbleTerminal
+#endif
 // Only numeric color and geometry properties cross into the Explorer mod.
 void PublishCardStyle() {
     if (!g_msgWnd) return;
@@ -12761,6 +13340,10 @@ void PublishCardStyle() {
     PebbleGlass::Apply(C.transparentMode,C.focusedOpacity,C.unfocusedOpacity,C.opaqueApps);
 #endif
     put(L"WP.Tasks",C.taskManager?1:0);
+    put(L"WP.Terminal",C.terminalTheme?1:0);
+#if !defined(WP_TEST) && !defined(WP_STANDALONE)
+    PebbleTerminal::Sync();
+#endif
     put(L"WP.MenuMotion",C.menuMotion?1:0);
     put(L"WP.Classic",unsigned(C.oldWindows));
     put(L"WP.Settings",C.settingsApp?1:0);
@@ -18241,10 +18824,12 @@ std::wstring NativeTool(const std::wstring& name) {
 constexpr UINT WM_RUN_RESULT = WM_APP + 341;
 void StartRun(const std::wstring& typed, bool admin) {
 #ifndef WP_TEST
-    std::thread([typed, admin] {
+    std::thread([typed, admin, themed = C.terminalTheme] {
         CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
         std::wstring file, args;
         SplitRun(typed, file, args);
+        const std::wstring leaf = Lower(PathFindFileNameW(file.c_str()));
+        if (themed && args.empty() && (leaf == L"cmd" || leaf == L"cmd.exe")) args = PebbleTerminal::CmdPrompt(PebbleTerminal::InTerminal());
         file = NativeTool(file);
         wchar_t home[MAX_PATH]{};
         GetEnvironmentVariableW(L"USERPROFILE", home, MAX_PATH);
@@ -19536,6 +20121,10 @@ const std::vector<CPage>& Pages() {
                 {L"copyWindow",CT::Switch,L"Theme the copy and move window",ic::checklist},
                 {L"explorerDialogs",CT::Switch,L"Theme questions and warnings",ic::warning},
             }},
+            {L"Windows Terminal", ic::terminal, {
+                {L"terminalTheme",CT::Switch,L"Theme Terminal, PowerShell and cmd",ic::palette},
+                {L"terminalNote",CT::Note,L"New windows open without tabs and title bar, with a small close button and a command line in the theme's color. Their settings and PowerShell's start file are changed for this and put back when it is turned off.",nullptr},
+            }},
             {L"Windows' Settings app", ic::palette, {
                 {L"settingsApp", CT::Switch, L"Theme the Settings app", ic::palette},
             }},
@@ -19604,6 +20193,7 @@ std::wstring CurrentValue(const wchar_t* key) {
     if(k==L"classicMenu")return b(C.classicMenu);
     if(k==L"taskManager")return b(C.taskManager);
     if(k==L"copyWindow")return b(C.copyWindow);
+    if(k==L"terminalTheme")return b(C.terminalTheme);
     if(k==L"transparentMode")return b(C.transparentMode);
     if(k==L"runPanel")return b(C.runPanel);
     if(k==L"runPosition")return C.runPosition;
@@ -19726,7 +20316,7 @@ const std::vector<CPage>& SimplePages() {
             L"lockKeys",L"menuMotion",L"gestures",L"gestureReverse",L"gestureWindows",L"gesture3side",L"gesture3up",L"gesture3down",L"gesture4side",L"gesture4up",L"gesture4down",
             L"fullscreenMode",L"focusBorders",L"borderStyle",L"borderWidth",L"smoothResize",L"layoutCurve",L"wheelWorkspaces",L"secondaryBar",L"barHeight",L"floatsOnTop",
             L"barEdge",L"autoHideBar",L"revealParts",L"pushWindows",
-            L"explorerEnabled",L"folderIcons",L"classicMenu",L"explorerMotion",L"copyWindow",L"taskManager",
+            L"explorerEnabled",L"folderIcons",L"classicMenu",L"explorerMotion",L"copyWindow",L"taskManager",L"terminalTheme",L"terminalNote",
             L"transparentMode",L"focusedOpacity",L"unfocusedOpacity",L"runPanel",L"runPosition",L"trayPanel",L"explorerDialogs",L"quietApps",
             L"palette", L"theme", L"themeButton", L"nightLightKelvin", L"windowMode", L"hideTaskbar", L"mainMonitor",
             L"showLeftSection", L"floatingTaskbar", L"showAiUsage", L"showResources", L"showMedia",
@@ -21868,6 +22458,7 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"folderIcons", L"klasör simge ikon"},
         {L"explorerMotion", L"dosya gezgini animasyon"},
         {L"copyWindow", L"kopyalama taşıma penceresi copy move"},
+        {L"terminalTheme", L"terminal powershell konsol komut sekme"},
         {L"explorerDialogs", L"silme onay uyarı dialog delete"},
         {L"taskManager", L"görev yöneticisi"},
         {L"nightLightKelvin", L"gece ışığı sıcaklık renk"},
@@ -23301,6 +23892,9 @@ void UiMain() {
     RestoreGamma();
     StopHookThread();
     if (g_worker.joinable()) g_worker.join();
+#if !defined(WP_TEST) && !defined(WP_STANDALONE)
+    PebbleTerminal::Restore(false);
+#endif
     StopFiles();
     TilingGoodbye();
     if (S.nightLight) ApplyNightLight(false);
@@ -32902,7 +33496,15 @@ void ReturnWindow(HWND h, bool minimized) {
     if (ShowWindowAsync(h, minimized ? SW_SHOWMINNOACTIVE : SW_SHOWNA))
         RemovePropW(h, kHidden);
 }
+constexpr wchar_t kBare[] = L"PebbleShell.Bare.v1";  // a console window whose title bar we took off
+void Recap(HWND h) {
+    if (!GetPropW(h, kBare)) return;
+    RemovePropW(h, kBare);
+    SetWindowLongW(h, GWL_STYLE, GetWindowLongW(h, GWL_STYLE) | WS_CAPTION);
+    SetWindowPos(h, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_FRAMECHANGED | SWP_ASYNCWINDOWPOS);
+}
 BOOL CALLBACK RecoverWindow(HWND h, LPARAM) {
+    Recap(h);
     if (GetPropW(h, kLifted)) {
         RemovePropW(h, kLifted);
         onceLifted.push_back(h);
@@ -33500,6 +34102,7 @@ std::vector<Ring> rings;
 bool GlideUp(HMONITOR mon);
 bool PlatesUp(HMONITOR mon);
 constexpr UINT ringFlags = SWP_NOACTIVATE | SWP_NOOWNERZORDER;
+bool IsCorner(HWND h);
 bool DrawRing(Ring& g, const RECT& r, int px, int radius, DWORD rgb) {
     const int w = RW(r), h = RH(r), corner = std::min({w / 2, h / 2, radius + 1}), deep = std::max(px, corner);
     const RECT to[4] = {{r.left, r.top, r.right, r.top + deep}, {r.left, r.bottom - deep, r.right, r.bottom},
@@ -33559,9 +34162,11 @@ bool DrawRing(Ring& g, const RECT& r, int px, int radius, DWORD rgb) {
     if (ok) { g.at = r; g.color = rgb; g.px = px; }
     return ok;
 }
+void DropCorners();
 void DropBorders() {
     for (auto& g : rings) g.Drop();
     rings.clear();
+    DropCorners();
 }
 void StackRing(Ring& g, bool over) {
     constexpr UINT order = SWP_NOMOVE | SWP_NOSIZE | ringFlags;
@@ -33574,7 +34179,7 @@ void StackRing(Ring& g, bool over) {
     g.over = false;
     HWND above = GetWindow(g.target, GW_HWNDPREV);
     int there = 0;
-    for (; there < 4 && g.Has(above); there++) above = GetWindow(above, GW_HWNDPREV);
+    for (; g.Has(above) || IsCorner(above); above = GetWindow(above, GW_HWNDPREV)) there += g.Has(above);
     if (there == 4) return;
     for (HWND h : g.part) SetWindowPos(h, above ? above : HWND_TOP, 0, 0, 0, 0, order);
 }
@@ -33642,6 +34247,147 @@ void MonitorBorders(HMONITOR mon) {
     for (auto& g : rings) if (Node* n = FindNode(g.target); n && n->ws->mon && n->ws->mon->h == mon && !PlaceRing(g, n, g.color)) g.Hide();
 }
 
+// A themed Terminal window has no title bar, and so nothing to close it with. It gets a small button in its corner: a window of
+// ours, right above it, that asks it to close like its own button would.
+constexpr wchar_t kCornerClass[] = L"PebbleCorner";
+struct Corner {
+    HWND target{}, window{};
+    RECT at{};
+    bool hot = false, drawn = false;
+    DWORD ink = 0;
+};
+std::vector<Corner> corners;
+bool IsCorner(HWND h) { return h && std::any_of(corners.begin(), corners.end(), [h](auto& c) { return c.window == h; }); }
+void DrawCorner(Corner& c, DWORD ink) {
+    const int d = RW(c.at);
+    HDC dc = CreateCompatibleDC(nullptr);
+    BITMAPINFO bi{};
+    bi.bmiHeader = {sizeof(BITMAPINFOHEADER), d, -d, 1, 32, BI_RGB};
+    DWORD* pixels = nullptr;
+    HBITMAP bmp = dc ? CreateDIBSection(dc, &bi, DIB_RGB_COLORS, (void**)&pixels, nullptr, 0) : nullptr;
+    if (bmp && pixels) {
+        auto old = SelectObject(dc, bmp);
+        const double mid = d / 2., arm = d * .17, half = std::max(.6, d * .034);
+        for (int y = 0; y < d; y++) for (int x = 0; x < d; x++) {
+            const double dx = x + .5 - mid, dy = y + .5 - mid;
+            const double disc = std::clamp(mid - std::sqrt(dx * dx + dy * dy), 0., 1.);
+            // the distance to the two strokes of the cross
+            const double u = (dx + dy) / std::sqrt(2.), v = (dx - dy) / std::sqrt(2.), reach = arm * std::sqrt(2.);
+            auto stroke = [&](double along, double across) {
+                const double over = std::max(0., std::abs(along) - reach);
+                return std::sqrt(over * over + across * across);
+            };
+            const double cross = std::clamp(half + .5 - std::min(stroke(u, v), stroke(v, u)), 0., 1.);
+            // Red under the pointer. Otherwise as good as invisible, but there: what is not would let the click through.
+            const DWORD back = c.hot ? 0xE5484D : 0x000000, front = c.hot ? 0xFFFFFF : ink;
+            const double under = disc * (c.hot ? 1 : 2 / 255.), a = cross * (c.hot ? 1 : .8), all = a + under * (1 - a);
+            DWORD p = DWORD(std::lround(all * 255)) << 24;
+            for (int s = 0; s < 24; s += 8) p |= DWORD(std::lround(((front >> s) & 255) * a + ((back >> s) & 255) * under * (1 - a))) << s;
+            pixels[y * d + x] = p;
+        }
+        POINT pos{c.at.left, c.at.top}, zero{};
+        SIZE size{d, d};
+        BLENDFUNCTION blend{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+        c.drawn = UpdateLayeredWindow(c.window, nullptr, &pos, &size, dc, &zero, 0, &blend, ULW_ALPHA) != FALSE;
+        c.ink = ink;
+        SelectObject(dc, old);
+    }
+    if (bmp) DeleteObject(bmp);
+    if (dc) DeleteDC(dc);
+}
+LRESULT CALLBACK CornerProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+    auto c = std::find_if(corners.begin(), corners.end(), [h](auto& x) { return x.window == h; });
+    if (c != corners.end()) switch (msg) {
+        case WM_MOUSEMOVE:
+            if (!c->hot) {
+                c->hot = true;
+                TRACKMOUSEEVENT leave{sizeof(leave), TME_LEAVE, h, 0};
+                TrackMouseEvent(&leave);
+                DrawCorner(*c, c->ink);
+            }
+            return 0;
+        case WM_MOUSELEAVE:
+            c->hot = false;
+            DrawCorner(*c, c->ink);
+            return 0;
+        case WM_LBUTTONUP: PostMessageW(c->target, WM_CLOSE, 0, 0); return 0;
+        case WM_MOUSEACTIVATE: return MA_NOACTIVATE;
+        case WM_SETCURSOR: SetCursor(LoadCursorW(nullptr, IDC_HAND)); return TRUE;
+    }
+    return DefWindowProcW(h, msg, wp, lp);
+}
+void DropCorners() {
+    auto all = std::move(corners);
+    corners.clear();
+    for (auto& c : all) DestroyWindow(c.window);
+}
+// The old console window has a title bar that no setting of it turns off: it is taken off here, and marked.
+void Uncap(HWND h) {
+    wchar_t cls[48]{};
+    if (!GetClassNameW(h, cls, 48) || wcscmp(cls, L"ConsoleWindowClass") || (GetWindowLongW(h, GWL_STYLE) & WS_CAPTION) != WS_CAPTION || GetPropW(h, kBare)) return;
+    DWORD_PTR r{};
+    if (!SendMessageTimeoutW(h, WM_NULL, 0, 0, SMTO_ABORTIFHUNG | SMTO_BLOCK, 50, &r) || !SetPropW(h, kBare, (HANDLE)1)) return;
+    SetWindowLongW(h, GWL_STYLE, GetWindowLongW(h, GWL_STYLE) & ~WS_CAPTION);
+    SetWindowPos(h, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_FRAMECHANGED | SWP_ASYNCWINDOWPOS);
+}
+bool BareTerminal(HWND h) {
+    wchar_t cls[48]{};
+    if (!GetClassNameW(h, cls, 48)) return false;
+    if (!wcscmp(cls, L"ConsoleWindowClass")) return GetPropW(h, kBare) != nullptr;
+    if (wcscmp(cls, L"CASCADIA_HOSTING_WINDOW_CLASS")) return false;
+    // With a title bar it has a window for dragging, and its own buttons.
+    HWND bar = FindWindowExW(h, nullptr, L"DRAG_BAR_WINDOW_CLASS", nullptr);
+    RECT r{};
+    return !bar || !IsWindowVisible(bar) || !GetClientRect(bar, &r) || r.bottom < 8;
+}
+void SyncCorners() {
+    static const bool ready = [] {
+        WNDCLASSW wc{};
+        wc.lpfnWndProc = CornerProc;
+        wc.hInstance = GetModuleHandleW(nullptr);
+        wc.lpszClassName = kCornerClass;
+        return RegisterClassW(&wc) != 0;
+    }();
+    HWND shell = FindWindowW(L"PebbleShellMsg", nullptr);
+    const bool on = ready && shell && (UINT_PTR)GetPropW(shell, L"WP.Terminal") == 2 && !g_paused && !g_exited;
+    static bool was = false;
+    if (!on && was) for (Node* n : g_wins) Recap(n->hwnd);
+    was = on;
+    if (!on && corners.empty()) return;
+    if (on) for (Node* n : g_wins) if (!n->elevated && !n->hiddenByWm && IsDisplayed(n->ws)) Uncap(n->hwnd);
+    std::vector<Node*> want;
+    if (on) for (Node* n : g_wins)
+        // One of a program running as administrator would not hear us.
+        if (n->ws && n->ws->mon && IsDisplayed(n->ws) && !n->hiddenByWm && !n->elevated && IsWindowVisible(n->hwnd) && !IsIconic(n->hwnd) &&
+            !GlideUp(n->ws->mon->h) && BareTerminal(n->hwnd)) want.push_back(n);
+    for (size_t i = 0; i < corners.size();) {
+        if (std::any_of(want.begin(), want.end(), [&](Node* n) { return n->hwnd == corners[i].target; })) { i++; continue; }
+        HWND gone = corners[i].window;
+        corners.erase(corners.begin() + i);  // first: closing it sends messages
+        DestroyWindow(gone);
+    }
+    for (Node* n : want) {
+        auto c = std::find_if(corners.begin(), corners.end(), [&](auto& x) { return x.target == n->hwnd; });
+        if (c == corners.end()) {
+            HWND w = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, kCornerClass, L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+            if (!w) continue;
+            corners.push_back({n->hwnd, w});
+            c = corners.end() - 1;
+        }
+        const int dpi = n->ws->mon->dpi, d = MulDiv(26, dpi, 96), gap = MulDiv(8, dpi, 96);
+        const RECT r = VisibleRect(n->hwnd), at{r.right - gap - d, r.top + gap, r.right - gap, r.top + gap + d};
+        const DWORD ink = ShellColor(L"WP.Body", 0xc4c6d0);
+        if (!c->drawn || c->ink != ink || RW(c->at) != d) { c->at = at; DrawCorner(*c, ink); }
+        else if (!EqualRect(&c->at, &at)) { c->at = at; SetWindowPos(c->window, nullptr, at.left, at.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | ringFlags); }
+        // Right above the window; the border may be there as well.
+        HWND above = GetWindow(n->hwnd, GW_HWNDPREV);
+        auto border = [](HWND h) { return std::any_of(rings.begin(), rings.end(), [h](auto& g) { return g.Has(h); }); };
+        while (above && above != c->window && border(above)) above = GetWindow(above, GW_HWNDPREV);
+        if (above != c->window) SetWindowPos(c->window, above ? above : HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | ringFlags);
+        if (!IsWindowVisible(c->window)) ShowWindow(c->window, SW_SHOWNOACTIVATE);
+    }
+}
+
 // The window that is about to get the focus: changing it takes a moment, and the border goes ahead.
 // from: what was in front when it was asked for.
 struct { HWND hwnd = nullptr, from = nullptr; ULONGLONG until = 0; int tries = 0; bool quiet = false; } frontSoon;
@@ -33671,6 +34417,7 @@ void PaintBorders() {
         SetBorder(n, c);
     }
     SyncRings();
+    SyncCorners();
 }
 
 // Windows brings a window to the front when it gets the focus, over a dialog or a setup window that lies on the tiles. The
@@ -34767,7 +35514,7 @@ bool ComposeGlide(Monitor* m,double now,bool live) {
         wchar_t cls[64]{};
         GetClassNameW(h,cls,64);
         if (!wcscmp(cls,L"Progman") || !wcscmp(cls,L"WorkerW")) { s.desk.push_back(h); return TRUE; }
-        if (!wcscmp(cls,kBorderClass) || !wcscmp(cls,L"PebbleSizeCursor") || h==closeFx.host || std::any_of(glides.begin(),glides.end(),[h](auto& g){return g->host==h;})) return TRUE;
+        if (!wcscmp(cls,kBorderClass) || !wcscmp(cls,L"PebbleCorner") || !wcscmp(cls,L"PebbleSizeCursor") || h==closeFx.host || std::any_of(glides.begin(),glides.end(),[h](auto& g){return g->host==h;})) return TRUE;
         if (!SeenAlpha(h) && !FindNode(h)) return TRUE;
         s.windows.push_back(h);
         return TRUE;
@@ -35823,6 +36570,7 @@ void UnmanageAll() {
             if (n->hiddenByWm)
                 ReturnWindow(n->hwnd, n->state == State::Minimized);
             ReturnMaximized(n);
+            Recap(n->hwnd);
             if (n->border != kColorDefault) {
                 COLORREF c = kColorDefault;
                 DwmSetWindowAttribute(n->hwnd, kBorderAttr, &c, sizeof(c));
@@ -37370,6 +38118,7 @@ void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj,
         case EVENT_OBJECT_LOCATIONCHANGE: {
             Node* n = FindNode(h);
             if (n) MoveRing(h);
+            if (std::any_of(corners.begin(), corners.end(), [h](auto& c) { return c.target == h; })) SyncCorners();
             if (!n && GetForegroundWindow()==h && !IsShellWnd(h))
                 TryManage(h,false);
             if (!n || n->hiddenByWm || n->state == State::Minimized) break;
@@ -39053,6 +39802,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                     if (!drag.hwnd) SettleFloats();
                     KeepFloatsAbove();  // a program can bring its window up without a word
                     SyncRings();  // something may have come between a window and its ring
+                    SyncCorners();
                     break;
                 case TIMER_SWEEP:
                     if (!g_paused) Sweep();
