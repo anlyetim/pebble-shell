@@ -574,6 +574,17 @@ Licensed under GPL-3.0.
 - screenCorners: true
   $name: Round screen corners
   $name:tr: Ekran köşelerini yuvarla
+- glassPointer: light
+  $name: What follows the pointer on glass
+  $name:tr: Camda imleci izleyen
+  $options:
+  - "off": Nothing
+  - light: A light
+  - lens: A drop of glass on the bar
+  $options:tr:
+  - "off": Hiçbiri
+  - light: Işık
+  - lens: Çubukta cam damlası
 - frameRate: 0
   $name: Frame rate (0 = monitor)
   $name:tr: Kare hızı (0 = monitör)
@@ -3896,6 +3907,10 @@ Simple bar|Einfache Leiste|Barre simple|Basit çubuk|简单栏|シンプルバ�
 The other monitors show the full bar now.|Die anderen Bildschirme zeigen gerade die volle Leiste.|Les autres écrans affichent la barre complète.|Diğer monitörlerde şu an tam çubuk var.|其他显示器目前显示完整栏。|他のモニターは今フルバーです。|다른 모니터는 지금 전체 바입니다.|Los otros monitores muestran la barra completa.|Gli altri monitor mostrano la barra completa.|На других мониторах сейчас полная панель.|दूसरे मॉनिटर पर अभी पूरा बार है।|Os outros monitores mostram a barra completa.
 Use the simple bar|Einfache nutzen|Utiliser la simple|Basit çubuğu kullan|使用简单栏|シンプルを使う|간단한 바 사용|Usar la simple|Usa la semplice|Включить простую|सरल बार लगाएँ|Usar a simples
 Drag the parts to where they should be, or down to take them off the bar. The eye turns the preview that opens when you point at a part on or off.|Ziehe die Teile an ihren Platz oder nach unten, um sie von der Leiste zu nehmen. Das Auge schaltet die Vorschau beim Zeigen ein oder aus.|Glissez les éléments à leur place, ou vers le bas pour les retirer. L'œil active ou non l'aperçu au survol.|Bölümleri istediğin yere sürükle, çubuktan kaldırmak için aşağı bırak. Göz, üzerine gelince açılan önizlemeyi açar ya da kapatır.|将部件拖到所需位置，或拖到下方以从栏中移除。眼睛图标可开关指向时的预览。|部品を好きな場所へドラッグし、下に置くとバーから外れます。目のアイコンで、指したときのプレビューを切り替えます。|항목을 원하는 곳으로 끌거나 아래로 내려 바에서 빼세요. 눈 아이콘은 가리킬 때 열리는 미리보기를 켜고 끕니다.|Arrastra las partes a su sitio, o hacia abajo para quitarlas. El ojo activa o desactiva la vista previa al señalar.|Trascina le parti dove vuoi, o in basso per toglierle. L'occhio attiva o disattiva l'anteprima al passaggio.|Перетащите части на место или вниз, чтобы убрать их. Глаз включает и выключает просмотр при наведении.|हिस्सों को सही जगह खींचें, या हटाने के लिए नीचे लाएँ। आँख से पूर्वावलोकन चालू या बंद होता है।|Arraste as partes para o lugar certo, ou para baixo para tirá-las. O olho liga ou desliga a prévia ao apontar.
+Glass|Glas|Verre|Cam|玻璃|ガラス|유리|Cristal|Vetro|Стекло|काँच|Vidro
+What follows the pointer|Was dem Zeiger folgt|Ce qui suit le pointeur|İmleci izleyen|跟随指针的效果|ポインターを追うもの|포인터를 따라가는 효과|Qué sigue al puntero|Cosa segue il puntatore|Что следует за указателем|पॉइंटर के साथ क्या चले|O que segue o ponteiro
+Glow|Lichtschein|Lueur|Işık|光晕|光|빛|Resplandor|Bagliore|Свечение|चमक|Brilho
+Drop of glass|Glastropfen|Goutte de verre|Cam damlası|玻璃水滴|ガラスのしずく|유리 방울|Gota de cristal|Goccia di vetro|Капля стекла|काँच की बूँद|Gota de vidro
 Pinned apps|Angeheftete Apps|Applis épinglées|Sabitlenen uygulamalar|固定的应用|ピン留めしたアプリ|고정된 앱|Apps ancladas|App bloccate|Закреплённые приложения|पिन किए गए ऐप|Apps fixados
 Pin apps and files to the bar|Apps und Dateien an die Leiste heften|Épingler des applis et fichiers à la barre|Çubuğa uygulama ve dosya sabitle|将应用和文件固定到栏|アプリやファイルをバーにピン留め|앱과 파일을 바에 고정|Anclar apps y archivos a la barra|Blocca app e file sulla barra|Закрепить приложения и файлы на панели|ऐप और फ़ाइलें बार पर पिन करें|Fixar apps e arquivos na barra
 Pin to Pebble's bar|An Pebbles Leiste anheften|Épingler à la barre de Pebble|Pebble çubuğuna sabitle|固定到 Pebble 栏|Pebble のバーにピン留め|Pebble 바에 고정|Anclar a la barra de Pebble|Blocca sulla barra di Pebble|Закрепить на панели Pebble|Pebble के बार पर पिन करें|Fixar na barra do Pebble
@@ -7453,6 +7468,7 @@ struct Config {
     bool dndSilence = true;    // the shell's do not disturb also mutes notification sounds
     std::wstring timeFormat = L"HH:mm", dateFormat = L"ddd, dd/MM";
     bool hideTaskbar = true, screenCorners = true;
+    std::wstring glassPointer = L"light";  // off, light or lens
     int frameRate = 0;
     std::wstring themeButton = L"random", language = L"auto";
     bool splitSearch = false;                       // search and workspaces are two screens
@@ -7614,6 +7630,7 @@ void LoadConfig() {
     c.dateFormat = Setting(L"dateFormat", L"ddd, dd/MM");
     c.hideTaskbar = BoolSetting(L"hideTaskbar", true);
     c.screenCorners = BoolSetting(L"screenCorners", true);
+    c.glassPointer = Setting(L"glassPointer", L"light");
     c.frameRate = IntSetting(L"frameRate", 0, 0, 500);
     c.overviewKey = Trim(SettingOrEmpty(L"overviewShortcut"));
     c.splitSearch = BoolSetting(L"splitSearch", false);
@@ -10880,11 +10897,13 @@ void KeepOldPanel() {
 }
 struct Lens { ComPtr<ID2D1Bitmap> map, rim; ComPtr<ID2D1Effect> move, bend, mask; };
 std::map<std::tuple<int,int,int,int>, Lens> g_lenses;
+void DropLens();
 void DropGlass() {  // the device is gone, or nothing is made of glass any more
     g_lenses.clear();
     g_shots.clear();
     g_deskBehind = g_osdShot = g_pickerShot = {};
     g_back = nullptr;
+    DropLens();
 }
 constexpr float kBend = 40, kRim = 20;
 Lens& LensFor(int w, int h, int r, float k) {  // in pixels; k of them make a unit
@@ -10934,7 +10953,63 @@ void EdgeLight(const D2D1_RECT_F& r, float rad, float strength) {
     const float q = std::max(0.f, rad - .6f);
     G.dc->DrawRoundedRectangle({{r.left + .6f, r.top + .6f, r.right - .6f, r.bottom - .6f}, q, q}, b.Get(), 1.2f);
 }
-void GlassSheet(const D2D1_RECT_F& at, float radius) {
+// The light under the pointer. It trails a little behind, as if it went through the glass, and is brighter while a button is held.
+struct PointerLight {
+    float x=0,y=0,on=0,press=0;
+    double at=0;
+};
+PointerLight& LightOf(const Surface& s) {
+    static std::map<Kind, std::map<int, PointerLight>> all;
+    auto& l = all[s.kind][s.kind == Kind::Bar ? s.mon : 0];
+    const double now = NowMs();
+    if (now - l.at < 2) return l;  // once in a frame
+    const float dt = float(std::min(now - l.at, 100.));
+    l.at = now;
+    const bool want = s.in.inside;
+    const float x = s.in.x / s.zoom, y = s.in.y / s.zoom;
+    if (l.on < .02f || g_noAnimations) { if (want) { l.x = x; l.y = y; } }
+    else if (want) {
+        const float k = 1 - std::exp(-dt / 55);
+        l.x += (x - l.x) * k;
+        l.y += (y - l.y) * k;
+    }
+    auto go = [&](float& v, float to, float ms) { v = g_noAnimations || std::abs(to - v) < .01f ? to : v + (to - v) * (1 - std::exp(-dt / ms)); return v != to; };
+    bool moving = go(l.on, want ? 1.f : 0.f, want ? 70.f : 130.f);
+    moving |= go(l.press, want && s.in.down ? 1.f : 0.f, 60);
+    if (moving || (want && std::abs(x - l.x) + std::abs(y - l.y) > .3f)) g_frameWanted = true;
+    return l;
+}
+ComPtr<ID2D1RadialGradientBrush> LightBrush(float x, float y, float size, float strength) {
+    ComPtr<ID2D1GradientStopCollection> stops;
+    ComPtr<ID2D1RadialGradientBrush> b;
+    const Col c = T.dark ? Mix(Col{1, 1, 1, 1}, T.primary, .8f) : Col{1, 1, 1, 1};
+    D2D1_GRADIENT_STOP g[] = {{0, {c.r, c.g, c.b, strength}}, {.35f, {c.r, c.g, c.b, strength * .55f}}, {.7f, {c.r, c.g, c.b, strength * .14f}}, {1, {c.r, c.g, c.b, 0}}};
+    if (SUCCEEDED(G.dc->CreateGradientStopCollection(g, 4, &stops))) G.dc->CreateRadialGradientBrush({{x, y}, {0, 0}, size, size}, stops.Get(), &b);
+    return b;
+}
+bool LensWanted() { return C.glassPointer == L"lens" && IsGlass(C.barLook); }
+bool g_dropPass = false;              // the bar is drawn a second time, for what is seen through the drop
+D2D1_RECT_F g_dropArea{};             // of the bar, what is needed for that
+std::vector<D2D1_RECT_F> g_panes;     // the pieces of glass of the bar
+void GlassSheet(const D2D1_RECT_F& given, float radius) {
+    D2D1_RECT_F at = given;
+    // Only what the pointer is on or near is lit. A pill of the bar also swells a little towards it.
+    PointerLight light;
+    float near_ = 0;
+    if (g_cur && g_cur->kind == Kind::Bar && LensWanted()) {
+        const Lit seen(at);
+        if (!g_dropPass) g_panes.push_back(seen.box);
+        else if (seen.box.right < g_dropArea.left || seen.box.left > g_dropArea.right || seen.box.bottom < g_dropArea.top || seen.box.top > g_dropArea.bottom) return;
+    } else if (C.glassPointer != L"off" && g_cur && (g_cur->kind == Kind::Bar || g_cur->kind == Kind::Popup || g_cur->kind == Kind::Sidebar)) {
+        light = LightOf(*g_cur);
+        const float dx = std::max({at.left - light.x, light.x - at.right, 0.f}), dy = std::max({at.top - light.y, light.y - at.bottom, 0.f});
+        near_ = light.on * std::clamp(1 - std::hypot(dx, dy) / 46, 0.f, 1.f);
+        if (g_cur->kind == Kind::Bar && C.barLook == L"pillsGlass") {
+            const float grow = (1.6f - .8f * light.press) * light.on * std::clamp(1 - std::hypot(dx, dy) / 8, 0.f, 1.f), k = 1 / g_cur->S();
+            const float g = std::round(grow / k) * k;
+            at = {at.left - g, at.top - g, at.right + g, at.bottom + g};
+        }
+    }
     const D2D1_RECT_F r{std::round(at.left), std::round(at.top), std::round(at.right), std::round(at.bottom)};
     const float w = r.right - r.left, h = r.bottom - r.top;
     if (w < 4 || h < 4) return;
@@ -11000,9 +11075,22 @@ void GlassSheet(const D2D1_RECT_F& at, float radius) {
         if (SUCCEEDED(G.dc->CreateGradientStopCollection(g, 2, &stops)) &&
             SUCCEEDED(G.dc->CreateLinearGradientBrush({lit.At(0, 0), lit.At(0, std::min(.6f, 90.f / std::max(1.f, high)))}, stops.Get(), &b))) G.dc->FillRectangle(r, b.Get());
     }
+    const float size = g_cur && g_cur->kind == Kind::Bar ? 95.f : 190.f;
+    if (near_ > .01f)
+        if (auto b = LightBrush(light.x, light.y, size, near_ * ((T.dark ? .29f : .55f) + .15f * light.press))) G.dc->FillRectangle(r, b.Get());
     G.dc->PopLayer();
     if (!T.dark) Stroke(r, rad, Col{.1f, .12f, .2f, .10f});
     EdgeLight(r, rad, T.dark ? .62f : .95f);
+    if (near_ > .01f)  // the edge catches more of it than the pane
+        if (auto b = LightBrush(light.x, light.y, size * .8f, near_ * .95f)) {
+            const float q = std::max(0.f, rad - .7f);
+            G.dc->DrawRoundedRectangle({{r.left + .7f, r.top + .7f, r.right - .7f, r.bottom - .7f}, q, q}, b.Get(), 1.5f);
+        }
+}
+// Through the drop everything that is written has the accent color, in a strong shade.
+Col DropInk() {
+    const Lch l = ToLch(T.primary);
+    return l.c < 8 ? T.primary : Tone(l.h, std::max(l.c, 52.), T.dark ? 82 : 44);
 }
 // The colors on glass: parts of a sheet are light veils, what is written on it has more contrast.
 struct OnGlass {
@@ -11011,7 +11099,7 @@ struct OnGlass {
     OnGlass(bool glass) : on(glass) {
         if (!on) return;
         was = T;
-        const Col veil{1, 1, 1, 1}, ink = T.dark ? Col{1, 1, 1, 1} : Col{.055f, .06f, .09f, 1};
+        const Col veil{1, 1, 1, 1}, ink = g_dropPass ? DropInk() : T.dark ? Col{1, 1, 1, 1} : Col{.055f, .06f, .09f, 1};
         T.layer1 = veil.alpha(T.dark ? .085f : .38f);
         T.layer2 = veil.alpha(T.dark ? .11f : .46f);
         T.layer3 = veil.alpha(T.dark ? .16f : .60f);
@@ -11027,6 +11115,190 @@ struct OnGlass {
     }
     ~OnGlass() { if (on) T = was; }
 };
+// ---- a drop of glass that glides over the bar with the pointer
+// What is below it is drawn once more, in the accent color, and bent like by a thick lens: a little larger in the middle,
+// from far inside at the edge. Each color bends differently, so the edge shows all of them.
+// Each piece of glass of the bar has its own, which never leaves it: at the end it stops, and the next piece gets the next one.
+struct GlassDrop { float at = 0, speed = 0, on = 0, press = 0; double when = 0; D2D1_RECT_F home{}, box{}; };
+std::map<int, std::map<int, GlassDrop>> g_drops;  // by display and piece
+struct DropShape { ComPtr<ID2D1Bitmap> map, mask; };
+std::map<std::pair<int, int>, DropShape> g_dropShapes;
+struct {
+    ComPtr<ID2D1Bitmap1> source;
+    ComPtr<ID2D1Effect> move, bend[3], channel[3], sum, mask;
+} g_dropFx;
+void DropLens() {
+    g_dropShapes.clear();
+    g_dropFx = {};
+    g_drops.clear();
+}
+constexpr float kDropReach = 30;      // how far the edge looks inside, at most
+DropShape& DropShapeFor(int w, int h, float k, bool upright) {
+    if (g_dropShapes.size() > 60) g_dropShapes.clear();
+    auto& d = g_dropShapes[{w, h}];
+    if (d.map) return d;
+    std::vector<uint32_t> map(size_t(w) * h), mask(size_t(w) * h);
+    const float r = std::min(w, h) / 2.f, zone = r * .62f, reach = kDropReach * k;
+    for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+        const float px = x + .5f - w / 2.f, py = y + .5f - h / 2.f, qx = std::max(0.f, std::fabs(px) - (w / 2.f - r)), qy = std::max(0.f, std::fabs(py) - (h / 2.f - r));
+        const float away = std::hypot(qx, qy), d = r - away;  // how far inside
+        float nx = away > .01f ? qx / away : 0, ny = away > .01f ? qy / away : 0;
+        if (px < 0) nx = -nx;
+        if (py < 0) ny = -ny;
+        const float t = std::clamp(1 - d / zone, 0.f, 1.f), bent = t * t * t;
+        const float along = upright ? std::fabs(ny) : std::fabs(nx);   // the round ends bend more than the long sides
+        const float far_ = r * (.40f + .42f * along) * bent;
+        const float grow = .09f * (1 - bent);                         // larger in the middle
+        const float dx = -nx * far_ - px * grow, dy = -ny * far_ - py * grow;
+        auto byte = [](float v) { return uint32_t(std::clamp(std::lround(v * 255), 0l, 255l)); };
+        map[size_t(y) * w + x] = 0xff000000 | byte(.5f + dx / (2 * reach)) << 16 | byte(.5f + dy / (2 * reach)) << 8;
+        const uint32_t a = byte(std::clamp(d + .5f, 0.f, 1.f));
+        mask[size_t(y) * w + x] = a << 24 | a << 16 | a << 8 | a;
+    }
+    D2D1_BITMAP_PROPERTIES bp{{DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED}, 96, 96};
+    G.dc->CreateBitmap({UINT(w), UINT(h)}, map.data(), w * 4, bp, &d.map);
+    G.dc->CreateBitmap({UINT(w), UINT(h)}, mask.data(), w * 4, bp, &d.mask);
+    return d;
+}
+bool MakeDropFx(const Surface& s) {
+    auto& f = g_dropFx;
+    if (f.source) if (auto size = f.source->GetPixelSize(); size.width != UINT(s.pw) || size.height != UINT(s.ph)) f.source.Reset();
+    if (!f.source) {
+        D2D1_BITMAP_PROPERTIES1 bp{{DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED}, 96, 96, D2D1_BITMAP_OPTIONS_TARGET, nullptr};
+        if (FAILED(G.dc->CreateBitmap({UINT(s.pw), UINT(s.ph)}, nullptr, 0, &bp, &f.source))) return false;
+    }
+    if (f.mask) return true;
+    ComPtr<ID2D1Effect> mask;
+    if (FAILED(G.dc->CreateEffect(CLSID_D2D12DAffineTransform, &f.move)) || FAILED(G.dc->CreateEffect(CLSID_D2D1Composite, &f.sum)) || FAILED(G.dc->CreateEffect(CLSID_D2D1AlphaMask, &mask))) return false;
+    f.move->SetValue(D2D1_2DAFFINETRANSFORM_PROP_BORDER_MODE, D2D1_BORDER_MODE_HARD);
+    f.sum->SetInputCount(3);
+    f.sum->SetValue(D2D1_COMPOSITE_PROP_MODE, D2D1_COMPOSITE_MODE_PLUS);
+    for (int i = 0; i < 3; i++) {
+        if (FAILED(G.dc->CreateEffect(CLSID_D2D1DisplacementMap, &f.bend[i])) || FAILED(G.dc->CreateEffect(CLSID_D2D1ColorMatrix, &f.channel[i]))) return false;
+        f.bend[i]->SetInputEffect(0, f.move.Get());
+        f.bend[i]->SetValue(D2D1_DISPLACEMENTMAP_PROP_X_CHANNEL_SELECT, D2D1_CHANNEL_SELECTOR_R);
+        f.bend[i]->SetValue(D2D1_DISPLACEMENTMAP_PROP_Y_CHANNEL_SELECT, D2D1_CHANNEL_SELECTOR_G);
+        D2D1_MATRIX_5X4_F only{};
+        only.m[i][i] = 1;
+        only.m[3][3] = 1;
+        f.channel[i]->SetInputEffect(0, f.bend[i].Get());
+        f.channel[i]->SetValue(D2D1_COLORMATRIX_PROP_COLOR_MATRIX, only);
+        f.sum->SetInputEffect(i, f.channel[i].Get());
+    }
+    mask->SetInputEffect(0, f.sum.Get());
+    f.mask = mask;
+    return true;
+}
+void DrawBar(Surface& s);
+void DrawOneDrop(Surface& s, GlassDrop& d, bool over, const D2D1_RECT_F* clip) {
+    const bool side = Vertical();
+    const double now = NowMs();
+    const float dt = float(std::clamp(now - d.when, 0., 50.)) / 1000;
+    d.when = now;
+    // its place: the piece of glass, less a thin edge that stays free around it
+    constexpr float free = 1.5f;
+    const D2D1_RECT_F home{std::max(d.home.left, 0.f) + free, std::max(d.home.top, 0.f) + free, std::min(d.home.right, s.W()) - free, std::min(d.home.bottom, s.H()) - free};
+    const float from = side ? home.top : home.left, to = side ? home.bottom : home.right, middle = side ? (home.left + home.right) / 2 : (home.top + home.bottom) / 2;
+    const float across = std::min(side ? home.right - home.left : home.bottom - home.top, 36.f), length = to - from;
+    if (across < 8 || length < 8) return;
+    // drawn out by its speed, like a drop, and flatter while a button is held
+    const float pull = std::min(1.f, std::abs(d.speed) / 1500), size = .7f + .3f * d.on;
+    const float tall = across * size * (1 - .06f * pull - .05f * d.press), wide = std::max(tall, std::min(length, across * 1.4f * size * (1 + .3f * pull + .06f * d.press)));
+    const float low = from + wide / 2, high = std::max(low, to - wide / 2), want = std::clamp(side ? s.in.y : s.in.x, low, high);
+    if (d.on < .03f && over) { d.at = want; d.speed = 0; }
+    auto go = [&](float& v, float to_, float slow) { v = g_noAnimations || std::abs(to_ - v) < .008f ? to_ : v + (to_ - v) * (1 - std::exp(-dt / slow)); return v != to_; };
+    bool moving = go(d.on, over ? 1.f : 0.f, over ? .07f : .06f);
+    moving |= go(d.press, over && s.in.down ? 1.f : 0.f, .06f);
+    if (over) {  // a spring without overshoot
+        constexpr float stiff = 26;
+        const float a = d.at - want, b = d.speed + stiff * a, fade = std::exp(-stiff * dt);
+        d.at = want + (a + b * dt) * fade;
+        d.speed = (b - stiff * (a + b * dt)) * fade;
+        if (g_noAnimations || (std::abs(d.at - want) < .25f && std::abs(d.speed) < 4)) { d.at = want; d.speed = 0; }
+        else moving = true;
+    } else d.speed = 0;
+    if (moving) g_frameWanted = true;
+    if (d.on < .02f || !g_back || !MakeDropFx(s)) return;
+    const float k = s.S(), at = std::clamp(d.at, low, high);
+    const int w = std::max(6, int((side ? tall : wide) * k / 2) * 2), h = std::max(6, int((side ? wide : tall) * k / 2) * 2);
+    const int left = int(std::lround((side ? middle : at) * k)) - w / 2, top = int(std::lround((side ? at : middle) * k)) - h / 2;
+    d.box = {left / k, top / k, (left + w) / k, (top + h) / k};
+    const float room = kDropReach + 14;
+    g_dropArea = {left / k - room, top / k - room, (left + w) / k + room, (top + h) / k + room};
+    // below it: the desktop, and the bar with its writing in the accent color
+    auto& f = g_dropFx;
+    ComPtr<ID2D1Image> screen;
+    G.dc->GetTarget(&screen);
+    G.dc->SetTarget(f.source.Get());
+    G.dc->SetTransform(D2D1::Matrix3x2F::Identity());
+    G.dc->PushAxisAlignedClip(g_dropArea, D2D1_ANTIALIAS_MODE_ALIASED);
+    G.dc->Clear(T.background.d2d());
+    if (g_back->clear) {
+        const auto pic = g_back->clear->GetSize();
+        G.dc->SetTransform(D2D1::Matrix3x2F::Scale(4 / k, 4 / k) * D2D1::Matrix3x2F::Translation((g_back->at.left - s.rc.left) / k, (g_back->at.top - s.rc.top) / k));
+        G.dc->DrawBitmap(g_back->clear.Get(), D2D1::RectF(0, 0, pic.width, pic.height), 1, D2D1_INTERPOLATION_MODE_LINEAR);
+        G.dc->SetTransform(D2D1::Matrix3x2F::Identity());
+    }
+    g_dropPass = true;
+    DrawBar(s);
+    g_dropPass = false;
+    G.dc->SetTransform(D2D1::Matrix3x2F::Identity());
+    G.dc->PopAxisAlignedClip();
+    G.dc->Flush();  // else the lens now and then takes its picture before all of it is there
+    G.dc->SetTarget(screen.Get());
+    if (clip) G.dc->PushAxisAlignedClip(*clip, D2D1_ANTIALIAS_MODE_ALIASED);
+    const float show = std::min(1.f, d.on * 1.25f), rx = std::min(w, h) / 2.f / k;
+    const D2D1_RECT_F r{left / k, top / k, (left + w) / k, (top + h) / k};
+    Stroke(R(r.left - .5f, r.top - .5f, r.right - r.left + 1, r.bottom - r.top + 1), rx + .5f, Col{0, 0, 0, .16f * show}, 1);  // no shadow: it would fall outside its glass
+    auto& shape = DropShapeFor(w, h, k, side);
+    ComPtr<ID2D1Layer> layer;
+    G.dc->CreateLayer(&layer);
+    G.dc->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1::IdentityMatrix(), show), layer.Get());
+    if (shape.map && shape.mask) {
+        constexpr float each[] = {.80f, 1.f, 1.22f};  // red bends least, blue most
+        f.move->SetInput(0, f.source.Get());
+        f.move->SetValue(D2D1_2DAFFINETRANSFORM_PROP_TRANSFORM_MATRIX, D2D1::Matrix3x2F::Translation(float(-left), float(-top)));
+        for (int i = 0; i < 3; i++) {
+            f.bend[i]->SetInput(1, shape.map.Get());
+            f.bend[i]->SetValue(D2D1_DISPLACEMENTMAP_PROP_SCALE, 2 * kDropReach * k * each[i]);
+        }
+        f.mask->SetInput(1, shape.mask.Get());
+        G.dc->SetDpi(96, 96);
+        G.dc->DrawImage(f.mask.Get(), D2D1::Point2F(float(left), float(top)), D2D1::RectF(0, 0, float(w), float(h)));
+        G.dc->SetDpi(s.dpi, s.dpi);
+        f.move->SetInput(0, nullptr);
+    }
+    // the light it collects: all colors in the middle of the long sides, white on the rim
+    auto rim = [&](float inside, float width, std::initializer_list<D2D1_GRADIENT_STOP> g) {
+        ComPtr<ID2D1GradientStopCollection> stops;
+        ComPtr<ID2D1LinearGradientBrush> b;
+        if (FAILED(G.dc->CreateGradientStopCollection(g.begin(), UINT(g.size()), &stops))) return;
+        const auto a = side ? D2D1::Point2F(r.left, r.top) : D2D1::Point2F(r.left, r.top), z = side ? D2D1::Point2F(r.left, r.bottom) : D2D1::Point2F(r.right, r.top);
+        if (FAILED(G.dc->CreateLinearGradientBrush({a, z}, stops.Get(), &b))) return;
+        const float q = std::max(0.f, rx - inside);
+        G.dc->DrawRoundedRectangle({{r.left + inside, r.top + inside, r.right - inside, r.bottom - inside}, q, q}, b.Get(), width);
+    };
+    const float glow = T.dark ? 1.f : .8f;
+    rim(1.6f, 1.8f, {{.16f, {1, .25f, .2f, 0}}, {.30f, {1, .45f, .15f, .38f * glow}}, {.41f, {1, .95f, .35f, .48f * glow}}, {.50f, {1, 1, 1, .66f * glow}}, {.59f, {.35f, .95f, 1, .48f * glow}}, {.70f, {.35f, .4f, 1, .38f * glow}}, {.84f, {.6f, .2f, 1, 0}}});
+    rim(.7f, 1.2f, {{0, {1, 1, 1, .55f}}, {.25f, {1, 1, 1, .30f}}, {.5f, {1, 1, 1, .75f}}, {.75f, {1, 1, 1, .30f}}, {1, {1, 1, 1, .55f}}});
+    Stroke(r, rx, Col{0, 0, 0, T.dark ? .30f : .16f}, .8f);
+    G.dc->PopLayer();
+    if (clip) G.dc->PopAxisAlignedClip();
+}
+// After the bar has been drawn, on top of it. clip: the part of a bar that hides itself which can be seen.
+void DrawDrops(Surface& s, const D2D1_RECT_F* clip) {
+    const auto panes = g_panes;
+    auto& drops = g_drops[s.mon];
+    int on = -1;
+    if (s.in.inside) for (int i = 0; i < (int)panes.size() && on < 0; i++)
+        if (Vertical() ? s.in.y >= panes[i].top && s.in.y < panes[i].bottom : s.in.x >= panes[i].left && s.in.x < panes[i].right) on = i;
+    if (on >= 0) drops[on];
+    std::erase_if(drops, [&](auto& d) { return d.first >= (int)panes.size() || (d.first != on && d.second.on < .02f); });
+    for (auto& [i, d] : drops) {
+        d.home = panes[i];
+        DrawOneDrop(s, d, i == on, clip);
+    }
+}
 // The parts of the side panel stand alone in some shapes, without a panel behind them.
 bool Apart() { return C.panelLook == L"pills" || C.panelLook == L"simplePills" || C.panelLook == L"pillsGlass" || C.panelLook == L"transparent"; }
 std::vector<D2D1_RECT_F> g_cards;  // those of this frame
@@ -13419,8 +13691,8 @@ void DrawPopup(Surface& s) {
             draw();
             G.dc->PopLayer();
         };
-        fading(1 - ms / 110, [&] { DrawLastPopup(s, held(popSlide.wasWide * k, popSlide.wasHigh * k)); });
-        fading((ms - 50) / 170, [&] { DrawPopupContent(held((popSlide.to[2] - popSlide.to[0]) * k, (popSlide.to[3] - popSlide.to[1]) * k)); });
+        fading(1 - ms / 90, [&] { DrawLastPopup(s, held(popSlide.wasWide * k, popSlide.wasHigh * k)); });
+        fading((ms - 80) / 170, [&] { DrawPopupContent(held((popSlide.to[2] - popSlide.to[0]) * k, (popSlide.to[3] - popSlide.to[1]) * k)); });
     }
     G.dc->PopLayer();
     G.dc->SetTransform(D2D1::Matrix3x2F::Identity());
@@ -16089,8 +16361,14 @@ bool RenderSurface(Surface& s) {
         G.dc->PushAxisAlignedClip(Vertical()?R(0,lo,s.W(),hi-lo):R(lo,0,hi-lo,s.H()),D2D1_ANTIALIAS_MODE_ALIASED);
     }
     ChooseBehind(s);
+    g_panes.clear();
     DrawSurface(s);
     if(clip)G.dc->PopAxisAlignedClip();
+    if(s.kind==Kind::Bar && LensWanted()) {
+        const float lo=s.lo/s.S(),hi=s.hi/s.S();
+        const auto part=Vertical()?R(0,lo,s.W(),hi-lo):R(lo,0,hi-lo,s.H());
+        DrawDrops(s,clip?&part:nullptr);
+    }
     HRESULT hr = G.dc->EndDraw();
     G.dc->SetTarget(nullptr);
     bool anim = g_frameWanted;
@@ -22726,6 +23004,9 @@ const std::vector<CPage>& Pages() {
             {L"Windows without the focus", ic::dark_mode, {
                 {L"dimInactive", CT::Chips, L"Darken them", nullptr, {{L"off",L"Off"}, {L"pct1",L"1%"}, {L"pct2",L"2%"}, {L"pct3",L"3%"}, {L"pct4",L"4%"}, {L"pct5",L"5%"}, {L"pct10",L"10%"}, {L"pct15",L"15%"}, {L"pct20",L"20%"}, {L"pct25",L"25%"}, {L"pct30",L"30%"}}},
             }},
+            {L"Glass", ic::auto_awesome, {
+                {L"glassPointer", CT::Chips, L"What follows the pointer", nullptr, {{L"off", L"Off"}, {L"light", L"Glow"}, {L"lens", L"Drop of glass"}}},
+            }},
             {L"Font and icons", ic::edit, {
                 {L"fontFamily", CT::Text, L"Font", nullptr},
                 {L"iconStyle", CT::Chips, L"Icons", nullptr, {{L"rounded", L"Rounded"}, {L"roundedFilled", L"Rounded, filled"}, {L"ionicons", L"Ionicons"}, {L"ioniconsFilled", L"Ionicons, filled"}, {L"phosphor", L"Phosphor"}, {L"phosphorFilled", L"Phosphor, filled"}, {L"fluent", L"Fluent"}, {L"fluentFilled", L"Fluent, filled"}}},
@@ -23096,6 +23377,7 @@ std::wstring CurrentValue(const wchar_t* key) {
     if (k == L"panelScale") return L"pct"+i(C.panelScale);
 
     if (k == L"screenCorners") return b(C.screenCorners);
+    if (k == L"glassPointer") return C.glassPointer;
     if (k == L"hideTaskbar") return b(C.hideTaskbar);
     if (k == L"showLeftSection") return b(C.showLeft);
     if (k == L"floatingTaskbar") return b(C.floatingTaskbar);
@@ -23204,7 +23486,7 @@ const std::vector<CPage>& SimplePages() {
             L"barEdge",L"autoHideBar",L"revealParts",L"pushWindows",
             L"explorerEnabled",L"folderIcons",L"classicMenu",L"explorerMotion",L"copyWindow",L"taskManager",L"terminalTheme",L"terminalNote",
             L"transparentMode",L"focusedOpacity",L"unfocusedOpacity",L"transparentBlur",L"dimInactive",L"glassNote",L"runPanel",L"runPosition",L"trayPanel",L"explorerDialogs",L"quietApps",
-            L"palette", L"theme", L"wallpaper", L"wallpaperAll", L"wallpaperNote", L"themeButton", L"iconStyle", L"nightLightKelvin", L"windowMode", L"hideTaskbar", L"mainMonitor",
+            L"glassPointer", L"palette", L"theme", L"wallpaper", L"wallpaperAll", L"wallpaperNote", L"themeButton", L"iconStyle", L"nightLightKelvin", L"windowMode", L"hideTaskbar", L"mainMonitor",
             L"showLeftSection", L"minimizedOn", L"floatingTaskbar", L"showAiUsage", L"showResources", L"showMedia",
             L"showScreenshot", L"showPicker", L"showClipboard", L"showCalculator", L"showTerminal",
             L"terminal", L"showMic", L"showVolume", L"showTheme", L"showRandomTheme", L"showKeys", L"showLanguage", L"keysShortcut", L"showBattery",
@@ -25339,6 +25621,7 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"iconStyle", L"simge ikon icon ionicons phosphor fluent material yuvarlak rounded dolu filled"},
         {L"fontFamily", L"yazı tipi font"},
         {L"screenCorners", L"köşe yuvarlak ekran rounded corners"},
+        {L"glassPointer", L"cam damla büyüteç lens ışık imleç fare parlama liquid glass glow pointer hover"},
         {L"panelScale", L"boyut ölçek scale büyüklük"},
         {L"popupScale", L"boyut ölçek açılır pencere scale"},
         {L"sidebarWidth", L"genişlik bildirim paneli sidebar width"},
@@ -25523,6 +25806,7 @@ bool ItemUseful(const CItem& it) {
 #endif
     if (k == L"focusedOpacity" || k == L"unfocusedOpacity" || k == L"opaqueApps" || k == L"transparentBlur" || k == L"glassNote") return C.transparentMode;
     if (k == L"panelStyle") return !C.panelLink;
+    if (k == L"glassPointer") return IsGlass(C.barLook) || IsGlass(C.panelLook);
     if (k == L"minimizedOn") return C.floatingTaskbar && AnyBar(BTasks) && g_mons.size() > 1;
     if (k == L"wallpaperAll") return C.wallpaper != L"off" && g_mons.size() > 1;
     if (k == L"runPosition") return C.runPanel;
