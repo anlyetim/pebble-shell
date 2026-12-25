@@ -40,7 +40,7 @@
 /*
 # Pebble Shell
 
-**Version: v1.0.1r5**
+**Version: v1.0.1r6**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -65,14 +65,14 @@ bar and follow its layout and scale, independent of the Windows taskbar.
   setting until you change that value in Windhawk.
 - By default, Pebble Shell replaces the Windows Start menu. Win, Ctrl+Esc and
   opening Start bring up the workspace overview and app search instead.
-  Turn off **Replace the Windows Start menu** in Shortcuts to restore Start.
+  Turn off **Replace the Windows Start menu** in Workspaces to restore Start.
 - These shortcuts are taken over by default. Each has a switch or a field in
   Settings, and turning it off gives the keys back to Windows:
   - **Win**, **Ctrl+Esc**: overview and app search
   - **Win+N**: notifications, **Win+Backspace**: session screen, **Win+K**: all shortcuts
   - **Win+R**: the Run panel, **Win+.**: the emoji panel
   - **Alt+Tab**: the shell's switcher, in the look of Windows'
-  - **Win + left or right drag**: move or resize the window under the pointer
+  - **Win + left or right drag**: move or resize the window under the pointer. Other keys can be chosen in Shortcuts > Mouse
   - **Win+X**, **Win+Z** held down: move or resize the window under the pointer, without a mouse button
   - **Win + mouse wheel**: the next or previous workspace of that display
   - **Win+V**: the clipboard history, while the shell keeps one (its button under Bar turns it on or off)
@@ -85,8 +85,7 @@ bar and follow its layout and scale, independent of the Windows taskbar.
 - The shell follows Windows' language: English, German, French, Turkish,
   Chinese, Japanese, Korean, Spanish, Italian, Russian, Hindi or Portuguese.
   Pick another one in Settings > Appearance.
-- Type in Settings to search them. Choose Simple for everyday controls or Advanced for layout,
-  appearance and animation. In Bar > Layout, drag the parts and quick buttons to
+- Type in Settings to search them. Simple shows the few most people look for, Advanced all of them. In Bar > Layout, drag the parts and quick buttons to
   where they belong or off the bar. The eye on a part turns its preview on or off.
   The simple bar of the other displays has a layout of its own.
 - Older windows follow the theme as well: message boxes, right-click menus, Open
@@ -113,13 +112,11 @@ bar and follow its layout and scale, independent of the Windows taskbar.
 - While the bar hides the Windows taskbar, the work area of the display is
   enlarged for maximized windows. It is put back when the taskbar returns, when
   the mod is turned off and after a crash.
-- Open Bar to dock the shell on any edge. Auto-hide can reveal one section
-  or the whole bar. Choose overlay or move windows. Native maximized and
-  full-screen windows keep their Windows placement.
-- Where the bar lies over the buttons of a window, it shows minimize, restore and
-  close itself, in the same corner. A double click on an empty place of the bar
-  restores the window. A program that runs as administrator keeps its own
-  buttons: a hidden bar does not come up there.
+- Open Bar to dock the shell on any edge. Auto-hide reveals the whole bar,
+  or one section of it with pills. Choose overlay or move windows.
+- In tiling mode a maximized window fills its workspace between the gaps, beside the bar. Press the button
+  again and it goes back to its place. Fullscreen windows of programs are left as they are.
+- A hidden bar does not come up over the buttons of a window, nor while a mouse button is held.
 - Bar > The open apps show: the minimized windows only, or all windows like a taskbar.
 - Bar and panels come in several shapes, three of them glass. **Panels match the bar**
   in Bar > How it looks gives the notification center and the small panels the shape
@@ -133,7 +130,7 @@ bar and follow its layout and scale, independent of the Windows taskbar.
   panorama. Windows' own opens while a program running as administrator is
   in front. Turn off other Alt+Tab mods, or choose **Windows' own**.
 - Workspaces supports per-workspace layouts and up to 32 monitor assignments.
-- Backup imports and exports the shell panel's preferences as local JSON.
+- About > Backup imports and exports the shell panel's preferences as local JSON.
   It does not include tasks, clipboard contents, private messages or commands.
 - Antigravity quota checks use a temporary non-interactive Windows desktop
   for the installed agy CLI to keep its console probes off your screen.
@@ -366,12 +363,9 @@ Licensed under GPL-3.0.
 - autoHideBar: false
   $name: Automatically hide the bar
 - revealParts: false
-  $name: Reveal each section separately when auto-hide is enabled
+  $name: Reveal each section separately when auto-hide is enabled (only with pills)
 - pushWindows: false
   $name: Move windows when revealing the bar
-- windowButtons: true
-  $name: Show a window's buttons on the bar where the bar covers them
-  $name:tr: Çubuk bir pencerenin düğmelerini örtüyorsa onları çubukta göster
 - barStyle: hug
   $name: Bar style
   $name:tr: Bar stili
@@ -1017,7 +1011,7 @@ Licensed under GPL-3.0.
   - topRight: Top right
   - bottomLeft: Bottom left
   - bottomRight: Bottom right
-- trayPanel: true
+- trayPanel: false
   $name: Tray opens as a panel
   $name:tr: Tray panel olarak açılsın
   $description: When off, the hidden icons slide out to the left inside the bar.
@@ -1047,23 +1041,11 @@ Licensed under GPL-3.0.
   $name:tr: Saydam pencerelerin arkasını bulanıklaştır
   $description: Shows the desktop blurred behind them, so that text there no longer disturbs. Off while the battery saver is on.
   $description:tr: Arkalarında masaüstünü bulanık gösterir, arkadaki yazılar dikkat dağıtmaz. Pil tasarrufu açıkken kapanır.
-- dimInactive: "off"
-  $name: Darken windows without the focus
-  $name:tr: Aktif olmayan pencereleri karart
-  $description: Works with and without transparent mode. Windows with a video, games and windows that are always on top are not darkened.
-  $description:tr: Saydam mod açıkken de kapalıyken de çalışır. Video gösteren pencereler, oyunlar ve her zaman üstte duran pencereler kararmaz.
-  $options:
-  - "off": "Off"
-  - pct1: 1%
-  - pct2: 2%
-  - pct3: 3%
-  - pct4: 4%
-  - pct5: 5%
-  - pct10: 10%
-  - pct15: 15%
-  - pct20: 20%
-  - pct25: 25%
-  - pct30: 30%
+- dimInactive: "0"
+  $name: Darken windows without the focus (%)
+  $name:tr: Aktif olmayan pencereleri karart (%)
+  $description: 0 to 30, 0 is off. Works with and without transparent mode. Windows with a video, games and windows that are always on top are not darkened.
+  $description:tr: 0 ile 30 arası, 0 kapalı. Saydam mod açıkken de kapalıyken de çalışır. Video gösteren pencereler, oyunlar ve her zaman üstte duran pencereler kararmaz.
 - opaqueApps: ""
   $name: Apps that stay solid
   $name:tr: Saydam olmayacak uygulamalar
@@ -1082,9 +1064,17 @@ Licensed under GPL-3.0.
   $name:tr: Pencereleri Win + sol tuşla taşı
   $description: Hold Win and drag from anywhere on a window. Works in tiling and floating modes.
   $description:tr: Win'i basılı tutup pencerenin herhangi bir yerinden sürükleyin. Tiling ve floating modlarında çalışır.
+- moveMods: Win
+  $name: Keys to hold for it
+  $name:tr: Bunun için basılı tutulacak tuşlar
+  $description: Win, Ctrl, Alt, Shift, or several of them such as Ctrl+Alt.
+  $description:tr: Win, Ctrl, Alt, Shift ya da Ctrl+Alt gibi birkaçı.
 - mouseResize: true
   $name: Resize windows with Win + right mouse button
   $name:tr: Pencereleri Win + sağ tuşla boyutlandır
+- resizeMods: Win
+  $name: Keys to hold for it
+  $name:tr: Bunun için basılı tutulacak tuşlar
 - moveKey: "Win+X"
   $name: Keys that move the window under the pointer while they are held
   $name:tr: Basılı tutulunca imlecin altındaki pencereyi taşıyan tuşlar
@@ -1324,8 +1314,10 @@ Licensed under GPL-3.0.
   - workspaces: Çalışma alanları paneli
   - notifications: Bildirim paneli
 - fullscreenMode: autoHide
-  $name: Fullscreen behavior
-  $name:tr: Tam ekran davranışı
+  $name: Fullscreen with Win+F
+  $name:tr: Win+F ile tam ekran
+  $description: A maximized window always keeps the gaps, its border and the bar.
+  $description:tr: Büyütülen pencere boşlukları, kenarlığı ve çubuğu her zaman korur.
   $options:
   - autoHide: Temporarily hide the taskbar on this monitor
   - padded: Fill the workspace with padding
@@ -1367,6 +1359,9 @@ Licensed under GPL-3.0.
 - wheelWorkspaces: true
   $name: Win + mouse wheel changes the workspace
   $name:tr: Win + fare tekerleği çalışma alanını değiştirsin
+- wheelMods: Win
+  $name: Keys to hold for it
+  $name:tr: Bunun için basılı tutulacak tuşlar
 - smoothResize: true
   $name: Smooth window motion
   $name:tr: Pürüzsüz pencere hareketi
@@ -3061,6 +3056,24 @@ void SetOverride(const wchar_t* name, const std::wstring& value, bool isInt) {
     SaveOverrides();
 }
 
+// "10". Up to v1.0.1r5 it was "pct10", or "off".
+int DimOf(const std::wstring& s) {
+    const size_t at = s.find_first_of(L"0123456789");
+    return at == std::wstring::npos ? 0 : std::clamp(_wtoi(s.c_str() + at), 0, 30);
+}
+// The keys to hold for something the mouse does, such as "Win" or "Ctrl+Alt". 1 Alt, 2 Ctrl, 4 Shift, 8 Win. There is always one:
+// without it every click would be taken.
+unsigned HeldKeys(const std::wstring& s) {
+    std::wstring all;
+    for (auto c : s) if (c != L' ') all += (wchar_t)towlower(c);
+    unsigned m = 0;
+    for (size_t a = 0, b; a < all.size(); a = b + 1) {
+        b = std::min(all.find(L'+', a), all.size());
+        const auto key = all.substr(a, b - a);
+        m |= key == L"alt" ? 1 : key == L"ctrl" ? 2 : key == L"shift" ? 4 : key == L"win" ? 8 : 0;
+    }
+    return m ? m : 8;
+}
 // Replying from cards and the panel is offered for WhatsApp only (by app name or app id).
 bool ReplyAllowed(const std::wstring& appOrId) {
     std::wstring s = appOrId;
@@ -3316,7 +3329,6 @@ Settings|Einstellungen|Paramètres|Ayarlar|设置|設定|설정|Ajustes|Impostaz
 Simple|Einfach|Simple|Basit|简单|シンプル|간단|Simple|Base|Просто|सरल|Simples
 Advanced|Erweitert|Avancé|Gelişmiş|高级|詳細|고급|Avanzado|Avanzate|Больше|उन्नत|Avançado
 Search|Suchen|Rechercher|Ara|搜索|検索|검색|Buscar|Cerca|Поиск|खोजें|Buscar
-Colors, fonts, sizes and transparency.|Farben, Schriften, Größen und Transparenz.|Couleurs, polices, tailles et transparence.|Renkler, yazı tipi, boyutlar ve saydamlık.|颜色、字体、大小和透明度。|色、フォント、サイズ、透明度。|색상, 글꼴, 크기, 투명도.|Colores, letra, tamaños y transparencia.|Colori, caratteri, dimensioni e trasparenza.|Цвета, шрифты, размеры и прозрачность.|रंग, फ़ॉन्ट, आकार और पारदर्शिता।|Cores, fontes, tamanhos e transparência.
 Colors|Farben|Couleurs|Renkler|颜色|色|색상|Colores|Colori|Цвета|रंग|Cores
 Color scheme|Farbschema|Palette|Renk teması|配色|配色|색 구성|Paleta|Tavolozza|Цветовая схема|रंग योजना|Paleta
 Orchid|Orchidee|Orchidée|Orkide|兰花|オーキッド|난초|Orquídea|Orchidea|Орхидея|ऑर्किड|Orquídea
@@ -3331,7 +3343,6 @@ Mono|Mono|Mono|Gri|单色|モノ|단색|Mono|Mono|Моно|एकरंग|Mono
 Dark or light|Dunkel oder hell|Sombre ou clair|Koyu ya da açık|深色或浅色|ダークまたはライト|어둡게 또는 밝게|Oscuro o claro|Scuro o chiaro|Тёмная или светлая|गहरा या हल्का|Escuro ou claro
 Dark|Dunkel|Sombre|Koyu|深色|ダーク|어둡게|Oscuro|Scuro|Тёмная|गहरा|Escuro
 Light|Hell|Clair|Açık|浅色|ライト|밝게|Claro|Chiaro|Светлая|हल्का|Claro
-Dark and light by the clock|Dunkel und hell nach Uhrzeit|Sombre et clair selon l'heure|Saate göre koyu ve açık|按时间切换深浅|時刻でダーク/ライト切り替え|시간에 따라 전환|Oscuro y claro según la hora|Scuro e chiaro a orario|Тёмная и светлая по времени|समय के अनुसार गहरा और हल्का|Escuro e claro por horário
 Dark theme by the clock|Dunkles Design nach Uhrzeit|Thème sombre selon l'heure|Saate göre koyu tema|按时间启用深色主题|時刻でダークテーマ|시간에 따른 어두운 테마|Tema oscuro según la hora|Tema scuro a orario|Тёмная тема по времени|समय के अनुसार गहरी थीम|Tema escuro por horário
 Transparent windows|Transparente Fenster|Fenêtres transparentes|Saydam pencereler|透明窗口|ウィンドウの透過|투명 창|Ventanas transparentes|Finestre trasparenti|Прозрачные окна|पारदर्शी विंडो|Janelas transparentes
 See through windows|Durch Fenster hindurchsehen|Voir à travers les fenêtres|Pencerelerin arkası görünsün|窗口透出背景|ウィンドウを透かす|창 뒤가 비치게|Ver a través de las ventanas|Vedi attraverso le finestre|Видеть сквозь окна|विंडो के आर-पार देखें|Ver através das janelas
@@ -3341,8 +3352,6 @@ Other windows (%)|Andere Fenster (%)|Autres fenêtres (%)|Diğer pencereler (%)|
 Apps that stay solid (vlc.exe, ...)|Apps ohne Transparenz (vlc.exe, ...)|Applis qui restent opaques (vlc.exe, ...)|Saydam olmayacak uygulamalar (vlc.exe, ...)|保持不透明的应用 (vlc.exe, ...)|透過しないアプリ (vlc.exe, ...)|투명하지 않은 앱 (vlc.exe, ...)|Apps que siguen opacas (vlc.exe, ...)|App che restano opache (vlc.exe, ...)|Непрозрачные приложения (vlc.exe, ...)|अपारदर्शी रहने वाले ऐप (vlc.exe, ...)|Apps que ficam opacos (vlc.exe, ...)
 Blur what is behind them|Hintergrund weichzeichnen|Flouter ce qui est derrière|Arkalarını bulanıklaştır|模糊其背后的内容|背後をぼかす|뒤쪽을 흐리게|Desenfocar lo que hay detrás|Sfoca ciò che sta dietro|Размывать то, что за ними|उनके पीछे धुंधला करें|Desfocar o que está atrás
 Videos and games stay solid.|Videos und Spiele bleiben undurchsichtig.|Les vidéos et les jeux restent opaques.|Videolar ve oyunlar saydamlaşmaz.|视频和游戏保持不透明。|動画とゲームは透過しません。|동영상과 게임은 투명해지지 않습니다.|Los vídeos y los juegos siguen opacos.|Video e giochi restano opachi.|Видео и игры остаются непрозрачными.|वीडियो और गेम अपारदर्शी रहते हैं।|Vídeos e jogos ficam opacos.
-Windows without the focus|Fenster ohne Fokus|Fenêtres inactives|Aktif olmayan pencereler|非活动窗口|非アクティブなウィンドウ|비활성 창|Ventanas inactivas|Finestre non attive|Неактивные окна|निष्क्रिय विंडो|Janelas inativas
-Darken them|Abdunkeln|Les assombrir|Karart|调暗|暗くする|어둡게|Oscurecerlas|Scuriscile|Затемнять|गहरा करें|Escurecer
 Font and icons|Schrift und Symbole|Police et icônes|Yazı tipi ve simgeler|字体和图标|フォントとアイコン|글꼴 및 아이콘|Letra e iconos|Carattere e icone|Шрифт и значки|फ़ॉन्ट और आइकन|Fonte e ícones
 Font|Schriftart|Police|Yazı tipi|字体|フォント|글꼴|Letra|Carattere|Шрифт|फ़ॉन्ट|Fonte
 Wallpaper|Hintergrundbild|Fond d'écran|Duvar kâğıdı|壁纸|壁紙|배경 화면|Fondo de pantalla|Sfondo|Обои|वॉलपेपर|Papel de parede
@@ -3381,7 +3390,6 @@ Pictures|Bilder|Images|Resimler|图片|画像|그림|Imágenes|Immagini|Карт
 This picture can't be opened|Dieses Bild lässt sich nicht öffnen|Impossible d'ouvrir cette image|Bu resim açılamıyor|无法打开此图片|この画像を開けません|이 그림을 열 수 없습니다|No se puede abrir esta imagen|Impossibile aprire l'immagine|Не удаётся открыть картинку|यह तस्वीर नहीं खुलती|Não foi possível abrir esta imagem
 Turn Windows Spotlight on again in Windows' settings|Schalte Windows-Blickpunkt in den Windows-Einstellungen wieder ein|Réactivez Windows à la une dans les paramètres de Windows|Windows Öne Çıkanlar'ı Windows ayarlarından yeniden aç|请在 Windows 设置中重新开启 Windows 聚焦|Windows の設定で Windows スポットライトをもう一度オンにしてください|Windows 설정에서 Windows 추천을 다시 켜세요|Vuelve a activar Contenido destacado de Windows en su configuración|Riattiva Contenuti in evidenza di Windows nelle impostazioni|Снова включите «Windows: интересное» в параметрах Windows|Windows सेटिंग्स में Windows स्पॉटलाइट फिर चालू करें|Ative de novo o Destaques do Windows nas configurações
 You chose another wallpaper in Windows, so Pebble's is off|Du hast in Windows ein anderes Hintergrundbild gewählt, das von Pebble ist aus|Vous avez choisi un autre fond dans Windows, celui de Pebble est désactivé|Windows'ta başka bir duvar kâğıdı seçtin, Pebble'ınki kapandı|你在 Windows 中选择了其他壁纸，Pebble 的已关闭|Windows で別の壁紙を選んだため、Pebble の壁紙をオフにしました|Windows에서 다른 배경을 선택해 Pebble 배경을 껐습니다|Elegiste otro fondo en Windows; el de Pebble está desactivado|Hai scelto un altro sfondo in Windows, quello di Pebble è disattivato|В Windows выбраны другие обои, обои Pebble выключены|आपने Windows में दूसरा वॉलपेपर चुना, इसलिए Pebble का बंद है|Você escolheu outro papel de parede no Windows; o do Pebble foi desativado
-Window buttons where the bar covers them|Fensterknöpfe, wo die Leiste sie verdeckt|Boutons de fenêtre là où la barre les cache|Çubuk örtünce pencere düğmeleri|栏遮住窗口按钮时在栏上显示|バーで隠れるウィンドウのボタンをバーに表示|바가 가리는 창 단추를 바에 표시|Botones de ventana donde la barra los tapa|Pulsanti della finestra dove la barra li copre|Кнопки окна там, где их закрывает панель|जहाँ बार ढके, वहाँ विंडो के बटन|Botões da janela onde a barra os cobre
 The open apps show|Offene Apps zeigen|Les applis ouvertes montrent|Açık uygulamalarda görünenler|打开的应用显示|開いているアプリに表示|열린 앱에 표시|Las apps abiertas muestran|Le app aperte mostrano|В открытых приложениях|खुले ऐप में दिखें|Os apps abertos mostram
 Minimized windows|Minimierte Fenster|Fenêtres réduites|Küçültülen pencereler|最小化的窗口|最小化したウィンドウ|최소화한 창|Ventanas minimizadas|Finestre ridotte a icona|Свёрнутые окна|छोटी की गई विंडो|Janelas minimizadas
 All windows|Alle Fenster|Toutes les fenêtres|Tüm pencereler|所有窗口|すべてのウィンドウ|모든 창|Todas las ventanas|Tutte le finestre|Все окна|सभी विंडो|Todas as janelas
@@ -3395,11 +3403,9 @@ Ionicons, filled|Ionicons, gefüllt|Ionicons, pleines|Ionicons, dolu|Ionicons，
 Phosphor, filled|Phosphor, gefüllt|Phosphor, pleines|Phosphor, dolu|Phosphor，填充|Phosphor（塗り）|Phosphor, 채움|Phosphor, llenos|Phosphor, piene|Phosphor, с заливкой|Phosphor, भरे|Phosphor, cheios
 Fluent, filled|Fluent, gefüllt|Fluent, pleines|Fluent, dolu|Fluent，填充|Fluent（塗り）|Fluent, 채움|Fluent, llenos|Fluent, piene|Fluent, с заливкой|Fluent, भरे|Fluent, cheios
 Round the corners of the screen|Bildschirmecken abrunden|Arrondir les coins de l'écran|Ekranın köşelerini yuvarla|屏幕圆角|画面の角を丸くする|화면 모서리를 둥글게|Redondear las esquinas de la pantalla|Arrotonda gli angoli dello schermo|Скруглить углы экрана|स्क्रीन के कोने गोल करें|Arredondar os cantos da tela
-Sizes|Größen|Tailles|Boyutlar|大小|サイズ|크기|Tamaños|Dimensioni|Размеры|आकार|Tamanhos
 Size of panels|Größe der Bereiche|Taille des panneaux|Panellerin boyutu|面板大小|パネルのサイズ|패널 크기|Tamaño de los paneles|Dimensione dei pannelli|Размер панелей|पैनल का आकार|Tamanho dos painéis
 Size of small pop-ups (%)|Größe kleiner Pop-ups (%)|Taille des petites fenêtres (%)|Küçük pencerelerin boyutu (%)|小弹窗大小 (%)|小さなポップアップのサイズ (%)|작은 팝업 크기 (%)|Tamaño de las ventanitas (%)|Dimensione dei popup (%)|Размер всплывающих окон (%)|छोटे पॉप-अप का आकार (%)|Tamanho dos pop-ups (%)
 Width of the notification center|Breite der Mitteilungszentrale|Largeur du centre de notifications|Bildirim merkezinin genişliği|通知中心宽度|通知センターの幅|알림 센터 너비|Ancho del centro de avisos|Larghezza del centro notifiche|Ширина центра уведомлений|सूचना केंद्र की चौड़ाई|Largura da central de notificações
-Drawing|Darstellung|Affichage|Çizim|绘制|描画|그리기|Dibujado|Disegno|Отрисовка|चित्रण|Desenho
 Blur what is behind search and workspaces|Hintergrund von Suche und Arbeitsbereichen weichzeichnen|Flouter l'arrière-plan de la recherche et des espaces|Arama ve çalışma alanlarının arkasını bulanıklaştır|模糊搜索和工作区的背景|検索とワークスペースの背景をぼかす|검색 및 작업 공간 배경 흐리게|Desenfocar el fondo de búsqueda y espacios|Sfoca lo sfondo di ricerca e aree|Размывать фон поиска и рабочих столов|खोज और कार्यस्थान की पृष्ठभूमि धुंधली करें|Desfocar o fundo da busca e das áreas
 Frame rate of the shell (0 = monitor)|Bildrate der Shell (0 = Monitor)|Images par seconde (0 = écran)|Kabuğun kare hızı (0 = monitör)|界面帧率 (0 = 显示器)|シェルのフレームレート (0 = モニター)|셸 프레임 속도 (0 = 모니터)|Fotogramas por segundo (0 = monitor)|Fotogrammi al secondo (0 = monitor)|Частота кадров (0 = монитор)|शेल की फ़्रेम दर (0 = मॉनिटर)|Taxa de quadros (0 = monitor)
 Language|Sprache|Langue|Dil|语言|言語|언어|Idioma|Lingua|Язык|भाषा|Idioma
@@ -3443,7 +3449,6 @@ Hide Windows' own taskbar|Windows-Taskleiste ausblenden|Masquer la barre des tâ
 How the tray opens|So öffnet sich der Infobereich|Ouverture de la zone|Tepsi nasıl açılsın|托盘打开方式|トレイの開き方|트레이 여는 방식|Cómo se abre la bandeja|Come si apre l'area|Как открывается трей|ट्रे कैसे खुले|Como a bandeja abre
 Open as a panel|Als Bereich öffnen|S'ouvrent dans un panneau|Panel olarak açılsın|以面板打开|パネルで開く|패널로 열기|Se abren en un panel|Si aprono in un pannello|Открывать панелью|पैनल में खुलें|Abrem em um painel
 Slide out|Ausfahren|Se déploient dans la barre|Çubukta yana açılsın|在栏中展开|バーの中で引き出す|바에서 펼치기|Se despliegan en la barra|Scorrono nella barra|Выезжать на панели|बार में खुलें|Deslizam na barra
-Monitors|Monitore|Écrans|Monitörler|显示器|モニター|모니터|Monitores|Monitor|Мониторы|मॉनिटर|Monitores
 Main monitor (numbered left to right)|Hauptmonitor (von links nach rechts)|Écran principal (de gauche à droite)|Ana monitör (soldan sağa numaralı)|主显示器 (从左到右编号)|メインモニター (左から順)|주 모니터 (왼쪽부터 번호)|Monitor principal (de izquierda a derecha)|Monitor principale (da sinistra a destra)|Главный монитор (слева направо)|मुख्य मॉनिटर (बाएँ से दाएँ)|Monitor principal (da esquerda para a direita)
 Windows primary|Windows-Hauptmonitor|Principal de Windows|Windows'un ana ekranı|Windows 主显示器|Windows のメイン|Windows 주 모니터|El principal de Windows|Principale di Windows|Основной в Windows|Windows का मुख्य|Principal do Windows
 Monitor %d|Monitor %d|Écran %d|Monitör %d|显示器 %d|モニター %d|모니터 %d|Monitor %d|Monitor %d|Монитор %d|मॉनिटर %d|Monitor %d
@@ -3498,7 +3503,6 @@ Tiling (arranged)|Gekachelt (angeordnet)|Mosaïque (organisée)|Döşeme (dizili
 Floating (Windows default)|Frei (Windows-Standard)|Libre (comme Windows)|Serbest (Windows gibi)|浮动 (Windows 默认)|フロート (Windows 標準)|자유 (Windows 기본)|Libres (como Windows)|Libere (come Windows)|Свободно (как в Windows)|मुक्त (Windows जैसा)|Livres (padrão do Windows)
 Space between windows (px)|Abstand zwischen Fenstern (px)|Espace entre fenêtres (px)|Pencereler arası boşluk (px)|窗口间距 (px)|ウィンドウの間隔 (px)|창 사이 간격 (px)|Espacio entre ventanas (px)|Spazio tra le finestre (px)|Отступ между окнами (px)|विंडो के बीच जगह (px)|Espaço entre janelas (px)
 Space at the screen edges (px)|Abstand am Bildschirmrand (px)|Espace au bord de l'écran (px)|Ekran kenarı boşluğu (px)|屏幕边缘间距 (px)|画面端の間隔 (px)|화면 가장자리 간격 (px)|Espacio en los bordes (px)|Spazio ai bordi (px)|Отступ от краёв экрана (px)|स्क्रीन किनारों पर जगह (px)|Espaço nas bordas (px)
-A fullscreen window|Ein Vollbildfenster|Une fenêtre plein écran|Tam ekran pencere|全屏窗口|全画面のウィンドウは|전체 화면 창은|Una ventana a pantalla completa|Una finestra a schermo intero|Полноэкранное окно|पूर्ण-स्क्रीन विंडो|Uma janela em tela cheia
 Covers the bar|Verdeckt die Leiste|Recouvre la barre|Çubuğu örtsün|覆盖栏|バーを覆う|바를 덮음|Tapa la barra|Copre la barra|Закрывает панель|बार को ढके|Cobre a barra
 Leaves the bar visible|Lässt die Leiste sichtbar|Laisse la barre visible|Çubuk görünür kalsın|保留栏可见|バーを残す|바를 남겨 둠|Deja ver la barra|Lascia visibile la barra|Оставляет панель видимой|बार दिखता रहे|Deixa a barra visível
 Leave windows that can't be resized floating|Fenster mit fester Größe frei lassen|Laisser libres les fenêtres de taille fixe|Boyutu değişmeyen pencereler serbest kalsın|不可调整大小的窗口保持浮动|サイズ固定のウィンドウはフロートのまま|크기 고정 창은 자유롭게 두기|Dejar libres las ventanas de tamaño fijo|Lascia libere le finestre a dimensione fissa|Окна фиксированного размера не укладывать|स्थिर आकार वाली विंडो मुक्त रखें|Deixar livres as janelas de tamanho fixo
@@ -3514,7 +3518,6 @@ Corner radius (px)|Eckenradius (px)|Rayon des coins (px)|Köşe yuvarlaklığı 
 Animations|Animationen|Animations|Animasyonlar|动画|アニメーション|애니메이션|Animaciones|Animazioni|Анимация|एनिमेशन|Animações
 No window animations|Keine Fensteranimationen|Aucune animation de fenêtre|Pencere animasyonu olmasın|关闭窗口动画|ウィンドウのアニメーションなし|창 애니메이션 끄기|Sin animaciones de ventanas|Nessuna animazione delle finestre|Без анимации окон|विंडो एनिमेशन नहीं|Sem animações de janelas
 No sliding between workspaces|Kein Gleiten zwischen Arbeitsbereichen|Pas de glissement entre espaces|Çalışma alanları kayarak değişmesin|切换工作区时不滑动|ワークスペースのスライドなし|작업 공간 슬라이드 끄기|Sin deslizamiento entre espacios|Nessuno scorrimento tra le aree|Без сдвига рабочих столов|कार्यस्थान के बीच स्लाइड नहीं|Sem deslizar entre áreas
-Animation times|Animationsdauer|Durée des animations|Animasyon süreleri|动画时长|アニメーション時間|애니메이션 시간|Duración de las animaciones|Durata delle animazioni|Длительность анимации|एनिमेशन की अवधि|Duração das animações
 Closing a window (ms)|Fenster schließen (ms)|Fermeture d'une fenêtre (ms)|Pencere kapanırken (ms)|关闭窗口 (ms)|ウィンドウを閉じる (ms)|창 닫기 (ms)|Cerrar una ventana (ms)|Chiusura di una finestra (ms)|Закрытие окна (ms)|विंडो बंद करना (ms)|Fechar uma janela (ms)
 Rearranging (ms)|Neu anordnen (ms)|Réorganisation (ms)|Yeniden dizilirken (ms)|重新排列 (ms)|並べ替え (ms)|재배치 (ms)|Reordenar (ms)|Riordino (ms)|Перестановка (ms)|पुनः सजाना (ms)|Reorganizar (ms)
 Swapping two windows (ms)|Zwei Fenster tauschen (ms)|Échange de deux fenêtres (ms)|İki pencere yer değiştirirken (ms)|交换两个窗口 (ms)|2つの入れ替え (ms)|두 창 맞바꾸기 (ms)|Intercambiar dos ventanas (ms)|Scambio di due finestre (ms)|Обмен окон местами (ms)|दो विंडो बदलना (ms)|Trocar duas janelas (ms)
@@ -3564,9 +3567,6 @@ Replace the Windows Start menu|Windows-Startmenü ersetzen|Remplacer le menu Dé
 Notification center|Mitteilungszentrale|Centre de notifications|Bildirim merkezi|通知中心|通知センター|알림 센터|Centro de avisos|Centro notifiche|Центр уведомлений|सूचना केंद्र|Central de notificações
 Session screen|Sitzungsbildschirm|Écran de session|Oturum ekranı|会话界面|セッション画面|세션 화면|Pantalla de sesión|Schermata di sessione|Экран сеанса|सत्र स्क्रीन|Tela de sessão
 Mouse|Maus|Souris|Fare|鼠标|マウス|마우스|Ratón|Mouse|Мышь|माउस|Mouse
-Win + left button drags a window|Win + linke Taste zieht ein Fenster|Win + bouton gauche déplace une fenêtre|Win + sol tuş pencereyi taşır|Win + 左键拖动窗口|Win + 左ボタンでウィンドウを移動|Win + 왼쪽 버튼으로 창 이동|Win + botón izquierdo mueve una ventana|Win + tasto sinistro sposta una finestra|Win + левая кнопка перемещает окно|Win + बायाँ बटन विंडो खिसकाए|Win + botão esquerdo move uma janela
-Win + right button resizes a window|Win + rechte Taste ändert die Größe|Win + bouton droit redimensionne une fenêtre|Win + sağ tuş pencereyi boyutlandırır|Win + 右键调整窗口大小|Win + 右ボタンでサイズ変更|Win + 오른쪽 버튼으로 크기 조절|Win + botón derecho cambia el tamaño|Win + tasto destro ridimensiona una finestra|Win + правая кнопка меняет размер|Win + दायाँ बटन आकार बदले|Win + botão direito redimensiona uma janela
-Run window|Ausführen-Fenster|Fenêtre Exécuter|Çalıştır penceresi|运行窗口|ファイル名を指定して実行|실행 창|Ventana Ejecutar|Finestra Esegui|Окно «Выполнить»|रन विंडो|Janela Executar
 Replace Windows' Run window (Win+R)|Ausführen-Fenster von Windows ersetzen (Win+R)|Remplacer la fenêtre Exécuter de Windows (Win+R)|Windows'un Çalıştır penceresinin yerine geç (Win+R)|替换 Windows 运行窗口 (Win+R)|Windows の「実行」を置き換える (Win+R)|Windows 실행 창 대체 (Win+R)|Sustituir la ventana Ejecutar de Windows (Win+R)|Sostituisci Esegui di Windows (Win+R)|Заменить окно «Выполнить» Windows (Win+R)|Windows की रन विंडो की जगह लें (Win+R)|Substituir a janela Executar do Windows (Win+R)
 Where it opens|Wo es sich öffnet|Où elle s'ouvre|Nerede açılsın|打开位置|開く位置|열리는 위치|Dónde se abre|Dove si apre|Где открывается|कहाँ खुले|Onde abre
 Close, fullscreen, minimize|Schließen, Vollbild, Minimieren|Fermer, plein écran, réduire|Kapat, tam ekran, küçült|关闭、全屏、最小化|閉じる、全画面、最小化|닫기, 전체 화면, 최소화|Cerrar, pantalla completa, minimizar|Chiudi, schermo intero, riduci|Закрыть, на весь экран, свернуть|बंद, पूर्ण-स्क्रीन, छोटा करें|Fechar, tela cheia, minimizar
@@ -3592,7 +3592,6 @@ Theme File Explorer|Explorer einfärben|Thème pour l'Explorateur|Dosya Gezgini 
 Folder icons in the theme color|Ordnersymbole in der Designfarbe|Dossiers aux couleurs du thème|Klasör simgeleri tema renginde|文件夹图标使用主题色|フォルダーアイコンをテーマの色に|폴더 아이콘을 테마 색으로|Iconos de carpeta con el color del tema|Icone delle cartelle nel colore del tema|Значки папок в цвет темы|फ़ोल्डर आइकन थीम के रंग में|Ícones de pasta na cor do tema
 Classic right-click menu, themed|Klassisches Kontextmenü im Design|Menu contextuel classique, avec le thème|Temalı klasik sağ tık menüsü|经典右键菜单并应用主题|従来の右クリックメニュー (テーマ付き)|테마 적용 클래식 우클릭 메뉴|Menú contextual clásico con el tema|Menu contestuale classico, a tema|Классическое контекстное меню в теме|थीम वाला क्लासिक राइट-क्लिक मेनू|Menu de contexto clássico, com o tema
 Animate the header|Kopfbereich animieren|Animer l'en-tête|Başlık alanı canlansın|标题区动画|ヘッダーをアニメーション|머리글 애니메이션|Animar la cabecera|Anima l'intestazione|Анимировать заголовок|शीर्ष भाग एनिमेट करें|Animar o cabeçalho
-Copying, questions and warnings|Kopieren, Fragen und Warnungen|Copie, questions et avertissements|Kopyalama, sorular ve uyarılar|复制、询问和警告|コピー、確認、警告|복사, 질문, 경고|Copias, preguntas y avisos|Copie, domande e avvisi|Копирование, вопросы и предупреждения|कॉपी, प्रश्न और चेतावनियाँ|Cópias, perguntas e avisos
 Theme the copy and move window|Kopier- und Verschiebefenster einfärben|Thème pour la fenêtre de copie|Kopyalama ve taşıma penceresi temayı izlesin|为复制和移动窗口应用主题|コピーと移動の画面にテーマを適用|복사 및 이동 창에 테마 적용|Aplicar el tema a la ventana de copia|Applica il tema alla finestra di copia|Тема для окна копирования|कॉपी विंडो पर थीम|Aplicar tema à janela de cópia
 Theme questions and warnings|Fragen und Warnungen einfärben|Thème pour les questions et avertissements|Sorular ve uyarılar temayı izlesin|为询问和警告应用主题|確認と警告にテーマを適用|질문과 경고에 테마 적용|Aplicar el tema a preguntas y avisos|Applica il tema a domande e avvisi|Тема для вопросов и предупреждений|प्रश्नों और चेतावनियों पर थीम|Aplicar tema a perguntas e avisos
 Task Manager|Task-Manager|Gestionnaire des tâches|Görev Yöneticisi|任务管理器|タスクマネージャー|작업 관리자|Administrador de tareas|Gestione attività|Диспетчер задач|टास्क मैनेजर|Gerenciador de Tarefas
@@ -3608,10 +3607,8 @@ Warmth (K, lower is warmer)|Wärme (K, niedriger ist wärmer)|Chaleur (K, plus b
 Night light and its hours|Nachtmodus und seine Zeiten|Mode nuit et ses horaires|Gece ışığı ve saatleri|夜间模式及时段|夜間モードと時間帯|야간 모드와 시간|Luz nocturna y su horario|Luce notturna e orari|Ночной свет и его часы|नाइट लाइट और उसका समय|Luz noturna e seus horários
 Keep awake|Wach halten|Rester éveillé|Uyanık tut|保持唤醒|スリープ防止|절전 방지|Mantener activo|Resta attivo|Не засыпать|जगाए रखें|Manter ativo
 Keep the computer awake|Computer wach halten|Garder l'ordinateur éveillé|Bilgisayarı uyanık tut|保持电脑唤醒|パソコンをスリープさせない|컴퓨터 절전 방지|Mantener activo el equipo|Tieni attivo il computer|Не давать компьютеру уснуть|कंप्यूटर को जगाए रखें|Manter o computador ativo
-Focus timer|Fokus-Timer|Minuteur de concentration|Odak zamanlayıcısı|专注计时器|集中タイマー|집중 타이머|Temporizador de concentración|Timer di concentrazione|Таймер концентрации|फ़ोकस टाइमर|Temporizador de foco
 Focus time (minutes)|Fokuszeit (Minuten)|Concentration (minutes)|Odak süresi (dakika)|专注时长 (分钟)|集中時間 (分)|집중 시간 (분)|Concentración (minutos)|Concentrazione (minuti)|Работа (минуты)|फ़ोकस समय (मिनट)|Tempo de foco (minutos)
 Break (minutes)|Pause (Minuten)|Pause (minutes)|Mola (dakika)|休息 (分钟)|休憩 (分)|휴식 (분)|Descanso (minutos)|Pausa (minuti)|Перерыв (минуты)|विराम (मिनट)|Pausa (minutos)
-Your settings in one file.|Deine Einstellungen in einer Datei.|Vos paramètres dans un fichier.|Ayarların tek bir dosyada.|将设置保存为一个文件。|設定を1つのファイルに。|설정을 파일 하나로.|Tus ajustes en un archivo.|Le tue impostazioni in un file.|Все настройки в одном файле.|आपकी सेटिंग एक फ़ाइल में।|Suas configurações em um arquivo.
 Save or load your settings|Einstellungen sichern oder laden|Enregistrer ou charger vos paramètres|Ayarlarını kaydet ya da yükle|保存或加载设置|設定の保存と読み込み|설정 저장 또는 불러오기|Guardar o cargar tus ajustes|Salva o carica le impostazioni|Сохранить или загрузить настройки|सेटिंग सहेजें या लोड करें|Salvar ou carregar suas configurações
 Export settings|Einstellungen exportieren|Exporter les paramètres|Ayarları dışa aktar|导出设置|設定を書き出す|설정 내보내기|Exportar ajustes|Esporta impostazioni|Экспорт настроек|सेटिंग निर्यात करें|Exportar configurações
 Import settings|Einstellungen importieren|Importer des paramètres|Ayarları içe aktar|导入设置|設定を読み込む|설정 가져오기|Importar ajustes|Importa impostazioni|Импорт настроек|सेटिंग आयात करें|Importar configurações
@@ -3910,7 +3907,6 @@ Wait before it shows (ms)|Verzögerung (ms)|Délai d'affichage (ms)|Görünmeden
 Close windows from it|Fenster darin schließen|Y fermer les fenêtres|Pencereler buradan kapatılabilsin|可在其中关闭窗口|ここからウィンドウを閉じる|여기서 창 닫기|Cerrar ventanas desde él|Chiudi le finestre da qui|Закрывать окна отсюда|यहीं से विंडो बंद करें|Fechar janelas por ele
 Tab goes on, Shift+Tab goes back. Arrow keys and the mouse wheel work too. Delete, the middle button or the X closes a window, Esc cancels. Ctrl+Alt+Tab keeps it open.|Tab geht weiter, Umschalt+Tab zurück. Pfeiltasten und Mausrad gehen auch. Entf, mittlere Taste oder X schließt ein Fenster, Esc bricht ab. Strg+Alt+Tab hält es offen.|Tab avance, Maj+Tab recule. Les flèches et la molette marchent aussi. Suppr, le clic du milieu ou la croix ferme une fenêtre, Échap annule. Ctrl+Alt+Tab le garde ouvert.|Tab ilerler, Shift+Tab geri gider. Ok tuşları ve fare tekerleği de çalışır. Delete, orta tuş ya da çarpı pencereyi kapatır, Esc vazgeçer. Ctrl+Alt+Tab açık tutar.|Tab 前进，Shift+Tab 后退，方向键和滚轮也可用。Delete、中键或 X 关闭窗口，Esc 取消。Ctrl+Alt+Tab 保持打开。|Tab で次へ、Shift+Tab で前へ。矢印キーとホイールも使えます。Delete、中ボタン、X で閉じ、Esc で中止。Ctrl+Alt+Tab で開いたままにします。|Tab은 다음, Shift+Tab은 이전입니다. 방향키와 휠도 됩니다. Delete, 가운데 버튼, X는 창을 닫고 Esc는 취소합니다. Ctrl+Alt+Tab은 열어 둡니다.|Tab avanza y Mayús+Tab retrocede. También sirven las flechas y la rueda. Supr, el botón central o la X cierran una ventana, Esc cancela. Ctrl+Alt+Tab lo deja abierto.|Tab va avanti, Maiusc+Tab indietro. Funzionano anche frecce e rotella. Canc, il tasto centrale o la X chiudono una finestra, Esc annulla. Ctrl+Alt+Tab lo lascia aperto.|Tab — вперёд, Shift+Tab — назад, работают стрелки и колесо. Delete, средняя кнопка или крестик закрывают окно, Esc отменяет. Ctrl+Alt+Tab оставляет открытым.|Tab आगे, Shift+Tab पीछे। तीर कुंजियाँ और माउस व्हील भी चलते हैं। Delete, मध्य बटन या X विंडो बंद करता है, Esc रद्द करता है। Ctrl+Alt+Tab खुला रखता है।|Tab avança, Shift+Tab volta. As setas e a roda também funcionam. Delete, o botão do meio ou o X fecham uma janela, Esc cancela. Ctrl+Alt+Tab o mantém aberto.
 Switch windows|Fenster wechseln|Changer de fenêtre|Pencere değiştir|切换窗口|ウィンドウを切り替え|창 전환|Cambiar de ventana|Cambia finestra|Сменить окно|विंडो बदलें|Trocar de janela
-Windows' Settings app|Einstellungen-App von Windows|Application Paramètres de Windows|Windows'un Ayarlar uygulaması|Windows 设置应用|Windows の設定アプリ|Windows 설정 앱|App Configuración de Windows|App Impostazioni di Windows|Приложение «Параметры» Windows|Windows का सेटिंग ऐप|App Configurações do Windows
 Theme the Settings app|Einstellungen-App einfärben|Thème pour l'app Paramètres|Ayarlar uygulaması temayı izlesin|为设置应用着色|設定アプリをテーマに合わせる|설정 앱에 테마 적용|Aplicar el tema a Configuración|Applica il tema a Impostazioni|Оформить «Параметры»|सेटिंग ऐप पर थीम लगाएँ|Aplicar o tema às Configurações
 Search emoji and symbols|Emojis und Symbole suchen|Chercher un emoji ou un symbole|Emoji ve sembol ara|搜索表情和符号|絵文字と記号を検索|이모지와 기호 검색|Buscar emojis y símbolos|Cerca emoji e simboli|Поиск эмодзи и символов|इमोजी और चिह्न खोजें|Pesquisar emojis e símbolos
 Nothing found|Nichts gefunden|Aucun résultat|Bir şey bulunamadı|未找到|見つかりません|결과 없음|Sin resultados|Nessun risultato|Ничего не найдено|कुछ नहीं मिला|Nada encontrado
@@ -3954,7 +3950,6 @@ On the bar|Auf der Leiste|Sur la barre|Çubukta|在栏上|バーにある|바에
 Search and title|Suche und Titel|Recherche et titre|Arama ve başlık|搜索和标题|検索とタイトル|검색과 제목|Buscar y título|Cerca e titolo|Поиск и заголовок|खोज और शीर्षक|Busca e título
 Click a button or drag it.|Taste anklicken oder ziehen.|Cliquez ou glissez un bouton.|Düğmeye tıkla ya da sürükle.|点击或拖动按钮。|ボタンをクリックかドラッグ。|버튼을 클릭하거나 끄세요.|Haz clic o arrastra un botón.|Clicca o trascina un pulsante.|Нажмите или перетащите кнопку.|बटन पर क्लिक करें या खींचें।|Clique ou arraste um botão.
 Another installed font|Andere installierte Schrift|Autre police installée|Yüklü başka bir yazı tipi|其他已安装字体|ほかのインストール済みフォント|설치된 다른 글꼴|Otra fuente instalada|Altro font installato|Другой установленный шрифт|दूसरा इंस्टॉल फ़ॉन्ट|Outra fonte instalada
-Win + mouse wheel changes the workspace|Win + Mausrad wechselt den Arbeitsbereich|Win + molette change d'espace|Win + fare tekerleği çalışma alanını değiştirir|Win + 滚轮切换工作区|Win + ホイールでワークスペース切り替え|Win + 휠로 작업 공간 전환|Win + rueda cambia de espacio|Win + rotellina cambia area di lavoro|Win + колесо меняет рабочий стол|Win + माउस व्हील से कार्यस्थान बदलें|Win + roda muda de área
 Change the workspace|Arbeitsbereich wechseln|Changer d'espace|Çalışma alanını değiştir|切换工作区|ワークスペース切り替え|작업 공간 전환|Cambiar de espacio|Cambia area di lavoro|Сменить рабочий стол|कार्यस्थान बदलें|Mudar de área
 Mouse wheel|Mausrad|Molette|Tekerlek|滚轮|ホイール|휠|Rueda|Rotellina|Колесо|माउस व्हील|Roda
 Smooth window motion|Flüssige Fensterbewegung|Mouvement fluide des fenêtres|Pürüzsüz pencere hareketi|平滑的窗口动画|なめらかなウィンドウの動き|부드러운 창 움직임|Movimiento fluido de ventanas|Movimento fluido delle finestre|Плавное движение окон|विंडो की सहज गति|Movimento suave das janelas
@@ -3995,13 +3990,23 @@ Workspaces panel|Arbeitsbereiche|Panneau des espaces|Çalışma alanları paneli
 Notification panel|Mitteilungen|Panneau de notifications|Bildirim paneli|通知面板|通知パネル|알림 패널|Panel de avisos|Pannello notifiche|Панель уведомлений|सूचना पैनल|Painel de notificações
 Add monitor|Monitor hinzufügen|Ajouter un écran|Monitör ekle|添加显示器|モニターを追加|모니터 추가|Añadir monitor|Aggiungi monitor|Добавить монитор|मॉनिटर जोड़ें|Adicionar monitor
 + gives a monitor the next free workspace. Drag a number to another monitor to move it there.|+ gibt einem Monitor den nächsten freien Arbeitsbereich. Ziehe eine Zahl auf einen anderen Monitor, um sie zu verschieben.|+ donne à un écran le prochain espace libre. Glissez un numéro vers un autre écran pour l'y déplacer.|+ monitöre sıradaki boş çalışma alanını ekler. Bir numarayı başka monitöre sürükleyerek oraya taşı.|+ 为显示器添加下一个空闲工作区。将数字拖到另一显示器即可移动。|+ で次の空き番号を追加します。番号を別のモニターへドラッグすると移動します。|+를 누르면 다음 빈 작업 공간이 추가됩니다. 번호를 다른 모니터로 끌면 옮겨집니다.|+ añade el siguiente espacio libre. Arrastra un número a otro monitor para moverlo.|+ aggiunge la prossima area libera. Trascina un numero su un altro monitor per spostarlo.|+ добавляет следующий свободный стол. Перетащите номер на другой монитор, чтобы перенести его.|+ मॉनिटर को अगला खाली कार्यस्थान देता है। नंबर को दूसरे मॉनिटर पर खींचकर ले जाएँ।|+ dá ao monitor a próxima área livre. Arraste um número para outro monitor para movê-lo.
-Right-click menus|Kontextmenüs|Menus contextuels|Sağ tık menüleri|右键菜单|右クリックメニュー|오른쪽 클릭 메뉴|Menús contextuales|Menu contestuali|Контекстные меню|राइट-क्लिक मेनू|Menus de contexto
-Slide and fade when they open|Beim Öffnen gleiten und einblenden|Glisser et apparaître à l'ouverture|Açılırken kayarak belirsin|打开时滑动并淡入|開くときにスライドとフェード|열릴 때 밀려 나오며 나타남|Deslizar y aparecer al abrirse|Scorrono e appaiono in apertura|Плавно выезжать при открытии|खुलते समय सरकें और उभरें|Deslizar e surgir ao abrir
-Lock keys|Feststelltasten|Touches de verrouillage|Kilit tuşları|锁定键|ロックキー|잠금 키|Teclas de bloqueo|Tasti di blocco|Клавиши Lock|लॉक कुंजियाँ|Teclas de bloqueio
 Show Caps, Num and Scroll Lock when they change|Caps, Num und Scroll Lock beim Umschalten anzeigen|Afficher Verr. Maj, Num et Défil au changement|Caps, Num ve Scroll Lock değişince göster|切换 Caps、Num、Scroll Lock 时显示|Caps/Num/Scroll Lock の切り替えを表示|Caps, Num, Scroll Lock 변경 시 표시|Mostrar Bloq Mayús, Num y Despl al cambiar|Mostra Bloc Maiusc, Num e Scorr al cambio|Показывать Caps, Num и Scroll Lock|Caps, Num, Scroll Lock बदलने पर दिखाएँ|Mostrar Caps, Num e Scroll Lock ao mudar
 Hold to move a window|Halten: Fenster verschieben|Maintenir : déplacer une fenêtre|Basılı tut: pencereyi taşı|按住移动窗口|押している間、移動|누르고 있으면 창 이동|Mantener: mover una ventana|Tieni premuto: sposta finestra|Удерживать: двигать окно|दबाए रखें: विंडो खिसकाएँ|Segurar: mover uma janela
 Hold to resize a window|Halten: Größe ändern|Maintenir : redimensionner|Basılı tut: boyutlandır|按住调整窗口大小|押している間、サイズ変更|누르고 있으면 크기 조절|Mantener: cambiar tamaño|Tieni premuto: ridimensiona|Удерживать: менять размер|दबाए रखें: आकार बदलें|Segurar: redimensionar
-Hold the keys and move the pointer, no mouse button is needed. While a program running as administrator is in front, Windows passes no keys to the shell.|Tasten halten und den Zeiger bewegen, ohne Maustaste. Ist ein Programm mit Administratorrechten vorn, gibt Windows keine Tasten an die Shell weiter.|Maintenez les touches et déplacez le pointeur, sans bouton de souris. Si un programme lancé en administrateur est au premier plan, Windows ne transmet pas les touches au shell.|Tuşları basılı tutup imleci hareket ettir, fare tuşu gerekmez. Yönetici olarak çalışan bir program öndeyken Windows tuşları kabuğa iletmez.|按住按键并移动指针，无需鼠标按键。以管理员身份运行的程序在前台时，Windows 不会把按键传给外壳。|キーを押したままポインターを動かします。マウスボタンは不要です。管理者として実行中のプログラムが前面にある間、Windows はキーをシェルに渡しません。|키를 누른 채 포인터를 움직이면 됩니다. 마우스 버튼은 필요 없습니다. 관리자 권한 프로그램이 앞에 있으면 Windows가 키를 셸에 전달하지 않습니다.|Mantén las teclas y mueve el puntero, sin botón del ratón. Si hay delante un programa ejecutado como administrador, Windows no pasa las teclas al shell.|Tieni premuti i tasti e muovi il puntatore, senza pulsanti del mouse. Se davanti c'è un programma avviato come amministratore, Windows non passa i tasti alla shell.|Удерживайте клавиши и двигайте указатель, кнопка мыши не нужна. Пока впереди программа, запущенная от администратора, Windows не передаёт клавиши оболочке.|कुंजियाँ दबाए रखें और पॉइंटर चलाएँ, माउस बटन की ज़रूरत नहीं। जब व्यवस्थापक के रूप में चल रहा प्रोग्राम आगे हो, Windows शेल को कुंजियाँ नहीं देता।|Segure as teclas e mova o ponteiro, sem botão do mouse. Com um programa executado como administrador na frente, o Windows não passa as teclas ao shell.)TR";
+Hold the keys and move the pointer, no mouse button is needed. While a program running as administrator is in front, Windows passes no keys to the shell.|Tasten halten und den Zeiger bewegen, ohne Maustaste. Ist ein Programm mit Administratorrechten vorn, gibt Windows keine Tasten an die Shell weiter.|Maintenez les touches et déplacez le pointeur, sans bouton de souris. Si un programme lancé en administrateur est au premier plan, Windows ne transmet pas les touches au shell.|Tuşları basılı tutup imleci hareket ettir, fare tuşu gerekmez. Yönetici olarak çalışan bir program öndeyken Windows tuşları kabuğa iletmez.|按住按键并移动指针，无需鼠标按键。以管理员身份运行的程序在前台时，Windows 不会把按键传给外壳。|キーを押したままポインターを動かします。マウスボタンは不要です。管理者として実行中のプログラムが前面にある間、Windows はキーをシェルに渡しません。|키를 누른 채 포인터를 움직이면 됩니다. 마우스 버튼은 필요 없습니다. 관리자 권한 프로그램이 앞에 있으면 Windows가 키를 셸에 전달하지 않습니다.|Mantén las teclas y mueve el puntero, sin botón del ratón. Si hay delante un programa ejecutado como administrador, Windows no pasa las teclas al shell.|Tieni premuti i tasti e muovi il puntatore, senza pulsanti del mouse. Se davanti c'è un programma avviato come amministratore, Windows non passa i tasti alla shell.|Удерживайте клавиши и двигайте указатель, кнопка мыши не нужна. Пока впереди программа, запущенная от администратора, Windows не передаёт клавиши оболочке.|कुंजियाँ दबाए रखें और पॉइंटर चलाएँ, माउस बटन की ज़रूरत नहीं। जब व्यवस्थापक के रूप में चल रहा प्रोग्राम आगे हो, Windows शेल को कुंजियाँ नहीं देता।|Segure as teclas e mova o ponteiro, sem botão do mouse. Com um programa executado como administrador na frente, o Windows não passa as teclas ao shell.
+Colors, fonts and sizes.|Farben, Schriften und Größen.|Couleurs, polices et tailles.|Renkler, yazı tipi ve boyutlar.|颜色、字体和大小。|色、フォント、サイズ。|색상, 글꼴, 크기.|Colores, letra y tamaños.|Colori, caratteri e dimensioni.|Цвета, шрифты и размеры.|रंग, फ़ॉन्ट और आकार।|Cores, fontes e tamanhos.
+Open apps and workspaces|Offene Apps und Arbeitsbereiche|Applis ouvertes et espaces|Açık uygulamalar ve çalışma alanları|打开的应用和工作区|開いているアプリとワークスペース|열린 앱과 작업 공간|Apps abiertas y espacios|App aperte e aree di lavoro|Открытые приложения и рабочие столы|खुले ऐप और कार्यस्थान|Apps abertos e áreas
+Fullscreen (Win+F)|Vollbild (Win+F)|Plein écran (Win+F)|Tam ekran (Win+F)|全屏 (Win+F)|全画面 (Win+F)|전체 화면 (Win+F)|Pantalla completa (Win+F)|Schermo intero (Win+F)|Полный экран (Win+F)|फ़ुलस्क्रीन (Win+F)|Tela cheia (Win+F)
+Focus and border|Fokus und Rahmen|Focus et bordure|Odak ve kenarlık|焦点和边框|フォーカスと枠線|포커스와 테두리|Foco y borde|Focus e bordo|Фокус и рамка|फ़ोकस और बॉर्डर|Foco e borda
+Darken windows without the focus (%)|Fenster ohne Fokus abdunkeln (%)|Assombrir les fenêtres inactives (%)|Aktif olmayan pencereleri karart (%)|调暗非活动窗口 (%)|非アクティブなウィンドウを暗くする (%)|비활성 창 어둡게 (%)|Oscurecer las ventanas inactivas (%)|Scurisci le finestre non attive (%)|Затемнять неактивные окна (%)|निष्क्रिय विंडो गहरी करें (%)|Escurecer janelas inativas (%)
+Search and the Windows key|Suche und Windows-Taste|Recherche et touche Windows|Arama ve Windows tuşu|搜索和 Windows 键|検索と Windows キー|검색과 Windows 키|Búsqueda y tecla Windows|Ricerca e tasto Windows|Поиск и клавиша Windows|खोज और Windows कुंजी|Pesquisa e tecla Windows
+Drag a window with the left button|Linke Taste zieht ein Fenster|Le bouton gauche déplace une fenêtre|Sol tuş pencereyi taşır|左键拖动窗口|左ボタンでウィンドウを移動|왼쪽 단추로 창 이동|El botón izquierdo mueve una ventana|Il pulsante sinistro sposta una finestra|Левая кнопка двигает окно|बायाँ बटन विंडो खिसकाता है|O botão esquerdo move uma janela
+Resize a window with the right button|Rechte Taste ändert die Größe|Le bouton droit redimensionne une fenêtre|Sağ tuş pencereyi boyutlandırır|右键调整窗口大小|右ボタンでサイズ変更|오른쪽 단추로 크기 조절|El botón derecho cambia el tamaño|Il pulsante destro ridimensiona una finestra|Правая кнопка меняет размер|दायाँ बटन आकार बदलता है|O botão direito redimensiona uma janela
+Change the workspace with the wheel|Das Mausrad wechselt den Arbeitsbereich|La molette change d'espace|Tekerlek çalışma alanını değiştirir|滚轮切换工作区|ホイールでワークスペースを切り替え|휠로 작업 공간 전환|La rueda cambia de espacio|La rotella cambia area di lavoro|Колесо меняет рабочий стол|व्हील कार्यस्थान बदलता है|A roda muda de área
+Windows and menus|Fenster und Menüs|Fenêtres et menus|Pencereler ve menüler|窗口和菜单|ウィンドウとメニュー|창과 메뉴|Ventanas y menús|Finestre e menu|Окна и меню|विंडो और मेनू|Janelas e menus
+Animate right-click menus|Rechtsklickmenüs animieren|Animer les menus contextuels|Sağ tık menüleri animasyonla açılsın|右键菜单动画|右クリックメニューをアニメーション表示|오른쪽 클릭 메뉴 애니메이션|Animar los menús contextuales|Anima i menu contestuali|Анимация контекстных меню|राइट-क्लिक मेनू एनिमेट करें|Animar menus de contexto
+Run window and emoji panel|Ausführen-Fenster und Emoji-Panel|Fenêtre Exécuter et panneau emoji|Çalıştır penceresi ve emoji paneli|运行窗口和表情面板|ファイル名を指定して実行と絵文字|실행 창과 이모지 패널|Ventana Ejecutar y emojis|Finestra Esegui ed emoji|Окно «Выполнить» и эмодзи|रन विंडो और इमोजी पैनल|Janela Executar e emojis
+Keep awake and focus timer|Wachhalten und Fokus-Timer|Veille et minuteur|Uyanık tutma ve odak zamanlayıcısı|保持唤醒和专注计时器|スリープ防止と集中タイマー|절전 방지와 집중 타이머|Mantener activo y temporizador|Resta attivo e timer|Без сна и таймер|जगाए रखना और फ़ोकस टाइमर|Manter ativo e temporizador)TR";
 const wchar_t* Tr(const wchar_t* english) {
     int lang = g_lang;
     if (!lang || !english || !*english) return english;
@@ -7535,11 +7540,10 @@ struct Config {
     bool showLeft = true, overviewBlur = true;
     bool floatingTaskbar = true;
     bool openAll = false;       // the open apps: every window, not only the minimized ones
-    bool windowButtons = true;  // of a window that lies under the bar
     bool minimizedOwn = false;  // the icon of a minimized window only on the bar of its display
     bool explorerEnabled=true,explorerMotion=true;
     bool folderIcons=true,classicMenu=true,taskManager=true,copyWindow=true,terminalTheme=false;
-    bool transparentMode=false,runPanel=true,trayPanel=true,explorerDialogs=true;
+    bool transparentMode=false,runPanel=true,trayPanel=false,explorerDialogs=true;
     std::wstring runPosition=L"top",quietApps;
     int focusedOpacity=95,unfocusedOpacity=85;
     std::wstring opaqueApps;
@@ -7549,7 +7553,7 @@ struct Config {
     std::wstring swipes[6];  // three fingers sideways, up, down, then four
 } C;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0.1r5";
+constexpr wchar_t kRelease[] = L"v1.0.1r6";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -7622,7 +7626,7 @@ void LoadConfig() {
     c.transparentMode=BoolSetting(L"transparentMode",false);
     c.runPanel=BoolSetting(L"runPanel",true);
     c.runPosition=Setting(L"runPosition",L"top");
-    c.trayPanel=BoolSetting(L"trayPanel",true);
+    c.trayPanel=BoolSetting(L"trayPanel",false);
     c.explorerDialogs=BoolSetting(L"explorerDialogs",true);
     c.quietApps=Setting(L"quietApps");
     c.focusedOpacity=IntSetting(L"focusedOpacity",95,30,100);
@@ -7632,7 +7636,6 @@ void LoadConfig() {
     c.autoHide=BoolSetting(L"autoHideBar",false);
     c.parts=BoolSetting(L"revealParts",false);
     c.push=BoolSetting(L"pushWindows",false);
-    c.windowButtons=BoolSetting(L"windowButtons",true);
     c.barStyle = Setting(L"barStyle", L"hug");
     c.panelStyle = Setting(L"panelStyle", L"float");
     c.panelLink = BoolSetting(L"panelLink", true);
@@ -11163,6 +11166,7 @@ std::wstring Roman(int n) {
 // Group background per bar style: filled (hug/rect/float), outlined pills, or nothing.
 bool FlatBar() { return C.barLook == L"transparent" || C.barLook == L"simplePills"; }
 bool PillBar() { return C.barLook == L"pills" || C.barLook == L"simplePills" || C.barLook == L"pillsGlass"; }
+bool PartsAlone() { return C.parts && PillBar(); }  // a bar in one piece would look cut off
 // ---------------------------------------------------------------- do not disturb (the shell's own)
 // Middle click on the notification button. Pop-up cards stay away (reminders, alarms and calls still come) and, with
 // dndSilence, their sounds too. Saved in the mod's storage. The cards part (Explorer, ShellExperienceHost) reads it
@@ -12305,86 +12309,6 @@ void Logo(float x,float y,float size,Col c){
     for(float e:logoEyes)G.dc->FillEllipse({{e,logoEyeY},eye,eye},G.brush.Get());
     G.dc->SetTransform(was);
 }
-// ---- A window whose title bar lies under the bar cannot be reached: the bar shows its buttons, in the same corner.
-constexpr UINT WM_WINDOW_BUTTON = WM_APP + 371;  // wp: WindowButton, lp: the window
-enum WindowButton { WinClose, WinSize, WinMinimize, WinCarry };
-struct Covered {
-    HWND h = nullptr;
-    bool zoomed = false, sizes = false, minimizes = false;
-    bool locked = false;  // runs as administrator: out of reach, and the bar leaves its buttons alone
-    double looked = -1e9;
-    bool Same(const Covered& o) const { return h == o.h && zoomed == o.zoomed && sizes == o.sizes && minimizes == o.minimizes && locked == o.locked; }
-};
-[[clang::no_destroy]] std::map<int, Covered> g_covered;  // by display
-const Covered* CoveredOn(int mon) {
-    auto it = g_covered.find(mon);
-    return it != g_covered.end() && it->second.h && !it->second.locked ? &it->second : nullptr;
-}
-// Windows' own signs for them, as lines: the same with every icon pack.
-void WindowSign(WindowButton what, float x, float y, bool zoomed, Col c) {
-    Upright upright(x, y);
-    G.brush->SetColor(c.d2d());
-    auto line = [&](float a, float b, float d, float e) { G.dc->DrawLine({x + a, y + b}, {x + d, y + e}, G.brush.Get(), 1.3f); };
-    if (what == WinClose) { line(-4.5f, -4.5f, 4.5f, 4.5f); line(4.5f, -4.5f, -4.5f, 4.5f); }
-    else if (what == WinMinimize) line(-5, 0, 5, 0);
-    else if (!zoomed) G.dc->DrawRoundedRectangle({R(x - 4.5f, y - 4.5f, 9, 9), 1.5f, 1.5f}, G.brush.Get(), 1.3f);
-    else {
-        G.dc->DrawRoundedRectangle({R(x - 5, y - 2.5f, 7.5f, 7.5f), 1.5f, 1.5f}, G.brush.Get(), 1.3f);
-        line(-2, -5, 3.5f, -5);
-        line(5, -3.5f, 5, 2);
-        G.dc->DrawLine({x + 3.5f, y - 5}, {x + 5, y - 3.5f}, G.brush.Get(), 1.3f);
-    }
-}
-// At the end of the bar that is in the upper right corner of the display. Returns the room they take.
-float DrawWindowButtons(Surface& s, float W, float m) {
-    const Covered* c = CoveredOn(s.mon);
-    static std::map<int, float> last;
-    // A bar that slides in has them already; one that is always there makes room for them.
-    const float there = C.autoHide ? float(c != nullptr) : Animate(Key("window-buttons", s.mon), c ? 1.f : 0.f, 240, kEmphDecel);
-    if (!c) return last[s.mon] * there;
-    WindowButton all[3]{WinClose};
-    int n = 1;
-    if (c->sizes) all[n++] = WinSize;
-    if (c->minimizes) all[n++] = WinMinimize;
-    constexpr float step = 36;
-    const float room = n * step + 8, inner = C.barLook == L"float" || C.barLook == L"floatGlass" ? 8.f : 4.f;
-    last[s.mon] = room + inner;
-    const bool first = Vertical();  // on the right edge the corner is where the bar begins
-    const float top = m, h = Hb(), cy = top + h / 2, from = first ? m + inner : W - m - inner - room, a = std::clamp(there, 0.f, 1.f);
-    if (PillBar()) Group(R(from, top + 4, room, h - 8));
-    for (int i = 0; i < n; i++) {
-        const float x = first ? from + 4 + i * step : from + room - 4 - (i + 1) * step;
-        // As far as the edge of the screen, the close button also into the corner: nobody has to aim.
-        D2D1_RECT_F hit{x, 0, x + step, h + 2 * m};
-        if (!i) (first ? hit.left : hit.right) = first ? 0.f : W;
-        const bool over = Hover(hit) && a > .5f, down = over && s.in.down;
-        if (over) {
-            s.hand = true;
-            Fill(R(x + 2, cy - 13, step - 4, 26), 13, all[i] == WinClose ? T.error.alpha(down ? .8f : 1) : T.onLayer0.alpha(down ? .16f : .09f));
-        }
-        WindowSign(all[i], x + step / 2, cy, c->zoomed, (over && all[i] == WinClose ? T.onError : T.onLayer0).alpha(a));
-        if (Clicked(hit)) PostMessageW(g_msgWnd, WM_WINDOW_BUTTON, all[i], (LPARAM)c->h);
-    }
-    return last[s.mon] * a;
-}
-// Where nothing is on the bar it is the title bar: a double click changes the size, and pulled away from the edge the window
-// comes along. x: where the parts are measured.
-void TitleOfWindow(Surface& s, const BarPlan& plan, float taken, float W) {
-    const Covered* c = CoveredOn(s.mon);
-    if (!c) return;
-    auto free = [&](float x) {
-        if (Vertical() ? x * plan.scale < taken : x * plan.scale > W - taken) return false;
-        for (int i = 0; i < BCount; i++) if (plan.w[i] > 0 && x > plan.x[i] - 3 && x < plan.x[i] + plan.w[i] + 3) return false;
-        return true;
-    };
-    static struct { double at = -1e9; float x = 0; HWND h = nullptr; } last;
-    if (s.in.click && c->sizes && free(s.in.cx) && std::abs(s.in.cx - s.in.px) < 6) {
-        const bool twice = last.h == c->h && NowMs() - last.at < GetDoubleClickTime() && std::abs(last.x - s.in.cx) < 8;
-        last = {twice ? -1e9 : NowMs(), s.in.cx, c->h};
-        if (twice) PostMessageW(g_msgWnd, WM_WINDOW_BUTTON, WinSize, (LPARAM)c->h);
-    }
-    if (s.in.down && c->zoomed && free(s.in.px) && std::abs(s.in.y - s.in.py) > 10) PostMessageW(g_msgWnd, WM_WINDOW_BUTTON, WinCarry, (LPARAM)c->h);
-}
 void DrawBar(Surface& s) {
     // Keep hit testing, tray dragging and the layout editor in a common along-edge coordinate space.
     auto turn=[&](float& x,float& y){float u=x;x=y;y=s.W()-u;};
@@ -12485,8 +12409,7 @@ void DrawBar(Surface& s) {
     plan.w[BPower]=batW;
     plan.w[BTray]=!showTray?0:30+step*pinned.size()+full*open;
     plan.w[BStatus]=showStatus?iw+8:0;
-    const float buttons = DrawWindowButtons(s, W, m);
-    plan.arrange(bar.left+11+(Vertical()?buttons:0),bar.right-11-(Vertical()?0:buttons),simple?simpleOrder:barOrder,TextW(tmNow,17)+24+timerW,miniMode);
+    plan.arrange(bar.left+11,bar.right-11,simple?simpleOrder:barOrder,TextW(tmNow,17)+24+timerW,miniMode);
     float wsX=plan.x[BSpaces];
     float sx=plan.scale;
     auto mapAnchor=[&](D2D1_RECT_F a){a.left*=sx; a.right*=sx;return a;};
@@ -12884,7 +12807,6 @@ void DrawBar(Surface& s) {
         S.hoverKind = PopKind::None;
     }
     if (showMed && Clicked(br.media)) MediaCommand(0);
-    TitleOfWindow(s, plan, buttons + m, W);
     s.in.x=originalX; s.in.cx=originalCx; s.in.px=originalPx;
     s.traySplit*=sx;
     for (auto& hit:s.trayHits) hit.box=mapAnchor(hit.box);
@@ -13161,7 +13083,7 @@ void DrawMiniPanel(D2D1_RECT_F box) {
 void SyncMiniThumb() {
     auto* t=MiniById(miniPopup);
     if (!g_popup || !g_popup->shown || S.popKind!=PopKind::TaskPreview || S.popClosing ||
-        !t || NowMs()-S.popOpened<350) { DropMiniThumb(); return; }
+        !t || !IsWindowVisible(t->hwnd) || NowMs()-S.popOpened<350) { DropMiniThumb(); return; }
     if (thumbTask==t->id) return;
     DropMiniThumb();
     thumbTask=t->id;
@@ -13335,24 +13257,6 @@ bool WorkedWith(HWND h, HMONITOR hm, RECT& r) {
         if (!wcscmp(cls, shell)) return false;
     return true;
 }
-bool AsAdministrator(HWND h) {  // and the shell does not
-    auto elevated = [](HANDLE p) {
-        HANDLE token = nullptr;
-        TOKEN_ELEVATION level{};
-        DWORD size = 0;
-        const bool is = p && OpenProcessToken(p, TOKEN_QUERY, &token) && GetTokenInformation(token, TokenElevation, &level, sizeof(level), &size) && level.TokenIsElevated;
-        if (token) CloseHandle(token);
-        return is;
-    };
-    static const bool self = elevated(GetCurrentProcess());
-    if (self) return false;
-    DWORD pid = 0;
-    GetWindowThreadProcessId(h, &pid);
-    HANDLE p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
-    const bool is = !p || elevated(p);
-    if (p) CloseHandle(p);
-    return is;
-}
 // Where a window has its three buttons.
 RECT ButtonsOf(HWND h, const RECT& outer) {
     RECT r = outer;
@@ -13363,6 +13267,11 @@ RECT ButtonsOf(HWND h, const RECT& outer) {
     return r;
 }
 // The first window from the front whose buttons lie under this bar. bar: where it is when it is all there.
+struct Covered {
+    HWND h = nullptr;
+    double looked = -1e9;
+};
+[[clang::no_destroy]] std::map<int, Covered> g_covered;  // by display
 Covered FindCovered(HMONITOR hm, const RECT& bar) {
     struct Look { HMONITOR hm; RECT bar; Covered found; std::vector<RECT> above; } look{hm, bar};
     EnumWindows([](HWND h, LPARAM p) CALLBACK -> BOOL {
@@ -13373,7 +13282,7 @@ Covered FindCovered(HMONITOR hm, const RECT& bar) {
         const POINT middle{at.right - (at.bottom - at.top) * 3 / 4, (at.top + at.bottom) / 2};  // of the close button: a bar at the side covers no more
         const LONG style = GetWindowLongW(h, GWL_STYLE);
         if ((style & WS_SYSMENU) && IntersectRect(&both, &at, &l.bar) && PtInRect(&l.bar, middle) && std::none_of(l.above.begin(), l.above.end(), [&](auto& a) { return PtInRect(&a, middle); })) {
-            l.found = {h, IsZoomed(h) != FALSE, (style & WS_MAXIMIZEBOX) != 0, (style & WS_MINIMIZEBOX) != 0, AsAdministrator(h)};
+            l.found.h = h;
             return FALSE;
         }
         l.above.push_back(r);
@@ -13445,43 +13354,14 @@ RECT BarBounds(RECT r,int edge,int extent,int thickness) {
         default:return {r.left,r.top+extent-thickness,r.right,r.top+extent};
     }
 }
-// Looked at when the bar is there or about to come, ten times a second at most.
-Covered* LookUnder(int mon,const RECT& bar,double now,Surface* b){
+// Looked at when the bar is about to come, ten times a second at most.
+HWND LookUnder(int mon,const RECT& bar,double now){
     auto& c=g_covered[mon];
-    if(now-c.looked<100) return &c;
-    Covered next=FindCovered(g_mons[mon].hm,bar);
-    next.looked=now;
-    if(!next.Same(c)) b->dirty=true;
-    c=next;
-    return &c;
-}
-// The window goes along with the pointer after it was pulled off the bar.
-struct { HWND h=nullptr; float part=.5f; double since=0; } g_carry;
-void CarryStep(POINT p){
-    if(!g_carry.h) return;
-    RECT r{};
-    if(!IsWindow(g_carry.h) || NowMs()-g_carry.since>60000){ g_carry.h=nullptr; return; }
-    if(IsZoomed(g_carry.h) || !GetWindowRect(g_carry.h,&r)) return;  // it is on its way to its old size
-    const int w=r.right-r.left,high=MulDiv(15,std::max(96u,GetDpiForWindow(g_carry.h)),96);
-    SetWindowPos(g_carry.h,nullptr,p.x-int(w*g_carry.part),p.y-high,0,0,SWP_NOSIZE|SWP_NOZORDER|SWP_NOACTIVATE|SWP_ASYNCWINDOWPOS);
-}
-void OnWindowButton(int what,HWND h){
-    if(!IsWindow(h) || std::none_of(g_covered.begin(),g_covered.end(),[&](auto& c){return c.second.h==h;})) return;
-    if(what==WinCarry){
-        // In a tiled workspace its place is not the mouse's.
-        if(g_carry.h || !IsZoomed(h) || (g_tiling.wnd && (UINT_PTR)GetPropW(g_tiling.wnd,L"WP.Mode")!=2)) return;
-        POINT p{};
-        GetCursorPos(&p);
-        const RECT& m=g_mons[MonAt(p)].rc;
-        g_carry={h,std::clamp(float(p.x-m.left)/std::max(1L,m.right-m.left),.05f,.95f),NowMs()};
-        ShowWindowAsync(h,SW_RESTORE);
-        ForceForeground(h);
-        return;
+    if(now-c.looked>=100){
+        c=FindCovered(g_mons[mon].hm,bar);
+        c.looked=now;
     }
-    // The same as a click on the window's own button. It may ask before it closes.
-    if(!PostMessageW(h,WM_SYSCOMMAND,what==WinClose?SC_CLOSE:what==WinMinimize?SC_MINIMIZE:IsZoomed(h)?SC_RESTORE:SC_MAXIMIZE,0)) ShowMessage(L"Cannot close window",{});
-    else if(what==WinSize) ForceForeground(h);
-    for(auto& c:g_covered) c.second.looked=-1e9;
+    return c.h;
 }
 #ifdef WP_TEST
 bool testHeld=false;
@@ -13511,23 +13391,19 @@ void PlaceAt(POINT cursor,double now){
         int cuts[]={0,b->cuts[0]?b->cuts[0]:length/3,b->cuts[1]?b->cuts[1]:2*length/3,length};
         bool inside=along>=0 && along<length && dist>=0;
         bool touched=inside && dist<(b->reveal>0?barPx+3:3);
-        if(C.windowButtons && (edge==0 || edge==3) && (!C.autoHide || touched || b->reveal>0)){
-            const Covered* c=LookUnder((int)i,BarBounds(mon.rc,edge,barPx,barPx),now,b);
-            // The buttons of a program that runs as administrator do nothing for the shell. A hidden bar does not come there, so
-            // the window's own can be reached.
-            if(touched && c->locked && b->reveal<=0){
-                const RECT at=ButtonsOf(c->h,mon.rc);
-                touched=vert?cursor.y>=at.bottom:cursor.x<at.left;
-            }
-        } else g_covered.erase((int)i);
+        // The buttons of a window have to stay in reach: a hidden bar does not come there.
+        HWND under=C.autoHide && touched && b->reveal<=0 && (edge==0 || edge==3)?LookUnder((int)i,BarBounds(mon.rc,edge,barPx,barPx),now):nullptr;
+        if(under){
+            const RECT at=ButtonsOf(under,mon.rc);
+            touched=vert?cursor.y>=at.bottom || cursor.y<at.top:cursor.x<at.left || cursor.x>at.right;
+        }
         if(C.autoHide && b->reveal<=0){
             // Not while something is dragged: a window goes to the edge to be maximized or snapped there. And over the title bar of a
             // window the pointer has to stay for a moment, else the tabs of a browser could hardly be clicked.
             static std::map<int,double> since;
-            const Covered* c=CoveredOn((int)i);
             if(!touched || MouseHeld()) since.erase((int)i);
             else since.try_emplace((int)i,now);
-            if(touched) touched=since.contains((int)i) && now-since[(int)i]>=(c?150:0);
+            if(touched) touched=since.contains((int)i) && now-since[(int)i]>=(under?150:0);
         }
         if(touched){
             b->hoverTime=now+310;
@@ -13542,8 +13418,9 @@ void PlaceAt(POINT cursor,double now){
         b->frameTime=now;
         b->reveal=C.autoHide?std::clamp(b->reveal+(visible?step:-step),0.f,1.f):1.f;
         int extent=int(std::lround(barPx*b->reveal*b->reveal*(3-2*b->reveal)));
-        int lo=C.autoHide && C.parts?cuts[b->zone]:0;
-        int hi=C.autoHide && C.parts?cuts[b->zone+1]:length;
+        const bool parts=C.autoHide && PartsAlone();
+        int lo=parts?cuts[b->zone]:0;
+        int hi=parts?cuts[b->zone+1]:length;
         bool full = MonitorFullscreen((int)i, visible || b->reveal > 0);
         if (full) {
             Hide(g_ms[i].bar);
@@ -15177,7 +15054,6 @@ LRESULT CALLBACK SurfaceProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             }
             s->in.inside = true;
             s->dirty = true;
-            if (s->kind == Kind::Bar) CarryStep({s->rc.left + GET_X_LPARAM(lp), s->rc.top + GET_Y_LPARAM(lp)});
             return 0;
         }
         case WM_MOUSELEAVE:
@@ -15198,11 +15074,6 @@ LRESULT CALLBACK SurfaceProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             // A completed drag keeps its original icon through mouse capture.
         case WM_LBUTTONUP:
             ReleaseCapture();
-            if (g_carry.h) {  // let go where it is; that was no click
-                CarryStep({s->rc.left + GET_X_LPARAM(lp), s->rc.top + GET_Y_LPARAM(lp)});
-                g_carry.h = nullptr;
-                s->in.down = false;
-            }
             if (s->in.down) {
                 s->in.click = true;
                 s->in.cx = GET_X_LPARAM(lp) / sc;
@@ -15951,7 +15822,6 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (wp == SPI_SETDESKWALLPAPER) AskWallpaper(true);  // perhaps the user has chosen one
             return 0;
         case WM_APP + 370: OnWallpaper(wp); return 0;  // PebbleWall::kSays
-        case WM_WINDOW_BUTTON: OnWindowButton((int)wp, (HWND)lp); return 0;
         case WM_DISPLAYCHANGE:
         case WM_DPICHANGED:
             SetTimer(h, TIMER_REBUILD, 300, nullptr);
@@ -21690,7 +21560,7 @@ void DrawWorkspaces(Surface& s, std::vector<OvWs>& list, float t, float top) {
             }
             // Live pictures are drawn over everything of ours: one under a dragged still picture makes way.
             bool covered = OD.moving && !OD.live && wr.left < ghost.right && ghost.left < wr.right && wr.top < ghost.bottom && ghost.top < wr.bottom;
-            if (x.thumb) thumb(x.thumb, wr, t > 0.6f && !covered);
+            if (x.thumb) thumb(x.thumb, wr, t > 0.6f && !covered && IsWindowVisible(x.hwnd));  // of a hidden one Windows shows a white plate
             if (x.thumb && !covered) Fill(wr, 6, T.layer2);
             else card(x.hwnd, wr, x.preview.Get());
         }
@@ -21703,10 +21573,10 @@ void DrawWorkspaces(Surface& s, std::vector<OvWs>& list, float t, float top) {
         card(OD.hwnd, ghost, OD.preview.Get());
         Stroke(ghost, 6, T.primary, 2);
         if (!twin) {
-            for (auto& w : list) for (auto& x : w.wins) if (x.hwnd == OD.hwnd && x.thumb) thumb(x.thumb, ghost, true, .92f);
+            for (auto& w : list) for (auto& x : w.wins) if (x.hwnd == OD.hwnd && x.thumb) thumb(x.thumb, ghost, IsWindowVisible(x.hwnd), .92f);
         } else if (OD.live) {
             if (!g_twinGhost) DwmRegisterThumbnail(s.hwnd, OD.hwnd, &g_twinGhost);
-            if (g_twinGhost) thumb(g_twinGhost, ghost, true, .92f);
+            if (g_twinGhost) thumb(g_twinGhost, ghost, IsWindowVisible(OD.hwnd), .92f);
         }
     }
 }
@@ -22699,6 +22569,7 @@ void AltArrange(float W, float H) {
 // ---- drawing
 void AltThumb(AltItem& it, size_t slot, D2D1_RECT_F r, float from, float to, float alpha, bool visible, float sc) {
     if (it.thumbs.size() <= slot) it.thumbs.resize(slot + 1);
+    visible = visible && IsWindowVisible(it.hwnd);  // of a hidden one Windows shows a white plate
     if (!it.thumbs[slot] && (!visible || FAILED(DwmRegisterThumbnail(g_alt->hwnd, it.hwnd, &it.thumbs[slot])))) return;
     DWM_THUMBNAIL_PROPERTIES p{DWM_TNP_RECTDESTINATION | DWM_TNP_RECTSOURCE | DWM_TNP_VISIBLE | DWM_TNP_OPACITY | DWM_TNP_SOURCECLIENTAREAONLY};
     p.rcDestination = {(LONG)std::lround(r.left * sc), (LONG)std::lround(r.top * sc), (LONG)std::lround(r.right * sc), (LONG)std::lround(r.bottom * sc)};
@@ -23099,39 +22970,23 @@ const std::vector<CPage>& Pages() {
             {L"Colors", ic::palette, {
                 {L"palette", CT::Chips, L"Color scheme", nullptr, {{L"orchid", L"Orchid"}, {L"ocean", L"Ocean"}, {L"forest", L"Forest"}, {L"sunset", L"Sunset"}, {L"rose", L"Rose"}, {L"teal", L"Teal"}, {L"crimson", L"Crimson"}, {L"monochrome", L"Monochrome"}, {L"amoled", L"AMOLED"}}},
                 {L"theme", CT::Chips, L"Dark or light", nullptr, {{L"dark", L"Dark"}, {L"light", L"Light"}}},
-            }},
-            {L"Dark and light by the clock", ic::schedule, {
                 {L"opt:theme", CT::Custom, L"Dark theme by the clock", ic::dark_mode},
             }},
-            {L"Language", ic::info, {
-                {L"language", CT::Chips, L"Language", nullptr, {{L"auto", L"Same as Windows"}, {L"en", L"English"}, {L"de", L"Deutsch"}, {L"fr", L"Français"}, {L"tr", L"Türkçe"}, {L"zh", L"简体中文"}, {L"ja", L"日本語"}, {L"ko", L"한국어"}, {L"es", L"Español"}, {L"it", L"Italiano"}, {L"ru", L"Русский"}, {L"hi", L"हिन्दी"}, {L"pt", L"Português (Brasil)"}}},
-            }},
-            {L"Transparent windows", ic::picture_in_picture, {
-                {L"transparentMode", CT::Switch, L"See through windows", ic::picture_in_picture},
-                {L"focusedOpacity", CT::Spin, L"Focused window (%)", ic::check_circle, {}, 30, 100, 5},
-                {L"unfocusedOpacity", CT::Spin, L"Other windows (%)", ic::grid_view, {}, 30, 100, 5},
-                {L"transparentBlur", CT::Switch, L"Blur what is behind them", ic::grid_view},
-                {L"opaqueApps", CT::Text, L"Apps that stay solid (vlc.exe, ...)", nullptr},
-                {L"glassNote", CT::Note, L"Videos and games stay solid.", nullptr},
-            }},
-            {L"Windows without the focus", ic::dark_mode, {
-                {L"dimInactive", CT::Chips, L"Darken them", nullptr, {{L"off",L"Off"}, {L"pct1",L"1%"}, {L"pct2",L"2%"}, {L"pct3",L"3%"}, {L"pct4",L"4%"}, {L"pct5",L"5%"}, {L"pct10",L"10%"}, {L"pct15",L"15%"}, {L"pct20",L"20%"}, {L"pct25",L"25%"}, {L"pct30",L"30%"}}},
-            }},
             {L"Font and icons", ic::edit, {
-                {L"fontFamily", CT::Text, L"Font", nullptr},
                 {L"iconStyle", CT::Chips, L"Icons", nullptr, {{L"rounded", L"Rounded"}, {L"roundedFilled", L"Rounded, filled"}, {L"ionicons", L"Ionicons"}, {L"ioniconsFilled", L"Ionicons, filled"}, {L"phosphor", L"Phosphor"}, {L"phosphorFilled", L"Phosphor, filled"}, {L"fluent", L"Fluent"}, {L"fluentFilled", L"Fluent, filled"}}},
+                {L"fontFamily", CT::Text, L"Font", nullptr},
                 {L"screenCorners", CT::Switch, L"Round the corners of the screen", ic::fullscreen},
             }},
-            {L"Sizes", ic::open_with, {
+            {L"Panels", ic::open_with, {
                 {L"panelScale", CT::Chips, L"Size of panels", nullptr, {{L"pct100",L"100%"},{L"pct90",L"90%"},{L"pct80",L"80%"},{L"pct70",L"70%"}}},
                 {L"popupScale", CT::Spin, L"Size of small pop-ups (%)", ic::open_with, {}, 50, 150, 5},
                 {L"sidebarWidth", CT::Spin, L"Width of the notification center", ic::dock_to_right, {}, 320, 700, 10},
-            }},
-            {L"Drawing", ic::graphic_eq, {
-                {L"overviewBlur", CT::Switch, L"Blur what is behind search and workspaces", ic::grid_view},
                 {L"frameRate", CT::Spin, L"Frame rate of the shell (0 = monitor)", ic::graphic_eq, {}, 0, 360, 10},
             }},
-        }, L"Colors, fonts, sizes and transparency."},
+            {L"Language", ic::language, {
+                {L"language", CT::Chips, L"Language", nullptr, {{L"auto", L"Same as Windows"}, {L"en", L"English"}, {L"de", L"Deutsch"}, {L"fr", L"Français"}, {L"tr", L"Türkçe"}, {L"zh", L"简体中文"}, {L"ja", L"日本語"}, {L"ko", L"한국어"}, {L"es", L"Español"}, {L"it", L"Italiano"}, {L"ru", L"Русский"}, {L"hi", L"हिन्दी"}, {L"pt", L"Português (Brasil)"}}},
+            }},
+        }, L"Colors, fonts and sizes."},
         {L"Wallpaper", ic::wallpaper, {
             {L"", nullptr, {
                 {L"wallpaper", CT::Custom, L"Wallpaper", ic::wallpaper},
@@ -23145,7 +23000,8 @@ const std::vector<CPage>& Pages() {
                 {L"autoHideBar",CT::Switch,L"Hide the bar until the pointer reaches the edge",ic::dashboard},
                 {L"revealParts",CT::Switch,L"Reveal sections independently",ic::widgets},
                 {L"pushWindows",CT::Switch,L"Move tiled windows",ic::grid_view},
-                {L"windowButtons",CT::Switch,L"Window buttons where the bar covers them",ic::close},
+                {L"mainMonitor", CT::Chips, L"Main monitor (numbered left to right)", nullptr, {{L"system",L"Windows primary"}, {L"1",L"Monitor 1"}, {L"2",L"Monitor 2"}, {L"3",L"Monitor 3"}}},
+                {L"secondaryBar", CT::Chips, L"Bar on the other monitors", nullptr, {{L"full",L"Full"}, {L"simple",L"Simple"}}},
             }},
             {L"How it looks", ic::palette, {
                 {L"barStyle", CT::Chips, L"Shape", nullptr, {{L"hug",L"Hug"}, {L"float",L"Float"}, {L"rect",L"Rect"}, {L"simplePills",L"Pills"}, {L"pills",L"Pills (Modern)"}, {L"transparent",L"Transparent"}, {L"floatGlass",L"Float (Glass)"}, {L"rectGlass",L"Rect (Glass)"}, {L"pillsGlass",L"Pills (Glass)"}}},
@@ -23156,21 +23012,15 @@ const std::vector<CPage>& Pages() {
             }},
             {L"Taskbar and tray", ic::apps, {
                 {L"hideTaskbar", CT::Switch, L"Hide Windows' own taskbar", ic::picture_in_picture},
+                {L"trayPanel", CT::Switch, L"How the tray opens", ic::apps, {{L"0",L"Slide out"},{L"1",L"Open as a panel"}}},
                 {L"tray:icons", CT::Custom, L"Tray icons", ic::apps},
-                {L"trayPanel", CT::Switch, L"How the tray opens", ic::apps, {{L"1",L"Open as a panel"},{L"0",L"Slide out"}}},
-            }},
-            {L"Monitors", ic::monitor, {
-                {L"mainMonitor", CT::Chips, L"Main monitor (numbered left to right)", nullptr, {{L"system",L"Windows primary"}, {L"1",L"Monitor 1"}, {L"2",L"Monitor 2"}, {L"3",L"Monitor 3"}}},
-                {L"secondaryBar", CT::Chips, L"Bar on the other monitors", nullptr, {{L"full",L"Full"}, {L"simple",L"Simple"}}},
             }},
             {L"", nullptr, {
                 {L"bar:order", CT::Custom, L"Parts and buttons of the bar", ic::swap_horiz},
             }, 1},
-            {L"Open apps", ic::apps, {
+            {L"Open apps and workspaces", ic::apps, {
                 {L"openApps", CT::Chips, L"The open apps show", nullptr, {{L"minimized", L"Minimized windows"}, {L"all", L"All windows"}}},
                 {L"minimizedOn", CT::Chips, L"Minimized apps on", nullptr, {{L"every", L"Every display"}, {L"own", L"The display where the window was"}}},
-            }, 1},
-            {L"Workspaces", ic::grid_view, {
                 {L"workspaceStyle", CT::Chips, L"How workspaces look", nullptr, {{L"icons", L"App icons"}, {L"numbers", L"Numbers"}, {L"roman", L"Roman"}, {L"dots", L"Dots"}}},
             }, 1},
             {L"Clock", ic::schedule, {
@@ -23216,36 +23066,43 @@ const std::vector<CPage>& Pages() {
                 {L"windowMode", CT::Chips, L"How windows are placed", nullptr, {{L"tiling", L"Tiling (arranged)"}, {L"floating", L"Floating (Windows default)"}}},
                 {L"innerGap", CT::Spin, L"Space between windows (px)", ic::open_with, {}, 0, 80, 2},
                 {L"outerGap", CT::Spin, L"Space at the screen edges (px)", ic::fullscreen, {}, 0, 80, 2},
-                {L"fullscreenMode", CT::Chips, L"A fullscreen window", nullptr, {{L"autoHide", L"Covers the bar"}, {L"padded", L"Leaves the bar visible"}}},
-                {L"floatNonResizable", CT::Switch, L"Leave windows that can't be resized floating", ic::picture_in_picture},
+                {L"fullscreenMode", CT::Chips, L"Fullscreen (Win+F)", nullptr, {{L"autoHide", L"Covers the bar"}, {L"padded", L"Leaves the bar visible"}}},
                 {L"openAtPointer", CT::Switch, L"New windows open where the pointer is", ic::open_with},
+                {L"floatNonResizable", CT::Switch, L"Leave windows that can't be resized floating", ic::picture_in_picture},
+                {L"floatsOnTop", CT::Switch, L"Keep floating windows above tiled ones", ic::picture_in_picture},
+            }},
+            {L"Focus and border", ic::check_circle, {
+                {L"focusBorders", CT::Switch, L"Border around the focused window", ic::check_circle},
+                {L"inactiveBorders", CT::Switch, L"Border around the others", ic::grid_view},
+                {L"borderStyle", CT::Chips, L"Border thickness", nullptr, {{L"thin", L"Thin"}, {L"thick", L"Thick"}}},
+                {L"borderWidth", CT::Spin, L"Thickness of the thick border (px)", ic::open_with, {}, 2, 16, 1},
+                {L"dimInactive", CT::Spin, L"Darken windows without the focus (%)", ic::dark_mode, {}, 0, 30, 1},
+                {L"focusFollowsCursor", CT::Switch, L"Focus the window under the pointer", ic::open_with},
+                {L"cursorFollowsFocus", CT::Switch, L"Move the pointer to the focused window", ic::open_with},
+            }},
+            {L"Transparent windows", ic::picture_in_picture, {
+                {L"transparentMode", CT::Switch, L"See through windows", ic::picture_in_picture},
+                {L"focusedOpacity", CT::Spin, L"Focused window (%)", ic::check_circle, {}, 30, 100, 5},
+                {L"unfocusedOpacity", CT::Spin, L"Other windows (%)", ic::grid_view, {}, 30, 100, 5},
+                {L"transparentBlur", CT::Switch, L"Blur what is behind them", ic::grid_view},
+                {L"opaqueApps", CT::Text, L"Apps that stay solid (vlc.exe, ...)", nullptr},
+                {L"glassNote", CT::Note, L"Videos and games stay solid.", nullptr},
             }},
             {L"Games", ic::auto_awesome, {
                 {L"leaveGames", CT::Switch, L"Leave games alone", ic::check_circle},
                 {L"games:apps", CT::Custom, L"Which apps are games", ic::apps},
                 {L"gameNote", CT::Note, L"Games are found by themselves. They are never arranged or resized, and the bar stays hidden while one fills the screen.", nullptr},
-            }},
-            {L"Focus", ic::check_circle, {
-                {L"focusBorders", CT::Switch, L"Border around the focused window", ic::check_circle},
-                {L"inactiveBorders", CT::Switch, L"Border around the others", ic::grid_view},
-                {L"borderStyle", CT::Chips, L"Border thickness", nullptr, {{L"thin", L"Thin"}, {L"thick", L"Thick"}}},
-                {L"borderWidth", CT::Spin, L"Thickness of the thick border (px)", ic::open_with, {}, 2, 16, 1},
-                {L"focusFollowsCursor", CT::Switch, L"Focus the window under the pointer", ic::open_with},
-                {L"floatsOnTop", CT::Switch, L"Keep floating windows above tiled ones", ic::picture_in_picture},
-                {L"cursorFollowsFocus", CT::Switch, L"Move the pointer to the focused window", ic::open_with},
-            }},
+            }, 0, true},
             {L"While dragging", ic::open_with, {
                 {L"showDropHint", CT::Switch, L"Show where a dragged window will land", ic::grid_view},
                 {L"squareDropHint", CT::Switch, L"Square corners", ic::dashboard},
                 {L"dropRadius", CT::Spin, L"Corner radius (px)", ic::tune, {}, 1, 80, 1},
-            }},
-            {L"Animations", ic::auto_awesome, {
+            }, 0, true},
+            {L"Animations", ic::timer, {
                 {L"smoothResize", CT::Switch, L"Smooth window motion", ic::auto_awesome},
-                {L"layoutCurve", CT::Chips, L"Motion when rearranging", nullptr, {{L"material", L"Standard"}, {L"quick", L"Quick"}, {L"smooth", L"Smooth"}, {L"easeIn", L"Slow start"}, {L"easeOut", L"Slow end"}, {L"easeInOut", L"Slow start and end"}, {L"linear", L"Even"}, {L"spring", L"Springy"}}},
                 {L"disableWindowAnimations", CT::Switch, L"No window animations", ic::auto_awesome},
                 {L"disableWorkspaceSlides", CT::Switch, L"No sliding between workspaces", ic::swap_horiz},
-            }},
-            {L"Animation times", ic::timer, {
+                {L"layoutCurve", CT::Chips, L"Motion when rearranging", nullptr, {{L"material", L"Standard"}, {L"quick", L"Quick"}, {L"smooth", L"Smooth"}, {L"easeIn", L"Slow start"}, {L"easeOut", L"Slow end"}, {L"easeInOut", L"Slow start and end"}, {L"linear", L"Even"}, {L"spring", L"Springy"}}},
                 {L"closeMs", CT::Spin, L"Closing a window (ms)", ic::timer, {}, 20, 2000, 20},
                 {L"layoutMs", CT::Spin, L"Rearranging (ms)", ic::timer, {}, 20, 2000, 20},
                 {L"swapMs", CT::Spin, L"Swapping two windows (ms)", ic::timer, {}, 20, 2000, 20},
@@ -23265,19 +23122,21 @@ const std::vector<CPage>& Pages() {
             }},
             {L"Windows in it", ic::apps, {
                 {L"altTabWindows", CT::Chips, L"Show", nullptr, {{L"screen", L"Windows on the screens"}, {L"monitor", L"Only this monitor"}, {L"all", L"Every workspace"}}},
-                {L"altTabMonitor", CT::Chips, L"It opens on", nullptr, {{L"pointer", L"The monitor with the pointer"}, {L"active", L"The monitor in use"}}},
                 {L"altTabExclude", CT::Text, L"Apps to leave out (vlc.exe, ...)", nullptr},
             }},
             {L"Behavior", ic::tune, {
+                {L"altTabMonitor", CT::Chips, L"It opens on", nullptr, {{L"pointer", L"The monitor with the pointer"}, {L"active", L"The monitor in use"}}},
                 {L"altTabDelay", CT::Spin, L"Wait before it shows (ms)", ic::timer, {}, 0, 500, 20},
                 {L"altTabClose", CT::Switch, L"Close windows from it", ic::close},
                 {L"altTabNote", CT::Note, L"Tab goes on, Shift+Tab goes back. Arrow keys and the mouse wheel work too. Delete, the middle button or the X closes a window, Esc cancels. Ctrl+Alt+Tab keeps it open.", nullptr},
             }},
         }, L"How the window switcher looks and what it lists."},
         {L"Workspaces", ic::grid_view, {
-            {L"Search and workspaces", ic::search, {
+            {L"Search and the Windows key", ic::search, {
+                {L"replaceStart", CT::Switch, L"Replace the Windows Start menu", ic::keyboard},
                 {L"splitSearch", CT::Switch, L"Search and workspaces open", ic::search, {{L"0", L"Together, on one screen"}, {L"1", L"Separately"}}},
                 {L"winKeyOpens", CT::Chips, L"The Windows key opens", nullptr, {{L"search", L"Search"}, {L"workspaces", L"Workspaces"}}},
+                {L"overviewBlur", CT::Switch, L"Blur what is behind search and workspaces", ic::grid_view},
                 {L"fileSearch", CT::Switch, L"Find files too", ic::search},
                 {L"fileFolders", CT::Text, L"More folders to search (C:\\Work; ...)", nullptr},
                 {L"fileNote", CT::Note, L"Files are found by name in your own folder and on your other drives, without Windows' search service.", nullptr},
@@ -23295,6 +23154,7 @@ const std::vector<CPage>& Pages() {
                 {L"notificationCorner", CT::Chips, L"Corner", nullptr, {{L"topRight",L"Top right"},{L"topLeft",L"Top left"},{L"bottomRight",L"Bottom right"},{L"bottomLeft",L"Bottom left"}}},
                 {L"notificationSize", CT::Spin, L"Size (%)", ic::open_with, {}, 50, 150, 5},
                 {L"remoteAvatars", CT::Switch, L"Download profile pictures from the internet", ic::notifications},
+                {L"lockKeys", CT::Switch, L"Show Caps, Num and Scroll Lock when they change", ic::keyboard},
                 {L"previewCard", CT::Preview, L"Show an example", ic::notifications_active},
             }},
             {L"Do not disturb", ic::do_not_disturb_on, {
@@ -23305,33 +23165,24 @@ const std::vector<CPage>& Pages() {
         }, L"Pop-ups and do not disturb."},
         {L"Shortcuts", ic::keyboard, {
             {L"Panels", ic::dashboard, {
-                {L"replaceStart", CT::Switch, L"Replace the Windows Start menu", ic::keyboard},
                 {L"overviewShortcut", CT::Key, L"Workspaces", ic::grid_view},
                 {L"searchShortcut", CT::Key, L"Search", ic::search},
                 {L"sidebarShortcut", CT::Key, L"Notification center", ic::notifications},
                 {L"sessionShortcut", CT::Key, L"Session screen", ic::lock},
                 {L"clipboardShortcut", CT::Key, L"Clipboard history", ic::content_paste},
                 {L"keysShortcut", CT::Key, L"Shortcut list", ic::keyboard},
-            }},
+            }, 0, true},
             {L"Apps", ic::apps, {
                 {L"keys:apps", CT::Keys, L"Shortcuts that open an app", nullptr},
-            }},
-            {L"Lock keys", ic::lock, {
-                {L"lockKeys", CT::Switch, L"Show Caps, Num and Scroll Lock when they change", ic::keyboard},
-            }},
+            }, 0, true},
             {L"Mouse", ic::open_with, {
-                {L"mouseMove", CT::Switch, L"Win + left button drags a window", ic::open_with},
-                {L"mouseResize", CT::Switch, L"Win + right button resizes a window", ic::fullscreen},
+                {L"mouseMove", CT::Switch, L"Drag a window with the left button", ic::open_with},
+                {L"mouseResize", CT::Switch, L"Resize a window with the right button", ic::fullscreen},
+                {L"wheelWorkspaces", CT::Switch, L"Change the workspace with the wheel", ic::grid_view},
                 {L"moveKey", CT::Key, L"Hold to move a window", ic::open_with},
                 {L"resizeKey", CT::Key, L"Hold to resize a window", ic::fullscreen},
                 {L"dragNote", CT::Note, L"Hold the keys and move the pointer, no mouse button is needed. While a program running as administrator is in front, Windows passes no keys to the shell.", nullptr},
-                {L"wheelWorkspaces", CT::Switch, L"Win + mouse wheel changes the workspace", ic::grid_view},
-            }},
-            {L"Run window", ic::terminal, {
-                {L"emojiPanel", CT::Switch, L"Replace Windows' emoji panel (Win+.)", ic::auto_awesome},
-                {L"runPanel", CT::Switch, L"Replace Windows' Run window (Win+R)", ic::keyboard},
-                {L"runPosition", CT::Chips, L"Where it opens", nullptr, {{L"top",L"Top"},{L"center",L"Center"},{L"bottom",L"Bottom"},{L"topLeft",L"Top left"},{L"topRight",L"Top right"},{L"bottomLeft",L"Bottom left"},{L"bottomRight",L"Bottom right"}}},
-            }},
+            }, 0, true},
             {L"Close, fullscreen, minimize", ic::picture_in_picture, {
                 {L"keys:windows", CT::Keys, L"Close, fullscreen and other window shortcuts", nullptr},
             }, 0, true},
@@ -23385,19 +23236,21 @@ const std::vector<CPage>& Pages() {
                 {L"classicMenu",CT::Switch,L"Classic right-click menu, themed",ic::checklist},
                 {L"explorerMotion",CT::Switch,L"Animate the header",ic::auto_awesome},
             }},
-            {L"Right-click menus", ic::checklist, {
-                {L"menuMotion",CT::Switch,L"Slide and fade when they open",ic::auto_awesome},
-            }},
-            {L"Copying, questions and warnings", ic::checklist, {
+            {L"Windows and menus", ic::desktop_windows, {
+                {L"taskManager",CT::Switch,L"Theme Task Manager",ic::palette},
+                {L"settingsApp", CT::Switch, L"Theme the Settings app", ic::palette},
                 {L"copyWindow",CT::Switch,L"Theme the copy and move window",ic::checklist},
                 {L"explorerDialogs",CT::Switch,L"Theme questions and warnings",ic::warning},
+                {L"menuMotion",CT::Switch,L"Animate right-click menus",ic::auto_awesome},
+            }},
+            {L"Run window and emoji panel", ic::keyboard, {
+                {L"runPanel", CT::Switch, L"Replace Windows' Run window (Win+R)", ic::keyboard},
+                {L"runPosition", CT::Chips, L"Where it opens", nullptr, {{L"top",L"Top"},{L"center",L"Center"},{L"bottom",L"Bottom"},{L"topLeft",L"Top left"},{L"topRight",L"Top right"},{L"bottomLeft",L"Bottom left"},{L"bottomRight",L"Bottom right"}}},
+                {L"emojiPanel", CT::Switch, L"Replace Windows' emoji panel (Win+.)", ic::auto_awesome},
             }},
             {L"Windows Terminal", ic::terminal, {
                 {L"terminalTheme",CT::Switch,L"Theme Terminal, PowerShell and cmd",ic::palette},
                 {L"terminalNote",CT::Note,L"New windows open without tabs and title bar, with a small close button and a command line in the theme's color. Their settings and PowerShell's start file are changed for this and put back when it is turned off. Turn it off before you remove the mod.",nullptr},
-            }},
-            {L"Windows' Settings app", ic::palette, {
-                {L"settingsApp", CT::Switch, L"Theme the Settings app", ic::palette},
             }},
             {L"Older windows", ic::desktop_windows, {
                 {L"oldMenus", CT::Switch, L"Right-click menus of programs", ic::checklist},
@@ -23405,31 +23258,24 @@ const std::vector<CPage>& Pages() {
                 {L"oldFiles", CT::Switch, L"Open and Save windows", ic::apps},
                 {L"oldTools", CT::Switch, L"Control Panel, Registry Editor, Notepad, ...", ic::widgets},
             }},
-            {L"Task Manager", ic::graphic_eq, {
-                {L"taskManager",CT::Switch,L"Theme Task Manager",ic::palette},
-            }},
         }, L"Windows' own apps in the shell's colors."},
         {L"Tools", ic::timer, {
             {L"Night light", ic::nightlight, {
                 {L"nightLightKelvin", CT::Spin, L"Warmth (K, lower is warmer)", ic::nightlight, {}, 1900, 6500, 100},
                 {L"opt:night", CT::Custom, L"Night light and its hours", ic::nightlight},
             }},
-            {L"Keep awake", ic::coffee, {
+            {L"Keep awake and focus timer", ic::coffee, {
                 {L"opt:awake", CT::Custom, L"Keep the computer awake", ic::coffee},
-            }},
-            {L"Focus timer", ic::timer, {
                 {L"pomodoroMinutes", CT::Spin, L"Focus time (minutes)", ic::timer, {}, 1, 180, 1},
                 {L"breakMinutes", CT::Spin, L"Break (minutes)", ic::coffee, {}, 1, 60, 1},
             }},
         }, L"Night light, keep awake and the focus timer."},
-        {L"Backup", ic::content_copy, {
-            {L"", nullptr, {
-                {L"backup", CT::Custom, L"Save or load your settings", ic::content_copy},
-            }},
-        }, L"Your settings in one file."},
         {L"About", ic::info, {
             {L"", nullptr, {
                 {L"about", CT::Custom, L"About Pebble Shell, open in Windhawk", ic::info},
+            }},
+            {L"Backup", ic::content_copy, {
+                {L"backup", CT::Custom, L"Save or load your settings", ic::content_copy},
             }},
         }, L""},
     };
@@ -23480,7 +23326,6 @@ std::wstring CurrentValue(const wchar_t* key) {
     if(k==L"autoHideBar")return b(C.autoHide);
     if(k==L"revealParts")return b(C.parts);
     if(k==L"pushWindows")return b(C.push);
-    if(k==L"windowButtons")return b(C.windowButtons);
     if (k == L"barStyle") return C.barStyle;
     if (k == L"panelStyle") return C.panelStyle;
     if (k == L"panelLink") return b(C.panelLink);
@@ -23578,41 +23423,33 @@ void ApplyConfigChange() {
 }
 
 bool KeysTaken(const std::wstring& combo);
+// Windhawk keeps numbers and texts apart.
+bool StoredAsNumber(const CItem& it) { return (it.type == CT::Switch || it.type == CT::Spin) && std::wstring_view(it.key) != L"dimInactive"; }
 void Change(const CItem& it, const std::wstring& v) {
-    bool isInt = it.type == CT::Switch || it.type == CT::Spin;
-    SetOverride(it.key, v, isInt);
+    SetOverride(it.key, v, StoredAsNumber(it));
     // Two screens need two ways in. Win+Tab for the workspaces, unless there is a shortcut already.
     if (std::wstring_view(it.key) == L"splitSearch" && v == L"1" && !ParseCombo(C.overviewKey).vk && !KeysTaken(L"Win+Tab"))
         SetOverride(L"overviewShortcut", L"Win+Tab", false);
     ApplyConfigChange();
 }
 
-// Derive both views from the same controls so switching never resets a setting.
+// Simple shows the few that most people look for. All others are in Advanced, and the search finds them from both.
 const std::vector<CPage>& SimplePages() {
     static const auto pages = [] {
-        auto filtered = Pages();
+        auto few = Pages();
         static const std::set<std::wstring_view> keep = {
-            L"settingsApp",L"emojiPanel",L"oldMenus",L"oldDialogs",L"oldFiles",L"oldTools",L"fileSearch",L"fileNote",L"leaveGames",L"gameNote",L"openAtPointer",L"ws:apps",L"appWorkspaceFollow",L"altTab",L"altTabSize",L"altTabBackdrop",L"altTabWindows",L"altTabNote",L"language",L"barStyle",L"panelLink",L"panelStyle",L"workspaceStyle",L"notificationCorner",L"previewCard",L"innerGap",L"outerGap",L"timeFormat",L"dateFormat",L"fontFamily",
-            L"lockKeys",L"menuMotion",L"gestures",L"gestureReverse",L"gestureWindows",L"gesture3side",L"gesture3up",L"gesture3down",L"gesture4side",L"gesture4up",L"gesture4down",
-            L"fullscreenMode",L"focusBorders",L"borderStyle",L"borderWidth",L"smoothResize",L"layoutCurve",L"wheelWorkspaces",L"secondaryBar",L"barHeight",L"floatsOnTop",
-            L"barEdge",L"autoHideBar",L"revealParts",L"pushWindows",L"windowButtons",
-            L"explorerEnabled",L"folderIcons",L"classicMenu",L"explorerMotion",L"copyWindow",L"taskManager",L"terminalTheme",L"terminalNote",
-            L"transparentMode",L"focusedOpacity",L"unfocusedOpacity",L"transparentBlur",L"dimInactive",L"glassNote",L"runPanel",L"runPosition",L"trayPanel",L"explorerDialogs",L"quietApps",
-            L"palette", L"theme", L"wallpaper", L"wallpaperAll", L"wallpaperNote", L"themeButton", L"iconStyle", L"nightLightKelvin", L"windowMode", L"hideTaskbar", L"mainMonitor",
-            L"showLeftSection", L"openApps", L"minimizedOn", L"floatingTaskbar", L"showAiUsage", L"showResources", L"showMedia",
-            L"showScreenshot", L"showPicker", L"showClipboard", L"showCalculator", L"showTerminal",
-            L"terminal", L"showMic", L"showVolume", L"showTheme", L"showRandomTheme", L"showKeys", L"showLanguage", L"keysShortcut", L"showBattery",
-            L"hoverMedia", L"hoverClock", L"hoverResources", L"hoverBattery", L"hoverAi", L"hoverTasks",
-            L"moveKey", L"resizeKey", L"dragNote", L"clipboardShortcut",
-            L"mouseMove", L"mouseResize", L"dndSilence", L"dndNote", L"keys:apps", L"replaceStart", L"splitSearch", L"winKeyOpens", L"searchShortcut", L"overviewShortcut", L"sidebarShortcut", L"sessionShortcut"
+            L"palette", L"theme", L"iconStyle", L"language", L"wallpaper", L"barEdge", L"autoHideBar", L"barStyle", L"bar:order", L"timeFormat", L"dateFormat",
+            L"windowMode", L"innerGap", L"outerGap", L"focusBorders", L"replaceStart", L"splitSearch", L"winKeyOpens", L"notificationCorner", L"about", L"backup"
         };
-        for (auto& page : filtered) {
-            for (auto& section : page.sections)
-                std::erase_if(section.items, [](const CItem& item) { return item.type != CT::Custom && !keep.contains(item.key); });
-            std::erase_if(page.sections, [](const CSection& section){ return section.items.empty(); });
+        for (auto& page : few) {
+            for (auto& section : page.sections) {
+                std::erase_if(section.items, [](const CItem& item) { return !keep.contains(item.key); });
+                section.fold = false;
+            }
+            std::erase_if(page.sections, [](const CSection& section) { return section.items.empty(); });
         }
-        std::erase_if(filtered, [](const CPage& page){ return page.sections.empty(); });
-        return filtered;
+        std::erase_if(few, [](const CPage& page) { return page.sections.empty(); });
+        return few;
     }();
     return pages;
 }
@@ -23660,7 +23497,7 @@ Surface* g_settings;
 struct SettingsState {
     int tab=0, wsId=-1;
     std::wstring expanded;
-    bool advanced = false, welcome = false;
+    bool advanced = true, welcome = false;
     int page = 0;
     std::wstring search, jump;  // jump: the section to scroll to
     float scroll = 0;
@@ -23739,6 +23576,29 @@ float DrawSwitchRow(const CItem& it, float x, float y, float w) {
     if (on && t > 0.5f) Icon(ic::check, kx, y + 22, 14, T.onPrimaryContainer.alpha(std::clamp((t - 0.5f) * 2, 0.f, 1.f)));
     if (Clicked(row)) Change(it, on ? L"0" : L"1");
     return 46;
+}
+
+// Something the mouse does while keys are held: the switch, and below it which keys. The last one stays on.
+constexpr std::pair<unsigned, const wchar_t*> kHeldKeys[] = {{8, L"Win"}, {2, L"Ctrl"}, {1, L"Alt"}, {4, L"Shift"}};
+float DrawHeldRow(const CItem& it, const wchar_t* keys, float x, float y, float w) {
+    const bool on = CurrentValue(it.key) == L"1";
+    float h = DrawSwitchRow(it, x, y, w);
+    if (!on) return h;
+    const unsigned now = HeldKeys(TileValue(keys));
+    float cx = x + 40;
+    for (auto& [bit, name] : kHeldKeys) {
+        const bool sel = now & bit, last = now == bit;
+        auto c = R(cx, y + h, TextW(name, 14, 600) + 26, 32);
+        if (Button(c, sel ? 16.f : 8.f, sel ? T.primary : T.layer2, sel ? T.onPrimary : T.onLayer2) && !last) {
+            std::wstring all;
+            for (auto& [b, n] : kHeldKeys) if ((now ^ bit) & b) all += (all.empty() ? L"" : L"+") + std::wstring(n);
+            SetOverride(keys, all, false);
+            ApplyConfigChange();
+        }
+        Text(name, c, 14, sel ? T.onPrimary : T.onLayer2, sel ? 600 : 450, 1);
+        cx = c.right + 4;
+    }
+    return h + 42;
 }
 
 // ii selection button group: joined chips, the chosen one turns into a primary pill
@@ -23874,10 +23734,11 @@ bool TileIntKey(const std::wstring& k) {
 std::wstring ReadTileValue(const std::wstring& k) {
     std::wstring o;
     bool isInt = TileIntKey(k);
+    if (k == L"dimInactive") return std::to_wstring(DimOf(OverrideFor(k.c_str(), false, o) ? o : RawString(k.c_str())));
     if (OverrideFor(k.c_str(), isInt, o)) return o;
     if (!isInt) {
         auto s = RawString(k.c_str());
-        return !s.empty() ? s : k == L"windowMode" ? L"tiling" : k == L"dimInactive" ? L"off" : s;  // installed before the setting existed
+        return !s.empty() ? s : k == L"windowMode" ? L"tiling" : s;  // installed before the setting existed
     }
     // Tiling reads 0 (or a missing value) as its default for these: show that default.
     static const std::map<std::wstring, int> defaults = {
@@ -25264,6 +25125,7 @@ std::map<std::wstring,CItem> ProfileFields(){
         if(it.type!=CT::Preview && it.type!=CT::Note && it.type!=CT::Keys && it.type!=CT::Custom)fields.emplace(it.key,it);
     fields.emplace(L"floatingTaskbar",CItem{L"floatingTaskbar",CT::Switch,L"",nullptr});  // chosen with the button of showLeftSection
     for(auto k:{L"gameApps",L"gameNever"})fields.emplace(k,CItem{k,CT::Text,L"",nullptr});  // chosen in the list of apps
+    for(auto k:{L"moveMods",L"resizeMods",L"wheelMods"})fields.emplace(k,CItem{k,CT::Text,L"",nullptr});  // below the switches they belong to
     // Only change the bindings of known actions. Never accept commands from a profile.
     for(int i=0;i<ShortcutCount();i++){
         auto action=TileValue(ActionKey(i));
@@ -25328,7 +25190,7 @@ bool ImportProfile(const std::string& bytes,bool commit){
     std::map<std::wstring,Override> changes;
     for(auto&& entry:obj){
         std::wstring k(entry.Key()),v(entry.Value().GetString());
-        if(k==L"format"||k==L"folderArtwork"||k==L"explorerMode"||k==L"skipAgy"||k==L"workspaceBadge"||k==L"workspaceBackAndForth"||k.starts_with(L"badge"))continue;  // all but the first are older settings
+        if(k==L"format"||k==L"folderArtwork"||k==L"explorerMode"||k==L"skipAgy"||k==L"windowButtons"||k==L"workspaceBadge"||k==L"workspaceBackAndForth"||k.starts_with(L"badge"))continue;  // all but the first are older settings
         if(k==L"barOrder"){
             if(EncodeOrder(DecodeOrder(v))!=v)return false;
             local[L"barOrderV1"]=v;
@@ -25358,10 +25220,11 @@ bool ImportProfile(const std::string& bytes,bool commit){
         else{
             if(k.starts_with(L"shortcuts[") && k.ends_with(L".combo") &&
                 (!fields.contains(k) || obj.GetNamedString(k+L".for",L"")!=TileValue(k.substr(0,k.size()-5)+L"action")))continue;
+            if(k==L"dimInactive")v=std::to_wstring(DimOf(v));
             auto it=fields.find(k);
             if(it==fields.end() || !Allowed(it->second,v))return false;
             if(k.starts_with(L"monitors[") && (v.size()>256 || v.find_first_not_of(L"0123456789, ")!=v.npos))return false;
-            bool number=it->second.type==CT::Switch || it->second.type==CT::Spin;
+            const bool number=StoredAsNumber(it->second);
             changes[k]={v,RawValue(k.c_str(),number)};
         }
     }
@@ -25602,11 +25465,17 @@ std::vector<SheetCard> SheetCards() {
     for (auto& k : AK.list) add(apps, k.name, k.combo);
     cards.push_back(apps);
     SheetCard mouse{L"Mouse", ic::open_with, {}};
-    if (TileValue(L"mouseMove") == L"1") mouse.rows.push_back({L"Move a window", {L"Win", Tr(L"Left drag")}});
-    if (TileValue(L"mouseResize") == L"1") mouse.rows.push_back({L"Resize a window", {L"Win", Tr(L"Right drag")}});
+    auto held = [&](const wchar_t* what, const wchar_t* keys, const wchar_t* act) {
+        std::vector<std::wstring> caps;
+        for (auto& [bit, name] : kHeldKeys) if (HeldKeys(TileValue(keys)) & bit) caps.push_back(name);
+        caps.push_back(Tr(act));
+        mouse.rows.push_back({what, caps});
+    };
+    if (TileValue(L"mouseMove") == L"1") held(L"Move a window", L"moveMods", L"Left drag");
+    if (TileValue(L"mouseResize") == L"1") held(L"Resize a window", L"resizeMods", L"Right drag");
     add(mouse, L"Hold to move a window", DragKeys(L"moveKey"));
     add(mouse, L"Hold to resize a window", DragKeys(L"resizeKey"));
-    if (TileValue(L"wheelWorkspaces") == L"1") mouse.rows.push_back({L"Change the workspace", {L"Win", Tr(L"Mouse wheel")}});
+    if (TileValue(L"wheelWorkspaces") == L"1") held(L"Change the workspace", L"wheelMods", L"Mouse wheel");
     cards.push_back(mouse);
     static const std::map<std::wstring, std::pair<const wchar_t*, const wchar_t*>> titles = {
         {L"windows", {L"Windows", ic::picture_in_picture}}, {L"focus", {L"Focus", ic::check_circle}}, {L"move", {L"Move windows", ic::open_with}},
@@ -25832,7 +25701,6 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"autoHideBar", L"çubuk gizle otomatik auto hide"},
         {L"revealParts", L"çubuk gizle bölüm reveal"},
         {L"pushWindows", L"çubuk gizle pencere it push"},
-        {L"windowButtons", L"pencere düğme küçült kapat geri yükle büyüt çarpı close minimize maximize restore caption title"},
         {L"barStyle", L"çubuk stil biçim style shape pill cam glass"},
         {L"panelLink", L"panel bildirim eşitle bağla link sync match cam glass"},
         {L"panelStyle", L"panel bildirim notification stil biçim style shape pill cam glass saydam"},
@@ -25874,7 +25742,7 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"windowMode", L"pencere döşeme tiling floating yüzen mod"},
         {L"innerGap", L"boşluk aralık gap"},
         {L"outerGap", L"boşluk kenar gap"},
-        {L"fullscreenMode", L"tam ekran fullscreen"},
+        {L"fullscreenMode", L"tam ekran fullscreen pencere çubuk"},
         {L"floatNonResizable", L"boyutlandırılamayan yüzen floating"},
         {L"focusBorders", L"kenarlık çerçeve odak border"},
         {L"inactiveBorders", L"kenarlık çerçeve border"},
@@ -25912,8 +25780,8 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"sessionShortcut", L"kısayol tuş oturum kapat yeniden başlat"},
         {L"keysShortcut", L"kısayol tuş liste"},
         {L"keys:apps", L"kısayol tuş uygulama aç program launch"},
-        {L"mouseMove", L"fare taşı sürükle mouse drag"},
-        {L"mouseResize", L"fare boyutlandır mouse"},
+        {L"mouseMove", L"fare taşı sürükle win ctrl alt shift tuş mouse drag"},
+        {L"mouseResize", L"fare boyutlandır win ctrl alt shift tuş mouse"},
         {L"moveKey", L"kısayol tuş pencere taşı sürükle win+x drag"},
         {L"resizeKey", L"kısayol tuş pencere boyutlandır win+z"},
         {L"clipboardShortcut", L"kısayol tuş pano geçmiş kopyala win+v"},
@@ -25969,7 +25837,7 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"borderWidth", L"kenarlık çerçeve kalınlık border"},
         {L"smoothResize", L"pürüzsüz akıcı boyutlandırma animasyon smooth resize"},
         {L"layoutCurve", L"yaylı hareket eğri animasyon spring bezier curve"},
-        {L"wheelWorkspaces", L"tekerlek fare çalışma alanı wheel scroll"},
+        {L"wheelWorkspaces", L"tekerlek fare çalışma alanı win ctrl alt shift tuş wheel scroll"},
         {L"gameNote", L"oyun game"},
         {L"openAtPointer", L"pencere imleç fare mouse monitör açıl"},
         {L"ws:apps", L"uygulama çalışma alanı workspace ata sabit"},
@@ -25993,8 +25861,8 @@ bool SettingMatches(const CPage& page, const CSection& section, const CItem& ite
 // Settings that do nothing right now stay out of sight.
 bool ItemUseful(const CItem& it) {
     std::wstring_view k = it.key;
-    if (k == L"revealParts" || k == L"pushWindows") return C.autoHide;
-    if (k == L"windowButtons") return Dock() == 0 || Dock() == 3;
+    if (k == L"revealParts") return C.autoHide && PillBar();
+    if (k == L"pushWindows") return C.autoHide;
     if (k == L"winKeyOpens" || k == L"searchShortcut") return C.splitSearch;
     if (k == L"classicMenu" || k == L"folderIcons" || k == L"explorerMotion" || k == L"explorer:sample") return C.explorerEnabled;
 #ifdef WP_STANDALONE
@@ -26998,6 +26866,9 @@ float DrawItem(const CItem& it, float cx, float y, float cw, D2D1_RECT_F panel) 
     }
     if (key == L"barEdge") { PositionCards(cx, y, cw, it); return 104; }
     if (key == L"revealParts" || key == L"pushWindows") { ChoiceCard(cx, y, cw, it); return 62; }
+    if (key == L"mouseMove") return DrawHeldRow(it, L"moveMods", cx, y, cw);
+    if (key == L"mouseResize") return DrawHeldRow(it, L"resizeMods", cx, y, cw);
+    if (key == L"wheelWorkspaces") return DrawHeldRow(it, L"wheelMods", cx, y, cw);
     if (key == L"altTab") return AltPicker(it, cx, y, cw);
     if (key == L"trayPanel" || key == L"splitSearch") return DrawChipsRow(it, cx, y, cw);
     if (key == L"mainMonitor") {
@@ -27485,7 +27356,7 @@ void UiMain() {
     RequestRefresh(WindowsChanged | SoundChanged);
     SetTimer(g_msgWnd, TIMER_SLOW, 1000, nullptr);
     wchar_t pref[8]{};
-    SS.advanced = Wh_GetStringValue(L"advancedSettings", pref, ARRAYSIZE(pref)) && pref[0]==L'1';
+    SS.advanced = !Wh_GetStringValue(L"advancedSettings", pref, ARRAYSIZE(pref)) || pref[0]!=L'0';
     // 1: the earlier page, before it had any choices.
     if (!g_mons.empty() && (!Wh_GetStringValue(L"welcomeSeen", pref, ARRAYSIZE(pref)) || pref[0]==L'1')) {
         SS.welcome=true;
@@ -35851,7 +35722,22 @@ Curve ParseCurve(const std::wstring& name) {
     return {};
 }
 
+// What the tiles of a workspace looked like when one of them was maximized or went fullscreen: it goes back into that.
+struct Shape {
+    HWND h = nullptr;  // none: a split
+    Axis axis = Axis::H;
+    bool pair = false;
+    double size = 1;
+    std::vector<Shape> in;
+};
+struct OldPlace {
+    std::wstring ws;
+    Layout layout{};
+    bool pairFirst = false;
+    Shape all;
+};
 struct Node {
+    std::shared_ptr<OldPlace> cameOut;
     int minW=1,minH=1,misses=0;
     SIZE seen{};              // its size at the last bounds check
     RECT fitTo{};             // where a maximized window was sent
@@ -35895,7 +35781,12 @@ struct Node {
     RECT barOffset{}; // temporary position, never the saved floating geometry
     bool hiddenByWm = false;
     DWORD visTick = 0;
-    bool maximized = false;
+    bool maximized = false;   // in Windows' own way: only one that lets nobody size it
+    bool wide = false;        // maximized: all of the workspace, between the gaps, as an ordinary window
+    bool wideAfter = false;   // and again when it leaves fullscreen
+    ULONGLONG unzoomed = 0;   // when it was taken out of Windows' own maximized state, until that has happened
+    RECT edge{};              // how far its frame reaches beyond what is seen of it, while it is not maximized
+    bool hasEdge = false;
     DWORD launchTick = 0;
     int zooms = 0;            // how often it maximized itself while its program was still starting
     int settled = 0;          // how often it was put back while its program was still starting
@@ -35912,7 +35803,6 @@ struct Monitor {
     std::wstring device;
     HMONITOR h = nullptr;
     RECT rc{}, work{};
-    RECT open{};  // work with the bar out of the way
     UINT dpi = 96;
     bool landscape = true;
     Workspace* active = nullptr;
@@ -35966,6 +35856,7 @@ struct Settings {
     int dim = 0;            // windows without the focus get this much darker, in percent
     bool blur = false;      // behind transparent windows
     bool mouseMove = true, mouseResize = true;
+    UINT moveMods = KM_WIN, resizeMods = KM_WIN, wheelMods = KM_WIN;  // held for them
     Combo dragKeys[2]{};  // held down they are Win + left and Win + right button
     bool focusFollowsCursor = false, cursorFollowsFocus = false, floatsOnTop = true;
     std::wstring games;     // the lists of what is one and what is not, to see a change
@@ -36282,10 +36173,16 @@ void NoteWinUse() {
     static std::atomic<UINT_PTR> uses{0};  // the keyboard hook thread and the mouse hook (window manager thread)
     if (g_hwnd) SetPropW(g_hwnd, L"WP.WinUse", (HANDLE)++uses);
 }
+void SendMaskKey();
+// The keys held for the mouse are let go without a key in between: Windows would open Start, the program its menu, or the input
+// language would change.
 static void maskDragWin(void) {
-    if ((GetAsyncKeyState(VK_LWIN)|GetAsyncKeyState(VK_RWIN))&0x8000) NoteWinUse();
-    if (!((GetAsyncKeyState(VK_LWIN)|GetAsyncKeyState(VK_RWIN))&0x8000) ||
-        (GetAsyncKeyState(VK_CONTROL)&0x8000)) return;
+    const UINT held=CurMods();
+    if (held&KM_WIN) NoteWinUse();
+    if (held!=KM_WIN) {
+        if (held&(KM_WIN|KM_ALT|KM_SHIFT)) SendMaskKey();
+        return;
+    }
     INPUT in[2]={0};
     in[0].type=in[1].type=INPUT_KEYBOARD;
     in[0].ki.wVk=in[1].ki.wVk=VK_LCONTROL;
@@ -36374,6 +36271,9 @@ void LoadSettings() {
     s.borders = TileInt(L"focusBorders") != 0;
     s.mouseMove = TileInt(L"mouseMove") != 0;
     s.wheel = TileInt(L"wheelWorkspaces") != 0;
+    s.moveMods = ::HeldKeys(GetStr(L"moveMods"));
+    s.resizeMods = ::HeldKeys(GetStr(L"resizeMods"));
+    s.wheelMods = ::HeldKeys(GetStr(L"wheelMods"));
     s.smooth = TileInt(L"smoothResize") != 0;
     if (s.borders && GetStr(L"borderStyle") == L"thick") {
         int px = TileInt(L"borderWidth");
@@ -36381,7 +36281,7 @@ void LoadSettings() {
     }
     s.mouseResize = TileInt(L"mouseResize") != 0;
     s.inactiveBorders = TileInt(L"inactiveBorders") != 0;
-    if (const std::wstring dim = GetStr(L"dimInactive"); dim.starts_with(L"pct")) s.dim = std::clamp(_wtoi(dim.c_str() + 3), 0, 30);
+    s.dim = ::DimOf(GetStr(L"dimInactive"));
     s.blur = TileInt(L"transparentBlur") != 0;
     s.focusFollowsCursor = TileInt(L"focusFollowsCursor") != 0;
     s.cursorFollowsFocus = TileInt(L"cursorFollowsFocus") != 0;
@@ -36888,13 +36788,13 @@ RECT WindowFrame(HWND h, const RECT& r) {
 }
 
 // Windows sizes a maximized window for its own taskbar, also while that is hidden, and knows nothing of the bar. It
-// gets the space there really is: the whole display when the bar makes way, otherwise all of it but the bar.
+// gets the space there really is: all of the display but the bar.
 void FitMaximized(Node* n) {
     HWND h=n->hwnd;
     if (!dotsHeight || !n->ws || !n->ws->mon || n->hiddenByWm || !IsDisplayed(n->ws) || !IsWindowVisible(h) ||
         IsIconic(h) || !IsZoomed(h) || !(n->maximized || (S.floatAll && n->state==State::Floating)) ||
         MonitorFromWindow(h,MONITOR_DEFAULTTONEAREST)!=n->ws->mon->h) return;
-    const RECT to=S.floatAll || S.padded ? n->ws->mon->work : n->ws->mon->open;
+    const RECT to=n->ws->mon->work;
     RECT now=VisibleRect(h);
     if (abs(now.left-to.left)<=1 && abs(now.top-to.top)<=1 && abs(now.right-to.right)<=1 && abs(now.bottom-to.bottom)<=1) return;
     if (!EqualRect(&to,&n->fitTo)) { n->fitTo=to; n->fitTries=0; }
@@ -36920,14 +36820,32 @@ void PlaceNow(HWND h, const RECT& r,bool intermediate=false) {
     if (S.floatAll && (IsIconic(h) || IsZoomed(h))) {
         if (auto* n=FindNode(h); n && n->state==State::Floating) return;
     }
-    if (IsZoomed(h)) {
-        ShowWindowAsync(h, SW_SHOWNOACTIVATE);
-        // frame margins differ while maximized; redo once restored
-        if (g_hwnd) SetTimer(g_hwnd, TIMER_RELAYOUT, 150, nullptr);
+    Node* node=FindNode(h);
+    const bool zoomed=IsZoomed(h);
+    RECT frame=WindowFrame(h,r);
+    if (zoomed) {
+        // The frame is another one while a window is maximized.
+        if (node && node->hasEdge) frame={r.left+node->edge.left,r.top+node->edge.top,r.right+node->edge.right,r.bottom+node->edge.bottom};
+        // Straight to its place, not by way of the one it had before it was maximized.
+        WINDOWPLACEMENT p{sizeof(p)};
+        MONITORINFO mi{sizeof(mi)};
+        bool sent=false;
+        if (GetWindowPlacement(h,&p) && GetMonitorInfoW(MonitorFromRect(&frame,MONITOR_DEFAULTTONEAREST),&mi)) {
+            p.flags=WPF_ASYNCWINDOWPLACEMENT;
+            p.showCmd=SW_SHOWNOACTIVATE;
+            p.rcNormalPosition=frame;
+            if (!(GetWindowLongW(h,GWL_EXSTYLE)&WS_EX_TOOLWINDOW)) OffsetRect(&p.rcNormalPosition,mi.rcMonitor.left-mi.rcWork.left,mi.rcMonitor.top-mi.rcWork.top);
+            sent=SetWindowPlacement(h,&p);
+        }
+        if (!sent) ShowWindowAsync(h, SW_SHOWNOACTIVATE);
+        if (node) node->unzoomed=GetTickCount64();
+        if (g_hwnd) SetTimer(g_hwnd, TIMER_RELAYOUT, 150, nullptr);  // and once more when it is back
+    } else if (node) {
+        node->edge={frame.left-r.left,frame.top-r.top,frame.right-r.right,frame.bottom-r.bottom};
+        node->hasEdge=true;
     }
     // Re-showing a correctly positioned window needs no new resize request.
     RECT current=VisibleRect(h);
-    Node* node=FindNode(h);
     RECT raw{};
     bool waiting=node && node->pendingUntil && GetWindowRect(h,&raw) &&
         EqualRect(&raw,&node->pendingBase);
@@ -36942,10 +36860,9 @@ void PlaceNow(HWND h, const RECT& r,bool intermediate=false) {
         node->pendingUntil=0;
         node->owed=false;
     }
-    if (!waiting && IsWindowVisible(h) && !IsZoomed(h) && EqualRect(&current,&r)) return;
+    if (!waiting && IsWindowVisible(h) && !zoomed && EqualRect(&current,&r)) return;
     if (intermediate && node && GetWindowRect(h,&node->pendingBase))
         node->pendingUntil=FrameNow()+80;
-    RECT frame=WindowFrame(h,r);
     int x=frame.left, y=frame.top, w=RW(frame), hh=RH(frame);
     UINT f = SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER |
              SWP_ASYNCWINDOWPOS;
@@ -37585,7 +37502,7 @@ void SyncTaskbar(bool shutdown = false) {
     std::vector<HMONITOR> next;
     if (!shutdown && !g_paused && !S.padded) {
         for (Node* n : g_wins) {
-            if (n->state == State::Fullscreen && !n->maximized && !n->hiddenByWm &&
+            if (n->state == State::Fullscreen && !n->maximized && !n->wide && !n->hiddenByWm &&
                 IsDisplayed(n->ws) && n->ws->mon) next.push_back(n->ws->mon->h);
         }
     }
@@ -37689,7 +37606,7 @@ void LayoutWs(Workspace* ws) {
     for (Node* n : g_wins)
         if (n->ws == ws && n->state == State::Fullscreen && !n->maximized &&
             !n->hiddenByWm) {
-            n->rect = S.padded ? padded : m->rc;
+            n->rect = n->wide || S.padded ? padded : m->rc;
             MoveWin(n->hwnd, n->rect);
         }
 }
@@ -37869,6 +37786,8 @@ bool PlaceRing(Ring& g, Node* n, DWORD rgb) {
     return true;
 }
 HWND FrontWindow();
+// It fills its workspace, but there is a gap around it.
+bool Gapped(Node* n) { return n->state == State::Fullscreen && !n->maximized && (n->wide || S.padded); }
 void SyncRings() {
     if (!S.borderPx && rings.empty()) return;
     const DWORD accent = ShellColor(L"WP.Accent", 0x8dbcff), quiet = ShellColor(L"WP.Border", 0xa1a1a1);
@@ -37876,7 +37795,7 @@ void SyncRings() {
     std::vector<std::pair<Node*, DWORD>> want;
     if (S.borderPx && S.borders && !g_paused && !g_exited)
         for (Node* n : g_wins)
-            if (n->ws && n->ws->mon && IsDisplayed(n->ws) && !n->hiddenByWm && (n->state == State::Tiling || n->state == State::Floating) &&
+            if (n->ws && n->ws->mon && IsDisplayed(n->ws) && !n->hiddenByWm && (n->state == State::Tiling || n->state == State::Floating || Gapped(n)) &&
                 (n->hwnd == fg || S.inactiveBorders) && IsWindowVisible(n->hwnd) && !IsIconic(n->hwnd) && !IsZoomed(n->hwnd))
                 want.push_back({n, n->hwnd == fg ? accent : quiet});
     std::vector<Ring> spare;
@@ -38769,7 +38688,7 @@ struct GlidePiece {
     RECT from{},to{},crop{};
     double start=0,ms=0;
     Curve curve;
-    bool moving=false,opening=false;
+    bool moving=false,opening=false,gone=false;
     ComPtr<IDCompositionVisual> visual,picture;  // the frame, and the live picture in it, never stretched
     ComPtr<IDCompositionRectangleClip> frame;
     // The thick border: a plain plate under the picture, a little larger. A window of its own would be a frame early or late.
@@ -39273,7 +39192,7 @@ bool GlassOf(HWND h) {
     const auto mark=UINT_PTR(GetPropW(h,L"Pebble.Glass"));
     return mark && !(mark&4) && SeenAlpha(h)>0;
 }
-bool TakePicture(HWND host,HWND source,BYTE seen,const RECT& crop,ComPtr<IDCompositionVisual>& picture,HTHUMBNAIL& thumb);
+bool TakePicture(HWND host,HWND source,BYTE seen,const RECT& crop,ComPtr<IDCompositionVisual>& picture,HTHUMBNAIL& thumb,bool frozen=false);
 RECT PictureCrop(HWND h);
 constexpr float kSoft=22;  // about as soft as the picture of the desktop
 bool SoftPane(ComPtr<IDCompositionVisual>& live,float scale) {
@@ -39355,7 +39274,7 @@ bool PlaceUnders(Veil& v,const RECT& r,const std::vector<HWND>& front) {  // tru
         if (!u.picture || !EqualRect(&crop,&u.crop) || seen!=u.seen) {
             ComPtr<IDCompositionVisual> picture;
             HTHUMBNAIL thumb{};
-            if ((!u.visual && FAILED(c->CreateVisual(&u.visual))) || !TakePicture(v.blur,u.hwnd,seen,crop,picture,thumb)) {
+            if ((!u.visual && FAILED(c->CreateVisual(&u.visual))) || !TakePicture(v.blur,u.hwnd,seen,crop,picture,thumb,!FindNode(u.hwnd))) {
                 told|=u.picture!=nullptr;
                 DropUnder(u);
                 v.refused.push_back({u.hwnd,now});
@@ -39454,7 +39373,7 @@ void PlaceBlur(Veil& v,RECT r,float round) {
     if (GetWindow(v.target,GW_HWNDNEXT)!=v.blur) SetWindowPos(v.blur,v.target,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|veilFlags);
     if (!IsWindowVisible(v.blur)) { ShowWindow(v.blur,SW_SHOWNOACTIVATE); v.made=FrameNow(); }
 }
-bool Squared(Node* n) { return IsZoomed(n->hwnd) || n->state==State::Fullscreen || !(GetWindowLongW(n->hwnd,GWL_STYLE)&(WS_CAPTION|WS_THICKFRAME)); }
+bool Squared(Node* n) { return IsZoomed(n->hwnd) || (n->state==State::Fullscreen && !Gapped(n)) || !(GetWindowLongW(n->hwnd,GWL_STYLE)&(WS_CAPTION|WS_THICKFRAME)); }
 bool VeilWanted(Node* n) {
     return n->ws && n->ws->mon && IsDisplayed(n->ws) && !n->hiddenByWm && n->state!=State::Minimized && IsWindowVisible(n->hwnd) && !IsIconic(n->hwnd) &&
         !(GetWindowLongW(n->hwnd,GWL_EXSTYLE)&WS_EX_TOPMOST);
@@ -39562,7 +39481,7 @@ void DressPiece(HWND host,GlidePiece& p) {
         for (auto& u:it->under) {
             ComPtr<IDCompositionVisual> place,picture;
             HTHUMBNAIL thumb{};
-            if (FAILED(glideGpu.comp->CreateVisual(&place)) || !TakePicture(host,u.hwnd,u.seen,u.crop,picture,thumb)) continue;
+            if (FAILED(glideGpu.comp->CreateVisual(&place)) || !TakePicture(host,u.hwnd,u.seen,u.crop,picture,thumb,!FindNode(u.hwnd))) continue;
             const RECT at=VisibleRect(u.hwnd);
             place->SetOffsetX(float(at.left-deskPicture.area.left));
             place->SetOffsetY(float(at.top-deskPicture.area.top));
@@ -39636,9 +39555,12 @@ BYTE SeenAlpha(HWND h) {
     if (how&LWA_COLORKEY) return 0;  // parts of it are cut out, which a picture cannot show
     return how&LWA_ALPHA?alpha:255;
 }
-bool TakePicture(HWND host,HWND source,BYTE seen,const RECT& crop,ComPtr<IDCompositionVisual>& picture,HTHUMBNAIL& thumb) {
+// frozen: a window that hides while its live picture is up leaves a white plate of about 150 x 40 at the upper left of that. The
+// bar did, when a window went fullscreen and it made way. A frozen picture stays as it is. It is for everything that is not one
+// of the windows people work in, whose films go on.
+bool TakePicture(HWND host,HWND source,BYTE seen,const RECT& crop,ComPtr<IDCompositionVisual>& picture,HTHUMBNAIL& thumb,bool frozen) {
     DWM_THUMBNAIL_PROPERTIES tell{};
-    tell.dwFlags=DWM_TNP_RECTDESTINATION|DWM_TNP_RECTSOURCE|DWM_TNP_VISIBLE|DWM_TNP_OPACITY|DWM_TNP_SOURCECLIENTAREAONLY|0x4000000;
+    tell.dwFlags=DWM_TNP_RECTDESTINATION|DWM_TNP_RECTSOURCE|DWM_TNP_VISIBLE|DWM_TNP_OPACITY|DWM_TNP_SOURCECLIENTAREAONLY|0x4000000|(frozen?0x100000:0);
     // Without the thin line at its right and lower edge, which would be in the middle of a frame that is larger.
     tell.rcDestination={0,0,std::max(1,RW(crop)-1),std::max(1,RH(crop)-1)};
     tell.rcSource={crop.left,crop.top,crop.left+tell.rcDestination.right,crop.top+tell.rcDestination.bottom};
@@ -39694,7 +39616,7 @@ bool MakePiece(Glide& g,HWND source,const RECT& crop,SIZE size,GlidePiece& p) {
     auto* c=glideGpu.comp.Get();
     p.crop=crop;
     p.seen=SeenAlpha(source);
-    if (!TakePicture(g.host,source,p.seen,crop,p.picture,p.thumb)) return false;
+    if (!TakePicture(g.host,source,p.seen,crop,p.picture,p.thumb,p.hwnd && !FindNode(source))) return false;
     if (FAILED(c->CreateVisual(&p.visual)) || FAILED(p.visual->AddVisual(p.picture.Get(),TRUE,nullptr)) || FAILED(c->CreateRectangleClip(&p.frame))) return false;
     auto* f=p.frame.Get();
     f->SetLeft(0.f); f->SetTop(0.f); f->SetRight(float(size.cx)); f->SetBottom(float(size.cy));
@@ -39726,7 +39648,7 @@ bool FollowWindow(Glide& g,GlidePiece& p) {
     }
     ComPtr<IDCompositionVisual> picture;
     HTHUMBNAIL thumb{};
-    if (!TakePicture(g.host,p.hwnd,p.seen,crop,picture,thumb)) return told;
+    if (!TakePicture(g.host,p.hwnd,p.seen,crop,picture,thumb,!FindNode(p.hwnd))) return told;
     if (FAILED(p.visual->AddVisual(picture.Get(),TRUE,p.picture.Get()))) { DwmUnregisterThumbnail(thumb); return told; }
     if (clear && p.still) {  // the old look covers both, so they change places at once
         p.visual->RemoveVisual(p.picture.Get());
@@ -40007,7 +39929,7 @@ bool ComposeGlide(Monitor* m,double now,bool live) {
             p.ms=n->animDuration;
         }
         if (IsRectEmpty(&p.to) || IsRectEmpty(&p.crop)) continue;
-        const bool square=IsZoomed(p.hwnd) || (n && n->state==State::Fullscreen) || !(GetWindowLongW(p.hwnd,GWL_STYLE)&WS_CAPTION);
+        const bool square=IsZoomed(p.hwnd) || (n && n->state==State::Fullscreen && !Gapped(n)) || !(GetWindowLongW(p.hwnd,GWL_STYLE)&WS_CAPTION);
         p.radius=square?0:radius;
         if (!MakePiece(*g,p.hwnd,p.crop,{RW(p.to),RH(p.to)},p)) {
             if (p.thumb) DwmUnregisterThumbnail(p.thumb);
@@ -40100,6 +40022,23 @@ bool BuildGlides(double now) {
     }
     return any;
 }
+// The window is hidden or closed: its picture goes too. A live one would be a white plate from now on.
+bool DropGone(Glide& g) {
+    bool told=false;
+    for (auto& p:g.pieces) if (!p.gone && p.visual && !IsWindowVisible(p.hwnd)) {
+        p.gone=true;
+        g.layer->RemoveVisual(p.visual.Get());
+        if (p.plate) g.layer->RemoveVisual(p.plate.Get());
+        told=true;
+    }
+    return told;
+}
+void GoneFromPictures(HWND h) {
+    if (S.blur) MoveVeil(h);  // it may have been one of those seen through a transparent window
+    bool told=false;
+    for (auto& g:glides) if (g->layer && std::any_of(g->pieces.begin(),g->pieces.end(),[h](auto& p){return p.hwnd==h;})) told|=DropGone(*g);
+    if (told) CommitGlides();
+}
 // A window that has taken its new size fills its picture again. When all of them have, the pictures can go.
 bool StepUnder(Glide& g,GlidePiece& p,double now);
 bool TickGlides(double now,bool finish) {
@@ -40107,6 +40046,7 @@ bool TickGlides(double now,bool finish) {
     bool dropped=false,told=false;
     for (auto it=glides.begin();it!=glides.end();) {
         Glide& g=**it;
+        if (g.layer) told|=DropGone(g);
         if (g.live && !finish) {
             for (auto& p:g.pieces) if (IsWindow(p.hwnd)) { told|=FollowWindow(g,p); told|=TickStill(p,now); told|=StepUnder(g,p,now); }
             glideDue=now+8;
@@ -40870,7 +40810,8 @@ bool TryManage(HWND h, bool startup, const POINT* launchPoint=nullptr) {
         n->state = State::Minimized;
     } else if (startup && IsZoomed(h) && !forceFloat) {
         n->state = State::Fullscreen;
-        n->maximized = true;
+        n->wide = !n->elevated;
+        n->maximized = n->elevated;
     } else if (forceFloat) {
         n->state = State::Floating;
         if (IsZoomed(h) && !startup && S.openAtPointer && MonFromHwnd(h) != ws->mon) {
@@ -41102,6 +41043,52 @@ void RememberNormalFloat(Node* n) {
     n->hasFloatRect=true;
 }
 
+Shape ShapeOf(Node* n) {
+    Shape s{n->isSplit ? nullptr : n->hwnd, n->axis, n->pair, n->size, {}};
+    for (Node* c : n->children) s.in.push_back(ShapeOf(c));
+    return s;
+}
+// Only what is still there; a split of one is that one.
+Node* Rebuild(const Shape& s, const std::vector<Node*>& there) {
+    if (s.h) {
+        auto it = std::find_if(there.begin(), there.end(), [&](Node* n) { return n->hwnd == s.h; });
+        if (it == there.end()) return nullptr;
+        (*it)->size = s.size;
+        return *it;
+    }
+    std::vector<Node*> in;
+    for (auto& c : s.in) if (Node* n = Rebuild(c, there)) in.push_back(n);
+    if (in.size() < 2) {
+        if (!in.empty()) in[0]->size = s.size;
+        return in.empty() ? nullptr : in[0];
+    }
+    Node* split = NewSplit(s.axis);
+    split->pair = s.pair;
+    split->size = s.size;
+    split->children = in;
+    for (Node* c : in) c->parent = split;
+    return split;
+}
+bool GoBack(Node* n) {
+    auto was = std::exchange(n->cameOut, nullptr);
+    Workspace* ws = n->ws;
+    if (!was || was->ws != ws->name || was->layout != ws->layout) return false;
+    std::vector<Node*> there;
+    CollectLeaves(ws->root, there);
+    std::function<bool(const Shape&, HWND)> holds = [&](const Shape& s, HWND h) { return s.h == h || std::any_of(s.in.begin(), s.in.end(), [&](auto& c) { return holds(c, h); }); };
+    for (Node* t : there) if (!holds(was->all, t->hwnd)) return false;  // a window has come since
+    there.push_back(n);
+    DeleteSplits(ws->root);
+    ws->root->children.clear();
+    ws->root->axis = was->all.axis;
+    ws->pairFirst = was->pairFirst;
+    for (auto& c : was->all.in) if (Node* t = Rebuild(c, there)) {
+        t->parent = ws->root;
+        ws->root->children.push_back(t);
+    }
+    return true;
+}
+
 void SetState(Node* n, State s, bool centered, bool asked, bool nativeRestore) {
     // Floating mode: nothing becomes tiled on its own (a drag, a restore, a monitor change); only a tiling command.
     if (S.floatAll && s == State::Tiling && !asked) s = State::Floating;
@@ -41117,8 +41104,11 @@ void SetState(Node* n, State s, bool centered, bool asked, bool nativeRestore) {
         }
         return;
     }
+    if (old == State::Tiling && s == State::Fullscreen && n->parent) n->cameOut = std::make_shared<OldPlace>(ws->name, ws->layout, ws->pairFirst, ShapeOf(ws->root));
     DetachTiling(n);
     if (old == State::Fullscreen) n->maximized = false;
+    if (s != State::Fullscreen && s != State::Minimized) n->wide = n->wideAfter = false;
+    if (s == State::Floating) n->cameOut.reset();
     if (old != State::Minimized) n->prevState = old;
     n->state = s;
     if (S.floatAll && old==State::Minimized && s==State::Floating && !centered) {
@@ -41140,7 +41130,7 @@ void SetState(Node* n, State s, bool centered, bool asked, bool nativeRestore) {
         ShowWindowAsync(n->hwnd, SW_RESTORE);
     switch (s) {
         case State::Tiling:
-            InsertTiling(ws, n);
+            if (!GoBack(n)) InsertTiling(ws, n);
             Normalize(ws->root);
             break;
         case State::Floating:
@@ -41170,6 +41160,17 @@ void SetState(Node* n, State s, bool centered, bool asked, bool nativeRestore) {
             break;
     }
     LayoutWs(ws);
+    UpdateBorders();
+}
+
+// Between maximized, with its gaps, and fullscreen.
+void GrowOver(Node* n, bool all) {
+    n->wide = !all;
+    n->wideAfter = all;
+    n->fullTick = GetTickCount();
+    MotionScope motion(S.fullMs, &S.fullCurve);
+    RaiseWin(n->hwnd);
+    LayoutWs(n->ws);
     UpdateBorders();
 }
 
@@ -41722,7 +41723,13 @@ void ApplyWindowMode() {
         if (!NodeAlive(n)) continue;
         bool keepsFloating = n->fixedSize || n->centerOnOpen || n->utilityDrag;
         if (n->state == State::Minimized) {
+            if (S.floatAll && n->wide) {
+                n->wide = n->wideAfter = false;
+                n->prevState = State::Floating;
+            }
             if (!keepsFloating && n->prevState != State::Fullscreen) n->prevState = S.floatAll ? State::Floating : State::Tiling;
+        } else if (S.floatAll && n->state == State::Fullscreen && n->wide) {
+            SetState(n, State::Floating);
         } else if (S.floatAll && n->state == State::Tiling) {
             if (!n->hiddenByWm) {
                 n->floatRect = VisibleRect(n->hwnd);
@@ -41809,7 +41816,7 @@ void ParkScratch(Node* n) {
     DetachTiling(n);
     RemoveFocus(n);
     n->state=State::Floating;
-    n->maximized=false;
+    n->maximized=n->wide=n->wideAfter=false;
     n->ws=&parking;
     HideNode(n);
     if(displayed) {
@@ -41834,7 +41841,7 @@ void RestoreScratch() {
     n->ws=dst;
     n->state=pad.state;
     n->prevState=pad.previous;
-    n->maximized=false;
+    n->maximized=n->wide=n->wideAfter=false;
     n->floatRect=pad.rect;
     n->hasFloatRect=pad.hasRect;
     if(n->state==State::Tiling) {
@@ -41996,7 +42003,8 @@ void ExecOne(const std::wstring& raw, Node* subj) {
     } else if (c == L"set-tiling") {
         if (n) SetState(n, State::Tiling, false, true);
     } else if (c == L"set-fullscreen") {
-        if (n) SetState(n, State::Fullscreen);
+        if (n && n->state == State::Fullscreen && n->wide) GrowOver(n, true);
+        else if (n) SetState(n, State::Fullscreen);
     } else if (c == L"set-minimized") {
         if (n) {
             Workspace* ws = n->ws;
@@ -42014,7 +42022,9 @@ void ExecOne(const std::wstring& raw, Node* subj) {
         else SetState(n, State::Tiling, false, true);
     } else if (c == L"toggle-fullscreen") {
         if (!n) return;
-        if (n->state == State::Fullscreen) {
+        if (n->state == State::Fullscreen && n->wide && !S.padded) GrowOver(n, true);
+        else if (n->state == State::Fullscreen && n->wideAfter) GrowOver(n, false);
+        else if (n->state == State::Fullscreen) {
             if (n->maximized) ShowWindowAsync(n->hwnd, SW_SHOWNOACTIVATE);
             SetState(n, RestoreFromFullscreen(n));
         } else {
@@ -42117,7 +42127,7 @@ BOOL CALLBACK EnumMonProc(HMONITOR hm, HDC, LPRECT, LPARAM lp) {
         else areas.erase(it);  // Windows has set a new one
     }
     m.rc = mi.rcMonitor;
-    m.work = m.open = mi.rcWork;
+    m.work = mi.rcWork;
     if(dotsHeight) {
         // Only reclaim the strip occupied by a hidden shell taskbar on this display.
         for(auto cls:{L"Shell_TrayWnd",L"Shell_SecondaryTrayWnd"}){
@@ -42130,7 +42140,6 @@ BOOL CALLBACK EnumMonProc(HMONITOR hm, HDC, LPRECT, LPARAM lp) {
                 if(r.bottom==m.work.top && r.top<=m.rc.top)m.work.top=m.rc.top;
             }
         }
-        m.open=m.work;
         std::lock_guard lock(::insetLock);
         auto it=::shellInsets.find(hm);
         auto [edge,px]=it==::shellInsets.end()?std::pair{0,dotsHeight}:it->second;
@@ -42180,12 +42189,12 @@ void ReleaseAreas() {
     SaveAreas();
 }
 // Windows keeps the strip of its taskbar free also while that is hidden, and maximized windows end there. Give it to
-// them: all of the display when the bar makes way for them, otherwise all but the bar.
+// them: all of the display but the bar.
 void SyncAreas() {
     if (!shellHideTray || !dotsHeight || GetTickCount64()>dotsUntil || g_exited) { ReleaseAreas(); return; }
     bool changed=false;
     for (auto& m:g_mons) {
-        RECT want=S.floatAll || S.padded ? m->work : m->open;
+        RECT want=m->work;
         MONITORINFO mi{sizeof(mi)};
         if (IsRectEmpty(&want) || !GetMonitorInfoW(m->h,&mi) || EqualRect(&mi.rcWork,&want)) continue;
         // Something else may want its own area too: do not argue forever.
@@ -42221,7 +42230,6 @@ void RefreshMonitors() {
                         for (auto& cuts : w->cuts) cuts.clear();
             found->rc = info.rc;
             found->work = info.work;
-            found->open = info.open;
             found->dpi = info.dpi;
             found->hz=info.hz;
             found->landscape = info.landscape;
@@ -42359,18 +42367,30 @@ void NativeFrame() {
     LayoutWs(n->ws);
 }
 
-// Maximized with its own button while it was our fullscreen window: from now on an ordinary maximized one.
-void MaximizedInstead(Node* n) {
-    if (S.floatAll) SetState(n, State::Floating);
+// It was maximized: with its button, a double click on its title bar, Win+Up or by its program. Windows' own way of that has no
+// gaps, no round corners and no border, so the window takes the workspace as an ordinary one instead. In floating mode it stays
+// as it is, and so does one that lets nobody size it.
+void Maximized(Node* n) {
+    if (S.floatAll) { if (n->state == State::Fullscreen) SetState(n, State::Floating); }
     else {
-        n->maximized = true;
-        LayoutWs(n->ws);
-        UpdateBorders();
+        n->wide = !n->elevated && n->zooms < 12;
+        n->maximized = !n->wide;
+        n->wideAfter = false;
+        TransitionsOff(n->hwnd, GetTickCount64() + 600);
+        if (n->state != State::Fullscreen) {
+            const bool own = n->maximized;
+            SetState(n, State::Fullscreen);
+            n->maximized = own;
+        } else {
+            LayoutWs(n->ws);
+            UpdateBorders();
+        }
     }
     FitMaximized(n);
 }
 HWND DraggedWindow();
 bool PassingWindow(HWND h);
+void GoneFromPictures(HWND h);
 void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj,
                            LONG idChild, DWORD, DWORD) {
     if (!h || idObj != OBJID_WINDOW || idChild != CHILDID_SELF) return;
@@ -42379,6 +42399,7 @@ void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj,
     if (ev == EVENT_OBJECT_SHOW || ev == EVENT_OBJECT_UNCLOAKED) OpenPlainly(h, true);
     static std::set<HWND> clipping;
     if (ev == EVENT_OBJECT_HIDE || ev == EVENT_OBJECT_DESTROY) {
+        GoneFromPictures(h);
         if (clipping.erase(h))
             if (HWND ui = refreshTarget.load()) PostMessageW(ui, WM_CAPTURE_OVERLAY, (WPARAM)h, FALSE);
     } else if ((ev == EVENT_SYSTEM_FOREGROUND || ev == EVENT_OBJECT_SHOW ||
@@ -42507,7 +42528,7 @@ void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj,
             if (n->state == State::Fullscreen && !n->maximized) {
                 // Our fullscreen window was dragged by hand: that ends it. It used to stay "fullscreen" elsewhere,
                 // with the bar gone, and maximizing it then filled only what Windows leaves beside its taskbar.
-                if (IsZoomed(h)) { MaximizedInstead(n); break; }
+                if (IsZoomed(h)) { Maximized(n); break; }
                 if (abs(e.left-g_msStart.left)+abs(e.top-g_msStart.top)+abs(e.right-g_msStart.right)+abs(e.bottom-g_msStart.bottom) <= 12) {
                     LayoutWs(n->ws);
                     break;
@@ -42604,14 +42625,17 @@ void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj,
                 SetTimer(g_hwnd,TIMER_RELAYOUT,100,nullptr);
                 break;
             }
-            // floating mode: a maximized window stays Windows' own maximized window
-            if (z && !n->maximized && !S.floatAll &&
-                (n->state == State::Tiling || n->state == State::Floating)) {
-                n->maximized = true;
-                SetState(n, State::Fullscreen);
+            if (!z) n->unzoomed = 0;
+            else if (n->unzoomed && GetTickCount64() - n->unzoomed < 1000) break;  // on its way out of that state
+            if (z && !n->maximized && !S.floatAll && (n->state == State::Tiling || n->state == State::Floating)) {
+                Maximized(n);
+            } else if (z && n->wide && n->state == State::Fullscreen && h != g_msHwnd) {
+                // Once more: back to its place. A program that does it by itself, or does not leave that state, is not the user.
+                if (!n->unzoomed && GetTickCount64() - lastPress < 1500) SetState(n, RestoreFromFullscreen(n));
+                else { n->zooms += n->unzoomed ? 12 : 1; Maximized(n); }
             } else if (z && !n->maximized && n->state == State::Fullscreen && h != g_msHwnd &&
                        GetTickCount() - n->fullTick > 700) {
-                MaximizedInstead(n);
+                Maximized(n);
             } else if (!z && n->maximized && n->state == State::Fullscreen) {
                 n->maximized = false;
                 State to = n->prevState == State::Floating ? State::Floating
@@ -43563,7 +43587,7 @@ void RebuildSnapshot() {
         bool tiling = n->state == State::Tiling, floating = n->state == State::Floating;
         s.push_back({n->hwnd, floating, tiling,
                      tiling && n->parent == n->ws->root && n->parent->children.size() == 1, n->utilityDrag,
-                     !n->hiddenByWm && IsDisplayed(n->ws) && (floating || tiling || n->maximized),
+                     !n->hiddenByWm && IsDisplayed(n->ws) && (floating || tiling || n->maximized || n->wide),
                      n->fixedSize && floating, n->elevated, !n->hiddenByWm && IsDisplayed(n->ws)});
     }
     // Asked with every message, also for each move of the pointer: whether the window in front fills the display only now and then.
@@ -43661,7 +43685,7 @@ LRESULT CALLBACK MouseProc(int code, WPARAM msg, LPARAM lp) {
         }
         return CallNextHookEx(nullptr,code,msg,lp);
     }
-    if (msg == WM_MOUSEWHEEL && S.wheel && !g_paused && !hkDrag && !(e->flags & LLMHF_INJECTED) && CurMods() == KM_WIN) {
+    if (msg == WM_MOUSEWHEEL && S.wheel && !g_paused && !hkDrag && !(e->flags & LLMHF_INJECTED) && CurMods() == S.wheelMods) {
         // Fine wheels and touchpads send parts of a notch.
         static int turned = 0;
         static DWORD last = 0;
@@ -43677,7 +43701,7 @@ LRESULT CALLBACK MouseProc(int code, WPARAM msg, LPARAM lp) {
         return 1;
     }
     if (!g_paused && !hkDrag && !(e->flags & LLMHF_INJECTED) &&
-        ((msg == WM_LBUTTONDOWN && S.mouseMove) || (msg == WM_RBUTTONDOWN && S.mouseResize)) && CurMods() == KM_WIN) {
+        ((msg == WM_LBUTTONDOWN && S.mouseMove && CurMods() == S.moveMods) || (msg == WM_RBUTTONDOWN && S.mouseResize && CurMods() == S.resizeMods))) {
         if (Grab got = GrabAt(e->pt, msg == WM_RBUTTONDOWN, false); got != Grab::None) {
             if (got == Grab::Used) skipSoloRelease = true;  // a tile on its own: nothing to resize
             maskDragWin();
@@ -43772,9 +43796,9 @@ void DragFrame(bool begin) {
     Node* n = FindNode(drag.hwnd);
     if (begin) { ClearClose(); if(!glides.empty()) TickMotion(true); LimitRunningMotion(); if(n) n->animStart=0; }
     if (begin) { EndSlide(); n=FindNode(drag.hwnd); if (n) n->checkCenterAt=0; }
-    if (begin && n && n->maximized && n->state == State::Fullscreen) {
+    if (begin && n && (n->maximized || n->wide) && n->state == State::Fullscreen) {
         drag.wasZoomed=true;
-        ShowWindowAsync(n->hwnd, SW_SHOWNOACTIVATE);
+        if (n->maximized) ShowWindowAsync(n->hwnd, SW_SHOWNOACTIVATE);
         SetState(n,RestoreFromFullscreen(n));
     }
     if (!n || g_paused || n->hiddenByWm ||
@@ -44047,7 +44071,7 @@ bool CoversBar(Workspace* ws) {
     if (S.padded) return false;
     for (auto* n:ws->focus) {
         if (n->state==State::Minimized || n->state==State::Floating || !IsWindow(n->hwnd)) continue;
-        return n->state==State::Fullscreen;
+        return n->state==State::Fullscreen && !n->maximized && !n->wide;
     }
     return false;
 }
@@ -44329,7 +44353,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                     if(g_paused || g_exited || g_msHwnd || drag.pending)break;
                     auto next=EnumMonitorsList();
                     for(auto& m:g_mons)for(auto& fresh:next)
-                        if(m->h==fresh.h){m->work=fresh.work;m->open=fresh.open;}
+                        if(m->h==fresh.h)m->work=fresh.work;
                     SyncAreas();
                     MotionScope slideBar(140);
                     RedrawAll();
