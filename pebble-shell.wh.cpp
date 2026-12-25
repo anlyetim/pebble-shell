@@ -38971,7 +38971,15 @@ BYTE SeenAlpha(HWND h) {
     BYTE alpha=255;
     DWORD how=0;
     COLORREF key=0;
-    if (!(GetWindowLongW(h,GWL_EXSTYLE)&WS_EX_LAYERED) || !GetLayeredWindowAttributes(h,&key,&alpha,&how)) return 255;
+    if (!(GetWindowLongW(h,GWL_EXSTYLE)&WS_EX_LAYERED)) return 255;
+    if (!GetLayeredWindowAttributes(h,&key,&alpha,&how)) {
+        // Either it paints itself with its own transparency, or it was never told how solid it is. Windows does not show the latter
+        // at all, but its live picture is a white caption. Many programs have such a tiny helper at the upper left corner of the
+        // display, everything built with winit or Tauri for instance. No window anybody looks at is that small.
+        RECT r{};
+        const int least=MulDiv(24,std::max(96u,GetDpiForWindow(h)),96);
+        return GetWindowRect(h,&r) && (RW(r)<least || RH(r)<least)?0:255;
+    }
     if (how&LWA_COLORKEY) return 0;  // parts of it are cut out, which a picture cannot show
     return how&LWA_ALPHA?alpha:255;
 }
