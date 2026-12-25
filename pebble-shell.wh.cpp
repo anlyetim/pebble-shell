@@ -574,6 +574,17 @@ Licensed under GPL-3.0.
 - screenCorners: true
   $name: Round screen corners
   $name:tr: Ekran köşelerini yuvarla
+- desktopStrip: right
+  $name: Strip at the end of the bar that shows the desktop
+  $name:tr: Çubuğun ucunda masaüstünü gösteren şerit
+  $options:
+  - "off": "Off"
+  - left: Left (top on a bar at the side)
+  - right: Right (bottom on a bar at the side)
+  $options:tr:
+  - "off": Kapalı
+  - left: Solda (yandaki çubukta üstte)
+  - right: Sağda (yandaki çubukta altta)
 - glassPointer: light
   $name: What follows the pointer on glass
   $name:tr: Camda imleci izleyen
@@ -3910,6 +3921,7 @@ Drag the parts to where they should be, or down to take them off the bar. The ey
 Glass|Glas|Verre|Cam|玻璃|ガラス|유리|Cristal|Vetro|Стекло|काँच|Vidro
 What follows the pointer|Was dem Zeiger folgt|Ce qui suit le pointeur|İmleci izleyen|跟随指针的效果|ポインターを追うもの|포인터를 따라가는 효과|Qué sigue al puntero|Cosa segue il puntatore|Что следует за указателем|पॉइंटर के साथ क्या चले|O que segue o ponteiro
 Glow|Lichtschein|Lueur|Işık|光晕|光|빛|Resplandor|Bagliore|Свечение|चमक|Brilho
+Show desktop strip|Streifen „Desktop anzeigen“|Bande « Afficher le bureau »|Masaüstünü göster çubuğu|“显示桌面”条|「デスクトップの表示」バー|바탕 화면 보기 막대|Franja «Mostrar escritorio»|Striscia «Mostra desktop»|Полоса «Показать рабочий стол»|डेस्कटॉप दिखाने की पट्टी|Faixa «Mostrar área de trabalho»
 Drop of glass|Glastropfen|Goutte de verre|Cam damlası|玻璃水滴|ガラスのしずく|유리 방울|Gota de cristal|Goccia di vetro|Капля стекла|काँच की बूँद|Gota de vidro
 Pinned apps|Angeheftete Apps|Applis épinglées|Sabitlenen uygulamalar|固定的应用|ピン留めしたアプリ|고정된 앱|Apps ancladas|App bloccate|Закреплённые приложения|पिन किए गए ऐप|Apps fixados
 Pin apps and files to the bar|Apps und Dateien an die Leiste heften|Épingler des applis et fichiers à la barre|Çubuğa uygulama ve dosya sabitle|将应用和文件固定到栏|アプリやファイルをバーにピン留め|앱과 파일을 바에 고정|Anclar apps y archivos a la barra|Blocca app e file sulla barra|Закрепить приложения и файлы на панели|ऐप और फ़ाइलें बार पर पिन करें|Fixar apps e arquivos na barra
@@ -7499,6 +7511,7 @@ struct Config {
     std::wstring timeFormat = L"HH:mm", dateFormat = L"ddd, dd/MM";
     bool hideTaskbar = true, screenCorners = true;
     std::wstring glassPointer = L"light";  // off, light or lens
+    std::wstring desktopStrip = L"right";  // off, left or right
     int frameRate = 0;
     std::wstring themeButton = L"random", language = L"auto";
     bool splitSearch = false;                       // search and workspaces are two screens
@@ -7661,6 +7674,7 @@ void LoadConfig() {
     c.hideTaskbar = BoolSetting(L"hideTaskbar", true);
     c.screenCorners = BoolSetting(L"screenCorners", true);
     c.glassPointer = Setting(L"glassPointer", L"light");
+    c.desktopStrip = Setting(L"desktopStrip", L"right");
     c.frameRate = IntSetting(L"frameRate", 0, 0, 500);
     c.overviewKey = Trim(SettingOrEmpty(L"overviewShortcut"));
     c.splitSearch = BoolSetting(L"splitSearch", false);
@@ -12807,6 +12821,20 @@ void Logo(float x,float y,float size,Col c){
     for(float e:logoEyes)G.dc->FillEllipse({{e,logoEyeY},eye,eye},G.brush.Get());
     G.dc->SetTransform(was);
 }
+// At one end of the bar, as at the end of the taskbar: a click shows the desktop, the next one brings the windows back.
+// It reaches to the edge of the screen.
+D2D1_RECT_F DesktopStrip(float W,float m) {
+    return C.desktopStrip==L"left"?D2D1_RECT_F{-1,-1,m+14,Hb()+2*m+1}:D2D1_RECT_F{W-m-14,-1,W+1,Hb()+2*m+1};
+}
+void DrawDesktopStrip(Surface& s,const D2D1_RECT_F& hit,float cx,float cy) {
+    const bool hover=Hover(hit) && !s.in.down,press=s.in.down && In(hit,s.in.px,s.in.py);
+    if (Hover(hit)) s.hand=true;
+    const float on=Animate(Key("desk-strip",s.mon),press?.6f:hover?1.f:0.f,160,kEmphDecel);
+    const float tall=std::min(14+8*on,Hb()-8),wide=3+on;
+    if (PillBar() || FlatBar()) Fill(R(cx-wide/2-1,cy-tall/2-1,wide+2,tall+2),wide/2+1,T.shadow.alpha(.22f));  // on the bare wallpaper
+    Fill(R(cx-wide/2,cy-tall/2,wide,tall),wide/2,Mix(T.primary,T.onLayer0,on).alpha(.45f+.55f*on));
+    if (In(hit,s.in.px,s.in.py) && Clicked(hit)) PostMessageW(g_msgWnd,WM_APP+342,6,0);
+}
 void DrawBar(Surface& s) {
     // Keep hit testing, tray dragging and the layout editor in a common along-edge coordinate space.
     auto turn=[&](float& x,float& y){float u=x;x=y;y=s.W()-u;};
@@ -12908,7 +12936,10 @@ void DrawBar(Surface& s) {
     plan.w[BPower]=batW;
     plan.w[BTray]=!showTray?0:30+step*pinned.size()+full*open;
     plan.w[BStatus]=showStatus?iw+8:0;
-    plan.arrange(bar.left+11,bar.right-11,simple?simpleOrder:barOrder,TextW(tmNow,17)+24+timerW,miniMode);
+    const bool strip=C.desktopStrip==L"left" || C.desktopStrip==L"right",stripLeft=C.desktopStrip==L"left";
+    const auto stripAt=DesktopStrip(W,m);
+    if (strip) DrawDesktopStrip(s,stripAt,stripLeft?bar.left+7:bar.right-7,cy);
+    plan.arrange(bar.left+(strip && stripLeft?17:11),bar.right-(strip && !stripLeft?17:11),simple?simpleOrder:barOrder,TextW(tmNow,17)+24+timerW,miniMode);
     float wsX=plan.x[BSpaces];
     float sx=plan.scale;
     auto mapAnchor=[&](D2D1_RECT_F a){a.left*=sx; a.right*=sx;return a;};
@@ -15790,6 +15821,7 @@ void LoadPins();
 bool PollPins();
 void RunPinAction(unsigned key, PinAction action);
 void ChoosePinFile();
+void ShowDesktop();
 
 constexpr UINT_PTR TIMER_FAST = 1, TIMER_SLOW = 2, TIMER_REBUILD = 3;
 
@@ -16406,6 +16438,7 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (wp == 1) ToggleDarkMode();
             if (wp == 2) ChangePalette();
             if (wp == 4) Launch(L"taskmgr.exe");
+            if (wp == 6) ShowDesktop();
             if (wp == 5) {  // the settings show the tray icons
                 PollTray();
                 if (g_settingsRedraw) g_settingsRedraw();
@@ -22504,6 +22537,12 @@ void RunPinAction(unsigned key, PinAction action) {
         case PinAction::Remove: return Unpin(PinIndex(p->id));
     }
 }
+// What the end of the taskbar and Win+D do: every window away, and the same ones back.
+void ShowDesktop() {
+    constexpr GUID shellApp{0x13709620, 0xc279, 0x11ce, {0xa4, 0x9e, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00}};
+    ComPtr<IShellDispatch4> shell;
+    if (FAILED(CoCreateInstance(shellApp, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&shell))) || FAILED(shell->ToggleDesktop())) SendKeys({VK_LWIN, 'D'});
+}
 // Where the previous window stands: where it is on the screen; one behind the other, where the last switch came from.
 int AltSideOf(HWND now, HWND before) {
     RECT a{}, b{};
@@ -23194,6 +23233,7 @@ const std::vector<CPage>& Pages() {
                 {L"hideTaskbar", CT::Switch, L"Hide Windows' own taskbar", ic::picture_in_picture},
                 {L"tray:icons", CT::Custom, L"Tray icons", ic::apps},
                 {L"trayPanel", CT::Switch, L"How the tray opens", ic::apps, {{L"1",L"Open as a panel"},{L"0",L"Slide out"}}},
+                {L"desktopStrip", CT::Chips, L"Show desktop strip", nullptr, {{L"off",L"Off"},{L"left",L"Left"},{L"right",L"Right"}}},
             }},
             {L"Monitors", ic::monitor, {
                 {L"mainMonitor", CT::Chips, L"Main monitor (numbered left to right)", nullptr, {{L"system",L"Windows primary"}, {L"1",L"Monitor 1"}, {L"2",L"Monitor 2"}, {L"3",L"Monitor 3"}}},
@@ -23525,6 +23565,7 @@ std::wstring CurrentValue(const wchar_t* key) {
 
     if (k == L"screenCorners") return b(C.screenCorners);
     if (k == L"glassPointer") return C.glassPointer;
+    if (k == L"desktopStrip") return C.desktopStrip;
     if (k == L"hideTaskbar") return b(C.hideTaskbar);
     if (k == L"showLeftSection") return b(C.showLeft);
     if (k == L"floatingTaskbar") return b(C.floatingTaskbar);
@@ -23633,7 +23674,7 @@ const std::vector<CPage>& SimplePages() {
             L"barEdge",L"autoHideBar",L"revealParts",L"pushWindows",
             L"explorerEnabled",L"folderIcons",L"classicMenu",L"explorerMotion",L"copyWindow",L"taskManager",L"terminalTheme",L"terminalNote",
             L"transparentMode",L"focusedOpacity",L"unfocusedOpacity",L"transparentBlur",L"dimInactive",L"glassNote",L"runPanel",L"runPosition",L"trayPanel",L"explorerDialogs",L"quietApps",
-            L"glassPointer", L"palette", L"theme", L"wallpaper", L"wallpaperAll", L"wallpaperNote", L"themeButton", L"iconStyle", L"nightLightKelvin", L"windowMode", L"hideTaskbar", L"mainMonitor",
+            L"glassPointer", L"desktopStrip", L"palette", L"theme", L"wallpaper", L"wallpaperAll", L"wallpaperNote", L"themeButton", L"iconStyle", L"nightLightKelvin", L"windowMode", L"hideTaskbar", L"mainMonitor",
             L"showLeftSection", L"minimizedOn", L"floatingTaskbar", L"showAiUsage", L"showResources", L"showMedia",
             L"showScreenshot", L"showPicker", L"showClipboard", L"showCalculator", L"showTerminal",
             L"terminal", L"showMic", L"showVolume", L"showTheme", L"showRandomTheme", L"showKeys", L"showLanguage", L"keysShortcut", L"showBattery",
@@ -25769,6 +25810,7 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"fontFamily", L"yazı tipi font"},
         {L"screenCorners", L"köşe yuvarlak ekran rounded corners"},
         {L"glassPointer", L"cam damla büyüteç lens ışık imleç fare parlama liquid glass glow pointer hover"},
+        {L"desktopStrip", L"masaüstü göster şerit çubuk köşe küçült show desktop peek minimize strip corner"},
         {L"panelScale", L"boyut ölçek scale büyüklük"},
         {L"popupScale", L"boyut ölçek açılır pencere scale"},
         {L"sidebarWidth", L"genişlik bildirim paneli sidebar width"},
