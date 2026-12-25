@@ -2805,6 +2805,15 @@ inline void Tell(Picture&& p) {
     if (HWND h = asks) PostMessageW(h, kFresh, 0, 0);
 }
 }
+// The workspaces and their windows as the bar needs them. The window manager writes it down when it is asked, the shell reads it.
+namespace PebbleRooms {
+struct Room { int id = 0, mon = 0, count = 0; bool shown = false, full = false; std::vector<HWND> windows; };
+struct All { std::vector<POINT> displays; std::vector<Room> rooms; };
+inline std::mutex lock;
+[[clang::no_destroy]] inline std::shared_ptr<const All> now;
+inline void Tell(std::shared_ptr<const All> all) { std::lock_guard g(lock); now = std::move(all); }
+inline std::shared_ptr<const All> Told() { std::lock_guard g(lock); return now; }
+}
 // Before a solid window becomes transparent its blurred background has to be there. Transparent mode asks for it, the window
 // manager, which owns the layers, answers. Whoever asks waits for a moment only.
 namespace PebbleLayers {
@@ -9006,33 +9015,24 @@ bool PollTiling() {
     LRESULT n = Ask(0, height, C.hideTaskbar ? 1 : 0, &ok);
     std::vector<Ws> list;
     if (ok && n > 0 && n < 256) {
-        // Asked every time: a display can appear or go after the first answer, and both sides notice at different moments.
+        // All of it each time: a display can appear or go after the first answer, and both sides notice at different moments.
+        const auto all = Ask(15, 0) == 1 ? PebbleRooms::Told() : nullptr;
         std::vector<int> map;
-        LRESULT mc = Ask(12, 0);
-        for (int m = 0; m < (mc > 0 && mc < 32 ? mc : (int)g_mons.size()); m++) {
-            LRESULT o = mc > 0 ? Ask(11, m) : -1;
-            int found = m < (int)g_mons.size() ? m : 0;
-            if (o != -1 && mc > 0) {
-                short x = (short)LOWORD(o), y = (short)HIWORD(o);
-                for (size_t q = 0; q < g_mons.size(); q++)
-                    if (g_mons[q].rc.left == x && g_mons[q].rc.top == y) found = (int)q;
-            }
+        if (all) for (size_t m = 0; m < all->displays.size(); m++) {
+            int found = m < g_mons.size() ? int(m) : 0;
+            for (size_t q = 0; q < g_mons.size(); q++)
+                if (g_mons[q].rc.left == all->displays[m].x && g_mons[q].rc.top == all->displays[m].y) found = int(q);
             map.push_back(found);
         }
-        if (!bridgeTimedOut) g_tiling.monMap = std::move(map);
-        for (int i = 0; i < n; i++) {
+        if (all) g_tiling.monMap = std::move(map);
+        if (all) for (auto& r : all->rooms) {
             Ws s;
-            s.idx = i;
-            s.id = (int)Ask(1, i);
-            int tm = (int)Ask(2, i);
-            s.mon = tm >= 0 && tm < (int)g_tiling.monMap.size() ? g_tiling.monMap[tm] : 0;
-            s.shown = Ask(3, i) == 1;
-            s.count = (int)std::max<LRESULT>(0, Ask(4, i));
-            if (s.shown) s.full = Ask(6, i) == 1;
-            for (int j = 0; j < std::min(s.count, 12); j++) {
-                HWND h = (HWND)Ask(7, i, j);
-                if (h && h != (HWND)-1) s.wins.push_back(h);
-            }
+            s.idx = int(list.size());
+            s.id = r.id;
+            s.mon = r.mon >= 0 && r.mon < (int)g_tiling.monMap.size() ? g_tiling.monMap[r.mon] : 0;
+            s.shown = r.shown;
+            s.full = r.full;
+            s.wins = r.windows;
             s.barWindow = VisibleWorkspaceApp(s);
             s.count = s.barWindow ? 1 : 0;
             list.push_back(s);
@@ -13311,13 +13311,17 @@ bool FrontFills(int mon) {
     }, (LPARAM)&look);
     return look.full;
 }
-bool MonitorFullscreen(int mon) {
+// The bar that hides itself asks all the time: at rest four times a second is enough, and once when nobody touches anything.
+DWORD Untouched() {
+    LASTINPUTINFO last{sizeof(last)};
+    return GetLastInputInfo(&last) ? GetTickCount() - last.dwTime : 0;
+}
+bool MonitorFullscreen(int mon, bool closely = true) {
     for (auto& w : g_tiling.ws)
         if (w.mon == mon && w.shown && w.full) return true;
-    // The bar that hides itself asks for every frame.
     static std::map<int, std::pair<double, bool>> last;
     auto& l = last[mon];
-    if (double now = NowMs(); !C.autoHide || now - l.first > 100) l = {now, mon < (int)g_mons.size() && FrontFills(mon)};
+    if (double now = NowMs(); !C.autoHide || now - l.first > (closely ? 100 : Untouched() < 2000 ? 250 : 1000)) l = {now, mon < (int)g_mons.size() && FrontFills(mon)};
     return l.second;
 }
 
@@ -13439,7 +13443,7 @@ void PlaceAt(POINT cursor,double now){
         int extent=int(std::lround(barPx*b->reveal*b->reveal*(3-2*b->reveal)));
         int lo=C.autoHide && C.parts?cuts[b->zone]:0;
         int hi=C.autoHide && C.parts?cuts[b->zone+1]:length;
-        bool full = MonitorFullscreen((int)i);
+        bool full = MonitorFullscreen((int)i, visible || b->reveal > 0);
         if (full) {
             Hide(g_ms[i].bar);
             for (auto* c : g_ms[i].corners) Hide(c);
@@ -27076,7 +27080,17 @@ void UiMain() {
         }
         if (count == 1) for (auto& s : g_surfaces)
             if (s->shown && s->wakeAt) timeout = std::min<DWORD>(timeout, DWORD(std::clamp(s->wakeAt - NowMs(), 1., 1000.)));
-        if(C.autoHide && count==1) timeout=std::min<DWORD>(timeout,20);
+        if(C.autoHide && count==1){
+            // Often while the pointer moves near an edge, seldom while it lies still: it takes longer than that to get to one.
+            static POINT was{};
+            static double moved=0;
+            POINT p{};
+            if(GetCursorPos(&p) && (p.x!=was.x || p.y!=was.y)){ was=p; moved=NowMs(); }
+            const RECT& r=g_mons.empty()?RECT{}:g_mons[MonAt(p)].rc;
+            const bool near_=std::min({p.x-r.left,p.y-r.top,r.right-p.x,r.bottom-p.y})<300;
+            const bool there=std::any_of(g_ms.begin(),g_ms.end(),[](auto& m){return m.bar && m.bar->reveal>0;});
+            timeout=std::min<DWORD>(timeout,there || (near_ && NowMs()-moved<500)?20:NowMs()-moved<500?40:100);
+        }
         DWORD r = MsgWaitForMultipleObjectsEx(count, waits, timeout, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
         if (r == WAIT_OBJECT_0) break;
         MSG msg;
@@ -41916,9 +41930,11 @@ void MaximizedInstead(Node* n) {
 }
 HWND DraggedWindow();
 bool PassingWindow(HWND h);
+ULONGLONG stirred = 0;  // when a window last changed
 void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj,
                            LONG idChild, DWORD, DWORD) {
     if (!h || idObj != OBJID_WINDOW || idChild != CHILDID_SELF) return;
+    stirred = GetTickCount64();
     if (ev == EVENT_OBJECT_CREATE) { OpenPlainly(h, false); return; }
     if (ev == EVENT_OBJECT_SHOW || ev == EVENT_OBJECT_UNCLOAKED) OpenPlainly(h, true);
     static std::set<HWND> clipping;
@@ -43681,18 +43697,23 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 if(i>=g_mons.size())return -1;
                 return MAKELONG((short)g_mons[i]->rc.left,(short)g_mons[i]->rc.top);
             }
+            if(wp==15){
+                auto all=std::make_shared<PebbleRooms::All>();
+                for(auto& m:g_mons)all->displays.push_back({m->rc.left,m->rc.top});
+                HWND fg=GetForegroundWindow();
+                Monitor* filled=NativeFullscreen(fg)?MonFromHwnd(fg):nullptr;
+                for(auto& ws:g_wss){
+                    PebbleRooms::Room r{_wtoi(ws->name.c_str()),ws->mon?int(MonIndex(ws->mon)):std::max(0,ws->bind),int(ws->focus.size()),IsDisplayed(ws.get())};
+                    r.full=r.shown && ((ws->mon && ws->mon==filled) || CoversBar(ws.get()));
+                    for(size_t k=0;k<std::min<size_t>(12,ws->focus.size());k++)r.windows.push_back(ws->focus[k]->hwnd);
+                    all->rooms.push_back(std::move(r));
+                }
+                PebbleRooms::Tell(std::move(all));
+                return 1;
+            }
             if(i>=g_wss.size())return -1;
             auto* ws=g_wss[i].get();
-            if(wp==1)return _wtoi(ws->name.c_str());
-            if(wp==2)return ws->mon?MonIndex(ws->mon):std::max(0,ws->bind);
-            if(wp==3)return IsDisplayed(ws);
-            if(wp==4)return ws->focus.size();
             if(wp==5){CmdFocusWorkspace(ws);return 1;}
-            if(wp==6){
-                HWND fg=GetForegroundWindow();
-                if(ws->mon && NativeFullscreen(fg) && MonFromHwnd(fg)==ws->mon)return 1;
-                return CoversBar(ws);
-            }
             if(j>=ws->focus.size())return 0;
             Node* n=ws->focus[j];
             if(wp==7)return (LRESULT)n->hwnd;
@@ -43800,7 +43821,11 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                         }
                     }
                     break;
-                case TIMER_BADGE:
+                case TIMER_BADGE: {
+                    // Nobody has touched anything and no window has changed for a while: once a second is enough.
+                    static int skipped=0;
+                    LASTINPUTINFO last{sizeof(last)};
+                    if (GetTickCount64()-stirred>1500 && GetLastInputInfo(&last) && GetTickCount()-last.dwTime>1500 && !movingFrames && glides.empty() && ++skipped%5) break;
                     if (dotsHeight && GetTickCount64() > dotsUntil) {
                         dotsHeight = 0;
                         SetTimer(h, TIMER_MONITORS, 80, nullptr);
@@ -43823,6 +43848,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                         asked=asks;
                     }
                     break;
+                }
                 case TIMER_SWEEP:
                     if (!g_paused) Sweep();
                     if (!drag.hwnd && !g_msHwnd && !slide.outgoing &&
