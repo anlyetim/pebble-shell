@@ -7253,6 +7253,8 @@ struct Surface {
     bool hand = false;
     struct TrayHit { D2D1_RECT_F box; std::wstring identity; };
     std::vector<TrayHit> trayHits;
+    struct DragHit { D2D1_RECT_F box; int what; unsigned key; };  // see BarDrag
+    std::vector<DragHit> dragHits;
     float traySplit = 0;
     std::wstring movingIcon;
     Input in;
@@ -7424,6 +7426,7 @@ void DestroySurface(Surface* s) {
     s->visual.Reset();
     s->ctarget.Reset();
     s->chain.Reset();
+    if (s->hwnd && s->kind == Kind::Bar) RevokeDragDrop(s->hwnd);
     if (s->hwnd) DestroyWindow(s->hwnd);
     g_surfaces.erase(std::remove_if(g_surfaces.begin(), g_surfaces.end(), [&](auto& p) { return p.get() == s; }), g_surfaces.end());
 }
@@ -12234,6 +12237,18 @@ enum class PinAction { Click, Open, Location, Close, Remove };
 constexpr UINT WM_PIN_ACTION=WM_APP+337;  // wp: its key, lp: PinAction
 constexpr UINT WM_PIN_FILE=WM_APP+338;    // the settings: choose a file to pin
 constexpr const wchar_t* kPinFile=L"file:";
+// Something dragged over a bar. As on a taskbar, holding it on an open app brings its window to the front, so that it can be
+// dropped there. Files dropped beside the apps are pinned.
+enum DragOn { DragNothing, DragTask, DragPin, DragDesktop };
+struct BarDrag {
+    HWND bar=nullptr;     // which one, none: nothing is dragged over any
+    bool files=false;
+    int what=DragNothing;
+    unsigned key=0;       // of the app
+    double since=0;       // on it, or since its last window came
+    double seen=0;        // the last word from the program the drag belongs to
+    int times=0;
+} barDrag;
 PinnedApp* PinByKey(unsigned key) {
     for (auto& p:pins) if (p.key==key) return &p;
     return nullptr;
@@ -12515,6 +12530,7 @@ void DrawMiniStrip(Surface& s,float x,float cy,int slots,unsigned& hot,D2D1_RECT
         bool selected=S.popKind==PopKind::TaskMenu && S.popPinned && miniPopup==t.id;
         float glow=Animate(Key("mini-hot",t.id,s.mon),hover||selected?1.f:0.f,140);
         if (hover) { s.hand=true; hot=t.id; anchor=hit; }
+        if (!t.leaving) s.dragHits.push_back({hit,DragTask,t.id});
         Fill(R(cx-15,cy-15,30,30),15,T.primary.alpha(.18f*glow*a));
         DrawMiniIcon(t,cx,cy+7*(1-a),(21+2*glow)*(.55f+.45f*a),a);
         OpenMark(cx,cy,Animate(Key("mini-front",t.id,s.mon),t.front?1.f:0.f,220,kEmphDecel),a);
@@ -12593,6 +12609,7 @@ void DrawPins(Surface& s,float x,float cy,int slots,unsigned& hot,D2D1_RECT_F& a
         const bool hover=!moved && Hover(hit),selected=S.popKind==PopKind::PinMenu && S.popPinned && pinPopup==p.key;
         const float glow=Animate(Key("pin-hot",p.key,s.mon),hover || selected?1.f:0.f,140);
         if (hover) { s.hand=true; hot=p.key; anchor=hit; }
+        if (!p.windows.empty()) s.dragHits.push_back({hit,DragPin,p.key});
         Fill(R(cx-15,cy-15,30,30),15,T.primary.alpha(.18f*glow));
         DrawPinIcon(p,cx,cy,21+2*glow-(hover && in.down?3.f:0.f));
         const float on=Animate(Key("pin-on",p.key,s.mon),p.windows.empty()?0.f:1.f,200);
@@ -12938,6 +12955,7 @@ void DrawBar(Surface& s) {
     plan.w[BStatus]=showStatus?iw+8:0;
     const bool strip=C.desktopStrip==L"left" || C.desktopStrip==L"right",stripLeft=C.desktopStrip==L"left";
     const auto stripAt=DesktopStrip(W,m);
+    s.dragHits.clear();
     if (strip) DrawDesktopStrip(s,stripAt,stripLeft?bar.left+7:bar.right-7,cy);
     plan.arrange(bar.left+(strip && stripLeft?17:11),bar.right-(strip && !stripLeft?17:11),simple?simpleOrder:barOrder,TextW(tmNow,17)+24+timerW,miniMode);
     float wsX=plan.x[BSpaces];
@@ -13322,7 +13340,8 @@ void DrawBar(Surface& s) {
     // Hover targets for popups (bar coordinates == monitor-relative DIPs)
     PopKind k = PopKind::None;
     D2D1_RECT_F a{};
-    if (C.hoverAi && hoveredAi>=0) {
+    if (barDrag.bar && barDrag.bar==s.hwnd) {  // a panel would lie over the window that is to come
+    } else if (C.hoverAi && hoveredAi>=0) {
         if (aiHover!=hoveredAi) S.hoverSince=NowMs();
         aiHover=hoveredAi;
         k=PopKind::AiUsagePanel; a=aiAnchor;
@@ -13350,6 +13369,8 @@ void DrawBar(Surface& s) {
     s.in.x=originalX; s.in.cx=originalCx; s.in.px=originalPx;
     s.traySplit*=sx;
     for (auto& hit:s.trayHits) hit.box=mapAnchor(hit.box);
+    for (auto& hit:s.dragHits) hit.box=mapAnchor(hit.box);
+    if (strip) s.dragHits.push_back({stripAt,DragDesktop,0});
     if(Vertical())orient(undo);
     G.dc->SetTransform(D2D1::Matrix3x2F::Identity());
     paintingRail=false;
@@ -13899,6 +13920,7 @@ void ForceForeground(HWND h);
 float CornerR() { return 23.f; }  // ii rounding.screenRounding
 
 void DrawSurface(Surface& s);
+bool TakeDrags(HWND bar);
 
 void BuildSurfaces() {
     DropMiniThumb();
@@ -13914,7 +13936,7 @@ void BuildSurfaces() {
     for (size_t i = 0; i < g_mons.size(); i++) {
         MonSurfaces ms;
         ms.bar = CreateSurface(Kind::Bar, (int)i, false, false);
-        if (ms.bar) DragAcceptFiles(ms.bar->hwnd, TRUE);
+        if (ms.bar && !TakeDrags(ms.bar->hwnd)) DragAcceptFiles(ms.bar->hwnd, TRUE);
         for (int c = 0; c < 4; c++) ms.corners[c] = CreateSurface(Kind::Corner, (int)i * 4 + c, true, false);
         g_ms.push_back(ms);
     }
@@ -22543,6 +22565,130 @@ void ShowDesktop() {
     ComPtr<IShellDispatch4> shell;
     if (FAILED(CoCreateInstance(shellApp, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&shell))) || FAILED(shell->ToggleDesktop())) SendKeys({VK_LWIN, 'D'});
 }
+// ---- dragging over a bar
+constexpr double kDragHold = 500, kDragNext = 1400;  // until the window comes; until the next one of the same app
+void EndBarDrag() {
+    barDrag = {};
+    DirtyBars();
+}
+// Only tells what it is on. The windows are brought between two frames: the program the drag belongs to waits for the answer.
+struct BarDrop final : IDropTarget {
+    LONG refs = 1;
+    const HWND bar;
+    ComPtr<IDropTargetHelper> ghost;  // draws the picture of what is dragged
+    explicit BarDrop(HWND h) : bar(h) { CoCreateInstance(CLSID_DragDropHelper, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&ghost)); }
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void** out) override {
+        if (!out) return E_POINTER;
+        *out = id == __uuidof(IUnknown) || id == __uuidof(IDropTarget) ? static_cast<IDropTarget*>(this) : nullptr;
+        if (!*out) return E_NOINTERFACE;
+        AddRef();
+        return S_OK;
+    }
+    ULONG STDMETHODCALLTYPE AddRef() override { return InterlockedIncrement(&refs); }
+    ULONG STDMETHODCALLTYPE Release() override {
+        const LONG left = InterlockedDecrement(&refs);
+        if (!left) delete this;
+        return left;
+    }
+    static FORMATETC Files() { return {CF_HDROP, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL}; }
+    DWORD Over(POINTL at, DWORD allowed) {
+        auto* s = (Surface*)GetWindowLongPtrW(bar, GWLP_USERDATA);
+        if (!s) return DROPEFFECT_NONE;
+        POINT pt{at.x, at.y};
+        ScreenToClient(bar, &pt);
+        s->in.x = pt.x / s->S();
+        s->in.y = pt.y / s->S();
+        s->in.inside = true;
+        s->dirty = true;
+        const float x = Vertical() ? s->in.y : s->in.x, y = Vertical() ? s->W() - s->in.x : s->in.y;  // along the edge, as in DrawBar
+        const Surface::DragHit* on = nullptr;
+        for (auto& hit : s->dragHits) if (In(hit.box, x, y)) on = &hit;
+        const int what = on ? on->what : DragNothing;
+        const unsigned key = on ? on->key : 0;
+        const double now = NowMs();
+        if (barDrag.what != what || barDrag.key != key) {
+            barDrag.what = what;
+            barDrag.key = key;
+            barDrag.since = now;
+            barDrag.times = 0;
+        }
+        barDrag.seen = now;
+        if (on || !barDrag.files) return DROPEFFECT_NONE;
+        return allowed & DROPEFFECT_LINK ? DROPEFFECT_LINK : allowed & DROPEFFECT_COPY;
+    }
+    void Left() {
+        if (auto* s = (Surface*)GetWindowLongPtrW(bar, GWLP_USERDATA)) s->in.inside = false;
+        if (barDrag.bar == bar) EndBarDrag();
+    }
+    HRESULT STDMETHODCALLTYPE DragEnter(IDataObject* data, DWORD, POINTL at, DWORD* effect) override {
+        if (!data || !effect) return E_INVALIDARG;
+        auto files = Files();
+        const bool any = data->QueryGetData(&files) == S_OK;
+        barDrag = {bar, any};
+        *effect = Over(at, *effect);
+        POINT pt{at.x, at.y};
+        if (ghost) ghost->DragEnter(bar, data, &pt, *effect);
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE DragOver(DWORD, POINTL at, DWORD* effect) override {
+        if (!effect) return E_INVALIDARG;
+        barDrag.bar = bar;
+        *effect = Over(at, *effect);
+        POINT pt{at.x, at.y};
+        if (ghost) ghost->DragOver(&pt, *effect);
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE DragLeave() override {
+        if (ghost) ghost->DragLeave();
+        Left();
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE Drop(IDataObject* data, DWORD, POINTL at, DWORD* effect) override {
+        if (!data || !effect) return E_INVALIDARG;
+        *effect = Over(at, *effect);
+        POINT pt{at.x, at.y};
+        if (ghost) ghost->Drop(data, &pt, *effect);
+        Left();
+        auto files = Files();
+        STGMEDIUM got{};
+        if (*effect == DROPEFFECT_NONE || FAILED(data->GetData(&files, &got))) { *effect = DROPEFFECT_NONE; return S_OK; }
+        // Pinning may take a while, so it waits for its turn as WM_DROPFILES, which also frees the copy.
+        HANDLE copy = OleDuplicateData(got.hGlobal, CF_HDROP, GMEM_MOVEABLE);
+        ReleaseStgMedium(&got);
+        if (copy && !PostMessageW(bar, WM_DROPFILES, (WPARAM)copy, 0)) GlobalFree(copy);
+        return S_OK;
+    }
+};
+bool TakeDrags(HWND bar) {
+    auto* drop = new BarDrop(bar);
+    const bool ok = SUCCEEDED(RegisterDragDrop(bar, drop));
+    drop->Release();
+    return ok;
+}
+void StepBarDrag() {
+    auto& d = barDrag;
+    if (!d.bar) return;
+    const double now = NowMs();
+    if (now - d.seen > 3000 && GetAsyncKeyState(VK_LBUTTON) >= 0 && GetAsyncKeyState(VK_RBUTTON) >= 0) {  // its program has ended meanwhile
+        if (auto* s = (Surface*)GetWindowLongPtrW(d.bar, GWLP_USERDATA)) s->in.inside = false;
+        return EndBarDrag();
+    }
+    if (d.what == DragNothing || now - d.since < (d.times ? kDragNext : kDragHold)) return;
+    d.since = now;
+    d.times++;
+    if (d.what == DragDesktop) { if (d.times == 1) ShowDesktop(); return; }
+    PollForeground();
+    PollPins();
+    PollMiniTasks();
+    const std::vector<HWND>* windows = nullptr;
+    bool front = false;
+    if (auto* t = d.what == DragTask ? MiniById(d.key) : nullptr) { windows = &t->windows; front = t->front; }
+    if (auto* p = d.what == DragPin ? PinByKey(d.key) : nullptr) { windows = &p->windows; front = p->front; }
+    if (!windows || windows->empty()) return;
+    // As with clicks, but nothing is minimized: to the front, and held longer to the next window of the app.
+    if (!front || IsIconic(windows->front())) AltActivate(windows->front());
+    else if (d.times > 1 && windows->size() > 1) AltActivate(windows->back());
+}
 // Where the previous window stands: where it is on the screen; one behind the other, where the last switch came from.
 int AltSideOf(HWND now, HWND before) {
     RECT a{}, b{};
@@ -27355,7 +27501,7 @@ bool AnyDirty() {
 
 void UiMain() {
     SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    OleInitialize(nullptr);  // the bars take what is dragged over them
     LoadConfig();
     // Two switches until r49: the open apps showed up also with the other one off.
     if (wchar_t once[4]{}; !Wh_GetStringValue(L"leftPart", once, 4) || !once[0]) {
@@ -27368,7 +27514,7 @@ void UiMain() {
 #if !defined(WP_TEST) && !defined(WP_STANDALONE)
         Wh_Log(L"Graphics init failed");
 #endif
-        CoUninitialize();
+        OleUninitialize();
         return;
     }
     wchar_t dm[8]{};
@@ -27468,6 +27614,7 @@ void UiMain() {
     double next = NowMs();
     while (true) {
         if(C.autoHide)PlaceSurfaces();
+        StepBarDrag();
         StepPopups();
         g_frameWanted = false;
         if (const bool open = S.sidebarOpen || S.popKind != PopKind::None; g_panelOpen.exchange(open) != open && open && g_workEvent) SetEvent(g_workEvent);
@@ -27488,6 +27635,7 @@ void UiMain() {
             // An unpinned hover panel must notice the pointer leaving without waiting for a timer.
             if (S.popKind != PopKind::None && !S.popPinned) timeout = 30;
             else if (S.hoverKind != PopKind::None) timeout = 40;
+            if (barDrag.bar) timeout = std::min<DWORD>(timeout, 40);
         }
         if (count == 1) for (auto& s : g_surfaces)
             if (s->shown && s->wakeAt) timeout = std::min<DWORD>(timeout, DWORD(std::clamp(s->wakeAt - NowMs(), 1., 1000.)));
@@ -27564,7 +27712,7 @@ void UiMain() {
     G = Gfx{};
     if (g_workEvent) CloseHandle(g_workEvent);
     g_workEvent = nullptr;
-    CoUninitialize();
+    OleUninitialize();
 }
 
 DWORD WINAPI UiThread(LPVOID) {
