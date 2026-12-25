@@ -13,6 +13,7 @@
 #include <cstdio>
 #include <cstring>
 #include <map>
+#include <set>
 #include <mutex>
 #include <string>
 #include <string_view>
@@ -191,12 +192,13 @@ class Store {
             MoveFileExW(temp.c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) { seen = Stamp(); return true; }
         return false;
     }
-    bool damaged = false;
+    bool damaged = false, first = true, before = false;
     void Ready() {
         auto now = Stamp();
         if (loaded && !memcmp(&now, &seen, sizeof(now))) return;
         if (loaded && !now.nFileSizeLow) return;  // being replaced, or never written
         loaded = true;
+        if (first) { first = false; before = now.nFileSizeLow != 0; }
         seen = now;
         auto folder = DataFolder();
         if (Read(folder + L"\\state.dat")) return;
@@ -219,6 +221,7 @@ class Store {
 public:
     bool SetText(PCWSTR name, PCWSTR text) { return Put(name, {false, text ? text : L"", {}}); }
     bool SetBytes(PCWSTR name, const void* p, size_t n) { return Put(name, {true, {}, std::string((const char*)p, n)}); }
+    bool Before() { std::lock_guard g(lock); Ready(); return before; }  // there were settings already when this program started
     bool Has(PCWSTR name) { std::lock_guard g(lock); Ready(); return values.contains(name); }
     std::wstring Text(PCWSTR name) {
         std::lock_guard g(lock);
@@ -248,7 +251,9 @@ inline Store& Storage() { static Store& s = *new Store; return s; }
 // (window rules, animation curves). Read once at the start.
 class Settings {
     std::map<std::wstring, std::wstring, std::less<>> values;
+    std::set<std::wstring> given;  // those that stand in advanced.ini
 public:
+    bool Given(const wchar_t* name) const { return given.contains(name); }
     Settings() {
         for (size_t i = 0; i < kDefaultCount; i++) values[kDefaults[i].name] = kDefaults[i].value;
         std::string file;
@@ -264,6 +269,7 @@ public:
             size_t eq = line.find(L'=');
             if (line.empty() || line[0] == L'#' || line[0] == L';' || eq == line.npos) continue;
             values[trim(line.substr(0, eq))] = trim(line.substr(eq + 1));
+            given.insert(trim(line.substr(0, eq)));
         }
     }
     const wchar_t* Find(const wchar_t* name) const {

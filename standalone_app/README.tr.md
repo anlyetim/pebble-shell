@@ -19,12 +19,13 @@
 [Windhawk modunda](../README.tr.md) olan her şey:
 
 - Ekranın istediğin kenarında, üçü cam dokuz biçimde çubuk; diğer programların tepsi simgeleriyle. Bölümlerini ve düğmelerini sürükleyerek yerleştirirsin
-- Çubuk bir pencerenin düğmelerini örtünce küçült, geri yükle ve kapat düğmelerini kendisi gösterir; istersen görev çubuğu gibi tüm açık pencereleri de listeler
+- Çubuğa sabitlenen uygulamalar, dosyalar ve kısayollar; istersen görev çubuğu gibi tüm açık uygulamalar. Bir şeyi açık bir uygulamanın üstüne sürükleyince penceresi öne gelir
+- Düğme olarak ya da çubuğun ucunda şerit olarak masaüstünü göster; cam biçimlerde imleci izleyen bir ışık ya da cam damlası (hepsi başta kapalı)
 - Tıklayarak seçilen saat ve tarih: saniye, 12 ya da 24 saat, haftanın günü, yıl ve dahası
 - Çubuğun biçimini alan ya da ayrı seçilen bildirim merkezi ve küçük paneller
-- Akıcı hareket eden döşemeli ya da serbest pencereler, ince ya da kalın kenarlık, çalışma alanları ve Alt+Tab
+- Akıcı hareket eden döşemeli ya da serbest pencereler, ince ya da kalın kenarlık, çalışma alanları ve Alt+Tab; büyütülen pencerede boşluklar, kenarlık ve çubuk yerinde kalır
 - Saydam pencereler, istersen arkaları bulanık; aktif olmayan pencereleri karartma
-- Win+X ya da Win+Z basılıyken imlecin altındaki pencere taşınır ya da boyutlanır; Win+V pano geçmişini açar
+- Seçtiğin tuş (Win, Ctrl, Alt ya da Shift) basılıyken fareyle taşıma, boyutlandırma ve çalışma alanı değiştirme; Win+X ve Win+Z imlecin altındaki pencereyi taşır ya da boyutlandırır; Win+V pano geçmişini açar
 - Çalışma alanları ve paneller için Win + fare tekerleği ile üç ve dört parmaklı touchpad hareketleri
 - Uygulamaları kısa adlarıyla da bulan arama (lol, vscode, ps); Çalıştır, emoji ve pano panelleri
 - Hızlı ayarlar, takvim, yapılacaklar ve zamanlayıcılarla yan panel; Pebble'ın kendi bildirim kartları
@@ -32,7 +33,7 @@
 - Müzik, sistem yükü, oturum ekranı, Caps, Num ve Scroll Lock göstergesi, giriş dili düğmesi, dokuz renk şeması, birlikte gelen dört yazı tipi, dört simge paketi ve 12 dil
 - Temanın renklerinde kendi duvar kâğıtları ya da senin seçtiğin bir resim (başta kapalı)
 
-Bu sürüm **v1.0.1r5**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) ile aynı.
+Bu sürüm **v1.0.1r7**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) ile aynı.
 
 ## Uygulama mı, mod mu?
 
@@ -56,9 +57,9 @@ Bu sürüm **v1.0.1r5**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cp
 
 **4.** Yeni sürüm çıkınca Pebble Shell bir kez bildirim gösterir. Tıklayınca yeni sürüm indirilir, denetlenir ve kurulur, sonra Pebble Shell yeniden açılır. Ayarların kalır. Bildirimi kapatırsan **Güncelle** düğmesi **Ayarlar > Hakkında** sayfasında bekler. Kurulum programını açıp **Güncelle**'ye basmak da aynı işi görür. Uygulamada bu özellik v1.0.1r1 ile başlar; v1.0.1 ya da daha eskisinden geçmek için yeni kurulum programını bir kez aç.
 
-**5.** Kaldırmak için kurulum programında **Kaldır**'a bas ya da **Windows Ayarları > Uygulamalar > Pebble Shell**. Ayarlarını da siler.
+**5.** Kaldırmak için kurulum programında **Kaldır**'a bas ya da **Windows Ayarları > Uygulamalar > Pebble Shell**. Ayarlarını ve sabitlenen kısayolların kopyalarını da siler.
 
-Moddan mı geçiyorsun? Orada **Ayarlar > Yedek** bölümünden ayarlarını dışa aktar, burada içe aktar.
+Moddan mı geçiyorsun? Orada **Ayarlar > Hakkında > Yedek** bölümünden ayarlarını dışa aktar, burada içe aktar.
 
 ## Bilmen iyi olur
 
@@ -73,7 +74,7 @@ Moddan mı geçiyorsun? Orada **Ayarlar > Yedek** bölümünden ayarlarını dı
 - Duvar kâğıdı Pebble Shell kapanınca yerinde kalır. Eskisi, bu özelliği kapatınca, bir çökmeden sonra ve Pebble Shell'i kaldırınca geri gelir. Resimler `%LOCALAPPDATA%\PebbleShell\Wallpapers` klasöründedir. Boya tasarımı, Pebble'ın duvar kâğıdı açıkken burada her ekran boyutu için en fazla 13 MB saklar. Uygulamada gerçek masaüstünde denenmedi.
 - Windows görev çubuğu varsayılan olarak gizlenir; tepsi simgeleri çubukta durur.
 - Yönetici olarak çalışan pencereler taşınamaz ve gizlenemez. Böyle bir pencere öndeyken kısayollar çalışmaz. Düğmeleri de kendinde kalır: gizli çubuk onların üstüne gelmez.
-- Ayarlar `%LOCALAPPDATA%\PebbleShell` klasöründe durur. Telemetri yoktur.
+- Ayarlar `%LOCALAPPDATA%\PebbleShell` klasöründe durur. Kurulu bir uygulamaya ait olmayan bir kısayolu sabitlersen oradaki `Pins` klasörüne kopyası konur, böylece ilkini silebilirsin. Çubuktan kaldırınca kopya da silinir. Telemetri yoktur.
 
 ## Güncelleme denetimi
 
@@ -90,7 +91,7 @@ Dosyalar imzasız ve uygulama diğer programlara kod yüklediği için SmartScre
 (Get-FileHash .\PebbleShellAppSetup.exe).Hash
 ```
 
-SHA-256: `d038d709daf9d74b6ad04c73ec55e1b4fc7d16478b8c9d30adb6c067ec466dc3`
+SHA-256: `bcb0157d0c7d27586e0935a33f724d578d9a5ce591f0a91621b9847fa8787df0`
 
 ## Kendin derle
 

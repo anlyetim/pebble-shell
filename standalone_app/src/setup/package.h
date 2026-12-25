@@ -342,6 +342,27 @@ inline void ReturnTerminal(const Places& p, const wstring& folder) {
     CloseHandle(pi.hThread);
 }
 
+// The copies of pinned shortcuts: only files of the kinds the app copies, and never through a link to another folder.
+inline void ForgetPins(const wstring& pins) {
+    const DWORD a = GetFileAttributesW(pins.c_str());
+    if (a == INVALID_FILE_ATTRIBUTES || !(a & FILE_ATTRIBUTE_DIRECTORY) || a & FILE_ATTRIBUTE_REPARSE_POINT) return;
+    WIN32_FIND_DATAW f;
+    HANDLE h = FindFirstFileW((pins + L"\\*").c_str(), &f);
+    if (h == INVALID_HANDLE_VALUE) return;
+    do {
+        const wstring name = f.cFileName;
+        const size_t dot = name.find_last_of(L'.');
+        if (f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY || dot == name.npos) continue;
+        const wstring path = pins + L"\\" + name;
+        for (auto ext : {L".lnk", L".url", L".appref-ms"}) if (!_wcsicmp(name.c_str() + dot, ext)) {
+            if (f.dwFileAttributes & FILE_ATTRIBUTE_READONLY) SetFileAttributesW(path.c_str(), FILE_ATTRIBUTE_NORMAL);  // copied with the original's mark
+            DeleteFileW(path.c_str());
+        }
+    } while (FindNextFileW(h, &f));
+    FindClose(h);
+    RemoveDirectoryW(pins.c_str());  // only if empty
+}
+
 // Deletes what the setup put there. Files still in use (this very program when it is the app, a library a program is
 // slow to let go of) are renamed and deleted by Windows' "run once" list at the next sign-in, with the folder.
 inline void Remove(const Places& p, const wstring& folder) {
@@ -353,6 +374,7 @@ inline void Remove(const Places& p, const wstring& folder) {
     for (auto name : {L"state.dat", L"state.bak", L"state.tmp", L"advanced.ini", L"crash.txt", L"symbols.txt", L"symbols.pdb", L"symbols.txt.new"})
         DeleteFileW((data + L"\\" + name).c_str());
     RemoveDirectoryW((data + L"\\Wallpapers").c_str());  // only if empty: a picture the desktop shows stays
+    ForgetPins(data + L"\\Pins");
     RemoveDirectoryW(data.c_str());
     if (folder.empty()) return;
     bool left = false;

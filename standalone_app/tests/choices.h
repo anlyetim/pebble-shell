@@ -66,6 +66,21 @@ static void Reach(const std::wstring& what, HANDLE p) {
     Set("floatingTaskbar = 0\n"); Sleep(400); Page("Bar 1 700"); Cmd(101); KeepShots(L"without-open-apps"); Set("floatingTaskbar = 1\nlanguage = tr\ntheme = light\n"); Sleep(400); Page("Bar 1 700"); Cmd(101); KeepShots(L"turkish");
     Say(WaitForSingleObject(p, 0) == WAIT_TIMEOUT, "the shell goes on");
 }
+// Scenario "defaults": what a new user gets, and the two buttons that show the desktop.
+static void Defaults(const std::wstring& what, HANDLE p) {
+    if (what != L"defaults") return;
+    Cmd(100, 15); auto all = File(L"profile.json"); auto is = [&](const char* k, const char* v) { std::string s = "\"" + std::string(k) + "\":\""; size_t a = all.find(s); auto got = a == all.npos ? "(not there)" : all.substr(a + s.size(), all.find('"', a + s.size()) - a - s.size()); if (got != v) printf("      %s is %s\n", k, got.c_str()); return got == v; };
+    Say(is("openApps", "minimized") && is("showDesktop", "0") && is("desktopStrip", "off") && is("glassPointer", "off"), "all open apps, the button, the strip and the light are off at first"); Say(is("trayPanel", "0"), "the tray slides out for a new user"); Say(is("dimInactive", "0"), "nothing is darkened"); Say(!(Cmd(100, 161) & 15), "nothing is pinned");
+    auto shown = [] { int n = 0; auto log = File(L"world.log"); for (size_t i = 0; (i = log.find("show desktop", i)) != log.npos; i++) n++; return n; }; const int sc = (int)Cmd(205);
+    Say(Set("showScreenshot = 0\nshowPicker = 0\nshowClipboard = 0\nshowCalculator = 0\nshowTerminal = 0\nshowMic = 0\nshowVolume = 0\nshowTheme = 0\nshowRandomTheme = 0\nshowKeys = 0\nshowLanguage = 0\n"), "no button on the bar"); Cmd(100, 4); Cmd(100, 18); Cmd(100, 4); Sleep(900);
+    auto press = [](HWND h, int x, int y) { PostMessageW(h, WM_MOUSEMOVE, 0, MAKELPARAM(x, y)); Sleep(60); PostMessageW(h, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(x, y)); Sleep(60); PostMessageW(h, WM_LBUTTONUP, 0, MAKELPARAM(x, y)); Sleep(250); }; HWND bar = (HWND)Cmd(100, 72); RECT r{}; GetClientRect(bar, &r); auto sweep = [&] { bar = (HWND)Cmd(100, 72); for (int x = r.right / 2; x < r.right; x += 12 * sc / 100) { press(bar, x, 20 * sc / 100); if (shown()) return x; if (Cmd(100, 165)) { Cmd(100, 4); Sleep(100); } } return -1; };
+    Say(sweep() < 0, "nothing on the bar shows the desktop"); Cmd(100, 4); Sleep(500); Say(Set("showDesktop = 1\n"), "the button is turned on"); Sleep(900); int x = sweep(); printf("      found at %d of %ld\n", x, r.right); Say(x > 0 && shown() == 1, "a click on it shows the desktop, once"); Cmd(101); KeepShots(L"desktop-button"); Cmd(100, 4); Sleep(500);
+    size_t a = all.find("\"notificationButtons\":\""); const std::string only = "\"notificationButtons\":\"1|desktop:5\""; if (a != all.npos) all.replace(a, all.find('"', a + 23) + 1 - a, only); else { a = all.find("\"openApps\":"); all.insert(a, only + ","); }
+    Put(L"import.json", all); Say(Cmd(100, 16) == 1, "a notification center with only its button"); Sleep(600); Cmd(100, 2); Sleep(1200); Cmd(101); KeepShots(L"desktop-tile"); HWND side = nullptr; WIN32_FIND_DATAW f; HANDLE d = FindFirstFileW((dir + L"\\desktop-tile-shot-3-*.png").c_str(), &f); if (d == INVALID_HANDLE_VALUE) d = FindFirstFileW((dir + L"\\shot-3-*.png").c_str(), &f); if (d != INVALID_HANDLE_VALUE) { FindClose(d); side = (HWND)(ULONG_PTR)wcstoull(wcsrchr(f.cFileName, L'-') + 1, nullptr, 16); }
+    GetClientRect(side, &r); const int was = shown(); int at = -1; for (int y = 180 * sc / 100; side && y < r.bottom && at < 0; y += 24 * sc / 100) { press(side, 54 * sc / 100, y);  // its icon: the words of a wide one open its choices
+        if (shown() > was) at = y; else if (!IsWindowVisible(side)) { Cmd(100, 2); Sleep(700); } } printf("      window %p, found at %d of %ld\n", (void*)side, at, r.bottom); Say(at > 0 && shown() == was + 1, "a click on that one shows the desktop too");
+    Say(WaitForSingleObject(p, 0) == WAIT_TIMEOUT, "the shell goes on");
+}
 // Scenario "picture": the user's own wallpaper is taken away again.
 static void Picture(const std::wstring& what, HANDLE p) {
     if (what != L"picture") return;
