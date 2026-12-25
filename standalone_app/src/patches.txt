@@ -425,3 +425,11 @@ inline Desk* MakeWindowsDesk() {
 #endif
     auto* d = new WindowsDesk;
 @@@ end
+
+@@@ copies of pinned shortcuts, next to the app's settings
+@@@ find
+    return local.empty() ? local : local + L"\\Pins";
+@@@ replace
+    const std::wstring own = PebbleApp::DataFolder();
+    return own.empty() ? own : own + L"\\Pins";
+@@@ end
