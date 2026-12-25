@@ -19,18 +19,20 @@
 [Windhawk modunda](../README.tr.md) olan her şey:
 
 - Ekranın istediğin kenarında, üçü cam dokuz biçimde çubuk; diğer programların tepsi simgeleriyle. Bölümlerini ve düğmelerini sürükleyerek yerleştirirsin
+- Çubuk bir pencerenin düğmelerini örtünce küçült, geri yükle ve kapat düğmelerini kendisi gösterir; istersen görev çubuğu gibi tüm açık pencereleri de listeler
+- Tıklayarak seçilen saat ve tarih: saniye, 12 ya da 24 saat, haftanın günü, yıl ve dahası
 - Çubuğun biçimini alan ya da ayrı seçilen bildirim merkezi ve küçük paneller
 - Akıcı hareket eden döşemeli ya da serbest pencereler, ince ya da kalın kenarlık, çalışma alanları ve Alt+Tab
 - Saydam pencereler, istersen arkaları bulanık; aktif olmayan pencereleri karartma
 - Win+X ya da Win+Z basılıyken imlecin altındaki pencere taşınır ya da boyutlanır; Win+V pano geçmişini açar
 - Çalışma alanları ve paneller için Win + fare tekerleği ile üç ve dört parmaklı touchpad hareketleri
-- Arama, Çalıştır, emoji ve pano panelleri
+- Uygulamaları kısa adlarıyla da bulan arama (lol, vscode, ps); Çalıştır, emoji ve pano panelleri
 - Hızlı ayarlar, takvim, yapılacaklar ve zamanlayıcılarla yan panel; Pebble'ın kendi bildirim kartları
 - Dosya Gezgini, eski pencereler, mesaj kutuları, Aç ve Kaydet, kayarak açılan sağ tık menüleri, Windows'un Ayarlar uygulaması ve Görev Yöneticisi Pebble'ın renklerinde; açarsan Terminal, PowerShell ve cmd de
 - Müzik, sistem yükü, oturum ekranı, Caps, Num ve Scroll Lock göstergesi, giriş dili düğmesi, dokuz renk şeması, birlikte gelen dört yazı tipi, dört simge paketi ve 12 dil
 - Temanın renklerinde kendi duvar kâğıtları ya da senin seçtiğin bir resim (başta kapalı)
 
-Bu sürüm **v1.0.1r4**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) ile aynı.
+Bu sürüm **v1.0.1r5**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) ile aynı.
 
 ## Uygulama mı, mod mu?
 
@@ -68,9 +70,9 @@ Moddan mı geçiyorsun? Orada **Ayarlar > Yedek** bölümünden ayarlarını dı
 - **Ayarlar > Sistem uygulamaları > Terminal, PowerShell ve cmd temayı izlesin** başta kapalıdır. Terminal'in ayar dosyasını, eski konsol penceresinin renklerini ve PowerShell'in başlangıç dosyasını değiştirir. Kapatınca, Pebble Shell kapanınca, çökünce ya da kaldırılınca hepsi eski haline döner.
 - Cam; pil tasarrufunda, uzak bağlantıda ve Windows'un saydamlık efektleri kapalıyken düz renk olur. Cam ve bulanıklık iki ekranla, uygulamada ayrıca gerçek Wallpaper Engine ile denenmedi.
 - League of Legends'a dokunulmaması amaçlanıyor, ama gerçek oyunla denenmedi.
-- Duvar kâğıdı Pebble Shell kapanınca yerinde kalır. Eskisi, bu özelliği kapatınca, bir çökmeden sonra ve Pebble Shell'i kaldırınca geri gelir. Resimler `%LOCALAPPDATA%\PebbleShell\Wallpapers` klasöründedir. Uygulamada gerçek masaüstünde denenmedi.
+- Duvar kâğıdı Pebble Shell kapanınca yerinde kalır. Eskisi, bu özelliği kapatınca, bir çökmeden sonra ve Pebble Shell'i kaldırınca geri gelir. Resimler `%LOCALAPPDATA%\PebbleShell\Wallpapers` klasöründedir. Boya tasarımı, Pebble'ın duvar kâğıdı açıkken burada her ekran boyutu için en fazla 13 MB saklar. Uygulamada gerçek masaüstünde denenmedi.
 - Windows görev çubuğu varsayılan olarak gizlenir; tepsi simgeleri çubukta durur.
-- Yönetici olarak çalışan pencereler taşınamaz ve gizlenemez. Böyle bir pencere öndeyken kısayollar çalışmaz.
+- Yönetici olarak çalışan pencereler taşınamaz ve gizlenemez. Böyle bir pencere öndeyken kısayollar çalışmaz. Düğmeleri de kendinde kalır: gizli çubuk onların üstüne gelmez.
 - Ayarlar `%LOCALAPPDATA%\PebbleShell` klasöründe durur. Telemetri yoktur.
 
 ## Güncelleme denetimi
@@ -88,7 +90,7 @@ Dosyalar imzasız ve uygulama diğer programlara kod yüklediği için SmartScre
 (Get-FileHash .\PebbleShellAppSetup.exe).Hash
 ```
 
-SHA-256: `ed3776f889a93635c6bb8241efef9a2f923cdedf204c47e608758faa5c1c23e1`
+SHA-256: `d038d709daf9d74b6ad04c73ec55e1b4fc7d16478b8c9d30adb6c067ec466dc3`
 
 ## Kendin derle
 
