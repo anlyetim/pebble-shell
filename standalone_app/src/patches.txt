@@ -50,6 +50,14 @@ Not set|Nicht festgelegt|
         case WM_APP+368: TransferProfile(wp!=0); return 0;
 @@@ end
 
+@@@ the cards of the app are told from those of the mod
+@@@ find
+        Log(L"Card window %p (error %lu)", g_window.load(), g_window ? 0 : GetLastError());
+@@@ replace
+        Log(L"Card window %p (error %lu)", g_window.load(), g_window ? 0 : GetLastError());
+        if (g_window) SetPropW(g_window, L"PebbleShell.App", (HANDLE)1);
+@@@ end
+
 @@@ pictures for the tests
 @@@ find
     if (s.chain) s.chain->Present(0, 0);

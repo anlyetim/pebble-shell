@@ -2,11 +2,12 @@
 
 namespace PebbleApp {
 namespace {
+// The app's own cards live in Explorer as well. They carry a mark (see patches.txt).
 bool ModWindow(PCWSTR cls) {
     HWND h = nullptr;
     DWORD pid = 0;
     while ((h = FindWindowExW(nullptr, h, cls, nullptr)))
-        if (GetWindowThreadProcessId(h, &pid) && pid != GetCurrentProcessId()) return true;
+        if (GetWindowThreadProcessId(h, &pid) && pid != GetCurrentProcessId() && !GetPropW(h, L"PebbleShell.App")) return true;
     return false;
 }
 bool ModRuns() {
