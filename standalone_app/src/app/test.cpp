@@ -200,6 +200,20 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
             g_settings->dirty = true;
             return 1;
         }
+        case 69: {  // settings only the search shows and no part or button of the bar's layout switches; how often "Minimized apps on" stands on a page (Simple and Advanced)
+            std::string s;
+            for (auto& page : Pages()) for (auto& sec : page.sections) if (sec.tab == kBySearch) for (auto& it : sec.items) {
+                bool there = false;
+                for (auto& q : kQuick) there |= !wcscmp(q.key, it.key);
+                for (int i = 0; i < BCount; i++) for (auto k : {PartOf(i).key, PartOf(i).hover}) there |= k && !wcscmp(k, it.key);
+                if (!there) s += Utf8(it.key) + " ";
+            }
+            int shown = 0;
+            for (bool advanced : {false, true}) for (auto& page : SettingsPages(advanced)) for (auto& sec : page.sections) if (sec.tab != kBySearch) for (auto& it : sec.items) shown += !wcscmp(it.key, L"minimizedOn");
+            TestWorld::Put(TestWorld::File(L"unreached.txt"), s.data(), s.size());
+            return shown;
+        }
+        case 70: { auto s = Utf8(C.wallpaper + L"|" + C.wallpaperPicture); TestWorld::Put(TestWorld::File(L"wallpaper.txt"), s.data(), s.size()); return 1; }
         case 68: {  // how much the width of a clock with seconds changes, in each font of the shell
             std::string s;
             const auto was = G.family;
