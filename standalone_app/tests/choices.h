@@ -1,4 +1,5 @@
 // Scenario "short": apps found by short names. Part of desk.cpp. The list of apps is the test's own.
+#include <cmath>
 static std::string Answer(const std::string& asked) { auto s = "\n" + File(L"answers.txt"); size_t a = s.find("\n" + asked + ":"); if (a == s.npos) return "?"; a += asked.size() + 2; return s.substr(a, s.find('\n', a) - a); }
 static void Short(const std::wstring& what, HANDLE p) {
     if (what != L"short") return;
@@ -25,4 +26,34 @@ static void Short(const std::wstring& what, HANDLE p) {
     LRESULT n = run(many, asked + "s\nst\nstu\nmedia player\nm\nma\n"); auto a = File(L"answers.txt"); printf("      %lld apps: %s      %s", (long long)n, a.substr(0, a.find('\n') + 1).c_str(), a.substr(a.rfind("slowest")).c_str()); Say(n > 500 && atof(a.c_str() + a.rfind("slowest") + 8) < 5, "500 apps: no wait while typing");
     for (auto q : {"lol", "tft", "ps", "vsc"}) { Put(L"asked.txt", q); Cmd(100, 61); Sleep(1500); Cmd(101); KeepShots(std::wstring(q, q + strlen(q))); }
     Say(WaitForSingleObject(p, 0) == WAIT_TIMEOUT, "the shell goes on");
+}
+// Scenario "clock": the time and the date of the bar by clicking tiles (here with the keyboard).
+static HWND Page(const std::string& at) { Put(L"asked.txt", at); HWND h = (HWND)Cmd(100, 62); Sleep(500); return h; }
+static void Key(HWND h, int k, int n = 1) { for (int i = 0; i < n; i++) { PostMessageW(h, WM_KEYDOWN, k, 1); PostMessageW(h, WM_KEYUP, k, 1); Sleep(130); } }
+static std::string Formats() { Cmd(100, 65); auto s = File(L"formats.txt"); std::string t; for (char c : s) t += c == '\n' ? '|' : c; return t; }
+static bool Tiles(HWND h, const char* group) {  // the keyboard goes to these tiles, to the first one
+    for (int i = 0; i < 12; i++) { Key(h, VK_TAB); Cmd(100, 64); if (File(L"groups.txt").find(std::string(group) + "*") != std::string::npos) { Key(h, VK_HOME); return true; } }
+    return false;
+}
+static void Take(HWND h, const char* group, int tile) { Say(Tiles(h, group), (std::string("(keyboard on ") + group + ")").c_str()); Key(h, VK_RIGHT, tile); Key(h, VK_RETURN); Sleep(500); }
+static void Clock(const std::wstring& what, HANDLE p) {
+    if (what != L"clock") return;
+    Cmd(100, 18); HWND h = Page("Bar 1 2000"); Say(h != nullptr, "the settings are open on the layout of the bar"); Cmd(101); KeepShots(L"usual");
+    auto is = [&](const char* f, const char* say) { auto now = Formats(); if (now != f) printf("      %s instead of %s\n", now.c_str(), f); Say(now == f, say); };
+    is("HH:mm|ddd, dd/MM|", "at first as always"); Say(!Cmd(100, 65), "no seconds"); int n = (int)Cmd(100, 66); Sleep(5000); int calm = (int)Cmd(100, 66) - n;
+    Take(h, "timeFormat", 2); is("HH:mm:ss|ddd, dd/MM|", "seconds on"); Say(Cmd(100, 65) == 1, "the clock is drawn each second"); Sleep(1500); n = (int)Cmd(100, 66); Sleep(5000); int busy = (int)Cmd(100, 66) - n; printf("      bars drawn in 5 seconds: %d without, %d with seconds\n", calm, busy); Cmd(101); KeepShots(L"seconds");
+    Take(h, "timeFormat:hours", 1); is("h:mm:ss tt|ddd, dd/MM|", "12 hours"); Cmd(101); KeepShots(L"twelve");
+    Take(h, "timeFormat", 0); is("mm:ss|ddd, dd/MM|", "hour off"); Take(h, "timeFormat", 0); is("h:mm:ss tt|ddd, dd/MM|", "and on again, still 12 hours");
+    Take(h, "timeFormat", 0); Take(h, "timeFormat", 1); is("ss|ddd, dd/MM|", "only the second"); Take(h, "timeFormat", 2); is("ss|ddd, dd/MM|", "the last part stays");
+    Take(h, "timeFormat", 1); Take(h, "timeFormat", 0); Take(h, "timeFormat", 2); is("h:mm tt|ddd, dd/MM|", "hour and minute"); Say(!Cmd(100, 65), "no seconds any more"); Take(h, "timeFormat:hours", 0); is("HH:mm|ddd, dd/MM|", "24 hours");
+    Sleep(1500); n = (int)Cmd(100, 66); Sleep(5000); n = (int)Cmd(100, 66) - n; printf("      bars drawn in 5 seconds: %d\n", n); Say(n <= calm + 4, "drawn no more often than before");
+    Take(h, "dateFormat", 3); is("HH:mm|ddd, dd/MM/yyyy|", "year on"); Take(h, "dateFormat:month", 1); is("HH:mm|ddd, d MMM yyyy|", "month as a short name"); Cmd(101); KeepShots(L"name");
+    Take(h, "dateFormat:order", 1); is("HH:mm|ddd, MMM d, yyyy|", "month first"); Take(h, "dateFormat:month", 2); is("HH:mm|ddd, MMMM d, yyyy|", "full name"); Take(h, "dateFormat:month", 0); is("HH:mm|ddd, MM/dd/yyyy|", "number");
+    Take(h, "dateFormat", 2); is("HH:mm|ddd, dd, yyyy|", "month off"); Take(h, "dateFormat", 2); is("HH:mm|ddd, MM/dd/yyyy|", "and on, still month first"); Take(h, "dateFormat:order", 0); Take(h, "dateFormat", 0); is("HH:mm|dd/MM/yyyy|", "weekday off");
+    Take(h, "dateFormat", 1); Take(h, "dateFormat", 2); Take(h, "dateFormat", 3); is("HH:mm|''|", "no date at all"); Sleep(300); Cmd(101); KeepShots(L"no-date"); Take(h, "dateFormat", 0); is("HH:mm|ddd|", "only the weekday");
+    Set("timeFormat = HH.mm\ndateFormat = dd.MM.yy\n"); Sleep(400); is("HH.mm|dd.MM.yy|", "one that somebody typed"); Page("Bar 0"); h = Page("Bar 1 2000"); Sleep(1500); Cmd(101); KeepShots(L"own"); is("HH.mm|dd.MM.yy|", "stays when the page is opened");
+    Take(h, "timeFormat", 2); is("HH:mm:ss|dd.MM.yy|", "until something is chosen, from its own parts"); Take(h, "dateFormat:order", 1); is("HH:mm:ss|MM/dd/yyyy|", "the date as well");
+    Set("timeFormat = HH 'Uhr's\n"); Say(Cmd(100, 65) == 1, "seconds behind a word in quotes"); Set("timeFormat = HH 'hours'\n"); Say(!Cmd(100, 65), "an s inside quotes is no second"); Set("timeFormat = HH:mm:ss\nbarEdge = left\n"); Sleep(1500); Say(!Cmd(100, 65), "a bar at the side has no seconds"); Page("Bar 1 2000"); Cmd(101); KeepShots(L"side");
+    Set("barEdge = top\ntimeFormat = h:mm:ss tt\ndateFormat = dddd, d MMMM\nlanguage = ru\ntheme = light\n"); Sleep(1500); Page("Bar 1 2000"); Cmd(101); KeepShots(L"russian"); Set("language = de\ntimeFormat = HH:mm:ss\ndateFormat = ddd, d MMM yyyy\n"); Sleep(600); Cmd(101); KeepShots(L"german"); Cmd(100, 67); Sleep(700); Cmd(101); KeepShots(L"narrow"); Cmd(100, 68); { auto wide = File(L"widths.txt"); bool same = true; int fonts = 0; for (size_t i = 0, e; (e = wide.find('\n', i)) != wide.npos; i = e + 1) { double a = 0, b = 1; sscanf(wide.c_str() + wide.find(": ", i) + 2, "%lf to %lf", &a, &b); same &= fabs(a - b) < .1; fonts++; } if (!same) printf("%s", wide.c_str()); Say(same && fonts == 5, "the clock keeps its width from second to second, in every font"); }
+    Say(WaitForSingleObject(p, 0) == WAIT_TIMEOUT, "the shell goes on"); printf("%s", File(L"crash.txt").c_str());
 }
