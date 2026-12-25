@@ -7402,6 +7402,17 @@ Surface* g_topSurface = nullptr;  // full-screen surface that must stay above th
 
 void ForceForeground(HWND h);
 
+// While the screen is being captured, all of ours stays below the pictures that cover the displays: whatever lies above one
+// of them would take the pointer there, and no area could begin on it. The lowest of the pictures, or none.
+std::set<HWND> captureOverlays;
+HWND LowestOverlay() {
+    HWND lowest = nullptr;
+    if (!captureOverlays.empty())
+        for (HWND w = GetTopWindow(nullptr); w; w = GetWindow(w, GW_HWNDNEXT))
+            if (captureOverlays.contains(w)) lowest = w;
+    return lowest;
+}
+
 // Place in screen pixels and show without activation (unless asked).
 void Place(Surface& s, RECT r, float dpi, bool activate = false) {
     s.rc = r;
@@ -7412,7 +7423,8 @@ void Place(Surface& s, RECT r, float dpi, bool activate = false) {
     }
     Resize(s, r.right - r.left, r.bottom - r.top);
 #ifndef WP_TEST
-    SetWindowPos(s.hwnd, HWND_TOPMOST, r.left, r.top, r.right - r.left, r.bottom - r.top,
+    const HWND overlay = LowestOverlay();
+    SetWindowPos(s.hwnd, overlay ? overlay : HWND_TOPMOST, r.left, r.top, r.right - r.left, r.bottom - r.top,
                  (activate ? 0 : SWP_NOACTIVATE) | SWP_SHOWWINDOW);
     if (activate) ForceForeground(s.hwnd);
 #endif
@@ -13816,7 +13828,6 @@ bool CoversDisplay(HWND h, const RECT& rc) {
     return GetWindowRect(h, &r) && r.left <= rc.left+2 && r.top <= rc.top+2 &&
            r.right >= rc.right-2 && r.bottom >= rc.bottom-2;
 }
-std::set<HWND> captureOverlays;
 constexpr UINT WM_CAPTURE_OVERLAY = WM_APP + 365;
 constexpr UINT WM_REDIRECT_START = WM_APP + 366;
 constexpr UINT WM_SAVE_PREFERENCES = WM_APP + 367;
@@ -16115,10 +16126,9 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (lp && CaptureOverlay(overlay)) captureOverlays.insert(overlay);
             else captureOverlays.erase(overlay);
             PlaceSurfaces();
-            for (HWND above : captureOverlays)
-                for (auto& m : g_ms)
-                    if (m.bar && m.bar->hwnd && m.bar->shown)
-                        SetWindowPos(m.bar->hwnd, above, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            if (HWND above = LowestOverlay())
+                for (auto& s : g_surfaces)
+                    if (s->hwnd && s->shown) SetWindowPos(s->hwnd, above, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
             DirtyBars();
             return 0;
         }
