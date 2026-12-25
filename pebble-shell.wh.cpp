@@ -13811,17 +13811,20 @@ bool MonitorFullscreen(int mon) {
 }
 
 // Capture overlays show a frozen desktop, bar included. The live bar stays, just below them.
+// Newer Snipping Tools give the overlay of each display a caption style. What tells it from the tool's own window then:
+// it is a topmost tool window. Taken for an ordinary window it would be moved to the pointer's display, over that one's own.
 bool CaptureOverlay(HWND h) {
-    if (!h || !IsWindowVisible(h) || IsIconic(h) || (GetWindowLongW(h, GWL_STYLE) & (WS_CHILD | WS_THICKFRAME)) || (GetWindowLongW(h, GWL_STYLE) & WS_CAPTION)) return false;
+    if (!h || !IsWindowVisible(h) || IsIconic(h)) return false;
+    const LONG style = GetWindowLongW(h, GWL_STYLE);
+    constexpr LONG overlay = WS_EX_TOPMOST | WS_EX_TOOLWINDOW;
+    if ((style & (WS_CHILD | WS_THICKFRAME)) || ((style & WS_CAPTION) && (GetWindowLongW(h, GWL_EXSTYLE) & overlay) != overlay)) return false;
     auto path = ProcessPath(h);
     auto exe = PathFindFileNameW(path.c_str());
     if (_wcsicmp(exe,L"ScreenClippingHost.exe") && _wcsicmp(exe,L"SnippingTool.exe") &&
         _wcsicmp(exe,L"ScreenSketch.exe")) return false;
     DWORD cloaked = 0;
     DwmGetWindowAttribute(h, DWMWA_CLOAKED, &cloaked, sizeof(cloaked));
-    if (cloaked) return false;
-    LONG style = GetWindowLongW(h,GWL_STYLE);
-    return !(style & WS_CHILD) && !(style & WS_CAPTION) && !(style & WS_THICKFRAME);
+    return !cloaked;
 }
 bool CoversDisplay(HWND h, const RECT& rc) {
     RECT r{};
