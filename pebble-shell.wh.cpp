@@ -3357,7 +3357,25 @@ Mountains|Berge|Montagnes|Dağlar|群山|山|산|Montañas|Montagne|Горы|प
 Sea|Meer|Mer|Deniz|大海|海|바다|Mar|Mare|Море|समुद्र|Mar
 Waves|Wellen|Vagues|Dalgalar|波浪|波|물결|Olas|Onde|Волны|लहरें|Ondas
 Your own picture|Eigenes Bild|Votre image|Kendi resmin|你的图片|自分の画像|내 그림|Tu imagen|La tua immagine|Своя картинка|आपकी तस्वीर|Sua imagem
+Hour|Stunde|Heure|Saat|时|時|시|Hora|Ora|Часы|घंटा|Hora
+Minute|Minute|Minute|Dakika|分|分|분|Minuto|Minuto|Минуты|मिनट|Minuto
+Second|Sekunde|Seconde|Saniye|秒|秒|초|Segundo|Secondo|Секунды|सेकंड|Segundo
+Weekday|Wochentag|Jour de semaine|Haftanın günü|星期|曜日|요일|Día de la semana|Giorno della settimana|День недели|सप्ताह का दिन|Dia da semana
+Day|Tag|Jour|Gün|日|日|일|Día|Giorno|День|दिन|Dia
+Month|Monat|Mois|Ay|月|月|월|Mes|Mese|Месяц|महीना|Mês
+Year|Jahr|Année|Yıl|年|年|년|Año|Anno|Год|वर्ष|Ano
+24 hours|24 Stunden|24 heures|24 saat|24 小时制|24 時間|24시간|24 horas|24 ore|24 часа|24 घंटे|24 horas
+12 hours|12 Stunden|12 heures|12 saat|12 小时制|12 時間|12시간|12 horas|12 ore|12 часов|12 घंटे|12 horas
+Number|Zahl|Chiffre|Sayı|数字|数字|숫자|Número|Numero|Число|अंक|Número
+Short name|Kurzer Name|Nom court|Kısa ad|简称|短い名前|짧은 이름|Nombre corto|Nome breve|Кратко|छोटा नाम|Nome curto
+Full name|Voller Name|Nom complet|Tam ad|全称|正式な名前|전체 이름|Nombre completo|Nome intero|Полностью|पूरा नाम|Nome completo
+Day first|Tag zuerst|Jour d'abord|Önce gün|日在前|日が先|일 먼저|Primero el día|Prima il giorno|Сначала день|पहले दिन|Dia primeiro
+Month first|Monat zuerst|Mois d'abord|Önce ay|月在前|月が先|월 먼저|Primero el mes|Prima il mese|Сначала месяц|पहले महीना|Mês primeiro
+Your own: %ls|Eigenes: %ls|Le vôtre : %ls|Kendi biçimin: %ls|自定义：%ls|自分の形式: %ls|직접 입력: %ls|Tu formato: %ls|Il tuo: %ls|Свой: %ls|आपका अपना: %ls|Seu formato: %ls
+Not shown|Nicht angezeigt|Masquée|Gösterilmiyor|不显示|表示しない|표시 안 함|No se muestra|Non mostrata|Не показана|नहीं दिखता|Não exibida
+A bar at the left or right edge always shows hour and minute.|Eine Leiste links oder rechts zeigt immer Stunde und Minute.|Une barre à gauche ou à droite montre toujours l'heure et les minutes.|Soldaki ya da sağdaki çubuk her zaman saat ve dakikayı gösterir.|位于左侧或右侧的栏始终显示时和分。|左右の端のバーには常に時と分が表示されます。|왼쪽이나 오른쪽 바에는 항상 시와 분이 표시됩니다.|Una barra a la izquierda o a la derecha siempre muestra hora y minuto.|Una barra a sinistra o a destra mostra sempre ore e minuti.|Панель слева или справа всегда показывает часы и минуты.|बाएँ या दाएँ किनारे की बार हमेशा घंटा और मिनट दिखाती है।|Uma barra à esquerda ou à direita sempre mostra hora e minuto.
 Choose another picture|Anderes Bild wählen|Choisir une autre image|Başka resim seç|选择其他图片|別の画像を選ぶ|다른 그림 선택|Elegir otra imagen|Scegli un'altra immagine|Выбрать другую картинку|दूसरी तस्वीर चुनें|Escolher outra imagem
+Remove picture|Bild entfernen|Retirer l'image|Resmi kaldır|移除图片|画像を外す|그림 제거|Quitar la imagen|Rimuovi immagine|Убрать картинку|तस्वीर हटाएँ|Remover imagem
 Pictures|Bilder|Images|Resimler|图片|画像|그림|Imágenes|Immagini|Картинки|तस्वीरें|Imagens
 This picture can't be opened|Dieses Bild lässt sich nicht öffnen|Impossible d'ouvrir cette image|Bu resim açılamıyor|无法打开此图片|この画像を開けません|이 그림을 열 수 없습니다|No se puede abrir esta imagen|Impossibile aprire l'immagine|Не удаётся открыть картинку|यह तस्वीर नहीं खुलती|Não foi possível abrir esta imagem
 Turn Windows Spotlight on again in Windows' settings|Schalte Windows-Blickpunkt in den Windows-Einstellungen wieder ein|Réactivez Windows à la une dans les paramètres de Windows|Windows Öne Çıkanlar'ı Windows ayarlarından yeniden aç|请在 Windows 设置中重新开启 Windows 聚焦|Windows の設定で Windows スポットライトをもう一度オンにしてください|Windows 설정에서 Windows 추천을 다시 켜세요|Vuelve a activar Contenido destacado de Windows en su configuración|Riattiva Contenuti in evidenza di Windows nelle impostazioni|Снова включите «Windows: интересное» в параметрах Windows|Windows सेटिंग्स में Windows स्पॉटलाइट फिर चालू करें|Ative de novo o Destaques do Windows nas configurações
@@ -4047,6 +4065,12 @@ std::wstring FormatTime(const std::wstring& pat, const SYSTEMTIME& t) {
     static const wchar_t* mn[] = {L"January", L"February", L"March", L"April", L"May", L"June", L"July",
                                   L"August", L"September", L"October", L"November", L"December"};
     std::wstring o;
+    bool withDay = false;
+    for (size_t i = pat.find(L'd'); i != std::wstring::npos; i = pat.find(L'd', i)) {
+        const size_t n = std::min(pat.find_first_not_of(L'd', i), pat.size()) - i;
+        withDay |= n < 3;
+        i += n;
+    }
     for (size_t i = 0; i < pat.size();) {
         wchar_t c = pat[i];
         size_t n = 1;
@@ -4067,7 +4091,8 @@ std::wstring FormatTime(const std::wstring& pat, const SYSTEMTIME& t) {
                 else num(t.wDay, n);
                 break;
             case L'M':
-                if (n >= 3 && g_lang) o += LocaleText((n >= 4 ? LOCALE_SMONTHNAME1 : LOCALE_SABBREVMONTHNAME1) + t.wMonth - 1);
+                // "25 декабря": beside a day some languages have another form
+                if (n >= 3 && g_lang) o += LocaleText(((n >= 4 ? LOCALE_SMONTHNAME1 : LOCALE_SABBREVMONTHNAME1) + t.wMonth - 1) | (n >= 4 && withDay ? LOCALE_RETURN_GENITIVE_NAMES : 0));
                 else if (n >= 4) o += mn[t.wMonth - 1];
                 else if (n == 3) o += std::wstring(mn[t.wMonth - 1]).substr(0, 3);
                 else num(t.wMonth, n);
@@ -6977,12 +7002,27 @@ IDWriteTextFormat* Format(float size, int weight, bool icon = false, bool fill =
 D2D1_RECT_F R(float x, float y, float w, float h) { return {x, y, x + w, y + h}; }
 bool In(const D2D1_RECT_F& r, float x, float y) { return x >= r.left && x < r.right && y >= r.top && y < r.bottom; }
 
+// A clock with seconds, like 9:41:07: its digits get the same width, or everything beside it would move each second.
+bool TicksBy(const std::wstring& s) {
+    if (s.size() < 7 || s.size() > 12) return false;
+    const size_t a = iswdigit(s[1]) ? 2 : 1;
+    auto two = [&](size_t i) { return i + 2 < s.size() && (s[i] == L':' || s[i] == L'.') && iswdigit(s[i + 1]) && iswdigit(s[i + 2]); };
+    return iswdigit(s[0]) && two(a) && two(a + 3);
+}
 ComPtr<IDWriteTextLayout> Layout(const std::wstring& s, float size, int weight, float maxW, float maxH, bool wrap = false) {
     ComPtr<IDWriteTextLayout> l;
     auto* f = Format(size, weight);
     if (!f) return l;
     G.dw->CreateTextLayout(s.c_str(), (UINT32)s.size(), f, std::max(1.f, maxW), std::max(1.f, maxH), &l);
     if (!l) return l;
+    if (TicksBy(s)) {
+        [[clang::no_destroy]] static const ComPtr<IDWriteTypography> even = [] {
+            ComPtr<IDWriteTypography> t;
+            if (SUCCEEDED(G.dw->CreateTypography(&t))) t->AddFontFeature({DWRITE_FONT_FEATURE_TAG_TABULAR_FIGURES, 1});
+            return t;
+        }();
+        if (even) l->SetTypography(even.Get(), {0, (UINT32)s.size()});
+    }
     if (wrap) {
         l->SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP);
     }
@@ -15231,7 +15271,16 @@ LRESULT CALLBACK SurfaceProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
 void OnDeactivated(Kind k);
 void LoadTodos();
 
-constexpr UINT_PTR TIMER_FAST = 1, TIMER_SLOW = 2, TIMER_REBUILD = 3;
+constexpr UINT_PTR TIMER_FAST = 1, TIMER_SLOW = 2, TIMER_REBUILD = 3, TIMER_SECOND = 47;
+bool SecondsShown() {  // by the clock of a bar; one at the side has only hour and minute
+    if (Vertical() || !AnyBar(BClock)) return false;
+    bool quoted = false;
+    for (auto c : C.timeFormat) {
+        if (c == L'\'') quoted = !quoted;
+        else if (c == L's' && !quoted) return true;
+    }
+    return false;
+}
 
 void OnPanelReplyResult(LPARAM result);
 void OnCardAnswered(const std::wstring& data);
@@ -15772,6 +15821,13 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 GetLocalTime(&t);
                 S.now = t;
                 DirtyBars();
+                if (SecondsShown()) SetTimer(h, TIMER_SECOND, 1003 - t.wMilliseconds, nullptr);
+            } else if (wp == TIMER_SECOND) {  // right after the second changed: the timer above comes a little later each time and would skip one
+                GetLocalTime(&S.now);
+                if (SecondsShown()) {
+                    SetTimer(h, TIMER_SECOND, 1003 - S.now.wMilliseconds, nullptr);
+                    for (auto& m : g_ms) if (m.bar) m.bar->dirty = true;
+                } else KillTimer(h, TIMER_SECOND);
             } else if (wp == 40 || wp == 46) {  // clipboard history: read again, paste (TIMER_CLIP_*)
                 OnClipTimer(wp);
             } else if (wp == TIMER_REBUILD) {
@@ -20507,9 +20563,162 @@ struct OvWindow { HWND hwnd; RECT rc; HTHUMBNAIL thumb = nullptr; ComPtr<ID2D1Bi
 struct OvWs { int idx, id; bool shown; std::vector<OvWindow> wins; };
 std::vector<OvWs> g_ov;
 
-struct AppEntry { std::wstring name, parsing, lower; };
+// An app by its short name: the first letters of its words ("lol", "gtav", "cs2"), of all but the last one ("vscode"), or one
+// of the names below. All of it is made ready when the apps are read; typing only compares.
+struct AppWords {
+    std::vector<std::wstring> words;  // folded
+    std::wstring letters;             // the first letter of each, numbers whole
+    size_t core = 0;                  // how many of these without a year at the end
+};
+struct AppEntry {
+    std::wstring name, parsing, lower;
+    std::wstring folded, joined;      // joined: letters and digits only
+    std::vector<AppWords> shorts;
+    std::vector<const wchar_t*> known;
+};
 std::vector<AppEntry> g_apps;
+unsigned g_appsRead = 0;  // counts, so that what was found in an earlier list is not used again
 bool g_appsLoaded = false;
+
+// Short names no rule finds. Behind each what to look for: the first one that is installed counts, the others stand in for it
+// (Teamfight Tactics is played in League's client, and both start from Riot's). Nothing is shown that is not installed.
+struct KnownShort { const wchar_t* names; const wchar_t* apps; };
+constexpr KnownShort kKnownShorts[] = {
+    {L"lol", L"league of legends|riot client"}, {L"tft", L"teamfight tactics|league of legends|riot client"}, {L"val|valo", L"valorant|riot client"},
+    {L"cs|csgo|cs2|cs16", L"counter strike"}, {L"wow", L"world of warcraft"}, {L"gta|gta5|gtav|gta4|gta6", L"grand theft auto"}, {L"rdr|rdr2", L"red dead redemption"},
+    {L"pubg", L"playerunknowns battlegrounds|playerunknown s battlegrounds|battlegrounds"}, {L"ow|ow2", L"overwatch"}, {L"mc", L"minecraft"}, {L"r6|r6s", L"rainbow six"},
+    {L"rl", L"rocket league"}, {L"cod", L"call of duty"}, {L"wz", L"warzone"}, {L"bf", L"battlefield"}, {L"fn", L"fortnite"}, {L"hs", L"hearthstone"},
+    {L"ff14|ffxiv", L"final fantasy xiv"}, {L"sc2", L"starcraft ii|starcraft 2"}, {L"d4", L"diablo iv|diablo 4"}, {L"bg3", L"baldur s gate 3|baldurs gate 3"},
+    {L"hsr", L"star rail"}, {L"egs", L"epic games"}, {L"wpe", L"wallpaper engine"},
+    {L"ps", L"photoshop"}, {L"ai", L"illustrator"}, {L"ae", L"after effects"}, {L"pr|ppro", L"premiere"}, {L"id", L"indesign"}, {L"lr", L"lightroom"}, {L"au", L"audition"},
+    {L"ame", L"media encoder"}, {L"c4d", L"cinema 4d"}, {L"ue|ue4|ue5", L"unreal engine|unreal editor"},
+    {L"vscode", L"visual studio code"}, {L"vs", L"visual studio"}, {L"npp", L"notepad++"}, {L"np", L"notepad"}, {L"wt", L"windows terminal|terminal"}, {L"pwsh|ps1", L"powershell"},
+    {L"cmd", L"command prompt"}, {L"regedit", L"registry editor"}, {L"taskmgr", L"task manager"}, {L"mspaint", L"paint"}, {L"msedge", L"microsoft edge|edge"}, {L"vbox", L"virtualbox"},
+    {L"xl|xls|xlsx", L"excel"}, {L"doc|docx|winword", L"word"}, {L"ppt|pptx", L"powerpoint"}, {L"wa", L"whatsapp"}, {L"tg", L"telegram"}, {L"dc", L"discord"}, {L"ff", L"firefox"},
+    {L"yt", L"youtube"}, {L"ig|insta", L"instagram"}, {L"fb", L"facebook"}, {L"vlc", L"vlc|videolan"}, {L"obs", L"obs studio|open broadcaster software"},
+};
+std::wstring Folded(std::wstring s);
+template <class Each>
+void EachPart(const wchar_t* list, Each each) {  // of "a|b"
+    for (const wchar_t* a = list; *a;) {
+        const wchar_t* b = a;
+        while (*b && *b != L'|') b++;
+        each(std::wstring(a, b));
+        a = *b ? b + 1 : b;
+    }
+}
+bool OfWord(wchar_t c) { return iswalnum(c) || c == L'+'; }
+std::wstring Spaced(const std::wstring& text) {  // its words with one space around each, whatever stood between them
+    std::wstring t = L" ";
+    for (auto c : text) if (OfWord(c)) t += c; else if (t.back() != L' ') t += L' ';
+    return t.back() == L' ' ? t : t + L" ";
+}
+void ReadyApp(AppEntry& a) {
+    static const std::set<std::wstring> small = {L"of", L"the", L"and", L"a", L"an", L"to", L"for", L"in", L"on", L"de", L"la", L"le", L"el", L"des", L"du", L"et", L"der", L"die", L"das", L"und", L"ve", L"ile", L"di", L"e", L"y", L"s"};
+    static const std::set<std::wstring> maker = {L"adobe", L"microsoft", L"google", L"autodesk", L"jetbrains", L"maxon", L"the"};
+    a.folded = Folded(a.name);
+    a.joined.clear();
+    for (auto c : a.folded) if (iswalnum(c)) a.joined += c;
+    a.shorts.clear();
+    a.known.clear();
+    const std::wstring name = a.name.substr(0, a.name.find(L'(', 1));  // "(64-bit)" is no part of it
+    for (int apart = 0; apart < 2; apart++) {  // "WhatsApp" as one word, then as two
+        std::vector<std::wstring> all;
+        std::wstring word;
+        auto end = [&] {
+            if (auto w = Folded(word); !w.empty()) all.push_back(w);
+            word.clear();
+        };
+        for (size_t i = 0; i < name.size(); i++) {
+            const wchar_t c = name[i];
+            if (!iswalnum(c)) { end(); continue; }
+            if (!word.empty()) {
+                const wchar_t before = word.back();
+                const bool number = iswdigit(c) != 0, was = iswdigit(before) != 0;
+                if (number != was) end();
+                else if (apart && iswupper(c) && (!iswupper(before) || (i + 1 < name.size() && iswlower(name[i + 1])))) end();
+            }
+            word += c;
+        }
+        end();
+        for (int without = 0; without < 4; without++) {  // 1: the small words, 2: who makes it
+            AppWords v;
+            for (size_t i = 0; i < all.size(); i++)
+                if (!((without & 1) && i && small.contains(all[i])) && !((without & 2) && !i && maker.contains(all[i]))) v.words.push_back(all[i]);
+            if (v.words.size() < 2) continue;
+            for (auto& w : v.words) {
+                const bool number = iswdigit(w[0]) != 0;
+                if (!number || w.size() < 4 || &w != &v.words.back()) v.core = v.letters.size() + (number ? w.size() : 1);
+                v.letters += number ? w : w.substr(0, 1);
+            }
+            if (std::none_of(a.shorts.begin(), a.shorts.end(), [&](auto& o) { return o.words == v.words; })) a.shorts.push_back(std::move(v));
+        }
+    }
+}
+void ReadyApps(std::vector<AppEntry>& apps) {
+    std::vector<std::wstring> names, leads;
+    for (auto& a : apps) {
+        ReadyApp(a);
+        names.push_back(Spaced(a.folded));
+        leads.push_back(Spaced(Folded(a.parsing)));
+    }
+    for (auto& k : kKnownShorts) {
+        bool found = false;
+        EachPart(k.apps, [&](const std::wstring& phrase) {
+            const std::wstring want = L" " + phrase + L" ";
+            auto look = [&](const std::vector<std::wstring>& texts) {
+                if (!found) for (size_t i = 0; i < apps.size(); i++) if (texts[i].find(want) != std::wstring::npos) { apps[i].known.push_back(k.names); found = true; }
+                return found;
+            };
+            // a shortcut with another name, or one in another script: where it leads
+            if (!look(names) && phrase.size() >= 8) look(leads);
+        });
+    }
+    g_appsRead++;
+}
+// How well an app fits, 0 the best, -1 not at all. A name that was really typed stays in front of a short one; only letters
+// from the middle of a word ("ps" in "Steps") come after a short name that fits exactly.
+int AppFits(const AppEntry& a, const std::wstring& typed, const std::wstring& q) {  // typed: folded; q: its letters and digits, empty: no short names
+    int best = -1;
+    auto fits = [&](int rank) { if (best < 0 || rank < best) best = rank; };
+    for (size_t at = a.folded.find(typed); at != std::wstring::npos; at = a.folded.find(typed, at + 1)) {
+        fits(!at ? 0 : !iswalnum(a.folded[at - 1]) ? 1 : 3);
+        if (best < 2) return best;
+    }
+    if (q.size() < 2) return best;
+    for (auto names : a.known) EachPart(names, [&](const std::wstring& n) { if (n == q) fits(2); else if (q.size() > 2 && n.starts_with(q)) fits(4); });
+    for (auto& v : a.shorts) {
+        if (q == v.letters || (q.size() == v.core && v.letters.starts_with(q))) fits(2);
+        else if (v.letters.starts_with(q)) fits(4);
+        // first letters, then more of the next word: "vscode", "gdrive"
+        std::wstring_view rest = q;
+        for (size_t k = 0; k + 1 < v.words.size() && !rest.empty(); k++) {
+            const bool number = iswdigit(v.words[k][0]) != 0;
+            const std::wstring_view first = number ? std::wstring_view(v.words[k]) : std::wstring_view(v.words[k]).substr(0, 1);
+            if (!rest.starts_with(first)) break;
+            rest.remove_prefix(first.size());
+            if (rest.size() >= (k ? 2u : 3u) && v.words[k + 1].starts_with(rest)) fits(rest.size() == v.words[k + 1].size() ? 2 : 4);
+        }
+    }
+    if (q.size() > 2) if (size_t at = a.joined.find(q); at != std::wstring::npos) fits(at ? 4 : 1);  // "counterstrike"
+    return best;
+}
+std::vector<const AppEntry*> FindApps(const std::vector<AppEntry>& apps, const std::wstring& query) {
+    const std::wstring typed = Folded(Trim(query));
+    std::wstring q;
+    for (auto c : typed) {
+        if (iswalnum(c)) q += c;
+        else if (!wcschr(L" -&'.", c)) { q.clear(); break; }  // a path, an address or a calculation
+    }
+    std::vector<const AppEntry*> by[5], out;
+    if (typed.empty()) {  // only spaces: all of them
+        for (auto& a : apps) out.push_back(&a);
+        return out;
+    }
+    for (auto& a : apps) if (int rank = AppFits(a, typed, q); rank >= 0) by[rank].push_back(&a);
+    for (auto& some : by) out.insert(out.end(), some.begin(), some.end());
+    return out;
+}
 
 struct OverviewState {
     std::wstring query;
@@ -20709,13 +20918,14 @@ void LoadApps() {
         LPWSTR name = nullptr, parsing = nullptr;
         if (SUCCEEDED(it->GetDisplayName(SIGDN_NORMALDISPLAY, &name)) && SUCCEEDED(it->GetDisplayName(SIGDN_PARENTRELATIVEPARSING, &parsing))) {
             std::wstring n = name;
-            if (Lower(n).find(L"uninstall") == std::wstring::npos) g_apps.push_back({n, parsing, Lower(n)});
+            if (Lower(n).find(L"uninstall") == std::wstring::npos) g_apps.push_back({.name = n, .parsing = parsing, .lower = Lower(n)});
         }
         CoTaskMemFree(name);
         CoTaskMemFree(parsing);
         it.Reset();
     }
     std::sort(g_apps.begin(), g_apps.end(), [](const AppEntry& a, const AppEntry& b) { return a.lower < b.lower; });
+    ReadyApps(g_apps);
 }
 
 ComPtr<ID2D1Bitmap> PanelAppIcon(const NoteGroup& group) {
@@ -22738,15 +22948,15 @@ void DrawOverview(Surface& s) {
         std::vector<Res> res;
         std::wstring calc;
         if (Calculate(OV.query, calc)) res.push_back({ic::calculate, calc, L"Copy result", [calc] { CopyText(calc); }});
-        std::wstring q = Lower(Trim(OV.query));
         const int base = (int)res.size();
-        std::vector<const AppEntry*> starts, contains;
-        for (auto& a : g_apps) {
-            size_t f = a.lower.find(q);
-            if (f == 0) starts.push_back(&a);
-            else if (f != std::wstring::npos) contains.push_back(&a);
+        static std::vector<const AppEntry*> starts;  // looked up again when something was typed, not in every frame
+        static std::wstring startsFor;
+        static unsigned startsOf = 0;
+        if (startsFor != OV.query || startsOf != g_appsRead) {
+            starts = FindApps(g_apps, OV.query);
+            startsFor = OV.query;
+            startsOf = g_appsRead;
         }
-        starts.insert(starts.end(), contains.begin(), contains.end());
         for (size_t i = 0; i < starts.size(); i++) {
             const AppEntry* a = starts[i];
             res.push_back({ic::apps,a->name,L"Application",[a]{LaunchApp(*a);}});
@@ -22946,6 +23156,10 @@ const std::vector<CPage>& Pages() {
             {L"", nullptr, {
                 {L"bar:order", CT::Custom, L"Parts and buttons of the bar", ic::swap_horiz},
             }, 1},
+            {L"Open apps", ic::apps, {
+                {L"openApps", CT::Chips, L"The open apps show", nullptr, {{L"minimized", L"Minimized windows"}, {L"all", L"All windows"}}},
+                {L"minimizedOn", CT::Chips, L"Minimized apps on", nullptr, {{L"every", L"Every display"}, {L"own", L"The display where the window was"}}},
+            }, 1},
             {L"Workspaces", ic::grid_view, {
                 {L"workspaceStyle", CT::Chips, L"How workspaces look", nullptr, {{L"icons", L"App icons"}, {L"numbers", L"Numbers"}, {L"roman", L"Roman"}, {L"dots", L"Dots"}}},
             }, 1},
@@ -22960,8 +23174,6 @@ const std::vector<CPage>& Pages() {
             // kBySearch: chosen in the layout above, and found by the search as switches.
             {L"Shown on the bar", ic::widgets, {
                 {L"showLeftSection", CT::Switch, L"Open apps", ic::apps},
-                {L"openApps", CT::Chips, L"The open apps show", nullptr, {{L"minimized", L"Minimized windows"}, {L"all", L"All windows"}}},
-                {L"minimizedOn", CT::Chips, L"Minimized apps on", nullptr, {{L"every", L"Every display"}, {L"own", L"The display where the window was"}}},
                 {L"showResources", CT::Switch, L"CPU, memory and swap", ic::memory},
                 {L"showMedia", CT::Switch, L"Music", ic::music_note},
                 {L"showBattery", CT::Switch, L"Battery", ic::battery_full},
@@ -23924,6 +24136,7 @@ float DrawAppKeysRow(float x, float y, float w) {
         AK.picking = !AK.picking;
         if (AK.picking) {  // read again: something may have been installed since
             g_apps.clear();
+            g_appsRead++;
             LoadApps();
         }
         AK.search.clear();
@@ -24412,7 +24625,7 @@ struct TileGrid {
     int cols, hovered = -1;
     float height;
     template <class Draw>
-    int Show(const wchar_t* key, int count, int chosen, float x, float y, float w, float least, int most, float tall, const D2D1_RECT_F& panel, Draw draw) {
+    int Show(const wchar_t* key, int count, int chosen, float x, float y, float w, float least, int most, float tall, const D2D1_RECT_F& panel, Draw draw, unsigned on = 0) {  // on: with chosen -1, those that are turned on
         constexpr float gap = 8;
         cols = std::clamp(int((w + gap) / (least + gap)), 1, most);
         const float wide = (w + gap) / cols - gap;
@@ -24439,7 +24652,7 @@ struct TileGrid {
         }
         for (int i = 0; i < count; i++) {
             const auto r = R(x + (wide + gap) * float(i % cols), y + (tall + gap) * float(i / cols), wide, tall);
-            const bool sel = i == chosen;
+            const bool sel = i == chosen || (on >> i & 1);
             const Col fg = sel ? T.onPrimaryContainer : T.onLayer2;
             bool over = false;
             if (Button(r, 14, sel ? T.primaryContainer : T.layer2, fg, &over)) taken = i;
@@ -24490,6 +24703,135 @@ float DrawFontRow(const CItem& it, float x, float y, float w, const D2D1_RECT_F&
     CItem other = it;
     other.label = L"Another installed font";
     return used + DrawTextRow(other, x, y + used, w);
+}
+// The clock and the date of the bar, put together by clicking. They are still kept as patterns (HH:mm). One that somebody
+// typed and that the choices cannot make stays until something is chosen.
+struct ClockLook {
+    unsigned parts = 0;       // of the time: 1 hour, 2 minute, 4 second; of the date: 1 weekday, 2 day, 4 month, 8 year
+    bool twelve = false;
+    int month = 0;            // number, short name, full name
+    bool monthFirst = false;
+};
+std::wstring TimePattern(const ClockLook& l) {
+    std::wstring p = l.parts & 1 ? l.twelve ? L"h" : L"HH" : L"";
+    if (l.parts & 2) p += p.empty() ? L"mm" : L":mm";
+    if (l.parts & 4) p += p.empty() ? L"ss" : L":ss";
+    return l.parts & 1 && l.twelve ? p + L" tt" : p;
+}
+std::wstring DatePattern(const ClockLook& l) {
+    static constexpr const wchar_t* months[] = {L"MM", L"MMM", L"MMMM"};
+    const bool day = l.parts & 2, month = l.parts & 4, year = l.parts & 8, name = month && l.month;
+    const std::wstring d = day ? name ? L"d" : L"dd" : L"", m = month ? months[l.month] : L"", between = name ? L" " : L"/";
+    std::wstring p = day && month ? l.monthFirst ? m + between + d : d + between + m : d + m;
+    if (year) p += (p.empty() ? L"" : name ? day && l.monthFirst ? L", " : L" " : month ? L"/" : L", ") + std::wstring(L"yyyy");
+    if (l.parts & 1) p = p.empty() ? L"ddd" : L"ddd, " + p;
+    return p.empty() ? L"''" : p;  // nothing: an empty setting would be the usual date again
+}
+ClockLook LookOf(const std::wstring& pattern, bool date, const ClockLook& kept) {  // kept: what the pattern does not tell
+    ClockLook l = kept;
+    l.parts = 0;
+    size_t day = std::wstring::npos, month = day;
+    bool hour = false, half = false;
+    for (size_t i = 0; i < pattern.size();) {
+        const wchar_t c = pattern[i];
+        if (c == L'\'') { i = std::min(pattern.find(L'\'', i + 1), pattern.size() - 1) + 1; continue; }
+        size_t n = 1;
+        while (i + n < pattern.size() && pattern[i + n] == c) n++;
+        if (!date) {
+            if (c == L'H' || c == L'h') { l.parts |= 1; hour = true; half |= c == L'h'; }
+            if (c == L'm') l.parts |= 2;
+            if (c == L's') l.parts |= 4;
+        } else {
+            if (c == L'd') { l.parts |= n > 2 ? 1 : 2; if (n < 3) day = i; }
+            if (c == L'M') { l.parts |= 4; month = i; l.month = n > 3 ? 2 : n > 2 ? 1 : 0; }
+            if (c == L'y') l.parts |= 8;
+        }
+        i += n;
+    }
+    if (hour) l.twelve = half;
+    if (day != std::wstring::npos && month != std::wstring::npos) l.monthFirst = month < day;
+    return l;
+}
+// Tiles with an example of the moment on each.
+float DrawClockChoice(const CItem& it, float x, float y, float w, const D2D1_RECT_F& panel) {
+    const float y0 = y;
+    const bool date = std::wstring_view(it.key) == L"dateFormat";
+    static ClockLook keptOf[2];  // 12 hours and the like come back with the part they belong to
+    auto& kept = keptOf[date];
+    const std::wstring now = CurrentValue(it.key);
+    const ClockLook look = LookOf(now, date, kept);
+    kept = look;
+    auto pattern = [&](const ClockLook& l) { return date ? DatePattern(l) : TimePattern(l); };
+    const bool own = pattern(look) != now;
+    SYSTEMTIME t;
+    GetLocalTime(&t);
+    WakeIn(1005 - t.wMilliseconds);
+    std::wstring want;
+    auto choose = [&](const ClockLook& l) { want = pattern(l); kept = l; };
+    // what the bar shows
+    const std::wstring shows = FormatTime(now, t);
+    auto sample = R(x, y, w, 46);
+    Fill(sample, 14, T.layer0);
+    Text(it.label, R(x + 16, y, 110, 46), 14, T.subtext, 500);
+    if (Trim(shows).empty()) Text(L"Not shown", R(x + 126, y, w - 142, 46), 14, T.outline, 450, 2);
+    else Text(shows, R(x + 126, y, w - 142, 46), 18, T.onLayer1, 600, 2);
+    y += 52;
+    if (own) {
+        const std::wstring says = Fmt(L"Your own: %ls", now.c_str());
+        auto r = R(x, y, std::min(w, TextW(says, 13, 550) + 44), 32);
+        Fill(r, 16, T.primaryContainer);
+        Icon(ic::check, r.left + 18, y + 16, 15, T.onPrimaryContainer);
+        Text(says, R(r.left + 32, y, r.right - r.left - 40, 32), 13, T.onPrimaryContainer, 550);
+        y += 40;
+    }
+    struct Tile { const wchar_t* name; std::wstring example; };
+    auto tiles = [&](const wchar_t* key, const std::vector<Tile>& all, int chosen, unsigned on, int most) {
+        TileGrid grid;
+        const int taken = grid.Show(key, (int)all.size(), chosen, x, y, w, 118, most, 56, panel, [&](int i, const D2D1_RECT_F& r, Col fg) {
+            Text(all[i].example, R(r.left + 8, r.top + 7, r.right - r.left - 16, 24), 16, fg, 600, 1);
+            Text(all[i].name, R(r.left + 8, r.top + 30, r.right - r.left - 16, 20), 12, fg.alpha(.8f), 500, 1);
+        }, on);
+        y += grid.height;
+        return taken;
+    };
+    auto like = [&](auto change) { ClockLook l = look; change(l); return FormatTime(pattern(l), t); };
+    auto turn = [&](int i) {  // one part on or off
+        ClockLook l = look;
+        l.parts ^= 1u << i;
+        if (l.parts || date) choose(l);  // some of the time stays; the clock itself is taken off the bar in its layout
+    };
+    auto part = [&](const wchar_t* p) { return FormatTime(p, t); };
+    if (!date) {
+        if (int i = tiles(L"timeFormat", {{L"Hour", part(look.twelve ? L"h" : L"HH")}, {L"Minute", part(L"mm")}, {L"Second", part(L"ss")}}, -1, look.parts, 3); i >= 0) turn(i);
+        if (look.parts & 1)
+            if (int i = tiles(L"timeFormat:hours", {{L"24 hours", like([](auto& l) { l.twelve = false; })}, {L"12 hours", like([](auto& l) { l.twelve = true; })}}, own ? -1 : look.twelve, 0, 2); i >= 0) {
+                ClockLook l = look;
+                l.twelve = i == 1;
+                choose(l);
+            }
+        if (Vertical()) {
+            static const CItem note{L"clockNote", CT::Note, L"A bar at the left or right edge always shows hour and minute.", nullptr};
+            y += 4 + DrawNoteRow(note, x, y + 4, w);
+        }
+    } else {
+        static constexpr const wchar_t* months[] = {L"MM", L"MMM", L"MMMM"};
+        const bool name = look.month > 0 && (look.parts & 4);
+        if (int i = tiles(L"dateFormat", {{L"Weekday", part(L"ddd")}, {L"Day", part(name ? L"d" : L"dd")}, {L"Month", part(months[look.month])}, {L"Year", part(L"yyyy")}}, -1, look.parts, 4); i >= 0) turn(i);
+        if (look.parts & 4)
+            if (int i = tiles(L"dateFormat:month", {{L"Number", part(L"MM")}, {L"Short name", part(L"MMM")}, {L"Full name", part(L"MMMM")}}, own ? -1 : look.month, 0, 3); i >= 0) {
+                ClockLook l = look;
+                l.month = i;
+                choose(l);
+            }
+        if ((look.parts & 6) == 6)
+            if (int i = tiles(L"dateFormat:order", {{L"Day first", like([](auto& l) { l.parts = 6; l.monthFirst = false; })}, {L"Month first", like([](auto& l) { l.parts = 6; l.monthFirst = true; })}}, own ? -1 : look.monthFirst, 0, 2); i >= 0) {
+                ClockLook l = look;
+                l.monthFirst = i == 1;
+                choose(l);
+            }
+    }
+    if (!want.empty() && want != now) Change(it, want);
+    return y - y0 + 14;
 }
 // Every program on its own: a launcher can be arranged while the game it starts is left alone.
 float DrawGameApps(float x,float y,float w) {
@@ -25497,8 +25839,8 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"showMedia", L"müzik medya media"},
         {L"showBattery", L"pil batarya"},
         {L"workspaceStyle", L"çalışma alanı numara roma simge workspace"},
-        {L"timeFormat", L"saat clock format"},
-        {L"dateFormat", L"tarih takvim date format"},
+        {L"timeFormat", L"saat dakika saniye clock hour minute second format 24 12 am pm"},
+        {L"dateFormat", L"tarih takvim gün ay yıl date day month year weekday format"},
         {L"hoverTasks", L"önizleme preview hover taskbar"},
         {L"hoverMedia", L"önizleme müzik hover"},
         {L"hoverClock", L"önizleme saat takvim hover"},
@@ -26523,6 +26865,12 @@ ID2D1Bitmap* WallShot(int look, int w, int h) {
     }
     return b.Get();
 }
+// The shell forgets the picture, the file stays. If it was on, the wallpaper goes off and the one before comes back.
+void ForgetPicture() {
+    SetOverride(L"wallpaperPicture", L"", false);
+    if (C.wallpaper == L"picture") SetOverride(L"wallpaper", L"off", false);
+    ApplyConfigChange();
+}
 float DrawWallpapers(const CItem& it, float x, float y, float w, const D2D1_RECT_F& panel) {
     PebbleWall::Warm();
     constexpr int designs = int(PebbleWall::Look::Count), count = designs + 2;  // off first, the user's own picture last
@@ -26532,6 +26880,11 @@ float DrawWallpapers(const CItem& it, float x, float y, float w, const D2D1_RECT
     TileGrid grid;
     const int cols = std::clamp(int((w + 8) / 158), 1, 3);
     const float wide = (w + 8) / cols - 8, high = std::round((wide - 12) * 9 / 16);
+    // the small button on the user's own picture; Delete does the same with the keyboard on that tile
+    const bool mine = !C.wallpaperPicture.empty();
+    const auto cross = R(x + (wide + 8) * float((count - 1) % cols) + 12, y + (high + 46) * float((count - 1) / cols) + 12, 28, 28);
+    bool forget = mine && Clicked(cross);
+    if (mine && SS.tiles == it.key && (SS.tile < 0 ? chosen : SS.tile) == count - 1 && std::erase(g_cur->in.keys, VK_DELETE)) forget = true;
     const int taken = grid.Show(it.key, count, chosen, x, y, w, 150, 3, high + 38, panel, [&](int i, const D2D1_RECT_F& r, Col fg) {
         const auto box = R(r.left + 6, r.top + 6, r.right - r.left - 12, high);
         const float k = g_cur->S();
@@ -26543,6 +26896,11 @@ float DrawWallpapers(const CItem& it, float x, float y, float w, const D2D1_RECT
         }
         Text(!i ? L"Off" : i <= designs ? PebbleWall::kLooks[i - 1].name : L"Your own picture", R(r.left + 6, box.bottom, r.right - r.left - 12, 30), 13, fg, i == chosen ? 600 : 500, 1);
     });
+    if (mine) {
+        const bool over = Hover(cross);
+        Circle(cross.left + 14, cross.top + 14, 14, over ? T.primary : T.layer0.alpha(.85f));
+        Icon(ic::delete_, cross.left + 14, cross.top + 14, 17, over ? T.onPrimary : T.onLayer0);
+    }
     y += grid.height + 4;
     if (taken == count - 1 && C.wallpaperPicture.empty()) PostMessageW(g_msgWnd, PebbleWall::kSays, PebbleWall::SaysPicked, 0);
     else if (taken >= 0) Change(it, id(taken));
@@ -26553,7 +26911,13 @@ float DrawWallpapers(const CItem& it, float x, float y, float w, const D2D1_RECT
         if (Button(b, 18, T.secondaryContainer, T.onSecondaryContainer)) PostMessageW(g_msgWnd, PebbleWall::kSays, PebbleWall::SaysPicked, 0);
         Text(word, b, 14, T.onSecondaryContainer, 550, 1);
         used += 48;
+        const std::wstring away = Tr(L"Remove picture");
+        auto a = R(b.right + 8, y, TextW(away, 14, 550) + 32, 36);
+        if (a.right > x + w) { a = R(x, y + 44, a.right - a.left, 36); used += 44; }
+        if (Button(a, 18, T.layer2, T.onLayer2)) forget = true;
+        Text(away, a, 14, T.onLayer2, 550, 1);
     }
+    if (forget) ForgetPicture();
     return used + 6;
 }
 void ChooseWallpaper() {
@@ -26604,6 +26968,7 @@ float DrawItem(const CItem& it, float cx, float y, float cw, D2D1_RECT_F panel) 
         return h + 62;
     }
     if (key == L"fontFamily") return DrawFontRow(it, cx, y, cw, panel);
+    if (key == L"timeFormat" || key == L"dateFormat") return DrawClockChoice(it, cx, y, cw, panel);
     if (key == L"iconStyle") return DrawIconPacks(it, cx, y, cw, panel);
     if (key == L"wallpaper") return DrawWallpapers(it, cx, y, cw, panel);
     if (key == L"showLeftSection") {  // open apps, or the search button with the title: the button changes between them

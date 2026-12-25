@@ -4,7 +4,9 @@ namespace PebbleApp {
 bool g_dump = false;
 int g_dumped = 0;
 uint32_t g_osdPixel[2];  // of the indicator as drawn (alpha, red, green, blue): on its background, and just inside its corner
+int g_barFrames = 0;     // how often a bar was drawn
 void Presenting(void* chain, int kind, HWND window) {
+    g_barFrames += kind == (int)Kind::Bar;
     if (!g_dump) return;
     ComPtr<ID3D11Texture2D> back, copy;
     ComPtr<ID3D11DeviceContext> context;
@@ -128,6 +130,101 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
         case 56: return (LRESULT)g_osdPixel[0];
         case 57: return (LRESULT)g_osdPixel[1];
         case 58: return g_input.label.size() < 2 ? 0 : MAKELONG(MAKEWORD(g_input.label[0], g_input.label[1]), (g_input.several ? 1 : 0) | (g_input.kana ? 2 : 0));
+        case 60: {  // apps.txt ("name|where it leads") instead of the installed ones, asked.txt: what is typed; answers.txt: what is found, the best first
+            std::string text, out;
+            std::vector<AppEntry> apps;
+            auto lines = [](const std::string& t, auto each) { for (size_t a = 0, b; a < t.size(); a = b + 1) { b = std::min(t.find('\n', a), t.size()); if (b > a) each(Wide(std::string_view(t).substr(a, b - a))); } };
+            if (!ReadAll(TestWorld::File(L"apps.txt"), text)) return 0;
+            lines(text, [&](std::wstring l) { size_t p = std::min(l.find(L'|'), l.size()); auto n = l.substr(0, p); apps.push_back({.name = n, .parsing = l.substr(std::min(p + 1, l.size())), .lower = Lower(n)}); });
+            LARGE_INTEGER f, a, b;
+            QueryPerformanceFrequency(&f);
+            QueryPerformanceCounter(&a);
+            ReadyApps(apps);
+            QueryPerformanceCounter(&b);
+            out = Utf8(Fmt(L"ready %.2f ms\n", (b.QuadPart - a.QuadPart) * 1000. / f.QuadPart));
+            double most = 0;
+            text.clear();
+            ReadAll(TestWorld::File(L"asked.txt"), text);
+            lines(text, [&](std::wstring l) {
+                QueryPerformanceCounter(&a);
+                auto found = FindApps(apps, l);
+                QueryPerformanceCounter(&b);
+                most = std::max(most, (b.QuadPart - a.QuadPart) * 1000. / f.QuadPart);
+                out += Utf8(l) + ":";
+                for (auto x : found) out += " " + Utf8(x->name) + ";";
+                out += "\n";
+            });
+            out += Utf8(Fmt(L"slowest %.3f ms\n", most));
+            TestWorld::Put(TestWorld::File(L"answers.txt"), out.data(), out.size());
+            return LRESULT(apps.size());
+        }
+        case 61: {  // the search with the words of asked.txt in it
+            std::string s;
+            ReadAll(TestWorld::File(L"asked.txt"), s);
+            if (!S.overviewOpen) ToggleOverview(0);
+            OV.query = Trim(Wide(s));
+            if (g_overview) g_overview->dirty = true;
+            return S.overviewOpen;
+        }
+        case 62: {  // the settings, open on the page and tab of asked.txt ("Bar 1"), scrolled by its third word
+            std::string text;
+            ReadAll(TestWorld::File(L"asked.txt"), text);
+            char page[40]{};
+            int tab = 0, down = 0;
+            sscanf(text.c_str(), "%39s %d %d", page, &tab, &down);
+            SS.welcome = false;
+            if (!SS.open) OpenSettings();
+            auto& pages = SettingsPages(SS.advanced);
+            for (size_t i = 0; i < pages.size(); i++) if (pages[i].name == Wide(page)) SS.page = int(i);
+            SS.tab = tab;
+            SS.scroll = float(down);
+            SS.search.clear();
+            SS.tiles.clear();
+            if (g_settings) g_settings->dirty = true;
+            return g_settings ? (LRESULT)g_settings->hwnd : 0;
+        }
+        case 63: SS.advanced = !SS.advanced; if (g_settings) g_settings->dirty = true; return SS.advanced;
+        case 64: {  // the groups of tiles on the page and the one with the keyboard
+            std::string s;
+            for (auto& g : SS.groups) s += Utf8(g) + (g == SS.tiles ? "*" + std::to_string(SS.tile) : "") + "\n";
+            TestWorld::Put(TestWorld::File(L"groups.txt"), s.data(), s.size());
+            return LRESULT(SS.groups.size());
+        }
+        case 65: { auto s = Utf8(C.timeFormat + L"\n" + C.dateFormat + L"\n"); TestWorld::Put(TestWorld::File(L"formats.txt"), s.data(), s.size()); return SecondsShown(); }
+        case 66: return g_barFrames;
+        case 67: {  // the settings as wide as on a small display
+            if (!g_settings) return 0;
+            auto& m = g_mons[g_settings->mon];
+            RECT r{m.rc.left + 40, m.rc.top + 60, m.rc.left + 40 + LONG(620 * m.dpi / 96), m.rc.top + 60 + LONG(640 * m.dpi / 96)};
+            Place(*g_settings, r, m.dpi, true);
+            g_settings->dirty = true;
+            return 1;
+        }
+        case 69: {  // settings only the search shows and no part or button of the bar's layout switches; how often "Minimized apps on" stands on a page (Simple and Advanced)
+            std::string s;
+            for (auto& page : Pages()) for (auto& sec : page.sections) if (sec.tab == kBySearch) for (auto& it : sec.items) {
+                bool there = false;
+                for (auto& q : kQuick) there |= !wcscmp(q.key, it.key);
+                for (int i = 0; i < BCount; i++) for (auto k : {PartOf(i).key, PartOf(i).hover}) there |= k && !wcscmp(k, it.key);
+                if (!there) s += Utf8(it.key) + " ";
+            }
+            int shown = 0;
+            for (bool advanced : {false, true}) for (auto& page : SettingsPages(advanced)) for (auto& sec : page.sections) if (sec.tab != kBySearch) for (auto& it : sec.items) shown += !wcscmp(it.key, L"minimizedOn");
+            TestWorld::Put(TestWorld::File(L"unreached.txt"), s.data(), s.size());
+            return shown;
+        }
+        case 70: { auto s = Utf8(C.wallpaper + L"|" + C.wallpaperPicture); TestWorld::Put(TestWorld::File(L"wallpaper.txt"), s.data(), s.size()); return 1; }
+        case 68: {  // how much the width of a clock with seconds changes, in each font of the shell
+            std::string s;
+            const auto was = G.family;
+            for (auto n : {L"Segoe UI Variable Text", L"Google Sans", L"Inter", L"Nunito", L"JetBrains Mono"}) {
+                G.family = n;
+                s += Utf8(Fmt(L"%ls: %.2f to %.2f\n", n, TextW(std::wstring(L"11:11:11"), 17), TextW(std::wstring(L"00:00:00"), 17)));
+            }
+            G.family = was;
+            TestWorld::Put(TestWorld::File(L"widths.txt"), s.data(), s.size());
+            return 1;
+        }
         default: if (v >= 200) { SS.page = int(v - 200); if (g_settings) g_settings->dirty = true; return 1; }
     }
     return 0;
