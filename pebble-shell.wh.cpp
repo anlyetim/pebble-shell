@@ -1473,6 +1473,7 @@ Licensed under GPL-3.0.
 #include <ctime>
 #include <set>
 #include <functional>
+#include <list>
 #include <map>
 #include <memory>
 #include <condition_variable>
@@ -15714,7 +15715,6 @@ namespace {
 // "pebble" in thick, shiny paint that runs down. Not a picture: round strokes in space that melt into each other, looked at
 // from the front and lit by two soft lamps. Runs on the processor once for each wallpaper that is made (a few cores, see Lines).
 namespace PebbleWall {
-struct Paint3 { float r, g, b; };  // linear light
 class Drip {
     struct V { float x, y, z; };
     struct Knot { float x, y, r, z; };
@@ -15813,13 +15813,15 @@ public:
             top = std::min(top, q.first.y - q.second); bottom = std::max(bottom, q.first.y + q.second);
         }
     }
+    // False if it was stopped.
     // Lines from..to of a picture w wide whose upper left corner is at (x0, y0), one of its pixels being "unit" large.
-    // out: four floats a pixel, premultiplied sRGB. color: of the paint.
-    void Lines(float* out, int w, int from, int to, float x0, float y0, float unit, Paint3 color) const {
-        constexpr int tile = 24;
+    // out: see Relief.
+    template <class F> bool Lines(uint16_t* out, int w, int from, int to, float x0, float y0, float unit, F stop) const {
+        const int tile = unit > .008f ? 6 : 24;  // a tile of a coarse picture would hold half the word
         constexpr float reach = .34f;
         std::vector<Seg> around;
         for (int ty = from; ty < to; ty += tile) for (int tx = 0; tx < w; tx += tile) {
+            if (stop()) return false;
             const float cx = x0 + (tx + tile / 2.f) * unit, cy = y0 + (ty + tile / 2.f) * unit, half = tile * unit * .71f;
             around.clear();
             float closest = 9;
@@ -15830,42 +15832,49 @@ public:
                 if (d < reach) around.push_back(s);
             }
             if (closest > .06f) continue;
-            struct Dot { float c[3], a; };
+            struct Dot { float body, light, a; };
             auto look = [&](float px, float py) -> Dot {
                 V p{x0 + px * unit, y0 + py * unit, .50f};
                 for (int i = 0; i < 64 && p.z > -.35f; i++) {
                     const float d = Far(around, p);
-                    if (d < .0012f) { const Paint3 c = Shine(around, p, color); return {{c.r, c.g, c.b}, 1}; }
+                    if (d < .0012f) { const auto [body, light] = Shine(around, p); return {body, light, 1}; }
                     p.z -= std::min(d, reach);
                 }
                 return {};
             };
             // Once for each pixel; four times only where something changes from one to the next.
-            constexpr int side = tile + 2;
-            Dot once[side * side];
+            const int side = tile + 2;
+            Dot once[26 * 26];
             for (int y = 0; y < side; y++) for (int x = 0; x < side; x++) once[y * side + x] = look(tx + x - .5f, ty + y - .5f);
             for (int y = ty; y < std::min(ty + tile, to); y++) for (int x = tx; x < std::min(tx + tile, w); x++) {
                 const Dot* at = once + (y - ty + 1) * side + x - tx + 1;
                 float most = 0;
-                for (int q : {-1, 1, -side, side}) most = std::max({most, std::fabs(at[q].a - at->a), std::fabs(at[q].c[1] - at->c[1])});
+                for (int q : {-1, 1, -side, side}) most = std::max({most, std::fabs(at[q].a - at->a), std::fabs(Tone(at[q].body * .5f + at[q].light) - Tone(at->body * .5f + at->light))});
                 Dot sum = *at;
                 if (most > .035f) {
                     sum = {};
                     for (int s = 0; s < 4; s++) {
                         const Dot k = look(x + (s & 1 ? .87f : .37f) - (s & 2 ? .24f : 0), y + (s & 2 ? .75f : .25f));
-                        for (int i = 0; i < 3; i++) sum.c[i] += k.c[i] / 4;
+                        sum.body += k.body / 4;
+                        sum.light += k.light / 4;
                         sum.a += k.a / 4;
                     }
                 }
-                float* o = out + (size_t(y - from) * w + x) * 4;
-                for (int i = 0; i < 3; i++) o[i] = sum.c[i];
-                o[3] = sum.a;
+                uint16_t* o = out + (size_t(y - from) * w + x) * 3;
+                const float k[] = {sum.body / kBody, sum.light / kLight, sum.a};
+                for (int i = 0; i < 3; i++) o[i] = uint16_t(std::clamp(k[i], 0.f, 1.f) * 65535 + .5f);
             }
         }
+        return true;
+    }
+    static constexpr float kBody = 2, kLight = 4;  // the most there can be of them
+    static float Tone(float v) {  // light to sRGB, the brightest pressed together
+        const float m = v < .75f ? v : .75f + .25f * (1 - std::exp(-(v - .75f) / .25f));
+        return m <= .0031308f ? m * 12.92f : 1.055f * std::pow(m, 1 / 2.4f) - .055f;
     }
 
 private:
-    static Paint3 Shine(const std::vector<Seg>& around, V p, Paint3 color) {
+    static std::pair<float, float> Shine(const std::vector<Seg>& around, V p) {  // its share of the color, and the light on it
         constexpr float e = .011f;
         V n{0, 0, 0};
         for (auto& k : {V{1, -1, -1}, V{-1, -1, 1}, V{-1, 1, -1}, V{1, 1, 1}}) {
@@ -15895,11 +15904,7 @@ private:
         const float mirror = (lampAt(-.36f, -.74f, .16f, .11f, .20f) * 1.5f + lampAt(.80f, -.18f, .03f, .30f, .14f) * .55f + lampAt(-.86f, .10f, .02f, .26f, .12f) * .30f) * front * (.45f + .55f * open)
                              + .10f * Step(.3f, -.9f, r.y);
         const float edge = std::pow(1 - std::clamp(n.z, 0.f, 1.f), 4.f) * .22f * sky;
-        auto out = [&](float c) {
-            const float v = c * body + mirror * .85f + edge * (.3f + .7f * c), m = v < .75f ? v : .75f + .25f * (1 - std::exp(-(v - .75f) / .25f));
-            return m <= .0031308f ? m * 12.92f : 1.055f * std::pow(m, 1 / 2.4f) - .055f;
-        };
-        return {out(color.r), out(color.g), out(color.b)};
+        return {body + edge * .7f, mirror * .85f + edge * .3f};
     }
 };
 }  // namespace PebbleWall
@@ -15918,20 +15923,123 @@ constexpr Info kLooks[] = {  // as in Look
 };
 static_assert(ARRAYSIZE(kLooks) == size_t(Look::Count));  // another design: a name above, a line here and in Draw(), its function, and the setting's options
 
+// The paint before it has a color: three numbers a pixel, how much it takes of the color, how much light it mirrors and how much
+// of the pixel it covers. Working these out takes seconds for a large display, coloring them a moment. So they are kept, in
+// memory while wallpapers are made and in a file next to them (13 MB for 3840 x 2160).
+struct Relief {
+    int w = 0, h = 0;
+    float unit = 0;
+    std::vector<uint16_t> px;
+    std::vector<char> parts;  // which are done, each of a few lines
+    int Part() const { return w > 400 ? 24 : 6; }
+    bool Done() const { return !parts.empty() && std::all_of(parts.begin(), parts.end(), [](char c) { return c; }); }
+};
+class Paints {
+    const Drip drip;
+    std::list<Relief> all;  // they stay where they are
+    Relief* Find(int w, int h) { for (auto& r : all) if (r.w == w && r.h == h) return &r; return nullptr; }
+    std::wstring File(const Relief& r) const { return folder + Fmt(L"\\relief-%d-%dx%d.bin", kDrawing, r.w, r.h); }
+    template <class F> void Work(Relief& r, F stop, int priority) const {
+        r.px.resize(size_t(r.w) * r.h * 3);
+        std::vector<std::thread> threads;
+        const int part = r.Part();
+        r.parts.resize((r.h + part - 1) / part);
+        std::atomic<int> next{0};
+        for (unsigned i = 0, n = std::clamp(std::thread::hardware_concurrency() / 2, 1u, 6u); i < n; i++)
+            threads.emplace_back([&] {
+                SetThreadPriority(GetCurrentThread(), priority);
+                for (int i; !stop() && (i = next++) < int(r.parts.size());) {
+                    const int y = i * part;
+                    if (!r.parts[i]) r.parts[i] = drip.Lines(r.px.data() + size_t(y) * r.w * 3, r.w, y, std::min(y + part, r.h), drip.left - 2 * r.unit, drip.top - 2 * r.unit, r.unit, stop);
+                }
+            });
+        for (auto& t : threads) t.join();
+    }
+
+public:
+    std::wstring folder;  // empty: nothing is kept on the disk
+    bool quick = false;   // rather a soft picture at once than a sharp one in seconds
+    bool soft = false;    // it was a soft one
+    bool (*stop)() = nullptr;  // whether what is being drawn is still wanted
+    Relief Blank(float wide) const {  // its size only
+        Relief r;
+        r.unit = (drip.right - drip.left) / wide;
+        r.w = int(wide) + 4;
+        r.h = int((drip.bottom - drip.top) / r.unit) + 4;
+        return r;
+    }
+    // For letters this wide.
+    const Relief& Of(float wide) {
+        Relief n = Blank(wide);
+        Relief* r = Find(n.w, n.h);
+        if (!r && !folder.empty()) {
+            if (HANDLE f = CreateFileW(File(n).c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, nullptr); f != INVALID_HANDLE_VALUE) {
+                const DWORD size = DWORD(size_t(n.w) * n.h * 6);
+                LARGE_INTEGER there{};
+                DWORD got = 0;
+                if (GetFileSizeEx(f, &there) && there.QuadPart == size) {
+                    n.px.resize(size / 2);
+                    if (ReadFile(f, n.px.data(), size, &got, nullptr) && got == size) n.parts.assign(1, 1);
+                }
+                CloseHandle(f);
+            }
+            if (n.Done()) { all.push_back(std::move(n)); r = &all.back(); }
+        }
+        if (r && r->Done()) return *r;
+        if (quick) {
+            soft = true;
+            n = Blank(std::min(wide, 280.f));
+            if (Relief* small = Find(n.w, n.h); small && small->Done()) return *small;
+            Work(n, [] { return false; }, THREAD_PRIORITY_NORMAL);
+            all.push_back(std::move(n));
+            return all.back();
+        }
+        Finish(wide, [] { return false; });
+        return *Find(n.w, n.h);
+    }
+    void Rough() {  // so that the first soft one is there when it is wanted
+        if (!all.empty()) return;
+        quick = true;
+        Of(280);
+        quick = false;
+    }
+    // The sharp one. It goes on where it was stopped the last time.
+    template <class F> bool Finish(float wide, F stop) {
+        Relief n = Blank(wide);
+        Relief* r = Find(n.w, n.h);
+        if (!r) { all.push_back(std::move(n)); r = &all.back(); }
+        if (r->Done()) return true;
+        Work(*r, stop, THREAD_PRIORITY_LOWEST);
+        if (!r->Done()) return false;
+        if (!folder.empty()) {
+            const std::wstring file = File(*r), part = file + L".part";
+            if (HANDLE f = CreateFileW(part.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr); f != INVALID_HANDLE_VALUE) {
+                DWORD put = 0;
+                const bool ok = WriteFile(f, r->px.data(), DWORD(r->px.size() * 2), &put, nullptr) && put == r->px.size() * 2;
+                CloseHandle(f);
+                if (!ok || !MoveFileExW(part.c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING)) DeleteFileW(part.c_str());
+            }
+        }
+        return true;
+    }
+};
+
 using P2 = D2D1_POINT_2F;
 struct Stop { float at; Col c; };
 
 class Painter {
 public:
-    // black: the AMOLED scheme.
-    Painter(ID2D1DeviceContext* dc, const Scheme& t, bool black, float w, float h)
-        : dc(dc), dark(t.dark), black(black), W(w), H(h), u(std::min(w, h) / 1080.f) {
+    // black: the AMOLED scheme. paints: kept from one wallpaper to the next, if there is something to keep them.
+    Painter(ID2D1DeviceContext* dc, const Scheme& t, bool black, float w, float h, Paints* paints = nullptr)
+        : dc(dc), paints(paints), quick(paints && paints->quick), dark(t.dark), black(black), W(w), H(h), u(std::min(w, h) / 1080.f) {
         dc->GetFactory(&f);
         dc->CreateSolidColorBrush({1, 1, 1, 1}, &solid);
         const Lch k = ToLch(t.primary);
         hue = k.h;
         chroma = k.c < 3 ? 0 : std::max(k.c, 30.0);
     }
+    static bool Slow(Look l) { return l == Look::Dunes || l == Look::Peaks || l == Look::Sea || l == Look::Pines; }  // thousands of points
+    static float PaintWide(float w, float h) { return std::min(1130 * std::min(w, h) / 1080, w * .80f); }  // of the letters
     void Draw(Look look) {
         dc->SetTransform(D2D1::Matrix3x2F::Identity());
         dc->SetAntialiasMode(D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
@@ -15952,9 +16060,10 @@ public:
 
 private:
     ID2D1DeviceContext* dc;
+    Paints* paints;
     ComPtr<ID2D1Factory> f;
     ComPtr<ID2D1SolidColorBrush> solid;
-    bool dark, black;
+    bool quick, dark, black;
     float W, H, u;  // u: 1 on a display 1080 high
     double hue, chroma;
 
@@ -16037,7 +16146,7 @@ private:
         D2D1::Matrix3x2F was;
         dc->GetTransform(&was);
         dc->SetTransform(D2D1::Matrix3x2F::Translation(0, down) * was);
-        constexpr int n = 26;
+        const int n = quick ? 7 : 26;
         for (int i = n; i >= 1; i--) dc->DrawGeometry(g, Ink(Col{0, 0, 0, a * (n + 1 - i) / (n * n) * 2}), wide * 2 * i / n, Round());
         dc->SetTransform(was);
     }
@@ -16057,23 +16166,29 @@ private:
     }
     void Word() {  // the name in shiny paint on one plain color
         Whole(Flat());
-        const Drip drip;
-        const float wide = std::min(1130 * u, W * .80f), unit = (drip.right - drip.left) / wide;
-        const int w = int(wide) + 4, h = int((drip.bottom - drip.top) / unit) + 4;
+        std::unique_ptr<Paints> own;
+        Paints* p = paints ? paints : (own = std::make_unique<Paints>()).get();
+        const float wide = PaintWide(W, H);
+        const Relief& r = p->Of(wide);
         const Col c = dark ? P(90, .42) : P(62, 1.25);
-        const Paint3 paint{float(SrgbToLinear(c.r)), float(SrgbToLinear(c.g)), float(SrgbToLinear(c.b))};
-        std::vector<float> px(size_t(w) * h * 4);
-        std::vector<std::thread> all;
-        std::atomic<int> next{0};
-        for (unsigned i = 0, n = std::clamp(std::thread::hardware_concurrency() / 2, 1u, 6u); i < n; i++)
-            all.emplace_back([&] { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_LOWEST); for (int y; (y = next.fetch_add(24)) < h;) drip.Lines(px.data() + size_t(y) * w * 4, w, y, std::min(y + 24, h), drip.left - 2 * unit, drip.top - 2 * unit, unit, paint); });
-        for (auto& t : all) t.join();
-        ComPtr<ID2D1Bitmap> b;
-        dc->CreateBitmap({UINT32(w), UINT32(h)}, px.data(), w * 16, {{DXGI_FORMAT_R32G32B32A32_FLOAT, D2D1_ALPHA_MODE_PREMULTIPLIED}, 96, 96}, &b);
-        const float x = std::round((W - w) / 2), y = std::round((H - h) / 2 + H * .015f);
-        if (b) dc->DrawBitmap(b.Get(), D2D1::RectF(x, y, x + w, y + h), 1, D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR);
+        const float paint[] = {float(SrgbToLinear(c.r)), float(SrgbToLinear(c.g)), float(SrgbToLinear(c.b))};
+        constexpr int steps = 1 << 14;  // up to 6, more light than there is
+        std::vector<uint16_t> tone(steps), px(size_t(r.w) * r.h * 4);
+        for (int i = 0; i < steps; i++) tone[i] = uint16_t(std::clamp(Drip::Tone(i * (6.f / steps)), 0.f, 1.f) * 65535 + .5f);
+        const uint16_t* from = r.px.data();
+        for (uint16_t* to = px.data(), *end = to + px.size(); to < end; to += 4, from += 3) {
+            if (!from[2]) continue;
+            const float in = 65535.f / from[2], body = from[0] * (Drip::kBody / 65535) * in, light = from[1] * (Drip::kLight / 65535) * in;
+            for (int i = 0; i < 3; i++) to[i] = uint16_t(tone[std::min(int((body * paint[i] + light) * (steps / 6.f) + .5f), steps - 1)] * uint32_t(from[2]) / 65535);
+            to[3] = from[2];
+        }
+        ComPtr<ID2D1Bitmap1> b;
+        const D2D1_BITMAP_PROPERTIES1 bp{{DXGI_FORMAT_R16G16B16A16_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED}, 96, 96, D2D1_BITMAP_OPTIONS_NONE, nullptr};
+        if (FAILED(dc->CreateBitmap({UINT32(r.w), UINT32(r.h)}, px.data(), r.w * 8, &bp, &b))) return;
+        const Relief sharp = p->Blank(wide);
+        const float k = r.unit / sharp.unit, x = std::round((W - sharp.w) / 2) + 2 - 2 * k, y = std::round((H - sharp.h) / 2 + H * .015f) + 2 - 2 * k;
+        dc->DrawBitmap(b.Get(), D2D1::RectF(x, y, x + r.w * k, y + r.h * k), 1, r.w == sharp.w ? D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR : D2D1_INTERPOLATION_MODE_CUBIC);
     }
-
     // ---- landscapes: a sky, a pale sun and ground in layers, the nearest the darkest
     void Sky(P2 sun, float r) {
         if (black) Whole(Col{0, 0, 0, 1});
@@ -16086,6 +16201,7 @@ private:
     double GroundTone(double k) const { return dark ? (black ? 34 : 44) - 37 * k : 80 - 34 * k; }
     // k: 0 the farthest layer, 1 the nearest. haze: how much lighter it is at its foot, where the air is thick.
     void Ground(ID2D1Geometry* g, double k, float top, float foot, double haze = 0, float shade = 1) {
+        if (paints && paints->stop && (dc->Flush(), paints->stop())) return;
         const double t = GroundTone(k), low = haze ? t + haze : t - (dark ? 11 : 9);
         if (shade > 0) Shade(g, 26 * u * shade, (dark ? .16f : .05f) * shade, -3 * u);
         dc->FillGeometry(g, Linear({0, top}, {0, foot}, {{0, P(t, 1.15, 34 - 44 * k)}, {1, P(std::max(2., low), 1.1, 20 - 40 * k)}}).Get());
@@ -16278,6 +16394,7 @@ struct Desk {
     virtual bool GetSlides(Slides& s) = 0;
     virtual void SetSlides(const Slides& s) = 0;
     virtual bool Spotlight() = 0;
+    virtual bool Plain() { return true; }  // no picture at all, only a color
     virtual std::wstring Folder() = 0;
     virtual std::wstring Copied(int display, int displays) = 0;  // Windows' own copy of the picture that is shown
     virtual bool Busy() = 0;         // a game or something else fills the display
@@ -16346,6 +16463,8 @@ struct Memory {
     void Save() const { Wh_SetStringValue(L"wallpaperMemory", Any() ? Text().c_str() : L""); }
 };
 
+inline int RW(const RECT& r) { return r.right - r.left; }
+inline int RH(const RECT& r) { return r.bottom - r.top; }
 inline bool Same(const std::wstring& a, const std::wstring& b) { return !_wcsicmp(a.c_str(), b.c_str()); }
 inline bool There(const std::wstring& file) { return !file.empty() && GetFileAttributesW(file.c_str()) != INVALID_FILE_ATTRIBUTES; }
 
@@ -16371,60 +16490,125 @@ inline void Rest(DWORD ms, bool untilNews = false) {  // this thread has windows
     }
 }
 
-// ---- making a picture: on a device of its own that is gone afterwards
+// ---- making a picture: on a device that is gone with the thread
 struct Easel {
     ComPtr<ID3D11Device> d3;
     ComPtr<ID3D11DeviceContext> cx;
     ComPtr<IDXGIDevice> dx;
     ComPtr<ID2D1DeviceContext> dc;
+    ComPtr<ID2D1BitmapBrush1> grain;  // see Onto
+    Paints* paints = nullptr;
     ~Easel() {  // else the memory of the large pictures comes back seconds later only
+        grain.Reset();
         dc.Reset();
         if (cx) { cx->ClearState(); cx->Flush(); }
         if (ComPtr<IDXGIDevice3> all; dx && SUCCEEDED(dx.As(&all))) all->Trim();
     }
     bool Open() {
         if (dc) return true;
-#ifndef WP_TEST
+#if !defined(WP_TEST) || defined(WP_HARD)
         if (FAILED(D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, D3D11_CREATE_DEVICE_BGRA_SUPPORT, nullptr, 0, D3D11_SDK_VERSION, &d3, nullptr, &cx)))
 #endif
             if (FAILED(D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, D3D11_CREATE_DEVICE_BGRA_SUPPORT, nullptr, 0, D3D11_SDK_VERSION, &d3, nullptr, &cx))) return false;
+        if (ComPtr<ID3D10Multithread> several; SUCCEEDED(d3.As(&several))) several->SetMultithreadProtected(TRUE);
         ComPtr<ID2D1Factory1> f;
         ComPtr<ID2D1Device> dev;
-        return SUCCEEDED(d3.As(&dx)) && SUCCEEDED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, IID_PPV_ARGS(f.GetAddressOf()))) &&
-               SUCCEEDED(f->CreateDevice(dx.Get(), &dev)) && SUCCEEDED(dev->CreateDeviceContext(D2D1_DEVICE_CONTEXT_OPTIONS_NONE, &dc));
+        if (FAILED(d3.As(&dx)) || FAILED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, IID_PPV_ARGS(f.GetAddressOf()))) || FAILED(f->CreateDevice(dx.Get(), &dev)) ||
+            FAILED(dev->CreateDeviceContext(D2D1_DEVICE_CONTEXT_OPTIONS_NONE, &dc))) return false;
+        dx->SetGPUThreadPriority(-2);  // the bar, the panels and whatever else moves come first
+        return true;
     }
-    bool Draw(Look look, const Scheme& t, bool black, int w, int h, std::vector<uint32_t>& px) {
-        if (!Open()) return false;
-        // Read back in strips: the whole of it twice would be much for one display of the largest kind.
-        constexpr int strip = 256;
-        D3D11_TEXTURE2D_DESC d{UINT(w), UINT(h), 1, 1, DXGI_FORMAT_R16G16B16A16_FLOAT, {1, 0}, D3D11_USAGE_DEFAULT, D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE, 0, 0};
-        ComPtr<ID3D11Texture2D> tex, part;
-        ComPtr<IDXGISurface> surface;
+    static constexpr D2D1_BITMAP_PROPERTIES1 kFine{{DXGI_FORMAT_R16G16B16A16_FLOAT, D2D1_ALPHA_MODE_PREMULTIPLIED}, 96, 96, D2D1_BITMAP_OPTIONS_TARGET, nullptr};
+    // Drawn in 16 bits; it stays on the graphics card.
+    ComPtr<ID2D1Bitmap1> Paint(Look look, const Scheme& t, bool black, int w, int h, ComPtr<ID3D11Texture2D>* texture = nullptr) {
         ComPtr<ID2D1Bitmap1> target;
-        if (FAILED(d3->CreateTexture2D(&d, nullptr, &tex)) || FAILED(tex.As(&surface))) return false;
-        d.Height = strip;
-        d.Usage = D3D11_USAGE_STAGING;
-        d.BindFlags = 0;
-        d.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-        D2D1_BITMAP_PROPERTIES1 bp{{DXGI_FORMAT_R16G16B16A16_FLOAT, D2D1_ALPHA_MODE_PREMULTIPLIED}, 96, 96, D2D1_BITMAP_OPTIONS_TARGET, nullptr};
-        if (FAILED(d3->CreateTexture2D(&d, nullptr, &part)) || FAILED(dc->CreateBitmapFromDxgiSurface(surface.Get(), &bp, &target))) return false;
+        ComPtr<ID3D11Texture2D> tex;
+        ComPtr<IDXGISurface> surface;
+        const D3D11_TEXTURE2D_DESC d{UINT(w), UINT(h), 1, 1, DXGI_FORMAT_R16G16B16A16_FLOAT, {1, 0}, D3D11_USAGE_DEFAULT, D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE, 0, 0};
+        if (!Open() || FAILED(d3->CreateTexture2D(&d, nullptr, &tex)) || FAILED(tex.As(&surface)) || FAILED(dc->CreateBitmapFromDxgiSurface(surface.Get(), &kFine, &target))) return {};
         dc->SetTarget(target.Get());
         dc->BeginDraw();
-        { Painter(dc.Get(), t, black, float(w), float(h)).Draw(look); }
+        { Painter(dc.Get(), t, black, float(w), float(h), paints).Draw(look); }
         const HRESULT hr = dc->EndDraw();
         dc->SetTarget(nullptr);
-        if (FAILED(hr)) return false;
-        px.resize(size_t(w) * h);
+        if (texture) *texture = tex;
+        return SUCCEEDED(hr) ? target : nullptr;
+    }
+    // Read back in strips: the whole of it twice would be much for one display of the largest kind. take: gets the lines in 8
+    // bits and says whether to go on.
+    template <class F> bool Read(ID3D11Texture2D* tex, int w, int h, F take) {
+        constexpr int strip = 128;
+        const D3D11_TEXTURE2D_DESC d{UINT(w), UINT(strip), 1, 1, DXGI_FORMAT_R16G16B16A16_FLOAT, {1, 0}, D3D11_USAGE_STAGING, 0, D3D11_CPU_ACCESS_READ, 0};
+        ComPtr<ID3D11Texture2D> part;
+        if (FAILED(d3->CreateTexture2D(&d, nullptr, &part))) return false;
+        std::vector<uint32_t> px(size_t(w) * strip);
         for (int y = 0; y < h; y += strip) {
             const int n = std::min(strip, h - y);
             const D3D11_BOX box{0, UINT(y), 0, UINT(w), UINT(y + n), 1};
             D3D11_MAPPED_SUBRESOURCE m{};
-            cx->CopySubresourceRegion(part.Get(), 0, 0, 0, 0, tex.Get(), 0, &box);
+            cx->CopySubresourceRegion(part.Get(), 0, 0, 0, 0, tex, 0, &box);
             if (FAILED(cx->Map(part.Get(), 0, D3D11_MAP_READ, 0, &m))) return false;
-            ToEightBits((const uint8_t*)m.pData, m.RowPitch, px.data() + size_t(y) * w, w, n, y);
+            ToEightBits((const uint8_t*)m.pData, m.RowPitch, px.data(), w, n, y);
             cx->Unmap(part.Get(), 0);
+            if (!take(px.data(), y, n)) return false;
         }
         return true;
+    }
+    bool Draw(Look look, const Scheme& t, bool black, int w, int h, std::vector<uint32_t>& px) {
+        ComPtr<ID3D11Texture2D> tex;
+        if (!Paint(look, t, black, w, h, &tex)) return false;
+        px.resize(size_t(w) * h);
+        return Read(tex.Get(), w, h, [&](const uint32_t* lines, int y, int n) { memcpy(px.data() + size_t(y) * w, lines, size_t(w) * n * 4); return true; });
+    }
+    // A picture onto a surface of the composition, from card to card. A grain finer than one step of 8 bits goes with it, else the
+    // wide dark gradients would show bands.
+    bool Onto(IDCompositionSurface* to, ID2D1Bitmap1* picture, int w, int h) {
+        if (!grain) {
+            constexpr int n = 128;
+            std::vector<float> px(n * n * 4);
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
+                const float v = 52.9829189f * std::fmod(.06711056f * x + .00583715f * y, 1.f), d = (v - std::floor(v) - .5f) / 255;
+                float* p = px.data() + (y * n + x) * 4;
+                p[0] = p[1] = p[2] = d;
+            }
+            ComPtr<ID2D1Bitmap1> b;
+            const D2D1_BITMAP_PROPERTIES1 bp{{DXGI_FORMAT_R32G32B32A32_FLOAT, D2D1_ALPHA_MODE_PREMULTIPLIED}, 96, 96, D2D1_BITMAP_OPTIONS_NONE, nullptr};
+            const D2D1_BITMAP_BRUSH_PROPERTIES1 all{D2D1_EXTEND_MODE_WRAP, D2D1_EXTEND_MODE_WRAP, D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR};
+            if (FAILED(dc->CreateBitmap({n, n}, px.data(), n * 16, &bp, &b)) || FAILED(dc->CreateBitmapBrush(b.Get(), &all, nullptr, &grain))) return false;
+        }
+        if (picture->GetPixelFormat().format == DXGI_FORMAT_R16G16B16A16_FLOAT) {
+            dc->SetTarget(picture);
+            dc->BeginDraw();
+            dc->SetTransform(D2D1::Matrix3x2F::Identity());
+            dc->SetPrimitiveBlend(D2D1_PRIMITIVE_BLEND_ADD);
+            dc->FillRectangle({0, 0, 1e5f, 1e5f}, grain.Get());
+            dc->SetPrimitiveBlend(D2D1_PRIMITIVE_BLEND_SOURCE_OVER);
+            const HRESULT hr = dc->EndDraw();
+            dc->SetTarget(nullptr);
+            if (FAILED(hr)) return false;
+        }
+        POINT at{};
+        ComPtr<IDXGISurface> s;
+        ComPtr<ID2D1Bitmap1> target;
+        if (FAILED(to->BeginDraw(nullptr, IID_PPV_ARGS(s.GetAddressOf()), &at))) return false;
+        const D2D1_BITMAP_PROPERTIES1 bp{{DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED}, 96, 96, D2D1_BITMAP_OPTIONS_TARGET | D2D1_BITMAP_OPTIONS_CANNOT_DRAW, nullptr};
+        bool ok = SUCCEEDED(dc->CreateBitmapFromDxgiSurface(s.Get(), &bp, &target));
+        if (ok) {
+            dc->SetTarget(target.Get());
+            dc->BeginDraw();
+            const D2D1_RECT_F all{float(at.x), float(at.y), float(at.x + w), float(at.y + h)};
+            dc->SetTransform(D2D1::Matrix3x2F::Identity());
+            dc->PushAxisAlignedClip(all, D2D1_ANTIALIAS_MODE_ALIASED);  // the surface may share its texture with others
+            dc->SetPrimitiveBlend(D2D1_PRIMITIVE_BLEND_COPY);
+            dc->DrawBitmap(picture, all, 1, picture->GetPixelSize().width == UINT(w) ? D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR : D2D1_INTERPOLATION_MODE_LINEAR);
+            dc->SetPrimitiveBlend(D2D1_PRIMITIVE_BLEND_SOURCE_OVER);
+            dc->PopAxisAlignedClip();
+            ok = SUCCEEDED(dc->EndDraw());
+            dc->SetTarget(nullptr);
+        }
+        target.Reset();
+        s.Reset();
+        return SUCCEEDED(to->EndDraw()) && ok;
     }
 };
 inline ComPtr<IWICImagingFactory> Wic() {
@@ -16458,56 +16642,104 @@ inline bool Fill(const std::wstring& file, int w, int h, std::vector<uint32_t>& 
     const UINT W = std::max(UINT(w), UINT(std::lround(sw * k))), H = std::max(UINT(h), UINT(std::lround(sh * k)));
     ComPtr<IWICBitmapScaler> large;
     ComPtr<IWICFormatConverter> plain;
-    if (FAILED(wic->CreateFormatConverter(&plain)) || FAILED(plain->Initialize(src.Get(), GUID_WICPixelFormat32bppBGR, WICBitmapDitherTypeNone, nullptr, 0, WICBitmapPaletteTypeCustom)) ||
-        FAILED(wic->CreateBitmapScaler(&large)) || FAILED(large->Initialize(plain.Get(), W, H, W < sw ? WICBitmapInterpolationModeFant : WICBitmapInterpolationModeCubic))) return false;
+    WICPixelFormatGUID kind{};
+    src->GetPixelFormat(&kind);
+    // A photo gets smaller while it is read, which is several times as fast as reading all of it first.
+    const bool photo = kind == GUID_WICPixelFormat24bppBGR;
+    IWICBitmapSource* last = nullptr;
+    auto convert = [&](IWICBitmapSource* from) { return SUCCEEDED(wic->CreateFormatConverter(&plain)) && SUCCEEDED(plain->Initialize(from, GUID_WICPixelFormat32bppBGR, WICBitmapDitherTypeNone, nullptr, 0, WICBitmapPaletteTypeCustom)); };
+    auto scale = [&](IWICBitmapSource* from) { return SUCCEEDED(wic->CreateBitmapScaler(&large)) && SUCCEEDED(large->Initialize(from, W, H, W < sw ? WICBitmapInterpolationModeFant : WICBitmapInterpolationModeCubic)); };
+    if (photo ? !scale(src.Get()) || !convert(large.Get()) : !convert(src.Get()) || !scale(plain.Get())) return false;
+    last = photo ? (IWICBitmapSource*)plain.Get() : large.Get();
     px.resize(size_t(w) * h);
     const WICRect at{int(W - w) / 2, int(H - h) / 2, w, h};
-    if (FAILED(large->CopyPixels(&at, UINT(w) * 4, UINT(px.size() * 4), (BYTE*)px.data()))) return false;
+    if (FAILED(last->CopyPixels(&at, UINT(w) * 4, UINT(px.size() * 4), (BYTE*)px.data()))) return false;
     for (auto& c : px) c |= 0xff000000;
     return true;
 }
 // Written under another name first: nobody ever reads half a file.
-inline bool WriteFileOf(const std::wstring& file, const std::vector<uint32_t>& px, int w, int h) {
-    auto wic = Wic();
-    const std::wstring part = file + L".part";
-    bool ok = false;
-    if (wic) {
-        ComPtr<IWICStream> s;
-        ComPtr<IWICBitmapEncoder> e;
-        ComPtr<IWICBitmapFrameEncode> f;
+struct Press {
+    std::wstring file;
+    UINT w = 0;
+    std::vector<uint8_t> row;
+    ComPtr<IWICStream> s;
+    ComPtr<IWICBitmapEncoder> e;
+    ComPtr<IWICBitmapFrameEncode> f;
+    bool done = false;
+    bool Open(const std::wstring& to, int wide, int high) {
+        auto wic = Wic();
+        file = to;
+        w = UINT(wide);
+        row.resize((size_t(w) * 3 + 3) & ~size_t(3));
         ComPtr<IPropertyBag2> bag;
-        ComPtr<IWICBitmap> b;
-        if (SUCCEEDED(wic->CreateStream(&s)) && SUCCEEDED(s->InitializeFromFilename(part.c_str(), GENERIC_WRITE)) && SUCCEEDED(wic->CreateEncoder(GUID_ContainerFormatJpeg, nullptr, &e)) &&
-            SUCCEEDED(e->Initialize(s.Get(), WICBitmapEncoderNoCache)) && SUCCEEDED(e->CreateNewFrame(&f, &bag))) {
-            PROPBAG2 name[2]{};
-            VARIANT v[2]{};
-            name[0].pstrName = const_cast<LPOLESTR>(L"ImageQuality");
-            v[0].vt = VT_R4;
-            v[0].fltVal = .95f;
-            name[1].pstrName = const_cast<LPOLESTR>(L"JpegYCrCbSubsampling");
-            v[1].vt = VT_UI1;
-            v[1].bVal = WICJpegYCrCbSubsampling444;
-            bag->Write(2, name, v);
-            auto format = GUID_WICPixelFormat24bppBGR;
-            ok = SUCCEEDED(f->Initialize(bag.Get())) && SUCCEEDED(f->SetSize(UINT(w), UINT(h))) && SUCCEEDED(f->SetPixelFormat(&format)) &&
-                 SUCCEEDED(wic->CreateBitmapFromMemory(UINT(w), UINT(h), GUID_WICPixelFormat32bppBGR, UINT(w) * 4, UINT(px.size() * 4), (BYTE*)px.data(), &b)) &&
-                 SUCCEEDED(f->WriteSource(b.Get(), nullptr)) && SUCCEEDED(f->Commit()) && SUCCEEDED(e->Commit());
-        }
+        if (!wic || FAILED(wic->CreateStream(&s)) || FAILED(s->InitializeFromFilename((file + L".part").c_str(), GENERIC_WRITE)) || FAILED(wic->CreateEncoder(GUID_ContainerFormatJpeg, nullptr, &e)) ||
+            FAILED(e->Initialize(s.Get(), WICBitmapEncoderNoCache)) || FAILED(e->CreateNewFrame(&f, &bag))) return false;
+        PROPBAG2 name[2]{};
+        VARIANT v[2]{};
+        name[0].pstrName = const_cast<LPOLESTR>(L"ImageQuality");
+        v[0].vt = VT_R4;
+        v[0].fltVal = .95f;
+        name[1].pstrName = const_cast<LPOLESTR>(L"JpegYCrCbSubsampling");
+        v[1].vt = VT_UI1;
+        v[1].bVal = WICJpegYCrCbSubsampling444;
+        bag->Write(2, name, v);
+        auto format = GUID_WICPixelFormat24bppBGR;
+        return SUCCEEDED(f->Initialize(bag.Get())) && SUCCEEDED(f->SetSize(w, UINT(high))) && SUCCEEDED(f->SetPixelFormat(&format)) && format == GUID_WICPixelFormat24bppBGR;
     }
-    if (ok) ok = MoveFileExW(part.c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING) != FALSE;
-    if (!ok) DeleteFileW(part.c_str());
-    return ok;
+    bool Lines(const uint32_t* px, int n) {
+        for (int y = 0; y < n; y++) {
+            for (UINT x = 0; x < w; x++) memcpy(row.data() + size_t(x) * 3, px++, 3);
+            if (FAILED(f->WritePixels(1, UINT(row.size()), UINT(row.size()), row.data()))) return false;
+        }
+        return true;
+    }
+    bool Close() {
+        done = f && SUCCEEDED(f->Commit()) && SUCCEEDED(e->Commit());
+        f.Reset(); e.Reset(); s.Reset();
+        return done = done && MoveFileExW((file + L".part").c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING);
+    }
+    ~Press() {
+        f.Reset(); e.Reset(); s.Reset();
+        if (!done && !file.empty()) DeleteFileW((file + L".part").c_str());
+    }
+};
+inline bool WriteFileOf(const std::wstring& file, const std::vector<uint32_t>& px, int w, int h) {
+    Press p;
+    return p.Open(file, w, h) && p.Lines(px.data(), h) && p.Close();
 }
 
-// ---- the circle: the new wallpaper opens from the middle over the old one, behind the icons of the desktop. Windows runs the
-// animation by itself after one Commit. The windows are only there for that moment and die with this process.
-struct Picture { Display on; int w = 0, h = 0; std::vector<uint32_t> px; std::wstring file, key; bool circle = false; };
+// ---- the circles: each new wallpaper opens from the middle over the old one, behind the icons of the desktop, and over those
+// that are still opening. Windows runs the animation by itself after a Commit. The windows are there for that moment only and
+// die with this process.
 inline LRESULT CALLBACK CurtainProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_NCHITTEST) return HTTRANSPARENT;
     if (m == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
     if (m == WM_ERASEBKGND) return 1;
     return DefWindowProcW(h, m, w, l);
 }
+// What the desktop's window shows at some places of the screen, in their order. Empty if it does not say.
+inline std::vector<uint32_t> ShownAt(HWND desk, const std::vector<POINT>& places) {
+    RECT r{};
+    DWORD_PTR answer{};
+    std::vector<uint32_t> out;
+    if (!GetWindowRect(desk, &r) || RW(r) <= 0 || RH(r) <= 0 || RW(r) > 16384 || RH(r) > 16384 || !SendMessageTimeoutW(desk, WM_NULL, 0, 0, SMTO_ABORTIFHUNG, 500, &answer)) return out;
+    HDC screen = GetDC(nullptr), dc = CreateCompatibleDC(screen);
+    BITMAPINFO info{};
+    info.bmiHeader = {sizeof(BITMAPINFOHEADER), RW(r), -RH(r), 1, 32, BI_RGB};
+    uint32_t* px = nullptr;
+    if (HBITMAP bmp = CreateDIBSection(dc, &info, DIB_RGB_COLORS, (void**)&px, nullptr, 0)) {
+        auto old = SelectObject(dc, bmp);
+        const bool ok = PrintWindow(desk, dc, 2) != FALSE;
+        GdiFlush();
+        if (ok) for (auto& p : places) out.push_back(PtInRect(&r, p) ? px[size_t(p.y - r.top) * RW(r) + p.x - r.left] & 0xffffff : 0);
+        SelectObject(dc, old);
+        DeleteObject(bmp);
+    }
+    DeleteDC(dc);
+    ReleaseDC(nullptr, screen);
+    return out;
+}
+inline bool Dark(const std::vector<uint32_t>& c) { return std::all_of(c.begin(), c.end(), [](uint32_t v) { return (v & 255) < 10 && (v >> 8 & 255) < 10 && (v >> 16 & 255) < 10; }); }
 // Where Windows itself shows the wallpaper, below the icons. 24H2 and later keep that window among those of the desktop, 23H2
 // beside it. It is only there after Explorer was asked for it once, as Windows does for its own fade.
 inline HWND FindStage(HWND shell, bool ask = true) {
@@ -16518,132 +16750,211 @@ inline HWND FindStage(HWND shell, bool ask = true) {
     if (!FindWindowExW(shell, nullptr, L"SHELLDLL_DefView", nullptr))  // the icons are in another window, so there is one below
         for (HWND h = nullptr; (h = FindWindowExW(nullptr, h, L"WorkerW", nullptr));)
             if (IsWindowVisible(h) && GetWindowThreadProcessId(h, &pid) && pid == own && !FindWindowExW(h, nullptr, L"SHELLDLL_DefView", nullptr)) return h;
+    static HWND without = nullptr;  // this Explorer shows nothing there: better no circle than a black desktop
+    if (!ask || without == shell) return nullptr;
+    RECT r{};
+    std::vector<POINT> places;
+    GetWindowRect(shell, &r);
+    for (int i = 0; i < 100; i++) places.push_back({r.left + RW(r) * (2 * (i % 10) + 1) / 20, r.top + RH(r) * (2 * (i / 10) + 1) / 20});
+    const auto before = ShownAt(shell, places);
     DWORD_PTR done = 0;
-    if (!ask || !SendMessageTimeoutW(shell, 0x052C, 0, 0, SMTO_ABORTIFHUNG, 1000, &done)) return nullptr;
-    return FindStage(shell, false);
+    if (!SendMessageTimeoutW(shell, 0x052C, 0, 0, SMTO_ABORTIFHUNG, 1000, &done)) return nullptr;
+    const HWND stage = FindStage(shell, false);
+    if (stage && !before.empty() && !Dark(before)) {
+        Sleep(60);
+        if (const auto after = ShownAt(GetAncestor(stage, GA_ROOT), places); !after.empty() && Dark(after)) {
+            without = shell;
+            SystemParametersInfoW(SPI_SETDESKWALLPAPER, 0, nullptr, 0);  // painted once more
+            return nullptr;
+        }
+    }
+    return stage;
 }
-struct Curtain {
-    ComPtr<IDCompositionDesktopDevice> comp;
-    struct One {
+inline void Await(std::thread& t, DWORD most);
+struct Circles {
+    static constexpr double kSeconds = .9;
+    static constexpr size_t kMost = size_t(448) << 20;  // of pictures at the same time: ten for 3840 x 2160 and 1920 x 1080
+    static constexpr wchar_t kName[] = L"PebbleCurtain";
+    static constexpr int kHoles = 10;
+    struct Layer {
+        ComPtr<IDCompositionVisual2> visual;
+        ComPtr<IDCompositionSurface> picture;
+        std::wstring key;
+        double full = 0;  // when it covers everything
+        bool soft = false;
+    };
+    struct Screen {
+        Display on;
+        int w = 0, h = 0;
         HWND window = nullptr;
         ComPtr<IDCompositionTarget> target;
-        ComPtr<IDCompositionVisual2> visual;
-        ComPtr<IDCompositionRectangleClip> clip;
-        ComPtr<IDCompositionSurface> picture;
+        ComPtr<IDCompositionVisual2> root;
+        std::vector<Layer> layers;  // the newest is on top
+        size_t Size() const { return size_t(w) * h * 4; }
+        // Single dots near the edges through which the desktop's own picture can be looked at.
+        POINT Hole(int i) const { return {(i & 1) ? w - 1 - w / 90 - i : w / 90 + i, LONG(int64_t(h) * (2 * i + 1) / (2 * kHoles))}; }
     };
-    std::vector<One> all;
-    static constexpr double kSeconds = .9;
-    static constexpr wchar_t kName[] = L"PebbleCurtain";
-    bool Prepare(IDXGIDevice* dx) {
-        WNDCLASSW wc{};
-        wc.lpfnWndProc = CurtainProc;
-        wc.hInstance = GetModuleHandleW(nullptr);
-        wc.lpszClassName = kName;
-        RegisterClassW(&wc);
-        return SUCCEEDED(DCompositionCreateDevice2(dx, IID_PPV_ARGS(&comp)));
-    }
-    bool Add(HWND stage, const Picture& p) {
-        One o;
-        POINT at{p.on.at.left, p.on.at.top};
-        MapWindowPoints(nullptr, stage, &at, 1);
-        o.window = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_NOPARENTNOTIFY | WS_EX_NOREDIRECTIONBITMAP, kName, L"", WS_CHILD, at.x, at.y, p.w, p.h, stage, nullptr, GetModuleHandleW(nullptr), nullptr);
-        if (!o.window) return false;
-        all.push_back(o);
-        auto& me = all.back();
-        POINT to{};
-        ComPtr<IDXGISurface> dx;
-        ComPtr<ID3D11Texture2D> tex;
-        ComPtr<ID3D11Device> d3;
-        ComPtr<ID3D11DeviceContext> cx;
-        if (FAILED(comp->CreateSurface(UINT(p.w), UINT(p.h), DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_ALPHA_MODE_IGNORE, &me.picture)) || FAILED(me.picture->BeginDraw(nullptr, IID_PPV_ARGS(dx.GetAddressOf()), &to))) return false;
-        if (SUCCEEDED(dx.As(&tex))) {
-            tex->GetDevice(&d3);
-            d3->GetImmediateContext(&cx);
-            const D3D11_BOX box{UINT(to.x), UINT(to.y), 0, UINT(to.x + p.w), UINT(to.y + p.h), 1};
-            cx->UpdateSubresource(tex.Get(), 0, &box, p.px.data(), UINT(p.w) * 4, 0);
-        }
-        me.picture->EndDraw();
-        const float x = p.w / 2.f, y = p.h / 2.f, R = std::hypot(x, y) + 2;
-        if (FAILED(comp->CreateTargetForHwnd(me.window, TRUE, &me.target)) || FAILED(comp->CreateVisual(&me.visual)) || FAILED(comp->CreateRectangleClip(&me.clip))) return false;
-        auto moving = [&](float from, float way) {  // starts quickly, comes to rest softly
-            ComPtr<IDCompositionAnimation> a;
-            if (FAILED(comp->CreateAnimation(&a))) return a;
-            constexpr double d = kSeconds;
-            a->AddCubic(0, from, float(3 * way / d), float(-3 * way / (d * d)), float(way / (d * d * d)));
-            a->End(d, from + way);
-            return a;
-        };
-        auto left = moving(x, -R), top = moving(y, -R), right = moving(x, R), bottom = moving(y, R), round = moving(0, R);
-        if (!left || !top || !right || !bottom || !round) return false;
-        auto* c = me.clip.Get();
-        c->SetLeft(left.Get()); c->SetTop(top.Get()); c->SetRight(right.Get()); c->SetBottom(bottom.Get());
-        c->SetTopLeftRadiusX(round.Get()); c->SetTopLeftRadiusY(round.Get()); c->SetTopRightRadiusX(round.Get()); c->SetTopRightRadiusY(round.Get());
-        c->SetBottomLeftRadiusX(round.Get());
-        c->SetBottomLeftRadiusY(round.Get());
-        c->SetBottomRightRadiusX(round.Get());
-        c->SetBottomRightRadiusY(round.Get());
-        me.visual->SetBorderMode(DCOMPOSITION_BORDER_MODE_SOFT);
-        return SUCCEEDED(me.visual->SetContent(me.picture.Get())) && SUCCEEDED(me.visual->SetClip(c)) && SUCCEEDED(me.target->SetRoot(me.visual.Get()));
-    }
-    void Drop() {
-        for (auto& o : all) {
-            o.target.Reset();
-            DestroyWindow(o.window);
-        }
-        all.clear();
-        if (comp) comp->Commit();
-    }
-    bool Open() {
-        for (auto& o : all) ShowWindow(o.window, SW_SHOWNOACTIVATE);
-        return SUCCEEDED(comp->Commit()) && SUCCEEDED(comp->WaitForCommitCompletion());
-    }
-    ~Curtain() {
-        Drop();
-        UnregisterClassW(kName, GetModuleHandleW(nullptr));
-    }
-};
-// They live on a thread that does nothing but answer. Explorer shares its input with it as long as they are there, so it must
-// not be the one that waits for Windows to take the new wallpaper.
-struct Circle {
+    // The windows live on a thread that does nothing but answer. Explorer shares its input with it as long as they are there, so it
+    // must not be the one that draws or waits for Windows.
     struct Part {
         HANDLE opened = CreateEventW(nullptr, TRUE, FALSE, nullptr), close = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-        ComPtr<IDXGIDevice> dx;
         HWND stage = nullptr;
-        std::vector<Picture> all;
-        std::atomic<bool> ok{false};
+        std::vector<RECT> at;
+        std::vector<HWND> windows;
         ~Part() { CloseHandle(opened); CloseHandle(close); }
     };
     std::shared_ptr<Part> part = std::make_shared<Part>();
     std::thread thread;
+    ComPtr<IDCompositionDesktopDevice> comp;
+    std::vector<Screen> screens;
+
     static void Answer(std::shared_ptr<Part> p) {
         SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-        Curtain c;
-        bool ok = c.Prepare(p->dx.Get());
-        for (auto& one : p->all) if (ok) ok = c.Add(p->stage, one);
-        std::vector<Picture>().swap(p->all);
-        p->ok = ok && c.Open();
+        const HINSTANCE own = GetModuleHandleW(nullptr);
+        WNDCLASSW wc{};
+        wc.lpfnWndProc = CurtainProc;
+        wc.hInstance = own;
+        wc.lpszClassName = kName;
+        RegisterClassW(&wc);
+        for (auto& r : p->at) {
+            POINT to{r.left, r.top};
+            MapWindowPoints(nullptr, p->stage, &to, 1);
+            // Transparent for the painting of others: else Explorer would leave out what is below, and there the old wallpaper would come
+            // to light again when the window goes. Without a picture nothing of it is seen.
+            HWND h = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_NOPARENTNOTIFY | WS_EX_NOREDIRECTIONBITMAP | WS_EX_TRANSPARENT, kName, L"", WS_CHILD, to.x, to.y, RW(r), RH(r), p->stage, nullptr, own, nullptr);
+            if (h) ShowWindow(h, SW_SHOWNOACTIVATE);
+            p->windows.push_back(h);
+        }
         SetEvent(p->opened);
-        while (p->ok && MsgWaitForMultipleObjects(1, &p->close, FALSE, INFINITE, QS_ALLINPUT) == WAIT_OBJECT_0 + 1)
+        while (MsgWaitForMultipleObjects(1, &p->close, FALSE, INFINITE, QS_ALLINPUT) == WAIT_OBJECT_0 + 1)
             for (MSG m; PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE);) DispatchMessageW(&m);
+        for (HWND h : p->windows) if (h) DestroyWindow(h);
+        UnregisterClassW(kName, own);
     }
-    bool Open(IDXGIDevice* dx, HWND stage, std::vector<Picture> all) {
-        part->dx = dx;
+    bool Open(IDXGIDevice* dx, HWND stage, const std::vector<Display>& displays) {
+        if (FAILED(DCompositionCreateDevice2(dx, IID_PPV_ARGS(&comp)))) return false;
         part->stage = stage;
-        part->all = std::move(all);
+        for (auto& d : displays) part->at.push_back(d.at);
         thread = std::thread(Answer, part);
-        return WaitForSingleObject(part->opened, 3000) == WAIT_OBJECT_0 && part->ok;
+        if (WaitForSingleObject(part->opened, 2000) != WAIT_OBJECT_0) return false;
+        for (size_t i = 0; i < displays.size(); i++) {
+            Screen s{displays[i], RW(displays[i].at), RH(displays[i].at), part->windows[i]};
+            if (!s.window || FAILED(comp->CreateTargetForHwnd(s.window, TRUE, &s.target)) || FAILED(comp->CreateVisual(&s.root)) || FAILED(s.target->SetRoot(s.root.Get()))) return false;
+            screens.push_back(std::move(s));
+        }
+        return true;
     }
-    ~Circle();
+    Screen* Of(const std::wstring& id) { for (auto& s : screens) if (s.on.id == id) return &s; return nullptr; }
+    ComPtr<IDCompositionAnimation> Moving(float from, float way, double d) {  // starts quickly, comes to rest softly
+        ComPtr<IDCompositionAnimation> a;
+        if (FAILED(comp->CreateAnimation(&a))) return a;
+        a->AddCubic(0, from, float(3 * way / d), float(-3 * way / (d * d)), float(way / (d * d * d)));
+        a->End(d, from + way);
+        return a;
+    }
+    // One more on top of a display's. It begins with the next Go().
+    bool Add(Screen& s, Easel& easel, ID2D1Bitmap1* picture, const std::wstring& key, bool soft) {
+        Layer me;
+        me.key = key;
+        me.soft = soft;
+        ComPtr<IDCompositionRectangleClip> clip;
+        // If anything goes wrong it stays empty, which is transparent and not black.
+        if (FAILED(comp->CreateSurface(UINT(s.w), UINT(s.h), DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_ALPHA_MODE_PREMULTIPLIED, &me.picture)) || !easel.Onto(me.picture.Get(), picture, s.w, s.h) ||
+            FAILED(comp->CreateVisual(&me.visual)) || FAILED(comp->CreateRectangleClip(&clip))) return false;
+        const float x = s.w / 2.f, y = s.h / 2.f, R = std::hypot(x, y) + 2;
+        auto left = Moving(x, -R, kSeconds), top = Moving(y, -R, kSeconds), right = Moving(x, R, kSeconds), bottom = Moving(y, R, kSeconds), round = Moving(0, R, kSeconds);
+        if (!left || !top || !right || !bottom || !round) return false;
+        auto* c = clip.Get();
+        auto* r = round.Get();
+        c->SetLeft(left.Get());
+        c->SetTop(top.Get());
+        c->SetRight(right.Get());
+        c->SetBottom(bottom.Get());
+        c->SetTopLeftRadiusX(r); c->SetTopLeftRadiusY(r);
+        c->SetTopRightRadiusX(r); c->SetTopRightRadiusY(r);
+        c->SetBottomLeftRadiusX(r); c->SetBottomLeftRadiusY(r);
+        c->SetBottomRightRadiusX(r); c->SetBottomRightRadiusY(r);
+        me.visual->SetBorderMode(DCOMPOSITION_BORDER_MODE_SOFT);
+        if (FAILED(me.visual->SetContent(me.picture.Get())) || FAILED(me.visual->SetClip(c)) ||
+            FAILED(s.root->AddVisual(me.visual.Get(), TRUE, s.layers.empty() ? nullptr : s.layers.back().visual.Get()))) return false;
+        s.layers.push_back(std::move(me));
+        return true;
+    }
+    void Go() {
+        const double full = NowMs() + kSeconds * 1000 + 40;  // the first frame comes a little later
+        for (auto& s : screens) for (auto& l : s.layers) if (!l.full) l.full = full;
+        comp->Commit();
+    }
+    // What is covered all over goes.
+    void Trim() {
+        const double now = NowMs();
+        bool any = false;
+        for (auto& s : screens) for (size_t i = s.layers.size(); i-- > 1;) {
+            if (!s.layers[i].full || s.layers[i].full > now) continue;
+            for (size_t k = 0; k < i; k++) s.root->RemoveVisual(s.layers[k].visual.Get());
+            s.layers.erase(s.layers.begin(), s.layers.begin() + i);
+            any = true;
+            break;
+        }
+        if (any) comp->Commit();
+    }
+    size_t Size() const { size_t n = 0; for (auto& s : screens) n += s.Size() * s.layers.size(); return n; }
+    // How long until everything that is there covers its display; next: until one of them does.
+    DWORD Left(bool next = false) const {
+        double at = next ? 1e300 : 0;
+        for (auto& s : screens) for (auto& l : s.layers) if (l.full > NowMs()) at = next ? std::min(at, l.full) : std::max(at, l.full);
+        return at > 0 && at < 1e300 ? DWORD(at - NowMs()) + 1 : 0;
+    }
+    bool Any() const { return std::any_of(screens.begin(), screens.end(), [](auto& s) { return !s.layers.empty(); }); }
+    bool Gone() const { return std::any_of(screens.begin(), screens.end(), [](auto& s) { return !IsWindow(s.window); }); }  // Explorer has ended or made its windows anew
+    void Pierce() {
+        for (auto& s : screens) {
+            if (s.layers.empty()) continue;
+            for (int i = 0; i < kHoles; i++) {
+                const POINT p = s.Hole(i);
+                const RECT one{p.x, p.y, p.x + 1, p.y + 1};
+                POINT at{};
+                ComPtr<ID3D11Texture2D> tex;
+                if (FAILED(s.layers.back().picture->BeginDraw(&one, IID_PPV_ARGS(tex.GetAddressOf()), &at))) continue;
+                ComPtr<ID3D11Device> d3;
+                ComPtr<ID3D11DeviceContext> cx;
+                tex->GetDevice(&d3);
+                d3->GetImmediateContext(&cx);
+                const D3D11_BOX box{UINT(at.x), UINT(at.y), 0, UINT(at.x + 1), UINT(at.y + 1), 1};
+                const uint32_t nothing = 0;
+                cx->UpdateSubresource(tex.Get(), 0, &box, &nothing, 4, 0);
+                tex.Reset();
+                s.layers.back().picture->EndDraw();
+            }
+        }
+        comp->Commit();
+    }
+    // All of it goes softly, or comes back at once.
+    void Fade(bool out) {
+        for (auto& s : screens) {
+            ComPtr<IDCompositionEffectGroup> e;
+            ComPtr<IDCompositionAnimation> a;
+            if (out && SUCCEEDED(comp->CreateEffectGroup(&e)) && (a = Moving(1, -1, .25))) e->SetOpacity(a.Get());
+            s.root->SetEffect(e.Get());
+        }
+        comp->Commit();
+    }
+    ~Circles() {
+        SetEvent(part->close);
+        Await(thread, 2000);
+        screens.clear();
+        if (comp) comp->Commit();
+    }
 };
 inline HWND (*g_stage)() = [] { return FindStage(GetShellWindow()); };  // the tests have one of their own
 
 // ---- one order from beginning to end
+struct Picture { Display on; int w = 0, h = 0; std::wstring file, key; };  // file: once it is made
 struct Job {
     Desk& d;
-    const Order& o;
-    std::wstring folder;
+    std::wstring folder = d.Folder();
     Memory m = Memory::Load();
-    std::vector<Display> displays;
+    std::vector<Display> displays = d.Displays();
 
     bool Made(const std::wstring& file) const { return file.size() > folder.size() + 8 && Same(file.substr(0, folder.size() + 8), folder + L"\\pebble-"); }
     // Files nobody needs any more.
@@ -16655,9 +16966,10 @@ struct Job {
         WIN32_FIND_DATAW f{};
         HANDLE h = FindFirstFileW((folder + L"\\*").c_str(), &f);
         if (h == INVALID_HANDLE_VALUE) return;
+        const std::wstring relief = Fmt(L"relief-%d-", kDrawing);
         do {
             const std::wstring name = f.cFileName, path = folder + L"\\" + name;
-            if ((f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || !(name.starts_with(L"pebble-") || name.starts_with(L"before-"))) continue;
+            if ((f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || (m.Any() && name.starts_with(relief)) || !(name.starts_with(L"pebble-") || name.starts_with(L"before-") || name.starts_with(L"relief-"))) continue;
             if (std::none_of(keep.begin(), keep.end(), [&](auto& k) { return Same(k, path); })) DeleteFileW(path.c_str());
         } while (FindNextFileW(h, &f));
         FindClose(h);
@@ -16665,7 +16977,9 @@ struct Job {
     // Back to what it was: on all displays, or only on those that are not wanted any more.
     void PutBack(const std::vector<std::wstring>* keep) {
         auto stays = [&](const std::wstring& id) { return keep && std::find(keep->begin(), keep->end(), id) != keep->end(); };
-        bool ours = false;
+        // Only a color before: that is so on all displays or on none, and Windows is told for all of them.
+        const bool plain = !m.spotlight && m.slides.items.empty() && std::all_of(m.was.begin(), m.was.end(), [](auto& w) { return w.file.empty(); });
+        bool ours = false, told = false;
         for (auto& w : m.was) {
             if (stays(w.id)) continue;
             auto* n = m.Ours(w.id);
@@ -16675,7 +16989,9 @@ struct Job {
                 continue;
             }
             ours = true;
-            if (w.file.empty() || There(w.file)) d.Set(w.id, w.file);
+            // What was there and is not known, or gone since: the shell's stays then. Better than an empty, black desktop.
+            if (There(w.file)) d.Set(w.id, w.file);
+            else if (w.file.empty() && plain && !std::exchange(told, true)) d.Set(w.id, L"");
         }
         std::erase_if(m.now, [&](auto& n) { return !stays(n.id); });
         std::erase_if(m.was, [&](auto& w) { return !stays(w.id); });
@@ -16690,9 +17006,12 @@ struct Job {
         }
         m.Save();
     }
-    std::wstring Key(const Display& s) const {
-        const int w = s.at.right - s.at.left, h = s.at.bottom - s.at.top;
-        std::wstring k = o.look + Fmt(L"|%dx%d|", w, h);
+    void Off() {
+        if (m.Any()) PutBack(nullptr);
+        if (There(folder)) Tidy();
+    }
+    static std::wstring Key(const Order& o, const Display& s) {
+        std::wstring k = o.look + Fmt(L"|%dx%d|", RW(s.at), RH(s.at));
         if (o.look != L"picture") {
             const auto c = o.colors.primary;
             return k + Fmt(L"%02x%02x%02x|%d%d|%d", int(std::lround(c.r * 255)), int(std::lround(c.g * 255)), int(std::lround(c.b * 255)), int(o.colors.dark), int(o.black), kDrawing);
@@ -16701,7 +17020,10 @@ struct Job {
         GetFileAttributesExW(o.picture.c_str(), GetFileExInfoStandard, &a);
         return k + o.picture + Fmt(L"|%08x%08x", unsigned(a.ftLastWriteTime.dwHighDateTime), unsigned(a.ftLastWriteTime.dwLowDateTime));
     }
+    bool Wants(const Order& o, const Display& s) const { return o.all || EqualRect(&s.at, &o.main) || displays.size() < 2; }
+    // What there was is noted before anything is changed, so that it can be undone whatever happens.
     void Remember(const std::vector<Picture>& todo) {
+        if (std::all_of(todo.begin(), todo.end(), [&](auto& p) { return m.Before(p.on.id); })) return;
         if (m.was.empty()) {
             m.position = d.Position();
             m.color = d.Color();
@@ -16711,25 +17033,21 @@ struct Job {
         for (auto& p : todo) {
             if (m.Before(p.on.id)) continue;
             std::wstring file = d.Get(p.on.id);
-            // Windows' copy is about to be written over, and the picture itself may be gone long since.
-            if (!file.empty() && (!There(file) || file.find(L"\\Microsoft\\Windows\\Themes\\") != std::wstring::npos)) {
+            // Windows' copy is about to be written over, and the picture itself may be gone long since. Or it does not say which one it is.
+            if (file.empty() ? !d.Plain() : !There(file) || file.find(L"\\Microsoft\\Windows\\Themes\\") != std::wstring::npos) {
                 const int i = int(std::find_if(displays.begin(), displays.end(), [&](auto& s) { return s.id == p.on.id; }) - displays.begin());
                 const std::wstring copy = d.Copied(i, int(displays.size())), mine = folder + Fmt(L"\\before-%d-%llx.jpg", i, GetTickCount64());
                 if (There(copy) && CopyFileW(copy.c_str(), mine.c_str(), FALSE)) file = mine;
+                else if (file.empty()) file = L"?";
             }
             m.was.push_back({p.on.id, file});
         }
-        m.Save();  // before the first change, so that it can be undone whatever happens
+        m.Save();
     }
-    void Run() {
-        folder = d.Folder();
-        displays = d.Displays();
-        if (!o.On()) {
-            if (m.Any()) PutBack(nullptr);
-            if (There(folder)) Tidy();
-            return;
-        }
-        if (d.OtherPaints() || displays.empty() || folder.empty()) return;  // asked again when that program has ended
+    // Compares with what Windows says now. False: there is nothing to do. todo: what is not there yet.
+    bool Compare(const Order& o, std::vector<Picture>& todo) {
+        todo.clear();
+        if (d.OtherPaints() || displays.empty() || folder.empty()) return false;  // asked again when that program has ended
         // Another wallpaper was chosen in Windows: that is what the user wants. It stays, the shell's is off.
         for (auto& n : m.now) {
             if (std::none_of(displays.begin(), displays.end(), [&](auto& s) { return s.id == n.id; })) continue;
@@ -16740,58 +17058,23 @@ struct Job {
                 m.Save();
                 Tidy();
                 Say(SaysChosen);
-                return;
+                return false;
             }
-            if (!Same(there, n.file)) n.key.clear();
+            if (!Same(there, n.file) || !There(n.file)) n.key.clear();
         }
-        std::vector<Picture> todo;
         std::vector<std::wstring> wanted;
         for (auto& s : displays) {
-            if (!o.all && !EqualRect(&s.at, &o.main) && displays.size() > 1) continue;
+            if (!Wants(o, s)) continue;
             wanted.push_back(s.id);
-            const auto key = Key(s);
-            if (auto* n = m.Ours(s.id); n && n->key == key && There(n->file)) continue;
-            todo.push_back({s, int(s.at.right - s.at.left), int(s.at.bottom - s.at.top), {}, {}, key});
+            const auto key = Key(o, s);
+            if (auto* n = m.Ours(s.id); !n || n->key != key) todo.push_back({s, RW(s.at), RH(s.at), {}, key});
         }
         for (auto& w : m.was)  // a display that is away for now keeps what it had
             if (std::none_of(displays.begin(), displays.end(), [&](auto& s) { return s.id == w.id; })) wanted.push_back(w.id);
         if (std::any_of(m.was.begin(), m.was.end(), [&](auto& w) { return std::find(wanted.begin(), wanted.end(), w.id) == wanted.end(); })) PutBack(&wanted);
-        if (todo.empty()) return;
-        while (d.Busy()) { if (Stale()) return; Rest(3000, true); }
-        if (Stale()) return;
-        CreateDirectoryW(folder.substr(0, folder.rfind(L'\\')).c_str(), nullptr);
-        CreateDirectoryW(folder.c_str(), nullptr);
-        Easel easel;
-        int look = -1;
-        for (int i = 0; i < int(Look::Count); i++) if (o.look == kLooks[i].id) look = i;
-        for (size_t i = 0; i < todo.size(); i++) {
-            auto& p = todo[i];
-            for (size_t k = 0; k < i && p.file.empty(); k++) if (todo[k].w == p.w && todo[k].h == p.h) { p.file = todo[k].file; p.px = todo[k].px; }
-            if (p.file.empty()) {
-                if (!(look >= 0 ? easel.Draw(Look(look), o.colors, o.black, p.w, p.h, p.px) : Fill(o.picture, p.w, p.h, p.px))) {
-                    if (look < 0) Say(SaysNoPicture);
-                    p.px.clear();
-                } else if (p.file = folder + Fmt(L"\\pebble-%zu-%llx.jpg", i, GetTickCount64()); !WriteFileOf(p.file, p.px, p.w, p.h)) p.file.clear();
-            }
-            p.circle = !p.file.empty() && o.circle && d.Seen(p.on.at);
-            if (!p.circle) std::vector<uint32_t>().swap(p.px);
-            if (Stale()) { Tidy(); return; }  // the theme has changed once more: only the last one counts
-        }
-        std::erase_if(todo, [](auto& p) { return p.file.empty(); });
-        if (todo.empty() || d.OtherPaints()) { Tidy(); return; }
-        Remember(todo);
-        std::unique_ptr<Circle> circle;
-        std::vector<Picture> shown;
-        for (auto& p : todo) if (p.circle) {
-            shown.push_back({p.on, p.w, p.h, std::move(p.px)});
-            p.px = {};
-        }
-        if (HWND stage = shown.empty() || !easel.Open() ? nullptr : g_stage()) {
-            PebbleBehind::hold = true;
-            circle = std::make_unique<Circle>();
-            if (circle->Open(easel.dx.Get(), stage, std::move(shown))) Rest(DWORD(Curtain::kSeconds * 1000) + 60);
-            else circle.reset();
-        }
+        return true;
+    }
+    void Set(const std::vector<Picture>& todo) {
         for (auto& p : todo) {  // noted before it is done: whatever ends the shell here, the way back is known
             if (auto* n = m.Ours(p.on.id)) *n = {p.on.id, p.file, L""};
             else m.now.push_back({p.on.id, p.file, L""});
@@ -16800,52 +17083,371 @@ struct Job {
         if (d.Position() != 4) d.SetPosition(4);
         for (auto& p : todo) if (d.Set(p.on.id, p.file)) m.Ours(p.on.id)->key = p.key;
         m.Save();
-        PebbleBehind::hold = false;
-        PebbleBehind::another++;
-        if (circle) Rest(1600);  // Windows fades to the new one below it
-        circle.reset();
-        Tidy();
     }
 };
+// Windows takes its time to set a wallpaper. That happens on a thread of its own, so that the next circle need not wait for it.
+struct Setting {
+    std::vector<Picture> todo;
+    HANDLE done = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    ~Setting() { CloseHandle(done); }
+    static void Run(std::shared_ptr<Setting> s) {
+        SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        const bool com = SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED));
+        if (std::unique_ptr<Desk> desk(g_makeDesk()); desk) Job{*desk}.Set(s->todo);
+        if (com) CoUninitialize();
+        SetEvent(s->done);
+    }
+};
+inline std::atomic<bool> g_drawing{false};  // a circle is just being made: the small pictures in Settings wait
+inline double g_begun = 0;                  // for the tests: when the last one began
+// From the first change to the moment when the last one has come to rest and Windows shows it by itself.
+struct Session {
+    std::unique_ptr<Desk> d;
+    std::unique_ptr<Job> job;
+    Easel easel;
+    Paints paints;
+    std::unique_ptr<Circles> circles;
+    std::shared_ptr<Setting> setting;
+    std::thread setter;
+    std::vector<Picture> todo;
+    struct Done { std::wstring key, file; std::vector<uint32_t> seen; };  // seen: the colors at the holes
+    std::vector<Done> made;
+    struct Own { std::wstring key; std::vector<uint32_t> px; };  // the user's picture in the size of a display
+    std::vector<Own> own;
+    std::map<std::wstring, std::wstring> below;  // what Windows shows on each display, as far as it is the shell's
+    double looked = 0;
+
+    static int Which(const Order& o) {
+        for (int i = 0; i < int(Look::Count); i++) if (o.look == kLooks[i].id) return i;
+        return -1;
+    }
+    ~Session() {
+        if (setting) WaitForSingleObject(setting->done, 2000);
+        Await(setter, 200);
+        PebbleBehind::hold = false;
+    }
+    void Begin() {
+        d.reset(g_makeDesk());
+        easel.paints = &paints;
+        paints.stop = [] { return Stale(); };
+    }
+    bool Ready() {
+        if (!d) Begin();
+        if (d && !job) {
+            job = std::make_unique<Job>(*d);
+            if (There(job->folder)) paints.folder = job->folder;
+        }
+        if (!job || !easel.Open()) return false;
+        paints.Rough();
+        return true;
+    }
+    const std::vector<uint32_t>* Mine(const Order& o, const std::wstring& key, int w, int h) {
+        for (auto& i : own) if (i.key == key) return &i.px;
+        std::erase_if(own, [&](auto& i) { return i.key.find(o.picture) == std::wstring::npos; });
+        Own one{key};
+        if (!PebbleWall::Fill(o.picture, w, h, one.px)) return nullptr;
+        own.push_back(std::move(one));
+        return &own.back().px;
+    }
+    // On all displays where something of it can be seen. False: something newer is wanted before it has begun.
+    bool Show(const Order& o) {
+        struct To { Circles::Screen* s; std::wstring key; };
+        std::vector<Display> where;
+        size_t size = 0;
+        for (auto& s : job->displays) {
+            if (!job->Wants(o, s)) continue;
+            auto* on = circles ? circles->Of(s.id) : nullptr;
+            const bool there = on && !on->layers.empty();
+            const auto key = Job::Key(o, s);
+            if ((there ? on->layers.back().key : below[s.id]) == key || (!there && !d->Seen(s.at))) continue;
+            where.push_back(s);
+            size += size_t(RW(s.at)) * RH(s.at) * 4;
+        }
+        if (where.empty()) return true;
+        if (!circles) {
+            const HWND stage = easel.Open() ? g_stage() : nullptr;
+            if (!stage) return true;
+            circles = std::make_unique<Circles>();
+            if (!circles->Open(easel.dx.Get(), stage, job->displays)) { circles.reset(); return true; }
+            PebbleBehind::hold = true;
+        }
+        circles->Trim();
+        while (circles->Any() && circles->Size() + size > Circles::kMost) {  // clicked faster than there is memory: some are left out
+            const DWORD left = circles->Left(true);
+            if (!left) break;
+            Rest(left, true);
+            circles->Trim();
+            if (Stale()) return false;
+        }
+        const int look = Which(o);
+        std::vector<std::pair<SIZE, ComPtr<ID2D1Bitmap1>>> drawn;
+        paints.quick = true;
+        for (auto& s : where) {
+            auto* on = circles->Of(s.id);
+            if (!on) continue;
+            const auto key = Job::Key(o, s);
+            ComPtr<ID2D1Bitmap1> picture;
+            for (auto& [z, b] : drawn) if (z.cx == on->w && z.cy == on->h) picture = b;
+            if (!picture) {
+                paints.soft = look >= 0 && Painter::Slow(Look(look));  // smaller and without the finest steps, for the first moment
+                const int less = paints.soft && std::min(on->w, on->h) > 1200 ? 2 : 1;
+                if (look >= 0) picture = easel.Paint(Look(look), o.colors, o.black, on->w / less, on->h / less);
+                else if (auto* px = Mine(o, key, on->w, on->h)) {
+                    const D2D1_BITMAP_PROPERTIES1 bp{{DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED}, 96, 96, D2D1_BITMAP_OPTIONS_NONE, nullptr};
+                    easel.dc->CreateBitmap({UINT32(on->w), UINT32(on->h)}, px->data(), UINT32(on->w) * 4, &bp, &picture);
+                }
+                if (!picture) continue;
+            }
+            if (circles->Add(*on, easel, picture.Get(), key, paints.soft)) drawn.push_back({{on->w, on->h}, picture});
+        }
+        paints.quick = false;
+        circles->Go();
+        g_begun = NowMs();
+        return true;
+    }
+    // The files Windows gets. They are made while the circle opens. False: something newer is wanted.
+    bool Make(const Order& o) {
+        const int look = Which(o);
+        for (size_t i = 0; i < todo.size(); i++) {
+            auto& p = todo[i];
+            for (auto& f : made) if (f.key == p.key && There(f.file)) p.file = f.file;
+            if (!p.file.empty()) continue;
+            if (look == int(Look::Word) && !paints.Finish(Painter::PaintWide(float(p.w), float(p.h)), Stale)) return false;
+            Done one{p.key, job->folder + Fmt(L"\\pebble-%zu-%llx.jpg", i, GetTickCount64()), std::vector<uint32_t>(Circles::kHoles)};
+            const Circles::Screen at{p.on, p.w, p.h};
+            Press press;
+            auto lines = [&](const uint32_t* px, int y, int n) {
+                for (int k = 0; k < Circles::kHoles; k++) if (const POINT q = at.Hole(k); q.y >= y && q.y < y + n && q.x >= 0 && q.x < p.w) one.seen[k] = px[size_t(q.y - y) * p.w + q.x] & 0xffffff;
+                return press.Lines(px, n) && !Stale();
+            };
+            bool ok = false;
+            if (look >= 0) {
+                ComPtr<ID3D11Texture2D> tex;
+                ok = easel.Paint(Look(look), o.colors, o.black, p.w, p.h, &tex) && press.Open(one.file, p.w, p.h) && easel.Read(tex.Get(), p.w, p.h, lines);
+            } else if (auto* px = Mine(o, p.key, p.w, p.h); !px) Say(SaysNoPicture);
+            else if (press.Open(one.file, p.w, p.h)) {
+                ok = true;
+                for (int y = 0; ok && y < p.h; y += 64) ok = lines(px->data() + size_t(y) * p.w, y, std::min(64, p.h - y));
+            }
+            if (ok) ok = press.Close();
+            if (Stale()) return false;
+            if (!ok) continue;
+            p.file = one.file;
+            made.push_back(std::move(one));
+        }
+        std::erase_if(todo, [](auto& p) { return p.file.empty(); });
+        return true;
+    }
+    // Where only a soft picture was there it gets sharp now.
+    bool Sharpen(const Order& o) {
+        if (circles) for (auto& s : circles->screens) {
+            if (s.layers.empty() || !s.layers.back().soft || s.layers.back().key != Job::Key(o, s.on)) continue;
+            const auto look = Look(Which(o));
+            if (look == Look::Word && !paints.Finish(Painter::PaintWide(float(s.w), float(s.h)), Stale)) return false;
+            auto picture = easel.Paint(look, o.colors, o.black, s.w, s.h);
+            if (Stale()) return false;
+            if (picture) easel.Onto(s.layers.back().picture.Get(), picture.Get(), s.w, s.h);
+            circles->comp->Commit();
+            s.layers.back().soft = false;
+        }
+        return !Stale();
+    }
+    // Until Windows itself shows the new one below the circle: it fades there, for how long nobody says. False: something newer.
+    bool Settle() {
+        if (!circles || circles->Gone()) return true;
+        if (!circles->Any()) return true;
+        circles->Trim();
+        circles->Pierce();
+        std::vector<POINT> places;
+        std::vector<uint32_t> want;
+        for (auto& s : circles->screens) {
+            if (s.layers.empty()) continue;
+            for (auto& f : made) if (f.key == s.layers.back().key) for (int i = 0; i < Circles::kHoles; i++) {
+                const POINT p = s.Hole(i);
+                places.push_back({p.x + s.on.at.left, p.y + s.on.at.top});
+                want.push_back(f.seen[i]);
+            }
+        }
+        const HWND desk = GetAncestor(circles->part->stage, GA_ROOT);
+        const double begun = NowMs();
+        for (int same = 0; same < 2 && NowMs() - begun < 7000;) {
+            Rest(150, true);
+            if (Stale()) return false;
+            if (circles->Gone()) return true;
+            const auto there = places.empty() ? std::vector<uint32_t>{} : ShownAt(desk, places);
+            int right = 0;
+            for (size_t i = 0; i < there.size(); i++) {
+                int most = 0;
+                for (int c = 0; c < 24; c += 8) most = std::max(most, std::abs(int(there[i] >> c & 255) - int(want[i] >> c & 255)));
+                right += most <= 10;
+            }
+            // Something may lie above a few of the dots, an icon for instance.
+            if (there.empty() ? NowMs() - begun > 3000 : right * 10 >= int(there.size()) * 8) same++;
+            else same = 0;
+        }
+        circles->Fade(true);
+        Rest(280, true);
+        if (!Stale()) return true;
+        circles->Fade(false);
+        return false;
+    }
+    void Close() {
+        const bool was = circles != nullptr;
+        circles.reset();
+        PebbleBehind::hold = false;
+        if (was) PebbleBehind::another++;
+    }
+    // Windows has taken what it was given, or not yet.
+    bool Busy() const { return setting && WaitForSingleObject(setting->done, 0) != WAIT_OBJECT_0; }
+    void Taken() {
+        if (!setting) return;
+        WaitForSingleObject(setting->done, 20000);
+        if (setter.joinable()) setter.join();
+        setting.reset();
+        job->m = Memory::Load();
+        looked = 0;
+        if (!circles) PebbleBehind::another++;
+    }
+    bool Compare(const Order& o) {
+        if (looked) job->displays = d->Displays();
+        if (!job->Compare(o, todo)) return false;
+        looked = NowMs();
+        below.clear();
+        for (auto& n : job->m.now) below[n.id] = n.key;
+        if (todo.empty()) return true;
+        CreateDirectoryW(job->folder.substr(0, job->folder.rfind(L'\\')).c_str(), nullptr);
+        CreateDirectoryW(job->folder.c_str(), nullptr);
+        paints.folder = job->folder;
+        job->Remember(todo);
+        return true;
+    }
+    // Returns early when something newer is wanted: the next order goes on from there, with what is open.
+    void Do(const Order& o) {
+        if (!d) Begin();
+        if (!d) return;
+        if (!job) job = std::make_unique<Job>(*d);
+        if (setting && !Busy()) Taken();
+        if (!o.On()) {
+            Taken();
+            job->m = Memory::Load();
+            job->Off();
+            looked = 0;
+            if (circles && circles->Any()) {  // Windows fades back below
+                Rest(1500, true);
+                if (Stale()) return;
+                circles->Fade(true);
+                Rest(280, true);
+                if (Stale()) return;
+            }
+            Close();
+            return;
+        }
+        if (!setting && (!circles || !o.circle || NowMs() - looked > 1500)) {
+            if (!Compare(o)) return Close();
+        }
+        if (!circles && !todo.empty()) while (d->Busy()) { if (Stale()) return; Rest(3000, true); }
+        if (Stale()) return Carry(o);
+        if (o.circle || circles) {
+            g_drawing = true;
+            const bool ok = Show(o);
+            g_drawing = false;
+            if (!ok) return;
+        }
+        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_LOWEST);
+        if (circles) Rest(120, true);  // one click after the other: nothing is made of those between
+        if (Stale() || !Sharpen(o)) return;
+        while (Busy()) { RestFor(setting->done, 1000); if (Stale()) return; }  // the one before
+        Taken();
+        if (!Compare(o)) return Close();
+        if (!Make(o)) return;
+        while (circles && circles->Left()) { Rest(circles->Left(), true); if (Stale()) return; }
+        if (!todo.empty() && !d->OtherPaints()) {
+            setting = std::make_shared<Setting>();
+            setting->todo = todo;
+            setter = std::thread(Setting::Run, setting);
+            while (Busy()) { RestFor(setting->done, 1000); if (Stale()) return; }
+            Taken();
+        }
+        if (!Settle()) return;
+        Close();
+        job->Tidy();
+    }
+    static void Carry(const Order& o) {
+        std::lock_guard g(g_lock);
+        g_next.circle |= o.circle;
+    }
+    static void RestFor(HANDLE h, DWORD ms) {
+        HANDLE both[] = {h, g_wake};
+        MsgWaitForMultipleObjects(2, both, FALSE, ms, QS_ALLINPUT);
+        for (MSG m; PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE);) DispatchMessageW(&m);
+    }
+};
+inline std::atomic<ULONGLONG> g_warm{0};  // until then the thread stays ready: its page is open in Settings
 
 inline void Main() {
     SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_LOWEST);
     const bool com = SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED));
-    for (bool first = true;; first = false) {
+    std::unique_ptr<Session> s;
+    for (;;) {
         Order o;
+        bool news = false;
         {
             std::lock_guard g(g_lock);
-            if (g_end || (!first && g_seen == g_wanted)) { g_running = false; break; }
-            o = g_next;
-            g_seen = g_wanted;
-            g_next.circle = false;
+            if (g_end) break;
+            if ((news = g_seen != g_wanted)) {
+                o = g_next;
+                g_seen = g_wanted;
+                g_next.circle = false;
+            }
         }
-        Rest(250, true);  // several changes in a row
-        if (Stale()) {
+        if (!news) {
+            if (const ULONGLONG now = GetTickCount64(), until = g_warm; now < until) {
+                if (!s) s = std::make_unique<Session>();
+                s->Ready();
+                Rest(DWORD(until - now), true);
+                continue;
+            }
+            s.reset();
             std::lock_guard g(g_lock);
-            g_next.circle |= o.circle;
-            if (g_end) { g_running = false; break; }
+            if (g_seen != g_wanted && !g_end) continue;
+            g_running = false;
+            break;
+        }
+        SetThreadPriority(GetCurrentThread(), o.circle ? THREAD_PRIORITY_NORMAL : THREAD_PRIORITY_LOWEST);
+        if (!o.circle) Rest(250, true);  // several changes in a row
+        if (Stale()) {
+            if (g_end) break;
+            Session::Carry(o);
             continue;
         }
-        std::unique_ptr<Desk> desk(g_makeDesk());
-        if (desk) Job{*desk, o}.Run();
-        PebbleBehind::hold = false;
-        if (std::lock_guard g(g_lock); g_seen != g_wanted) g_next.circle |= o.circle;
+        if (!s) s = std::make_unique<Session>();
+        s->Do(o);
     }
+    s.reset();
     if (com) CoUninitialize();
-}
-inline void Ask(Order o) {  // from the shell's thread
     std::lock_guard g(g_lock);
-    if (g_end || !g_makeDesk) return;
+    g_running = false;
+}
+inline void Start() {  // with the lock held
     if (!g_wake) g_wake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
-    o.circle |= g_running && g_next.circle;
-    g_next = std::move(o);
-    g_wanted++;
     if (g_running) { SetEvent(g_wake); return; }
     if (g_thread.joinable()) g_thread.join();  // it has ended
     g_running = true;
     g_thread = std::thread(Main);
+}
+inline void Ask(Order o) {  // from the shell's thread
+    std::lock_guard g(g_lock);
+    if (g_end || !g_makeDesk) return;
+    o.circle |= g_running && g_seen != g_wanted && g_next.circle;
+    g_next = std::move(o);
+    g_wanted++;
+    Start();
+}
+// The page with the wallpapers is on the screen: the first one that is chosen need not wait for the graphics card.
+inline void Warm() {
+    g_warm = GetTickCount64() + 6000;
+    std::lock_guard g(g_lock);
+    if (!g_end && g_makeDesk && !g_running) Start();
 }
 // Waits for a thread and answers messages meanwhile: Windows tells every window when the wallpaper changes. If Explorer hangs,
 // Windows' answer may never come: then the thread is left behind, the process ends a moment later anyway.
@@ -16858,10 +17460,6 @@ inline void Await(std::thread& t, DWORD most) {
     if (WaitForSingleObject(h, 0) == WAIT_OBJECT_0) t.join();
     else t.detach();
 }
-inline Circle::~Circle() {
-    SetEvent(part->close);
-    Await(thread, 2000);
-}
 // The shell ends. putBack: for good, so the desktop gets back what it had.
 inline void Stop(bool putBack) {
     g_end = true;
@@ -16870,7 +17468,7 @@ inline void Stop(bool putBack) {
     if (putBack && g_makeDesk && Memory::Load().Any()) {
         std::thread last([] {
             const bool com = SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED));
-            if (std::unique_ptr<Desk> desk(g_makeDesk()); desk) Job{*desk, Order{}}.Run();
+            if (std::unique_ptr<Desk> desk(g_makeDesk()); desk) Job{*desk}.Off();
             if (com) CoUninitialize();
         });
         Await(last, 4000);
@@ -16943,6 +17541,7 @@ struct WindowsDesk : Desk {
         return Number(L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Wallpapers", L"BackgroundType") == 3 ||
                Number(L"Software\\Microsoft\\Windows\\CurrentVersion\\DesktopSpotlight\\Settings", L"EnabledState") == 1;
     }
+    bool Plain() override { return Number(L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Wallpapers", L"BackgroundType") == 1; }
     std::wstring Folder() override {
         const std::wstring local = LocalAiPath(L"\\Pebble Shell");
         return local.empty() ? local : local + L"\\Wallpapers";
@@ -25640,6 +26239,7 @@ ID2D1Bitmap* WallShot(int look, int w, int h) {
         Work([key, w, h, black, colors = T, own = C.wallpaperPicture] {
             PebbleWall::Easel easel;
             for (int i = 0; i < kWallShots; i++) {
+                while (PebbleWall::g_drawing && !g_exiting) Sleep(4);
                 { std::lock_guard g(g_madeShots.lock); if (g_madeShots.key != key || g_exiting) return; }
                 std::vector<uint32_t> px;
                 if (i + 1 < kWallShots) easel.Draw(PebbleWall::Look(i), colors, black, w, h, px);
@@ -25658,6 +26258,7 @@ ID2D1Bitmap* WallShot(int look, int w, int h) {
     return b.Get();
 }
 float DrawWallpapers(const CItem& it, float x, float y, float w, const D2D1_RECT_F& panel) {
+    PebbleWall::Warm();
     constexpr int designs = int(PebbleWall::Look::Count), count = designs + 2;  // off first, the user's own picture last
     auto id = [](int i) -> const wchar_t* { return !i ? L"off" : i <= designs ? PebbleWall::kLooks[i - 1].id : L"picture"; };
     int chosen = 0;
