@@ -6814,6 +6814,8 @@ struct Gfx {
 #endif
     ComPtr<IDWriteInMemoryFontFileLoader> loader;
     std::map<std::tuple<std::wstring, int, int, int>, ComPtr<IDWriteTextFormat>> formats;
+    std::map<std::tuple<std::wstring, IDWriteTextFormat*, float, float, bool>, ComPtr<IDWriteTextLayout>> layouts;  // see KeptLayout; go with the formats
+    ComPtr<ID2D1StrokeStyle> round;
     std::wstring family = L"Segoe UI Variable Text";
     int iconStyle = 0;  // of kIconPacks
     bool iconFilled = false;
@@ -6985,8 +6987,18 @@ ComPtr<IDWriteTextLayout> Layout(const std::wstring& s, float size, int weight, 
     return l;
 }
 
+// Most of what is written stays the same from frame to frame, and setting it anew takes longer than drawing it.
+ComPtr<IDWriteTextLayout> KeptLayout(const std::wstring& s, float size, int weight, float maxW, float maxH, bool wrap = false) {
+    auto* f = Format(size, weight);
+    if (!f) return nullptr;
+    if (G.layouts.size() > 500) G.layouts.clear();
+    auto& l = G.layouts[{s, f, maxW, maxH, wrap}];
+    if (!l) l = Layout(s, size, weight, maxW, maxH, wrap);
+    return l;
+}
+
 float TextW(const std::wstring& s, float size, int weight = 450) {
-    auto l = Layout(s, size, weight, 10000, 200);
+    auto l = KeptLayout(s, size, weight, 10000, 200);
     DWRITE_TEXT_METRICS m{};
     if (l) l->GetMetrics(&m);
     return m.widthIncludingTrailingWhitespace;
@@ -6995,7 +7007,7 @@ float TextW(const std::wstring& s, float size, int weight = 450) {
 float TextW(const wchar_t* s, float size, int weight = 450) { return TextW(std::wstring(Tr(s)), size, weight); }
 
 float TextH(const std::wstring& s, float size, int weight, float w) {
-    auto l = Layout(s, size, weight, w, 10000, true);
+    auto l = KeptLayout(s, size, weight, w, 10000, true);
     DWRITE_TEXT_METRICS m{};
     if (l) l->GetMetrics(&m);
     return m.height;
@@ -7025,19 +7037,20 @@ void Circle(float cx, float cy, float r, Col c) {
     G.dc->FillEllipse({{cx, cy}, r, r}, G.brush.Get());
 }
 
+ID2D1StrokeStyle* RoundEnds() {
+    if (!G.round) G.factory->CreateStrokeStyle(D2D1_STROKE_STYLE_PROPERTIES{D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND}, nullptr, 0, &G.round);
+    return G.round.Get();
+}
+
 void Line(float x1, float y1, float x2, float y2, Col c, float w = 1) {
     G.brush->SetColor(c.d2d());
-    ComPtr<ID2D1StrokeStyle> st;
-    D2D1_STROKE_STYLE_PROPERTIES p{D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND};
-    G.factory->CreateStrokeStyle(p, nullptr, 0, &st);
-    G.dc->DrawLine({x1, y1}, {x2, y2}, G.brush.Get(), w, st.Get());
+    auto* st = RoundEnds();
+    G.dc->DrawLine({x1, y1}, {x2, y2}, G.brush.Get(), w, st);
 }
 
 // Circular progress like ii CircularProgress: track + arc from 12 o'clock.
 void Ring(float cx, float cy, float r, float value, Col track, Col fill, float width) {
-    ComPtr<ID2D1StrokeStyle> st;
-    D2D1_STROKE_STYLE_PROPERTIES p{D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND};
-    G.factory->CreateStrokeStyle(p, nullptr, 0, &st);
+    auto* st = RoundEnds();
     G.brush->SetColor(track.d2d());
     G.dc->DrawEllipse({{cx, cy}, r, r}, G.brush.Get(), width);
     value = std::clamp(value, 0.f, 1.f);
@@ -7058,7 +7071,7 @@ void Ring(float cx, float cy, float r, float value, Col track, Col fill, float w
     sink->EndFigure(D2D1_FIGURE_END_OPEN);
     sink->Close();
     G.brush->SetColor(fill.d2d());
-    G.dc->DrawGeometry(geo.Get(), G.brush.Get(), width, st.Get());
+    G.dc->DrawGeometry(geo.Get(), G.brush.Get(), width, st);
 }
 bool paintingRail=false;
 struct Upright {
@@ -7076,7 +7089,7 @@ struct Upright {
 void Text(const std::wstring& s, const D2D1_RECT_F& r, float size, Col c, int weight = 450, int align = 0, bool wrap = false) {
     if (s.empty() || r.right <= r.left) return;
     Upright upright((r.left+r.right)/2,(r.top+r.bottom)/2,r.right-r.left<=38 && s.size()<=4);
-    auto l = Layout(s, size, weight, r.right - r.left, r.bottom - r.top, wrap);
+    auto l = KeptLayout(s, size, weight, r.right - r.left, r.bottom - r.top, wrap);
     if (!l) return;
     l->SetTextAlignment(align == 1 ? DWRITE_TEXT_ALIGNMENT_CENTER : align == 2 ? DWRITE_TEXT_ALIGNMENT_TRAILING : DWRITE_TEXT_ALIGNMENT_LEADING);
     if (wrap) l->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR);
@@ -7112,8 +7125,13 @@ void Icon(const wchar_t* ic, float cx, float cy, float size, Col c, bool fill = 
     if (!f) return;
     G.brush->SetColor(c.d2d());
     D2D1_RECT_F r{cx - size, cy - size / 2 - 1, cx + size, cy + size / 2 + 1};
-    f->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
-    G.dc->DrawText(ic, (UINT32)wcslen(ic), f, r, G.brush.Get(), D2D1_DRAW_TEXT_OPTIONS_NONE);
+    if (G.layouts.size() > 500) G.layouts.clear();
+    auto& l = G.layouts[{ic, f, size, 0, false}];
+    if (!l) {
+        f->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+        G.dw->CreateTextLayout(ic, (UINT32)wcslen(ic), f, r.right - r.left, r.bottom - r.top, &l);
+    }
+    if (l) G.dc->DrawTextLayout({r.left, r.top}, l.Get(), G.brush.Get(), D2D1_DRAW_TEXT_OPTIONS_NONE);
 }
 
 void Image(ID2D1Bitmap* bmp, const D2D1_RECT_F& r, float radius = 0, float opacity = 1, bool cover = true) {
@@ -7683,6 +7701,7 @@ void LoadConfig() {
     G.family = C.font;
     G.iconStyle = C.iconStyle;
     G.iconFilled = C.iconFilled;
+    G.layouts.clear();
     G.formats.clear();
 }
 
@@ -10909,19 +10928,49 @@ void KeepOldPanel() {
 }
 struct Lens { ComPtr<ID2D1Bitmap> map, rim; ComPtr<ID2D1Effect> move, bend, mask; };
 std::map<std::tuple<int,int,int,int>, Lens> g_lenses;
+struct LensTile { ComPtr<ID2D1Bitmap> map, rim; };
+std::map<std::pair<int,int>, LensTile> g_lensTiles;
+ComPtr<ID2D1DeviceContext> g_lensDc;  // of its own: the other one may be in the middle of a layer
 void DropLens();
+void DropSheets();
 void DropGlass() {  // the device is gone, or nothing is made of glass any more
+    DropSheets();
     g_lenses.clear();
+    g_lensTiles.clear();
+    g_lensDc.Reset();
     g_shots.clear();
     g_deskBehind = g_osdShot = g_pickerShot = {};
     g_back = nullptr;
     DropLens();
 }
 constexpr float kBend = 40, kRim = 20;
-Lens& LensFor(int w, int h, int r, float k) {  // in pixels; k of them make a unit
-    if (g_lenses.size() > 40) g_lenses.clear();
-    auto& l = g_lenses[{w, h, r, int(k * 100)}];
-    if (l.map) return l;
+// Only the rim bends, so all sizes with the same corners are the same picture, drawn out in the middle. Reckoning every
+// point anew was far too slow for a panel that changes its size with every frame. m: the part at each end that stays as it is.
+bool StretchLens(const LensTile& tile, int m, int w, int h, Lens& l) {
+    if (!g_lensDc && FAILED(G.device->CreateDeviceContext(D2D1_DEVICE_CONTEXT_OPTIONS_NONE, &g_lensDc))) return false;
+    auto& dc = g_lensDc;
+    auto make = [&](ID2D1Bitmap* from, ComPtr<ID2D1Bitmap>& into) {
+        ComPtr<ID2D1Bitmap1> to;
+        D2D1_BITMAP_PROPERTIES1 bp{{DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED}, 96, 96, D2D1_BITMAP_OPTIONS_TARGET, nullptr};
+        if (FAILED(dc->CreateBitmap({UINT(w), UINT(h)}, nullptr, 0, &bp, &to))) return false;
+        const float a = float(m), xs[] = {0, a, w - a, float(w)}, ys[] = {0, a, h - a, float(h)}, us[] = {0, a, a + 1, 2 * a + 1};
+        dc->SetTarget(to.Get());
+        dc->BeginDraw();
+        dc->SetAntialiasMode(D2D1_ANTIALIAS_MODE_ALIASED);
+        dc->SetPrimitiveBlend(D2D1_PRIMITIVE_BLEND_COPY);
+        for (int y = 0; y < 3; y++) for (int x = 0; x < 3; x++)
+            dc->DrawBitmap(from, D2D1::RectF(xs[x], ys[y], xs[x + 1], ys[y + 1]), 1, D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR, D2D1::RectF(us[x], us[y], us[x + 1], us[y + 1]));
+        const bool ok = SUCCEEDED(dc->EndDraw());
+        dc->SetTarget(nullptr);
+        if (ok) into = to;
+        return ok;
+    };
+    if (make(tile.map.Get(), l.map) && make(tile.rim.Get(), l.rim)) return true;
+    l.map.Reset();
+    l.rim.Reset();
+    return false;
+}
+void DrawLens(int w, int h, int r, float k, ComPtr<ID2D1Bitmap>& mapInto, ComPtr<ID2D1Bitmap>& rimInto) {
     std::vector<uint32_t> map(size_t(w) * h), rim(size_t(w) * h);
     for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
         const float px = x + .5f - w / 2.f, py = y + .5f - h / 2.f, qx = std::fabs(px) - (w / 2.f - r), qy = std::fabs(py) - (h / 2.f - r);
@@ -10938,8 +10987,21 @@ Lens& LensFor(int w, int h, int r, float k) {  // in pixels; k of them make a un
         rim[size_t(y) * w + x] = a << 24 | a << 16 | a << 8 | a;
     }
     D2D1_BITMAP_PROPERTIES bp{{DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED}, 96, 96};
-    G.dc->CreateBitmap({UINT(w), UINT(h)}, map.data(), w * 4, bp, &l.map);
-    G.dc->CreateBitmap({UINT(w), UINT(h)}, rim.data(), w * 4, bp, &l.rim);
+    G.dc->CreateBitmap({UINT(w), UINT(h)}, map.data(), w * 4, bp, &mapInto);
+    G.dc->CreateBitmap({UINT(w), UINT(h)}, rim.data(), w * 4, bp, &rimInto);
+}
+Lens& LensFor(int w, int h, int r, float k) {  // in pixels; k of them make a unit
+    if (g_lenses.size() > 40) g_lenses.clear();
+    auto& l = g_lenses[{w, h, r, int(k * 100)}];
+    if (l.map) return l;
+    const int m = std::max(r, int(std::ceil(kRim * k))) + 1;
+    if (w > 2 * m && h > 2 * m) {
+        if (g_lensTiles.size() > 40) g_lensTiles.clear();
+        auto& tile = g_lensTiles[{r, int(k * 100)}];
+        if (!tile.map) DrawLens(2 * m + 1, 2 * m + 1, r, k, tile.map, tile.rim);
+        if (tile.map && tile.rim && StretchLens(tile, m, w, h, l)) return l;
+    }
+    DrawLens(w, h, r, k, l.map, l.rim);
     return l;
 }
 // A point of the surface in the coordinates that are in use: the light comes from the upper left also on a bar at the side.
@@ -10955,13 +11017,23 @@ struct Lit {
     }
     D2D1_POINT_2F At(float x, float y) const { return back.TransformPoint({box.left + (box.right - box.left) * x, box.top + (box.bottom - box.top) * y}); }
 };
+// The same few courses of light come again in every frame.
+std::map<std::vector<float>, ComPtr<ID2D1GradientStopCollection>> g_stops;
+ID2D1GradientStopCollection* KeptStops(const D2D1_GRADIENT_STOP* g, size_t n) {
+    std::vector<float> key;
+    for (size_t i = 0; i < n; i++) key.insert(key.end(), {g[i].position, g[i].color.r, g[i].color.g, g[i].color.b, g[i].color.a});
+    if (g_stops.size() > 60) g_stops.clear();
+    auto& kept = g_stops[key];
+    if (!kept) G.dc->CreateGradientStopCollection(g, UINT(n), &kept);
+    return kept.Get();
+}
 void EdgeLight(const D2D1_RECT_F& r, float rad, float strength) {
-    ComPtr<ID2D1GradientStopCollection> stops;
     const float a = strength;
     D2D1_GRADIENT_STOP g[] = {{0, {1, 1, 1, a}}, {.28f, {1, 1, 1, a * .38f}}, {.55f, {1, 1, 1, a * .12f}}, {.8f, {1, 1, 1, a * .3f}}, {1, {1, 1, 1, a * .75f}}};
     ComPtr<ID2D1LinearGradientBrush> b;
     const Lit lit(r);
-    if (FAILED(G.dc->CreateGradientStopCollection(g, 5, &stops)) || FAILED(G.dc->CreateLinearGradientBrush({lit.At(.15f, 0), lit.At(.85f, 1)}, stops.Get(), &b))) return;
+    auto* stops = KeptStops(g, 5);
+    if (!stops || FAILED(G.dc->CreateLinearGradientBrush({lit.At(.15f, 0), lit.At(.85f, 1)}, stops, &b))) return;
     const float q = std::max(0.f, rad - .6f);
     G.dc->DrawRoundedRectangle({{r.left + .6f, r.top + .6f, r.right - .6f, r.bottom - .6f}, q, q}, b.Get(), 1.2f);
 }
@@ -11003,12 +11075,61 @@ bool LensWanted() { return C.glassPointer == L"lens" && IsGlass(C.barLook); }
 bool g_dropPass = false;              // the bar is drawn a second time, for what is seen through the drop
 D2D1_RECT_F g_dropArea{};             // of the bar, what is needed for that
 std::vector<D2D1_RECT_F> g_panes;     // the pieces of glass of the bar
+// A piece of glass on the bar looks the same until something about it changes, so it is made once and kept as a picture.
+std::map<std::vector<double>, ComPtr<ID2D1Bitmap>> g_sheets;
+ComPtr<ID2D1DeviceContext> g_sheetDc;
+POINT g_sheetAt{};         // where the picture that is being made lies on its surface, in pixels
+bool g_sheetMade = false;  // one is being made
+void GlassSheet(const D2D1_RECT_F& given, float radius);
+bool KeptSheet(const D2D1_RECT_F& given, const D2D1_RECT_F& r, float radius) {
+    if (g_sheetMade || !g_cur || g_cur->kind != Kind::Bar || !g_back || !g_back->soft) return false;
+    const auto& s = *g_cur;
+    const float k = s.S(), edge = 9;  // the room for its shadow
+    const Lit seen(r);
+    const int left = std::max(0, int(std::floor((seen.box.left - edge) * k))), top = std::max(0, int(std::floor((seen.box.top - edge) * k)));
+    const int right = std::min(s.pw, int(std::ceil((seen.box.right + edge) * k))), bottom = std::min(s.ph, int(std::ceil((seen.box.bottom + edge) * k)));
+    if (right <= left || bottom <= top) return false;
+    const auto& t = seen.there;
+    const Col c = T.primaryContainer;
+    const std::vector<double> key{double(s.mon), s.dpi, double(s.rc.left), double(s.rc.top), double(left), double(top), double(right), double(bottom),
+        r.left, r.top, r.right, r.bottom, radius, t._11, t._12, t._21, t._22, t._31, t._32, double(T.dark), c.r, c.g, c.b,
+        double(g_back->version), double((UINT_PTR)g_back->soft.Get()), double((UINT_PTR)g_back->clear.Get()), double(g_back->at.left), double(g_back->at.top)};
+    if (g_sheets.size() > 60) g_sheets.clear();
+    auto& kept = g_sheets[key];
+    if (!kept) {
+        if (!g_sheetDc && FAILED(G.device->CreateDeviceContext(D2D1_DEVICE_CONTEXT_OPTIONS_NONE, &g_sheetDc))) return false;
+        ComPtr<ID2D1Bitmap1> to;
+        D2D1_BITMAP_PROPERTIES1 bp{{DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED}, s.dpi, s.dpi, D2D1_BITMAP_OPTIONS_TARGET, nullptr};
+        if (FAILED(g_sheetDc->CreateBitmap({UINT(right - left), UINT(bottom - top)}, nullptr, 0, &bp, &to))) return false;
+        G.dc.Swap(g_sheetDc);
+        g_sheetAt = {left, top};
+        g_sheetMade = true;
+        G.dc->SetTarget(to.Get());
+        G.dc->SetDpi(s.dpi, s.dpi);
+        G.dc->BeginDraw();
+        G.dc->Clear({0, 0, 0, 0});
+        G.dc->SetTransform(t * D2D1::Matrix3x2F::Translation(-left / k, -top / k));
+        GlassSheet(given, radius);
+        const bool ok = SUCCEEDED(G.dc->EndDraw());
+        G.dc->SetTarget(nullptr);
+        g_sheetMade = false;
+        g_sheetAt = {};
+        G.dc.Swap(g_sheetDc);
+        if (!ok) return false;
+        kept = to;
+    }
+    G.dc->SetTransform(D2D1::Matrix3x2F::Identity());
+    G.dc->DrawBitmap(kept.Get(), D2D1::RectF(left / k, top / k, right / k, bottom / k), 1, D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR);
+    G.dc->SetTransform(t);
+    return true;
+}
 void GlassSheet(const D2D1_RECT_F& given, float radius) {
     D2D1_RECT_F at = given;
     // Only what the pointer is on or near is lit. A pill of the bar also swells a little towards it.
     PointerLight light;
     float near_ = 0;
-    if (g_cur && g_cur->kind == Kind::Bar && LensWanted()) {
+    if (g_sheetMade) {}  // all of it, and without the pointer
+    else if (g_cur && g_cur->kind == Kind::Bar && LensWanted()) {
         const Lit seen(at);
         if (!g_dropPass) g_panes.push_back(seen.box);
         else if (seen.box.right < g_dropArea.left || seen.box.left > g_dropArea.right || seen.box.bottom < g_dropArea.top || seen.box.top > g_dropArea.bottom) return;
@@ -11025,6 +11146,7 @@ void GlassSheet(const D2D1_RECT_F& given, float radius) {
     const D2D1_RECT_F r{std::round(at.left), std::round(at.top), std::round(at.right), std::round(at.bottom)};
     const float w = r.right - r.left, h = r.bottom - r.top;
     if (w < 4 || h < 4) return;
+    if (near_ <= .01f && KeptSheet(at, r, radius)) return;
     const float rad = std::min(radius, std::min(w, h) / 2);
     for (int i = 6; i >= 1; i--) Stroke(R(r.left - i, r.top - i + 2, w + 2 * i, h + 2 * i), rad + i, Col{0, 0, 0, (T.dark ? .05f : .028f) * (7 - i) / 3}, 1.6f);
     ComPtr<ID2D1RoundedRectangleGeometry> shape;
@@ -11037,7 +11159,7 @@ void GlassSheet(const D2D1_RECT_F& given, float radius) {
         D2D1::Matrix3x2F there;
         G.dc->GetTransform(&there);
         const float px = 1 / g_cur->S();
-        const auto place = D2D1::Matrix3x2F::Translation(float(g_back->at.left - g_cur->rc.left), float(g_back->at.top - g_cur->rc.top)) * D2D1::Matrix3x2F::Scale(px, px);
+        const auto place = D2D1::Matrix3x2F::Translation(float(g_back->at.left - g_cur->rc.left - g_sheetAt.x), float(g_back->at.top - g_cur->rc.top - g_sheetAt.y)) * D2D1::Matrix3x2F::Scale(px, px);
         const auto size = g_back->soft->GetSize();
         G.dc->SetTransform(D2D1::Matrix3x2F::Scale(8, 8) * place);
         G.dc->DrawBitmap(g_back->soft.Get(), D2D1::RectF(0, 0, size.width, size.height), 1, D2D1_INTERPOLATION_MODE_CUBIC);
@@ -11067,7 +11189,7 @@ void GlassSheet(const D2D1_RECT_F& given, float radius) {
             G.dc->SetDpi(96, 96);
             G.dc->SetTransform(D2D1::Matrix3x2F::Identity());
             l.move->SetInput(0, g_back->clear.Get());
-            l.move->SetValue(D2D1_2DAFFINETRANSFORM_PROP_TRANSFORM_MATRIX, D2D1::Matrix3x2F::Scale(4, 4) * D2D1::Matrix3x2F::Translation(float(g_back->at.left - g_cur->rc.left - left), float(g_back->at.top - g_cur->rc.top - top)));
+            l.move->SetValue(D2D1_2DAFFINETRANSFORM_PROP_TRANSFORM_MATRIX, D2D1::Matrix3x2F::Scale(4, 4) * D2D1::Matrix3x2F::Translation(float(g_back->at.left - g_cur->rc.left - g_sheetAt.x - left), float(g_back->at.top - g_cur->rc.top - g_sheetAt.y - top)));
             G.dc->DrawImage(l.mask.Get(), D2D1::Point2F(float(left), float(top)), D2D1::RectF(0, 0, float(wide), float(high)));
             l.move->SetInput(0, nullptr);  // it must not keep the picture
             G.dc->SetDpi(g_cur->dpi, g_cur->dpi);
@@ -11079,13 +11201,12 @@ void GlassSheet(const D2D1_RECT_F& given, float radius) {
         Fill(r, 0, tint.alpha(!T.dark ? .60f : brief ? .64f : .42f));
     } else Fill(r, 0, T.background);
     {  // light from above
-        ComPtr<ID2D1GradientStopCollection> stops;
         D2D1_GRADIENT_STOP g[] = {{0, {1, 1, 1, T.dark ? .13f : .30f}}, {1, {1, 1, 1, 0}}};
         ComPtr<ID2D1LinearGradientBrush> b;
         const Lit lit(r);
         const float high = lit.box.bottom - lit.box.top;
-        if (SUCCEEDED(G.dc->CreateGradientStopCollection(g, 2, &stops)) &&
-            SUCCEEDED(G.dc->CreateLinearGradientBrush({lit.At(0, 0), lit.At(0, std::min(.6f, 90.f / std::max(1.f, high)))}, stops.Get(), &b))) G.dc->FillRectangle(r, b.Get());
+        if (auto* stops = KeptStops(g, 2); stops &&
+            SUCCEEDED(G.dc->CreateLinearGradientBrush({lit.At(0, 0), lit.At(0, std::min(.6f, 90.f / std::max(1.f, high)))}, stops, &b))) G.dc->FillRectangle(r, b.Get());
     }
     const float size = g_cur && g_cur->kind == Kind::Bar ? 95.f : 190.f;
     if (near_ > .01f)
@@ -11098,6 +11219,11 @@ void GlassSheet(const D2D1_RECT_F& given, float radius) {
             const float q = std::max(0.f, rad - .7f);
             G.dc->DrawRoundedRectangle({{r.left + .7f, r.top + .7f, r.right - .7f, r.bottom - .7f}, q, q}, b.Get(), 1.5f);
         }
+}
+void DropSheets() {
+    g_sheets.clear();
+    g_stops.clear();
+    g_sheetDc.Reset();
 }
 // Through the drop everything that is written has the accent color, in a strong shade.
 Col DropInk() {
@@ -11282,11 +11408,11 @@ void DrawOneDrop(Surface& s, GlassDrop& d, bool over, const D2D1_RECT_F* clip) {
     }
     // the light it collects: all colors in the middle of the long sides, white on the rim
     auto rim = [&](float inside, float width, std::initializer_list<D2D1_GRADIENT_STOP> g) {
-        ComPtr<ID2D1GradientStopCollection> stops;
         ComPtr<ID2D1LinearGradientBrush> b;
-        if (FAILED(G.dc->CreateGradientStopCollection(g.begin(), UINT(g.size()), &stops))) return;
+        auto* stops = KeptStops(g.begin(), g.size());
+        if (!stops) return;
         const auto a = side ? D2D1::Point2F(r.left, r.top) : D2D1::Point2F(r.left, r.top), z = side ? D2D1::Point2F(r.left, r.bottom) : D2D1::Point2F(r.right, r.top);
-        if (FAILED(G.dc->CreateLinearGradientBrush({a, z}, stops.Get(), &b))) return;
+        if (FAILED(G.dc->CreateLinearGradientBrush({a, z}, stops, &b))) return;
         const float q = std::max(0.f, rx - inside);
         G.dc->DrawRoundedRectangle({{r.left + inside, r.top + inside, r.right - inside, r.bottom - inside}, q, q}, b.Get(), width);
     };
@@ -14014,7 +14140,10 @@ void PlacePopup() {
     if (p.on) open={std::min(r.left,LONG(std::floor(p.at[0]-edge))),std::min(r.top,LONG(std::floor(p.at[1]-edge))),
                     std::max(r.right,LONG(std::ceil(p.at[2]+edge))),std::max(r.bottom,LONG(std::ceil(p.at[3]+edge)))};
     OffsetRect(&open,-g_popup->rc.left,-g_popup->rc.top);
-    if (!EqualRect(&open,&p.open)) {
+    // While it slides the region only grows: a new one with every frame costs more than the frame itself.
+    RECT both;
+    UnionRect(&both,&open,&p.open);
+    if (!EqualRect(&open,&p.open) && !(p.on && EqualRect(&both,&p.open))) {
         p.open=open;
         SetWindowRgn(g_popup->hwnd,CreateRectRgnIndirect(&open),FALSE);
     }
@@ -16399,11 +16528,16 @@ bool RenderSurface(Surface& s) {
     return SUCCEEDED(hr);
 }
 
+// As fast as the display on which something moves, not as the fastest one there is.
 int FrameHz() {
     if (C.frameRate > 0) return C.frameRate;
-    int hz = 60;
-    for (auto& m : g_mons) hz = std::max(hz, m.hz);
-    return hz;
+    int hz = 0, most = 60;
+    for (auto& m : g_mons) {
+        most = std::max(most, m.hz);
+        for (auto& s : g_surfaces)
+            if (RECT both; s->shown && s->dirty && IntersectRect(&both, &s->rc, &m.rc)) hz = std::max(hz, m.hz);
+    }
+    return hz ? hz : most;
 }
 #endif
 
@@ -27301,7 +27435,7 @@ void UiMain() {
         DWORD count = 1, timeout = INFINITE;
         if (anim) {
             double period = 1000.0 / std::max(30, FrameHz());
-            next = std::max(next + period, NowMs() + 1);
+            next = std::max(next + period, NowMs());
             if (next > NowMs() + period * 2) next = NowMs() + period;
             LARGE_INTEGER due;
             due.QuadPart = -std::max<LONGLONG>(1, LONGLONG((next - NowMs()) * 10000));
@@ -27381,6 +27515,8 @@ void UiMain() {
     logoShape.Reset();logoJoin.Reset();
     if(wc.hIcon)DestroyIcon(wc.hIcon);
     UnregisterClassW(L"PebbleShellMsg", inst);
+    DropGlass();
+    G.layouts.clear();
     G.formats.clear();
     if (G.loader && G.dw) G.dw->UnregisterFontFileLoader(G.loader.Get());
     G = Gfx{};
