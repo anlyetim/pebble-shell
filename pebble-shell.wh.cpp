@@ -6902,7 +6902,8 @@ struct Gfx {
 #endif
     ComPtr<IDWriteInMemoryFontFileLoader> loader;
     std::map<std::tuple<std::wstring, int, int, int>, ComPtr<IDWriteTextFormat>> formats;
-    std::map<std::tuple<std::wstring, IDWriteTextFormat*, float, float, bool>, ComPtr<IDWriteTextLayout>> layouts;  // see KeptLayout; go with the formats
+    struct Kept { ComPtr<IDWriteTextLayout> layout; ULONGLONG used = 0; };
+    std::map<std::tuple<std::wstring, IDWriteTextFormat*, float, float, bool>, Kept> layouts;  // see KeptLayout; go with the formats
     ComPtr<ID2D1StrokeStyle> round;
     std::wstring family = L"Segoe UI Variable Text";
     int iconStyle = 0;  // of kIconPacks
@@ -7091,11 +7092,17 @@ ComPtr<IDWriteTextLayout> Layout(const std::wstring& s, float size, int weight, 
 }
 
 // Most of what is written stays the same from frame to frame, and setting it anew takes longer than drawing it.
+// Each takes some 15 KB: what has not been written for some seconds goes, once a second and never within a frame.
+void DropOldLayouts() {
+    const ULONGLONG now = GetTickCount64();
+    std::erase_if(G.layouts, [now](auto& k) { return now - k.second.used > 5000; });
+}
 ComPtr<IDWriteTextLayout> KeptLayout(const std::wstring& s, float size, int weight, float maxW, float maxH, bool wrap = false) {
     auto* f = Format(size, weight);
     if (!f) return nullptr;
     if (G.layouts.size() > 500) G.layouts.clear();
-    auto& l = G.layouts[{s, f, maxW, maxH, wrap}];
+    auto& [l, used] = G.layouts[{s, f, maxW, maxH, wrap}];
+    used = GetTickCount64();
     if (!l) l = Layout(s, size, weight, maxW, maxH, wrap);
     return l;
 }
@@ -7229,7 +7236,8 @@ void Icon(const wchar_t* ic, float cx, float cy, float size, Col c, bool fill = 
     G.brush->SetColor(c.d2d());
     D2D1_RECT_F r{cx - size, cy - size / 2 - 1, cx + size, cy + size / 2 + 1};
     if (G.layouts.size() > 500) G.layouts.clear();
-    auto& l = G.layouts[{ic, f, size, 0, false}];
+    auto& [l, used] = G.layouts[{ic, f, size, 0, false}];
+    used = GetTickCount64();
     if (!l) {
         f->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
         G.dw->CreateTextLayout(ic, (UINT32)wcslen(ic), f, r.right - r.left, r.bottom - r.top, &l);
@@ -16603,6 +16611,7 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 } else if (!C.autoHide && (pending & WindowsChanged)) PlaceSurfaces();
             } else if (wp == TIMER_SLOW) {
                 static unsigned heartbeat = 0;
+                DropOldLayouts();
                 if (std::erase_if(captureOverlays, [](HWND w){ return !CaptureOverlay(w); }))
                     PlaceSurfaces();
                 {   // a game can grow to the whole screen without any other sign
