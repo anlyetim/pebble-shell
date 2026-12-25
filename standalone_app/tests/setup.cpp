@@ -171,10 +171,10 @@ static int After(const wstring& newer) {
     Say(Run(L"--install --autostart") == 0 && Reg(L"Uninstall", L"DisplayVersion") == V(L"v1.0.1"), V("the published v1.0.1 is installed, starting with Windows"));
     if (FILE* f = _wfopen((root + L"\\data\\state.dat").c_str(), L"wb")) { fputs("mine", f); fclose(f); }
     const wstring old = exe; exe = newer;
-    auto check = [&] { bool all = true; for (auto f : Package::kFiles) all &= FileVersion(folder + L"\\" + f) == version; char b[9]{}; if (FILE* f = _wfopen((root + L"\\data\\state.dat").c_str(), L"rb")) { fread(b, 1, 8, f); fclose(f); } return all && Reg(L"Uninstall", L"DisplayVersion") == version && !Reg(L"Run", L"PebbleShell").empty() && !strcmp(b, "mine"); };
+    auto check = [&] { bool all = true; for (auto f : Package::kFiles) all &= FileVersion(folder + L"\\" + f) == version; char b[9]{}; if (FILE* f = _wfopen((root + L"\\data\\state.dat").c_str(), L"rb")) { fread(b, 1, 8, f); fclose(f); } bool good = all && Reg(L"Uninstall", L"DisplayVersion") == version && !Reg(L"Run", L"PebbleShell").empty() && !strcmp(b, "mine"); if (!good) printf("      files %d, noted %ls, start %ls, settings %.8s\n", all, Reg(L"Uninstall", L"DisplayVersion").c_str(), Reg(L"Run", L"PebbleShell").c_str(), b); return good; };
     HANDLE p; Run(L"--window --no-look --lang=en", 0, &p); HWND h = nullptr; Until([&] { return (h = Find(GetProcessId(p))) != nullptr; }, 8000); Sleep(400);
     Say(Shows(h, L"Update to Pebble Shell " + version) && Shows(h, V(L"Installed now: v1.0.1.")) && Text(GetDlgItem(h, 101)) == L"Update", V("the new setup offers the update from v1.0.1")); Shot(h, dir + V(L"\\update-from-v1.0.1.png"));
-    Press(h, 101); Say(Until([&] { return Ended(h); }, 30000) && check(), "all five files are new; settings and start with Windows stayed"); Press(h, 103); WaitForSingleObject(p, 5000); CloseHandle(p);
+    const ULONGLONG began = GetTickCount64(); Press(h, 101); { const bool over = Until([&] { return Ended(h) && Shows(h, L"Done."); }, 30000); printf("      %s after %llu ms\n", over ? "done" : "not done", GetTickCount64() - began); Shot(h, dir + L"\\update-done.png"); Say(over && check(), "all five files are new; settings and start with Windows stayed"); } Press(h, 103); WaitForSingleObject(p, 5000); CloseHandle(p);
     exe = old; Run(L"--install --autostart"); exe = newer; Say(Run(L"--update") == 0 && check(), "the same without a window, as the app does it"); 
     Over(L"v1.0.1r9", L"Go back to Pebble Shell ", L"v1.0.1r9", "over v1.0.1r9: says that it is newer"); Over(L"v1.0.1r10", L"Go back to Pebble Shell ", L"v1.0.1r10", "over v1.0.1r10 as well");
     Run(L"--remove"); RegDeleteTreeW(HKEY_CURRENT_USER, L"Software\\PebbleShellAppSetupTest"); printf("%s: %d failed\n", failed ? "FAILED" : "PASSED", failed); return failed;
@@ -316,7 +316,11 @@ int wmain(int argc, wchar_t** argv) {
     RegSetKeyValueW(HKEY_CURRENT_USER, pad, L"ThreeFingerSlideEnabled", REG_DWORD, &zero, 4);
     RegSetKeyValueW(HKEY_CURRENT_USER, pad, L"FourFingerSlideEnabled", REG_DWORD, &zero, 4);
     if (FILE* f = _wfopen((root + L"\\data\\state.dat").c_str(), L"wb")) { fputs("PebbleShell 1\ns\twindowsSwipes\t1,-1\nend\t0\n", f); fclose(f); }
+    const wstring pins = root + L"\\data\\Pins"; CreateDirectoryW(pins.c_str(), nullptr);
+    for (auto n : {L"\\one.lnk", L"\\two (2).URL", L"\\three.appref-ms"}) if (FILE* f = _wfopen((pins + n).c_str(), L"wb")) { fputs("copy", f); fclose(f); }
+    SetFileAttributesW((pins + L"\\one.lnk").c_str(), FILE_ATTRIBUTE_READONLY);
     Say(Run(L"--remove") == 0, "removes without a window");
+    Say(!Exists(pins), "the copies of pinned shortcuts are gone, a read-only one too");
     Say(!RegGetValueW(HKEY_CURRENT_USER, pad, L"ThreeFingerSlideEnabled", RRF_RT_REG_DWORD, nullptr, &three, &n) && three == 1 &&
             RegGetValueW(HKEY_CURRENT_USER, pad, L"FourFingerSlideEnabled", RRF_RT_REG_DWORD, nullptr, &three, &n) == ERROR_FILE_NOT_FOUND, "Windows' own touchpad swipes are as they were");
     Say(Until([&] { return !Exists(folder); }, 20000), "its folder is gone, the moved-aside copy too");
@@ -324,8 +328,12 @@ int wmain(int argc, wchar_t** argv) {
     Say(!Exists(root + L"\\data"), "no settings left");
     wstring other = root + L"\\Other Place\\PebbleShell";
     Say(Run(L"--install --dir=\"" + other + L"\"") == 0 && Exists(other + L"\\PebbleShell.exe"), "installs into a folder of one's choice");
+    CreateDirectoryW((root + L"\\data").c_str(), nullptr); CreateDirectoryW(pins.c_str(), nullptr);
+    for (auto n : {L"\\copy.lnk", L"\\letter.txt"}) if (FILE* f = _wfopen((pins + n).c_str(), L"wb")) { fputs("copy", f); fclose(f); }
     Run(L"--remove");
     Say(Until([&] { return !Exists(other); }, 20000), "and removes it from there");
+    Say(!Exists(pins + L"\\copy.lnk") && Exists(pins + L"\\letter.txt"), "a file of someone else in the folder of pinned shortcuts stays");
+    DeleteFileW((pins + L"\\letter.txt").c_str()); RemoveDirectoryW(pins.c_str()); RemoveDirectoryW((root + L"\\data").c_str());
 
     // the window, in both languages
     for (auto l : {L"tr", L"en"}) {

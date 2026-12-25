@@ -19,12 +19,13 @@
 Everything the [Windhawk mod](../README.md) has:
 
 - The bar, on any edge and in nine shapes, three of them glass, with other programs' tray icons; you drag its parts and buttons where you want them
-- Where the bar covers the buttons of a window, it shows minimize, restore and close itself; it can list every open window, like a taskbar
+- Apps, files and shortcuts pinned to the bar; it can also show every open app, like a taskbar. Drag something onto an open app and its window comes to the front
+- Show desktop, as a button or as a strip at the end of the bar, and a light or a drop of glass that follows the pointer on glass shapes (all off at first)
 - Clock and date put together by clicking: seconds, 12 or 24 hours, weekday, year and more
 - Notification center and small panels in the shape of the bar, or in one of their own
-- Tiling or floating windows with smooth motion, thin or thick borders, workspaces and Alt+Tab
+- Tiling or floating windows with smooth motion, thin or thick borders, workspaces and Alt+Tab; a maximized window keeps the gaps, the border and the bar
 - Transparent windows, with a blur behind them if you like, and darker windows without the focus
-- Hold Win+X or Win+Z to move or resize the window under the pointer; Win+V opens the clipboard history
+- Drag, resize and change workspaces with the mouse while you hold Win, Ctrl, Alt or Shift, as you choose; Win+X and Win+Z move or resize the window under the pointer; Win+V opens the clipboard history
 - Win + mouse wheel, and three- and four-finger touchpad swipes, for workspaces and panels
 - Search that knows apps by their short names too (lol, vscode, ps), Run, emoji and clipboard panels
 - Side panel with quick settings, calendar, tasks and timers, and Pebble's own notification cards
@@ -32,7 +33,7 @@ Everything the [Windhawk mod](../README.md) has:
 - Music, system load, session screen, a sign for Caps, Num and Scroll Lock, a button for the input language, nine color schemes, four included fonts, four icon packs and 12 languages
 - Wallpapers of its own in the colors of the theme, or a picture of yours (off at first)
 
-This is **v1.0.1r5**, the same version as [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) in this repository.
+This is **v1.0.1r7**, the same version as [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) in this repository.
 
 ## App or mod?
 
@@ -56,9 +57,9 @@ The two cannot run together. Turn the mod off in Windhawk before you install the
 
 **4.** When there is a newer version, Pebble Shell tells you once with a notification. Click it: the new version is downloaded, checked and installed, and Pebble Shell opens again. Your settings stay. If you put the notification away, the **Update** button waits under **Settings > About**. Opening the setup and pressing **Update** does the same. The app has this from v1.0.1r1 on; to come from v1.0.1 or older, open the new setup once.
 
-**5.** To remove it, press **Remove** in the setup, or use **Windows Settings > Apps > Pebble Shell**. This deletes its settings too.
+**5.** To remove it, press **Remove** in the setup, or use **Windows Settings > Apps > Pebble Shell**. This deletes its settings and its copies of pinned shortcuts too.
 
-Coming from the mod? Export your settings there under **Settings > Backup** and import them here.
+Coming from the mod? Export your settings there under **Settings > About > Backup** and import them here.
 
 ## Good to know
 
@@ -73,7 +74,7 @@ Coming from the mod? Export your settings there under **Settings > Backup** and 
 - The wallpaper stays when Pebble Shell closes. The one you had comes back when you turn Pebble's off, after a crash and when you remove Pebble Shell. The pictures are in `%LOCALAPPDATA%\PebbleShell\Wallpapers`; the Paint design keeps up to 13 MB there for each size of display while Pebble's wallpaper is on. This was not tried on a real desktop with the app.
 - Windows' taskbar is hidden by default; its tray icons are in the bar.
 - Windows that run as administrator cannot be moved or hidden, and shortcuts do not work while one is in front. Such a window keeps its own buttons: a hidden bar does not come up over them.
-- Settings are kept in `%LOCALAPPDATA%\PebbleShell`. There is no telemetry.
+- Settings are kept in `%LOCALAPPDATA%\PebbleShell`. When you pin a shortcut that belongs to no installed app, a copy of it goes into the folder `Pins` there, so you may delete the first one. Taking it off the bar deletes the copy. There is no telemetry.
 
 ## Looking for updates
 
@@ -90,7 +91,7 @@ The files are not signed, and the app loads code into other programs, so SmartSc
 (Get-FileHash .\PebbleShellAppSetup.exe).Hash
 ```
 
-SHA-256: `d038d709daf9d74b6ad04c73ec55e1b4fc7d16478b8c9d30adb6c067ec466dc3`
+SHA-256: `bcb0157d0c7d27586e0935a33f724d578d9a5ce591f0a91621b9847fa8787df0`
 
 ## Build it yourself
 

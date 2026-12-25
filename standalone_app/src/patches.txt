@@ -427,3 +427,21 @@ inline Desk* MakeWindowsDesk() {
     const std::wstring own = PebbleApp::DataFolder();
     return own.empty() ? own : own + L"\\Pins";
 @@@ end
+
+@@@ who has the app already keeps the tray they know (Windhawk keeps the old default for the mod, the app reads the new one)
+@@@ find
+    KeepOldPanel();
+    AskForDesk();
+@@@ replace
+    if (wchar_t known[4]{}; !Wh_GetStringValue(L"trayKept", known, ARRAYSIZE(known))) {
+        const bool before = PebbleApp::Storage().Before();
+        Wh_SetStringValue(L"trayKept", L"1");
+        std::wstring chosen;
+        if (before && !PebbleApp::Values().Given(L"trayPanel") && !OverrideFor(L"trayPanel", true, chosen) && !OverrideFor(L"trayPanel", false, chosen)) {
+            SetOverride(L"trayPanel", L"1", true);
+            LoadConfig();
+        }
+    }
+    KeepOldPanel();
+    AskForDesk();
+@@@ end
