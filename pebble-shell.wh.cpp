@@ -12099,8 +12099,6 @@ void DrawMiniStrip(Surface& s,float x,float cy,int slots,unsigned& hot,D2D1_RECT
         if (RightClicked(hit)) {
             if (miniPopup!=t.id && S.popKind==PopKind::TaskMenu) S.popPinned=false;
             if (S.popKind!=PopKind::TaskMenu || miniPopup!=t.id) {
-                SnapAnim(Key("pop-open"),0);
-                SnapAnim(Key("pop-move"),0);
                 for (int i=0;i<8;++i) SnapAnim(Key("mini-row",i),0);
             }
             miniPopup=t.id;
@@ -12180,8 +12178,6 @@ void DrawPins(Surface& s,float x,float cy,int slots,unsigned& hot,D2D1_RECT_F& a
         else if (RightClicked(hit)) {
             if (pinPopup!=p.key && S.popKind==PopKind::PinMenu) S.popPinned=false;
             if (S.popKind!=PopKind::PinMenu || pinPopup!=p.key) {
-                SnapAnim(Key("pop-open"),0);
-                SnapAnim(Key("pop-move"),0);
                 for (int i=0;i<5;++i) SnapAnim(Key("pin-row",i),0);
             }
             pinPopup=p.key;
@@ -12312,7 +12308,6 @@ D2D1_RECT_F DrawAiStrip(float right,float cy,float space,int mon,int& hot,float&
 #if PEBBLE_SHELL
 void DrawAiPanel(D2D1_RECT_F box) {
     int i=aiPopup;
-    Sheet(box,16,T.layer0,T.layer0Border);
     float x=box.left,y=box.top;
     AiLogo(i,x+28,y+26,24);
     Text(aiNames[i],R(x+49,y+7,195,22),16,T.onLayer0,600);
@@ -13026,7 +13021,6 @@ D2D1_SIZE_F PopupSize(PopKind k) {
 
 void DrawMediaPanel(D2D1_RECT_F box) {
     Scheme& k = T;  // the selected theme, not the cover colors
-    Sheet(box, 23, k.layer0, k.layer0Border);
     float pad = 13, cs = box.bottom - box.top - 2 * pad;
     D2D1_RECT_F cover = R(box.left + pad, box.top + pad, cs, cs);
     if (S.art) Image(S.art.Get(), cover, 8);
@@ -13116,7 +13110,6 @@ void DrawClipboardPanel(D2D1_RECT_F box);
 void DrawCalculatorPanel(D2D1_RECT_F box);
 // The icons that are not pinned to the bar. Left and right click reach the app, the middle button pins to the bar.
 void DrawTrayPanel(D2D1_RECT_F box) {
-    Sheet(box, 23, T.layer0, T.outlineVariant);
     int n = 0;
     for (auto& t : g_tray) n += t.pin.empty();
     if (!n) {
@@ -13150,7 +13143,6 @@ void DrawTrayPanel(D2D1_RECT_F box) {
 }
 void DrawMiniPanel(D2D1_RECT_F box) {
     auto* t=MiniById(miniPopup);
-    Sheet(box,16,T.layer0,T.layer0Border);
     if (!t) return;
     float x=box.left+10, y=box.top+10, w=box.right-x-10;
     DrawMiniIcon(*t,x+18,y+20,27,1);
@@ -13192,7 +13184,6 @@ void DrawMiniPanel(D2D1_RECT_F box) {
 void DrawPinPanel(D2D1_RECT_F box) {
     auto* p=PinByKey(pinPopup);
     const bool name=S.popKind==PopKind::PinName;
-    Sheet(box,name?12.f:16.f,T.layer0,T.layer0Border);
     if (!p) return;
     if (name) { Text(p->name,R(box.left+13,box.top,box.right-box.left-26,box.bottom-box.top),13,T.onLayer0,550,1); return; }
     const float x=box.left+10,w=box.right-x-10;
@@ -13216,13 +13207,78 @@ void DrawPinPanel(D2D1_RECT_F box) {
     }
 }
 
+// The panel slides from one part of the bar to the next and takes its new size on the way. Its window lies still along the
+// bar and is as long as the display, so nothing jumps; its region keeps everything beside the panel free for the windows below.
+struct PopupPick {
+    PopKind kind=PopKind::None;
+    int ai=0,option=0;
+    unsigned mini=0,pin=0;
+    bool operator==(const PopupPick&) const = default;
+};
+PopupPick PickNow() {
+    PopupPick p{S.popKind};
+    if (p.kind==PopKind::AiUsagePanel) p.ai=aiPopup;
+    if (p.kind==PopKind::Options) p.option=g_optPopup;
+    if (p.kind==PopKind::TaskPreview || p.kind==PopKind::TaskMenu) p.mini=miniPopup;
+    if (p.kind==PopKind::PinName || p.kind==PopKind::PinMenu) p.pin=pinPopup;
+    return p;
+}
+struct PopupSlide {
+    PopupPick shown,was;
+    float at[4]{},speed[4]{},to[4]{},test[4]{};  // the edges of the panel on the screen, in pixels: left, top, right, bottom
+    float wasWide=0,wasHigh=0;
+    double since=0,stepped=0;
+    bool on=false;
+    RECT open{};  // the region of the window
+    void Snap(const D2D1_RECT_F& r) {
+        const float e[]={r.left,r.top,r.right,r.bottom};
+        for (int i=0;i<4;++i) { at[i]=to[i]=e[i]; speed[i]=0; }
+        on=false;
+    }
+    // A spring without overshoot. It keeps its speed when it is sent somewhere else on the way.
+    void Step() {
+        const double now=NowMs();
+        const float dt=float(std::clamp((now-stepped)/1000,0.,.04));
+        stepped=now;
+        if (!on) return;
+        constexpr float stiff=17;
+        const float fade=std::exp(-stiff*dt);
+        bool still=now-since>260;
+        for (int i=0;i<4;++i) {
+            const float a=at[i]-to[i],b=speed[i]+stiff*a;
+            at[i]=to[i]+(a+b*dt)*fade;
+            speed[i]=(b-stiff*(a+b*dt))*fade;
+            still&=std::abs(at[i]-to[i])<.4f && std::abs(speed[i])<12;
+        }
+        if (still || g_noAnimations) for (int i=0;i<4;++i) { at[i]=to[i]; speed[i]=0; on=false; }
+        g_frameWanted=true;  // also once more when it is there: the region follows
+    }
+} popSlide;
+D2D1_RECT_F PopupBox(const Surface& s) {
+    const float k=1/(s.S()*PopupZoom());
+    return {(popSlide.at[0]-s.rc.left)*k,(popSlide.at[1]-s.rc.top)*k,(popSlide.at[2]-s.rc.left)*k,(popSlide.at[3]-s.rc.top)*k};
+}
+
 // DWM owns the image. Register only after the popup's entrance motion settles.
 void SyncMiniThumb() {
     auto* t=MiniById(miniPopup);
-    if (!g_popup || !g_popup->shown || S.popKind!=PopKind::TaskPreview || S.popClosing ||
+    if (!g_popup || !g_popup->shown || S.popKind!=PopKind::TaskPreview || S.popClosing || popSlide.on ||
         !t || NowMs()-S.popOpened<350) { DropMiniThumb(); return; }
-    if (thumbTask==t->id && thumbWindow==t->hwnd) return;
+    static double since=0;
+    static int seen=0;
+    if (thumbTask==t->id && thumbWindow==t->hwnd) {
+        if (!miniThumb || seen>=255) return;
+        seen=g_noAnimations?255:std::clamp(int((NowMs()-since)*255/140),0,255);
+        DWM_THUMBNAIL_PROPERTIES fade{};
+        fade.dwFlags=DWM_TNP_OPACITY;
+        fade.opacity=BYTE(seen);
+        DwmUpdateThumbnailProperties(miniThumb,&fade);
+        g_popup->dirty=true;
+        return;
+    }
     DropMiniThumb();
+    since=NowMs();
+    seen=0;
     thumbTask=t->id;
     thumbWindow=t->hwnd;
     SIZE src{};
@@ -13234,37 +13290,24 @@ void SyncMiniThumb() {
     float z=g_popup->dpi/96.f*PopupZoom();
     float scale=std::min(284.f/src.cx,146.f/src.cy)*z;
     int w=(int)(src.cx*scale), h=(int)(src.cy*scale);
-    int x=(int)(170*z)-w/2, y=(int)(146*z)-h/2;
+    int x=(int)(popSlide.to[0]-g_popup->rc.left+160*z)-w/2, y=(int)(popSlide.to[1]-g_popup->rc.top+136*z)-h/2;
     DWM_THUMBNAIL_PROPERTIES props{};
     props.dwFlags=DWM_TNP_RECTDESTINATION|DWM_TNP_VISIBLE|DWM_TNP_OPACITY;
     props.rcDestination={x,y,x+w,y+h};
     props.fVisible=TRUE;
-    props.opacity=255;
+    props.opacity=0;
     if (!w || !h || FAILED(DwmUpdateThumbnailProperties(thumb,&props))) DwmUnregisterThumbnail(thumb);
     else { miniThumb=thumb; g_popup->dirty=true; }
 }
 
-void DrawPopup(Surface& s) {
-    const float m = 10;  // ii elevationMargin
-    s.zoom = PopupZoom();
-    float bw = s.W() / s.zoom, bh = s.H() / s.zoom;
-    // ii motion: opacity on the effects curve, size and position on the expressive spatial spring.
-    float t = Animate(Key("pop-open"), S.popClosing ? 0.f : 1.f, S.popClosing ? 120.f : 200.f, S.popClosing ? kEmphAccel : kExprEffects);
-    float sp = Animate(Key("pop-move"), S.popClosing ? 0.f : 1.f, S.popClosing ? 150.f : 350.f, S.popClosing ? kEmphAccel : kExprFast);
-    float sc = 0.9f + 0.1f * sp;
-    D2D1_POINT_2F pivot=Vertical()?D2D1::Point2F(Dock()==2?0:bw,bh/2):D2D1::Point2F(bw/2,Dock()==1?bh:0);
-    float drift=(1-sp)*10;
-    G.dc->SetTransform(D2D1::Matrix3x2F::Scale(sc, sc, pivot)*D2D1::Matrix3x2F::Translation(Vertical()?(Dock()==2?-drift:drift):0,Vertical()?0:Dock()==1?drift:-drift) *
-                       D2D1::Matrix3x2F::Scale(s.zoom, s.zoom));
-    t = std::clamp(t, 0.f, 1.f);
-    D2D1_RECT_F box = R(m, m, bw - 2 * m, bh - 2 * m);
-    ComPtr<ID2D1Layer> layer;
-    G.dc->CreateLayer(&layer);
-    G.dc->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1::IdentityMatrix(), t), layer.Get());
-    // soft shadow
-    if (!IsGlass(C.panelLook) && C.panelLook != L"transparent")
-        for (int i = 3; i >= 1; i--) Fill(R(box.left - i, box.top - i + 2, box.right - box.left + 2 * i, box.bottom - box.top + 2 * i), 14.f + i, T.shadow.alpha(0.05f));
-    OnGlass colors(IsGlass(C.panelLook));
+float PopupRound(PopKind k) {
+    switch (k) {
+        case PopKind::AiUsagePanel: case PopKind::TaskPreview: case PopKind::TaskMenu: case PopKind::PinMenu: return 16;
+        case PopKind::Resources: case PopKind::Clock: case PopKind::Battery: case PopKind::PinName: return 12;
+        default: return 23;
+    }
+}
+void DrawPopupContent(D2D1_RECT_F box) {
     if (S.popKind==PopKind::AiUsagePanel) DrawAiPanel(box);
     else if (S.popKind==PopKind::TaskPreview || S.popKind==PopKind::TaskMenu) {
         DrawMiniPanel(box);
@@ -13281,7 +13324,6 @@ void DrawPopup(Surface& s) {
     } else if (S.popKind == PopKind::Options) {
         DrawOptionPopup(box);
     } else {
-        Sheet(box, 12, T.layer0, T.layer0Border);
         float x = box.left + 12, y = box.top + 12;
         if (S.popKind == PopKind::Resources) {
             float cw = (box.right - box.left - 24 - 24) / 3;
@@ -13310,6 +13352,75 @@ void DrawPopup(Surface& s) {
             PopupRow(x, y, box.right - x - 12, ic::bolt, L"Charge:", Fmt(L"%d%%", g_stats.battery));
             PopupRow(x, y, box.right - x - 12, ic::info, L"State:", g_stats.charging ? L"Charging" : L"Discharging");
         }
+    }
+}
+// What was shown before, for the moment in which it fades. Nothing on it can be used any more.
+void DrawLastPopup(Surface& s,D2D1_RECT_F box) {
+    const auto& was=popSlide.was;
+    switch (was.kind) {  // the others only show their background
+        case PopKind::Clipboard: case PopKind::Calculator: case PopKind::Tray: case PopKind::Options: case PopKind::None: return;
+        default: break;
+    }
+    const auto now=PickNow();
+    const auto in=s.in;
+    const bool hand=s.hand;
+    s.in={};
+    auto use=[](const PopupPick& p) {
+        S.popKind=p.kind;
+        if (p.kind==PopKind::AiUsagePanel) aiPopup=p.ai;
+        if (p.kind==PopKind::TaskPreview || p.kind==PopKind::TaskMenu) miniPopup=p.mini;
+        if (p.kind==PopKind::PinName || p.kind==PopKind::PinMenu) pinPopup=p.pin;
+    };
+    use(was);
+    DrawPopupContent(box);
+    use(now);
+    s.in=in;
+    s.hand=hand;
+}
+void DrawPopup(Surface& s) {
+    s.zoom = PopupZoom();
+    popSlide.Step();
+    const D2D1_RECT_F box = PopupBox(s);
+    const float wide = box.right - box.left, high = box.bottom - box.top;
+    // ii motion: opacity on the effects curve, size and position on the expressive spatial spring.
+    float t = Animate(Key("pop-open"), S.popClosing ? 0.f : 1.f, S.popClosing ? 120.f : 200.f, S.popClosing ? kEmphAccel : kExprEffects);
+    float sp = Animate(Key("pop-move"), S.popClosing ? 0.f : 1.f, S.popClosing ? 150.f : 350.f, S.popClosing ? kEmphAccel : kExprFast);
+    float sc = 0.9f + 0.1f * sp;
+    D2D1_POINT_2F pivot=Vertical()?D2D1::Point2F(Dock()==2?box.left-10:box.right+10,(box.top+box.bottom)/2):D2D1::Point2F((box.left+box.right)/2,Dock()==1?box.bottom+10:box.top-10);
+    float drift=(1-sp)*10;
+    G.dc->SetTransform(D2D1::Matrix3x2F::Scale(sc, sc, pivot)*D2D1::Matrix3x2F::Translation(Vertical()?(Dock()==2?-drift:drift):0,Vertical()?0:Dock()==1?drift:-drift) *
+                       D2D1::Matrix3x2F::Scale(s.zoom, s.zoom));
+    t = std::clamp(t, 0.f, 1.f);
+    ComPtr<ID2D1Layer> layer;
+    G.dc->CreateLayer(&layer);
+    G.dc->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1::IdentityMatrix(), t), layer.Get());
+    // soft shadow
+    if (!IsGlass(C.panelLook) && C.panelLook != L"transparent")
+        for (int i = 3; i >= 1; i--) Fill(R(box.left - i, box.top - i + 2, wide + 2 * i, high + 2 * i), 14.f + i, T.shadow.alpha(0.05f));
+    OnGlass colors(IsGlass(C.panelLook));
+    const float ms = popSlide.on ? float(NowMs() - popSlide.since) : 1000;
+    const float turn = std::clamp(ms / 220, 0.f, 1.f), round = PopupRound(popSlide.was.kind) * (1 - turn) + PopupRound(S.popKind) * turn;
+    Sheet(box, round, S.popKind == PopKind::Options ? T.layer1 : T.layer0, S.popKind == PopKind::Options || S.popKind == PopKind::Tray ? T.outlineVariant : T.layer0Border);
+    if (!popSlide.on) DrawPopupContent(box);
+    else {
+        // Both keep their own size, held at the bar in the middle of the panel, which cuts off what does not fit yet.
+        auto held = [&](float w, float h) {
+            return Vertical() ? R(Dock() == 2 ? box.left : box.right - w, box.top + (high - h) / 2, w, h)
+                              : R(box.left + (wide - w) / 2, Dock() == 1 ? box.bottom - h : box.top, w, h);
+        };
+        const float k = 1 / (s.S() * s.zoom);
+        ComPtr<ID2D1RoundedRectangleGeometry> shape;
+        G.factory->CreateRoundedRectangleGeometry({box, round, round}, &shape);
+        auto fading = [&](float alpha, auto draw) {
+            if (alpha <= .01f) return;
+            ComPtr<ID2D1Layer> part;
+            G.dc->CreateLayer(&part);
+            G.dc->PushLayer(D2D1::LayerParameters(box, shape.Get(), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1::IdentityMatrix(), std::min(alpha, 1.f)), part.Get());
+            draw();
+            G.dc->PopLayer();
+        };
+        fading(1 - ms / 110, [&] { DrawLastPopup(s, held(popSlide.wasWide * k, popSlide.wasHigh * k)); });
+        fading((ms - 50) / 170, [&] { DrawPopupContent(held((popSlide.to[2] - popSlide.to[0]) * k, (popSlide.to[3] - popSlide.to[1]) * k)); });
     }
     G.dc->PopLayer();
     G.dc->SetTransform(D2D1::Matrix3x2F::Identity());
@@ -13568,12 +13679,58 @@ void PlacePopup() {
     LONG left=Vertical()?(Dock()==2?area.left:area.right-pw):std::clamp(area.left+LONG(std::lround(x*sc)),area.left,area.right-pw);
     LONG top=Vertical()?std::clamp(area.top+LONG(std::lround((cx-h/2)*sc)),area.top,area.bottom-ph):
         Dock()==1?area.bottom-ph:area.top;
-    RECT r{left,top,left+pw,top+ph};
-    if (!g_popup->shown || !EqualRect(&g_popup->rc, &r) || g_popup->dpi != mon.dpi) {
+    const RECT r{left,top,left+pw,top+ph};
+    const float edge=10*z*sc;  // the room for its shadow
+    const D2D1_RECT_F box{r.left+edge,r.top+edge,r.right-edge,r.bottom-edge};
+    const auto pick=PickNow();
+    const bool anew=!g_popup->shown || g_popup->mon!=S.popMon || g_popup->dpi!=mon.dpi;
+    if (anew || r.left<g_popup->rc.left || r.top<g_popup->rc.top || r.right>g_popup->rc.right || r.bottom>g_popup->rc.bottom) {
         if (!g_popup->shown) { SnapAnim(Key("pop-open"), 0); SnapAnim(Key("pop-move"), 0); }
         if (IsGlass(C.panelLook)) TakeShot(S.popMon);
+        // deep enough for all that open by pointing at them; the larger ones make it grow
+        RECT strip=area;
+        const LONG deep=Vertical()?std::max(pw,LONG(std::lround(520*z*sc))):std::max(ph,LONG(std::lround(264*z*sc)));
+        if (Dock()==1) strip.top=std::max(area.top,area.bottom-deep);
+        else if (Dock()==2) strip.right=std::min(area.right,area.left+deep);
+        else if (Dock()==3) strip.left=std::max(area.left,area.right-deep);
+        else strip.bottom=std::min(area.bottom,area.top+deep);
         DropMiniThumb();
-        Place(*g_popup, r, mon.dpi);
+        SetWindowRgn(g_popup->hwnd,CreateRectRgn(r.left-strip.left,r.top-strip.top,r.right-strip.left,r.bottom-strip.top),FALSE);
+        popSlide.open={};
+        g_popup->mon=S.popMon;
+        Place(*g_popup, strip, mon.dpi);
+    }
+    auto& p=popSlide;
+    const float to[]={box.left,box.top,box.right,box.bottom};
+    if (anew) {
+        p.shown=p.was=pick;
+        p.Snap(box);
+    } else if (!(pick==p.shown)) {
+        p.was=p.shown;
+        std::copy(p.at,p.at+4,p.test);
+        p.wasWide=p.to[2]-p.to[0];
+        p.wasHigh=p.to[3]-p.to[1];
+        p.shown=pick;
+        std::copy(to,to+4,p.to);
+        if (!p.on) p.stepped=NowMs();
+        p.since=NowMs();
+        p.on=true;
+        DropMiniThumb();
+        g_popup->dirty=true;
+    } else if (!std::equal(to,to+4,p.to)) {  // the same panel, with more or less on it
+        if (p.on) std::copy(to,to+4,p.to);
+        else p.Snap(box);
+        DropMiniThumb();
+        g_popup->dirty=true;
+    }
+    // clicks beside the panel belong to the windows there
+    RECT open=r;
+    if (p.on) open={std::min(r.left,LONG(std::floor(p.at[0]-edge))),std::min(r.top,LONG(std::floor(p.at[1]-edge))),
+                    std::max(r.right,LONG(std::ceil(p.at[2]+edge))),std::max(r.bottom,LONG(std::ceil(p.at[3]+edge)))};
+    OffsetRect(&open,-g_popup->rc.left,-g_popup->rc.top);
+    if (!EqualRect(&open,&p.open)) {
+        p.open=open;
+        SetWindowRgn(g_popup->hwnd,CreateRectRgnIndirect(&open),FALSE);
     }
 }
 
@@ -13585,7 +13742,8 @@ void StepPopups() {
                     (S.hoverKind!=PopKind::AiUsagePanel || aiPopup==aiHover) &&
                     (S.hoverKind!=PopKind::TaskPreview || miniPopup==miniHover) &&
                     (S.hoverKind!=PopKind::PinName || pinPopup==pinHover);
-        if (!same && !S.popPinned && now - S.hoverSince > 150) {
+        const bool open = S.popKind != PopKind::None;
+        if (!same && !S.popPinned && now - S.hoverSince > (open ? 50 : 150)) {
             if (S.popKind == PopKind::None) { SnapAnim(Key("pop-open"), 0); SnapAnim(Key("pop-move"), 0); }
             S.popKind = S.hoverKind;
             if (S.popKind==PopKind::TaskPreview) miniPopup=miniHover;
@@ -13600,7 +13758,7 @@ void StepPopups() {
         S.leftSince = now;
     } else if (S.popKind != PopKind::None && !S.popPinned && !S.popClosing) {
         if (overPopup) S.leftSince = now;
-        else if (now - S.leftSince > 120) {
+        else if (now - S.leftSince > 220) {
             S.popClosing = true;
             if (g_popup) g_popup->dirty = true;
         }
@@ -18269,7 +18427,7 @@ void ReadOptions(int kind) {
     if (kind == OptMic) RequestAudio(8);
 }
 void OpenOptionPopup(int kind, int mon, D2D1_RECT_F anchor) {
-    if (S.popKind == PopKind::Options && S.popPinned && !S.popClosing && g_optPopup != kind) S.popKind = PopKind::None;
+    if (S.popKind == PopKind::Options && S.popPinned && !S.popClosing && g_optPopup != kind) S.popPinned = false;  // not closed: it slides there
     g_optPopup = kind;
     ReadOptions(kind);
     TogglePopup(PopKind::Options, mon, anchor);
@@ -18430,7 +18588,6 @@ void DrawOptions(int kind, float x, float y, float w) {
 }
 D2D1_SIZE_F OptionPopupSize() { return {330, OptionHeight(g_optPopup)}; }
 void DrawOptionPopup(D2D1_RECT_F box) {
-    Sheet(box, 23, T.layer1, T.outlineVariant);
     DrawOptions(g_optPopup, box.left, box.top, box.right - box.left);
 }
 
@@ -20354,7 +20511,6 @@ void OnClipTimer(UINT_PTR id) {
 }
 
 void DrawClipboardPanel(D2D1_RECT_F box) {
-    Sheet(box, 23, T.layer0, T.layer0Border);
     const float pad = 14;
     float x = box.left + pad, w = box.right - box.left - 2 * pad, y = box.top + pad;
     Icon(ic::content_paste, x + 12, y + 16, 20, T.primary);
@@ -20500,7 +20656,6 @@ void CalcKey(wchar_t k) {
 }
 
 void DrawCalculatorPanel(D2D1_RECT_F box) {
-    Sheet(box, 23, T.layer0, T.layer0Border);
     const float pad = 14;
     float x = box.left + pad, w = box.right - box.left - 2 * pad, y = box.top + pad;
     // keyboard (when the panel has the focus)
