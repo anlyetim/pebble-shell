@@ -362,6 +362,9 @@ Licensed under GPL-3.0.
   $name: Reveal each section separately when auto-hide is enabled
 - pushWindows: false
   $name: Move windows when revealing the bar
+- windowButtons: true
+  $name: Show a window's buttons on the bar where the bar covers them
+  $name:tr: Çubuk bir pencerenin düğmelerini örtüyorsa onları çubukta göster
 - barStyle: hug
   $name: Bar style
   $name:tr: Bar stili
@@ -3332,6 +3335,7 @@ Pictures|Bilder|Images|Resimler|图片|画像|그림|Imágenes|Immagini|Карт
 This picture can't be opened|Dieses Bild lässt sich nicht öffnen|Impossible d'ouvrir cette image|Bu resim açılamıyor|无法打开此图片|この画像を開けません|이 그림을 열 수 없습니다|No se puede abrir esta imagen|Impossibile aprire l'immagine|Не удаётся открыть картинку|यह तस्वीर नहीं खुलती|Não foi possível abrir esta imagem
 Turn Windows Spotlight on again in Windows' settings|Schalte Windows-Blickpunkt in den Windows-Einstellungen wieder ein|Réactivez Windows à la une dans les paramètres de Windows|Windows Öne Çıkanlar'ı Windows ayarlarından yeniden aç|请在 Windows 设置中重新开启 Windows 聚焦|Windows の設定で Windows スポットライトをもう一度オンにしてください|Windows 설정에서 Windows 추천을 다시 켜세요|Vuelve a activar Contenido destacado de Windows en su configuración|Riattiva Contenuti in evidenza di Windows nelle impostazioni|Снова включите «Windows: интересное» в параметрах Windows|Windows सेटिंग्स में Windows स्पॉटलाइट फिर चालू करें|Ative de novo o Destaques do Windows nas configurações
 You chose another wallpaper in Windows, so Pebble's is off|Du hast in Windows ein anderes Hintergrundbild gewählt, das von Pebble ist aus|Vous avez choisi un autre fond dans Windows, celui de Pebble est désactivé|Windows'ta başka bir duvar kâğıdı seçtin, Pebble'ınki kapandı|你在 Windows 中选择了其他壁纸，Pebble 的已关闭|Windows で別の壁紙を選んだため、Pebble の壁紙をオフにしました|Windows에서 다른 배경을 선택해 Pebble 배경을 껐습니다|Elegiste otro fondo en Windows; el de Pebble está desactivado|Hai scelto un altro sfondo in Windows, quello di Pebble è disattivato|В Windows выбраны другие обои, обои Pebble выключены|आपने Windows में दूसरा वॉलपेपर चुना, इसलिए Pebble का बंद है|Você escolheu outro papel de parede no Windows; o do Pebble foi desativado
+Window buttons where the bar covers them|Fensterknöpfe, wo die Leiste sie verdeckt|Boutons de fenêtre là où la barre les cache|Çubuk örtünce pencere düğmeleri|栏遮住窗口按钮时在栏上显示|バーで隠れるウィンドウのボタンをバーに表示|바가 가리는 창 단추를 바에 표시|Botones de ventana donde la barra los tapa|Pulsanti della finestra dove la barra li copre|Кнопки окна там, где их закрывает панель|जहाँ बार ढके, वहाँ विंडो के बटन|Botões da janela onde a barra os cobre
 Minimized apps on|Minimierte Apps auf|Applis réduites sur|Küçültülen uygulamalar|最小化的应用显示在|最小化したアプリの表示先|최소화한 앱 표시 위치|Apps minimizadas en|App ridotte a icona su|Свёрнутые приложения|छोटे किए ऐप कहाँ दिखें|Apps minimizados em
 Every display|Jeder Bildschirm|Chaque écran|Her ekranda|所有显示器|すべてのディスプレイ|모든 디스플레이|Todas las pantallas|Tutti gli schermi|На каждом экране|हर डिस्प्ले|Todas as telas
 The display where the window was|Bildschirm, auf dem das Fenster war|L'écran où était la fenêtre|Pencerenin bulunduğu ekranda|窗口所在的显示器|ウィンドウがあったディスプレイ|창이 있던 디스플레이|La pantalla donde estaba la ventana|Lo schermo dov'era la finestra|На экране, где было окно|जिस डिस्प्ले पर विंडो थी|A tela onde a janela estava
@@ -7459,6 +7463,7 @@ struct Config {
     std::wstring mainMonitor = L"system", secondaryBar = L"full";
     bool showLeft = true, overviewBlur = true;
     bool floatingTaskbar = true;
+    bool windowButtons = true;  // of a window that lies under the bar
     bool minimizedOwn = false;  // the icon of a minimized window only on the bar of its display
     bool explorerEnabled=true,explorerMotion=true;
     bool folderIcons=true,classicMenu=true,taskManager=true,copyWindow=true,terminalTheme=false;
@@ -7555,6 +7560,7 @@ void LoadConfig() {
     c.autoHide=BoolSetting(L"autoHideBar",false);
     c.parts=BoolSetting(L"revealParts",false);
     c.push=BoolSetting(L"pushWindows",false);
+    c.windowButtons=BoolSetting(L"windowButtons",true);
     c.barStyle = Setting(L"barStyle", L"hug");
     c.panelStyle = Setting(L"panelStyle", L"float");
     c.panelLink = BoolSetting(L"panelLink", true);
@@ -12217,6 +12223,86 @@ void Logo(float x,float y,float size,Col c){
     for(float e:logoEyes)G.dc->FillEllipse({{e,logoEyeY},eye,eye},G.brush.Get());
     G.dc->SetTransform(was);
 }
+// ---- A window whose title bar lies under the bar cannot be reached: the bar shows its buttons, in the same corner.
+constexpr UINT WM_WINDOW_BUTTON = WM_APP + 371;  // wp: WindowButton, lp: the window
+enum WindowButton { WinClose, WinSize, WinMinimize, WinCarry };
+struct Covered {
+    HWND h = nullptr;
+    bool zoomed = false, sizes = false, minimizes = false;
+    bool locked = false;  // runs as administrator: out of reach, and the bar leaves its buttons alone
+    double looked = -1e9;
+    bool Same(const Covered& o) const { return h == o.h && zoomed == o.zoomed && sizes == o.sizes && minimizes == o.minimizes && locked == o.locked; }
+};
+[[clang::no_destroy]] std::map<int, Covered> g_covered;  // by display
+const Covered* CoveredOn(int mon) {
+    auto it = g_covered.find(mon);
+    return it != g_covered.end() && it->second.h && !it->second.locked ? &it->second : nullptr;
+}
+// Windows' own signs for them, as lines: the same with every icon pack.
+void WindowSign(WindowButton what, float x, float y, bool zoomed, Col c) {
+    Upright upright(x, y);
+    G.brush->SetColor(c.d2d());
+    auto line = [&](float a, float b, float d, float e) { G.dc->DrawLine({x + a, y + b}, {x + d, y + e}, G.brush.Get(), 1.3f); };
+    if (what == WinClose) { line(-4.5f, -4.5f, 4.5f, 4.5f); line(4.5f, -4.5f, -4.5f, 4.5f); }
+    else if (what == WinMinimize) line(-5, 0, 5, 0);
+    else if (!zoomed) G.dc->DrawRoundedRectangle({R(x - 4.5f, y - 4.5f, 9, 9), 1.5f, 1.5f}, G.brush.Get(), 1.3f);
+    else {
+        G.dc->DrawRoundedRectangle({R(x - 5, y - 2.5f, 7.5f, 7.5f), 1.5f, 1.5f}, G.brush.Get(), 1.3f);
+        line(-2, -5, 3.5f, -5);
+        line(5, -3.5f, 5, 2);
+        G.dc->DrawLine({x + 3.5f, y - 5}, {x + 5, y - 3.5f}, G.brush.Get(), 1.3f);
+    }
+}
+// At the end of the bar that is in the upper right corner of the display. Returns the room they take.
+float DrawWindowButtons(Surface& s, float W, float m) {
+    const Covered* c = CoveredOn(s.mon);
+    static std::map<int, float> last;
+    // A bar that slides in has them already; one that is always there makes room for them.
+    const float there = C.autoHide ? float(c != nullptr) : Animate(Key("window-buttons", s.mon), c ? 1.f : 0.f, 240, kEmphDecel);
+    if (!c) return last[s.mon] * there;
+    WindowButton all[3]{WinClose};
+    int n = 1;
+    if (c->sizes) all[n++] = WinSize;
+    if (c->minimizes) all[n++] = WinMinimize;
+    constexpr float step = 36;
+    const float room = n * step + 8, inner = C.barLook == L"float" || C.barLook == L"floatGlass" ? 8.f : 4.f;
+    last[s.mon] = room + inner;
+    const bool first = Vertical();  // on the right edge the corner is where the bar begins
+    const float top = m, h = Hb(), cy = top + h / 2, from = first ? m + inner : W - m - inner - room, a = std::clamp(there, 0.f, 1.f);
+    if (PillBar()) Group(R(from, top + 4, room, h - 8));
+    for (int i = 0; i < n; i++) {
+        const float x = first ? from + 4 + i * step : from + room - 4 - (i + 1) * step;
+        // As far as the edge of the screen, the close button also into the corner: nobody has to aim.
+        D2D1_RECT_F hit{x, 0, x + step, h + 2 * m};
+        if (!i) (first ? hit.left : hit.right) = first ? 0.f : W;
+        const bool over = Hover(hit) && a > .5f, down = over && s.in.down;
+        if (over) {
+            s.hand = true;
+            Fill(R(x + 2, cy - 13, step - 4, 26), 13, all[i] == WinClose ? T.error.alpha(down ? .8f : 1) : T.onLayer0.alpha(down ? .16f : .09f));
+        }
+        WindowSign(all[i], x + step / 2, cy, c->zoomed, (over && all[i] == WinClose ? T.onError : T.onLayer0).alpha(a));
+        if (Clicked(hit)) PostMessageW(g_msgWnd, WM_WINDOW_BUTTON, all[i], (LPARAM)c->h);
+    }
+    return last[s.mon] * a;
+}
+// Where nothing is on the bar it is the title bar: a double click changes the size, and pulled away from the edge the window
+// comes along. x: where the parts are measured.
+void TitleOfWindow(Surface& s, const BarPlan& plan, float taken, float W) {
+    const Covered* c = CoveredOn(s.mon);
+    if (!c) return;
+    auto free = [&](float x) {
+        if (Vertical() ? x * plan.scale < taken : x * plan.scale > W - taken) return false;
+        for (int i = 0; i < BCount; i++) if (plan.w[i] > 0 && x > plan.x[i] - 3 && x < plan.x[i] + plan.w[i] + 3) return false;
+        return true;
+    };
+    static struct { double at = -1e9; float x = 0; HWND h = nullptr; } last;
+    if (s.in.click && c->sizes && free(s.in.cx) && std::abs(s.in.cx - s.in.px) < 6) {
+        const bool twice = last.h == c->h && NowMs() - last.at < GetDoubleClickTime() && std::abs(last.x - s.in.cx) < 8;
+        last = {twice ? -1e9 : NowMs(), s.in.cx, c->h};
+        if (twice) PostMessageW(g_msgWnd, WM_WINDOW_BUTTON, WinSize, (LPARAM)c->h);
+    }
+    if (s.in.down && c->zoomed && free(s.in.px) && std::abs(s.in.y - s.in.py) > 10) PostMessageW(g_msgWnd, WM_WINDOW_BUTTON, WinCarry, (LPARAM)c->h);
+}
 void DrawBar(Surface& s) {
     // Keep hit testing, tray dragging and the layout editor in a common along-edge coordinate space.
     auto turn=[&](float& x,float& y){float u=x;x=y;y=s.W()-u;};
@@ -12317,7 +12403,8 @@ void DrawBar(Surface& s) {
     plan.w[BPower]=batW;
     plan.w[BTray]=!showTray?0:30+step*pinned.size()+full*open;
     plan.w[BStatus]=showStatus?iw+8:0;
-    plan.arrange(bar.left+11,bar.right-11,simple?simpleOrder:barOrder,TextW(tmNow,17)+24+timerW,miniMode);
+    const float buttons = DrawWindowButtons(s, W, m);
+    plan.arrange(bar.left+11+(Vertical()?buttons:0),bar.right-11-(Vertical()?0:buttons),simple?simpleOrder:barOrder,TextW(tmNow,17)+24+timerW,miniMode);
     float wsX=plan.x[BSpaces];
     float sx=plan.scale;
     auto mapAnchor=[&](D2D1_RECT_F a){a.left*=sx; a.right*=sx;return a;};
@@ -12715,6 +12802,7 @@ void DrawBar(Surface& s) {
         S.hoverKind = PopKind::None;
     }
     if (showMed && Clicked(br.media)) MediaCommand(0);
+    TitleOfWindow(s, plan, buttons + m, W);
     s.in.x=originalX; s.in.cx=originalCx; s.in.px=originalPx;
     s.traySplit*=sx;
     for (auto& hit:s.trayHits) hit.box=mapAnchor(hit.box);
@@ -13151,22 +13239,73 @@ bool FillsDisplay(HWND h, const MONITORINFO& mi) {
     if (IsZoomed(h) && (style & WS_THICKFRAME) && fills(mi.rcWork)) return false;  // only maximized
     return !framed || !(style & WS_THICKFRAME);
 }
+// A window somebody works with on this display, not a helper or a part of Windows' shell.
+bool WorkedWith(HWND h, HMONITOR hm, RECT& r) {
+    if (!IsWindowVisible(h) || IsIconic(h) || IsOurWindow(h)) return false;
+    if (GetWindowLongW(h, GWL_EXSTYLE) & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT)) return false;
+    if (!GetWindowRect(h, &r) || r.right - r.left < 200 || r.bottom - r.top < 150 || MonitorFromWindow(h, MONITOR_DEFAULTTONULL) != hm) return false;
+    DWORD cloaked = 0;
+    DwmGetWindowAttribute(h, DWMWA_CLOAKED, &cloaked, sizeof(cloaked));
+    if (cloaked) return false;
+    wchar_t cls[64]{};
+    GetClassNameW(h, cls, 64);
+    for (auto shell : {L"Progman", L"WorkerW", L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd", L"Windows.UI.Core.CoreWindow", L"XamlExplorerHostIslandWindow"})
+        if (!wcscmp(cls, shell)) return false;
+    return true;
+}
+bool AsAdministrator(HWND h) {  // and the shell does not
+    auto elevated = [](HANDLE p) {
+        HANDLE token = nullptr;
+        TOKEN_ELEVATION level{};
+        DWORD size = 0;
+        const bool is = p && OpenProcessToken(p, TOKEN_QUERY, &token) && GetTokenInformation(token, TokenElevation, &level, sizeof(level), &size) && level.TokenIsElevated;
+        if (token) CloseHandle(token);
+        return is;
+    };
+    static const bool self = elevated(GetCurrentProcess());
+    if (self) return false;
+    DWORD pid = 0;
+    GetWindowThreadProcessId(h, &pid);
+    HANDLE p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    const bool is = !p || elevated(p);
+    if (p) CloseHandle(p);
+    return is;
+}
+// Where a window has its three buttons.
+RECT ButtonsOf(HWND h, const RECT& outer) {
+    RECT r = outer;
+    DwmGetWindowAttribute(h, DWMWA_EXTENDED_FRAME_BOUNDS, &r, sizeof(r));
+    const int dpi = std::max(96u, GetDpiForWindow(h));
+    r.left = std::max(r.left, r.right - MulDiv(138, dpi, 96));
+    r.bottom = std::min(r.bottom, r.top + MulDiv(30, dpi, 96));
+    return r;
+}
+// The first window from the front whose buttons lie under this bar. bar: where it is when it is all there.
+Covered FindCovered(HMONITOR hm, const RECT& bar) {
+    struct Look { HMONITOR hm; RECT bar; Covered found; std::vector<RECT> above; } look{hm, bar};
+    EnumWindows([](HWND h, LPARAM p) CALLBACK -> BOOL {
+        auto& l = *(Look*)p;
+        RECT r{}, both{};
+        if (!WorkedWith(h, l.hm, r)) return TRUE;
+        const RECT at = ButtonsOf(h, r);
+        const POINT middle{at.right - (at.bottom - at.top) * 3 / 4, (at.top + at.bottom) / 2};  // of the close button: a bar at the side covers no more
+        const LONG style = GetWindowLongW(h, GWL_STYLE);
+        if ((style & WS_SYSMENU) && IntersectRect(&both, &at, &l.bar) && PtInRect(&l.bar, middle) && std::none_of(l.above.begin(), l.above.end(), [&](auto& a) { return PtInRect(&a, middle); })) {
+            l.found = {h, IsZoomed(h) != FALSE, (style & WS_MAXIMIZEBOX) != 0, (style & WS_MINIMIZEBOX) != 0, AsAdministrator(h)};
+            return FALSE;
+        }
+        l.above.push_back(r);
+        return l.above.size() < 60;
+    }, (LPARAM)&look);
+    return look.found;
+}
 bool FrontFills(int mon) {
     struct Look { HMONITOR hm; MONITORINFO mi; bool full; } look{g_mons[mon].hm, {sizeof(MONITORINFO)}, false};
     if (!GetMonitorInfoW(look.hm, &look.mi)) return false;
     EnumWindows([](HWND h, LPARAM p) CALLBACK -> BOOL {
         auto& l = *(Look*)p;
-        if (!IsWindowVisible(h) || IsIconic(h) || IsOurWindow(h)) return TRUE;
-        if (GetWindowLongW(h, GWL_EXSTYLE) & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT)) return TRUE;
         RECT r{};
-        if (!GetWindowRect(h, &r) || r.right - r.left < 200 || r.bottom - r.top < 150 || MonitorFromWindow(h, MONITOR_DEFAULTTONULL) != l.hm) return TRUE;
-        DWORD cloaked = 0;
-        DwmGetWindowAttribute(h, DWMWA_CLOAKED, &cloaked, sizeof(cloaked));
-        if (cloaked) return TRUE;
-        wchar_t cls[64]{};
-        GetClassNameW(h, cls, 64);
-        for (auto shell : {L"Progman", L"WorkerW", L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd", L"Windows.UI.Core.CoreWindow", L"XamlExplorerHostIslandWindow"})
-            if (!wcscmp(cls, shell)) return TRUE;
+        if (!WorkedWith(h, l.hm, r)) return TRUE;
         l.full = FillsDisplay(h, l.mi);
         return FALSE;
     }, (LPARAM)&look);
@@ -13220,6 +13359,44 @@ RECT BarBounds(RECT r,int edge,int extent,int thickness) {
         default:return {r.left,r.top+extent-thickness,r.right,r.top+extent};
     }
 }
+// Looked at when the bar is there or about to come, ten times a second at most.
+Covered* LookUnder(int mon,const RECT& bar,double now,Surface* b){
+    auto& c=g_covered[mon];
+    if(now-c.looked<100) return &c;
+    Covered next=FindCovered(g_mons[mon].hm,bar);
+    next.looked=now;
+    if(!next.Same(c)) b->dirty=true;
+    c=next;
+    return &c;
+}
+// The window goes along with the pointer after it was pulled off the bar.
+struct { HWND h=nullptr; float part=.5f; double since=0; } g_carry;
+void CarryStep(POINT p){
+    if(!g_carry.h) return;
+    RECT r{};
+    if(!IsWindow(g_carry.h) || NowMs()-g_carry.since>60000){ g_carry.h=nullptr; return; }
+    if(IsZoomed(g_carry.h) || !GetWindowRect(g_carry.h,&r)) return;  // it is on its way to its old size
+    const int w=r.right-r.left,high=MulDiv(15,std::max(96u,GetDpiForWindow(g_carry.h)),96);
+    SetWindowPos(g_carry.h,nullptr,p.x-int(w*g_carry.part),p.y-high,0,0,SWP_NOSIZE|SWP_NOZORDER|SWP_NOACTIVATE|SWP_ASYNCWINDOWPOS);
+}
+void OnWindowButton(int what,HWND h){
+    if(!IsWindow(h) || std::none_of(g_covered.begin(),g_covered.end(),[&](auto& c){return c.second.h==h;})) return;
+    if(what==WinCarry){
+        // In a tiled workspace its place is not the mouse's.
+        if(g_carry.h || !IsZoomed(h) || (g_tiling.wnd && (UINT_PTR)GetPropW(g_tiling.wnd,L"WP.Mode")!=2)) return;
+        POINT p{};
+        GetCursorPos(&p);
+        const RECT& m=g_mons[MonAt(p)].rc;
+        g_carry={h,std::clamp(float(p.x-m.left)/std::max(1L,m.right-m.left),.05f,.95f),NowMs()};
+        ShowWindowAsync(h,SW_RESTORE);
+        ForceForeground(h);
+        return;
+    }
+    // The same as a click on the window's own button. It may ask before it closes.
+    if(!PostMessageW(h,WM_SYSCOMMAND,what==WinClose?SC_CLOSE:what==WinMinimize?SC_MINIMIZE:IsZoomed(h)?SC_RESTORE:SC_MAXIMIZE,0)) ShowMessage(L"Cannot close window",{});
+    else if(what==WinSize) ForceForeground(h);
+    for(auto& c:g_covered) c.second.looked=-1e9;
+}
 void PlaceAt(POINT cursor,double now){
     int edge=Dock();
     std::map<HMONITOR,std::pair<int,int>> insets;
@@ -13237,7 +13414,17 @@ void PlaceAt(POINT cursor,double now){
                  edge==2?cursor.x-mon.rc.left:mon.rc.right-1-cursor.x;
         int cuts[]={0,b->cuts[0]?b->cuts[0]:length/3,b->cuts[1]?b->cuts[1]:2*length/3,length};
         bool inside=along>=0 && along<length && dist>=0;
-        if(inside && dist<(b->reveal>0?barPx+3:3)){
+        bool touched=inside && dist<(b->reveal>0?barPx+3:3);
+        if(C.windowButtons && (edge==0 || edge==3) && (!C.autoHide || touched || b->reveal>0)){
+            const Covered* c=LookUnder((int)i,BarBounds(mon.rc,edge,barPx,barPx),now,b);
+            // The buttons of a program that runs as administrator do nothing for the shell. A hidden bar does not come there, so
+            // the window's own can be reached.
+            if(touched && c->locked && b->reveal<=0){
+                const RECT at=ButtonsOf(c->h,mon.rc);
+                touched=vert?cursor.y>=at.bottom:cursor.x<at.left;
+            }
+        } else g_covered.erase((int)i);
+        if(touched){
             b->hoverTime=now+310;
             b->zone=along<cuts[1]?0:along<cuts[2]?1:2;
         }
@@ -14885,6 +15072,7 @@ LRESULT CALLBACK SurfaceProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             }
             s->in.inside = true;
             s->dirty = true;
+            if (s->kind == Kind::Bar) CarryStep({s->rc.left + GET_X_LPARAM(lp), s->rc.top + GET_Y_LPARAM(lp)});
             return 0;
         }
         case WM_MOUSELEAVE:
@@ -14905,6 +15093,11 @@ LRESULT CALLBACK SurfaceProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             // A completed drag keeps its original icon through mouse capture.
         case WM_LBUTTONUP:
             ReleaseCapture();
+            if (g_carry.h) {  // let go where it is; that was no click
+                CarryStep({s->rc.left + GET_X_LPARAM(lp), s->rc.top + GET_Y_LPARAM(lp)});
+                g_carry.h = nullptr;
+                s->in.down = false;
+            }
             if (s->in.down) {
                 s->in.click = true;
                 s->in.cx = GET_X_LPARAM(lp) / sc;
@@ -15480,7 +15673,7 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 if (changed || vol || oldMic!=g_audio.micMuted) {
                     PlaceSurfaces();
                     DirtyBars();
-                }
+                } else if (!C.autoHide && (pending & WindowsChanged)) PlaceSurfaces();
             } else if (wp == TIMER_SLOW) {
                 static unsigned heartbeat = 0;
                 if (std::erase_if(captureOverlays, [](HWND w){ return !CaptureOverlay(w); }))
@@ -15637,6 +15830,7 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (wp == SPI_SETDESKWALLPAPER) AskWallpaper(true);  // perhaps the user has chosen one
             return 0;
         case WM_APP + 370: OnWallpaper(wp); return 0;  // PebbleWall::kSays
+        case WM_WINDOW_BUTTON: OnWindowButton((int)wp, (HWND)lp); return 0;
         case WM_DISPLAYCHANGE:
         case WM_DPICHANGED:
             SetTimer(h, TIMER_REBUILD, 300, nullptr);
@@ -22667,6 +22861,7 @@ const std::vector<CPage>& Pages() {
                 {L"autoHideBar",CT::Switch,L"Hide the bar until the pointer reaches the edge",ic::dashboard},
                 {L"revealParts",CT::Switch,L"Reveal sections independently",ic::widgets},
                 {L"pushWindows",CT::Switch,L"Move tiled windows",ic::grid_view},
+                {L"windowButtons",CT::Switch,L"Window buttons where the bar covers them",ic::close},
             }},
             {L"How it looks", ic::palette, {
                 {L"barStyle", CT::Chips, L"Shape", nullptr, {{L"hug",L"Hug"}, {L"float",L"Float"}, {L"rect",L"Rect"}, {L"simplePills",L"Pills"}, {L"pills",L"Pills (Modern)"}, {L"transparent",L"Transparent"}, {L"floatGlass",L"Float (Glass)"}, {L"rectGlass",L"Rect (Glass)"}, {L"pillsGlass",L"Pills (Glass)"}}},
@@ -22998,6 +23193,7 @@ std::wstring CurrentValue(const wchar_t* key) {
     if(k==L"autoHideBar")return b(C.autoHide);
     if(k==L"revealParts")return b(C.parts);
     if(k==L"pushWindows")return b(C.push);
+    if(k==L"windowButtons")return b(C.windowButtons);
     if (k == L"barStyle") return C.barStyle;
     if (k == L"panelStyle") return C.panelStyle;
     if (k == L"panelLink") return b(C.panelLink);
@@ -23111,7 +23307,7 @@ const std::vector<CPage>& SimplePages() {
             L"settingsApp",L"emojiPanel",L"oldMenus",L"oldDialogs",L"oldFiles",L"oldTools",L"fileSearch",L"fileNote",L"leaveGames",L"gameNote",L"openAtPointer",L"ws:apps",L"appWorkspaceFollow",L"altTab",L"altTabSize",L"altTabBackdrop",L"altTabWindows",L"altTabNote",L"language",L"barStyle",L"panelLink",L"panelStyle",L"workspaceStyle",L"notificationCorner",L"previewCard",L"innerGap",L"outerGap",L"timeFormat",L"dateFormat",L"fontFamily",
             L"lockKeys",L"menuMotion",L"gestures",L"gestureReverse",L"gestureWindows",L"gesture3side",L"gesture3up",L"gesture3down",L"gesture4side",L"gesture4up",L"gesture4down",
             L"fullscreenMode",L"focusBorders",L"borderStyle",L"borderWidth",L"smoothResize",L"layoutCurve",L"wheelWorkspaces",L"secondaryBar",L"barHeight",L"floatsOnTop",
-            L"barEdge",L"autoHideBar",L"revealParts",L"pushWindows",
+            L"barEdge",L"autoHideBar",L"revealParts",L"pushWindows",L"windowButtons",
             L"explorerEnabled",L"folderIcons",L"classicMenu",L"explorerMotion",L"copyWindow",L"taskManager",L"terminalTheme",L"terminalNote",
             L"transparentMode",L"focusedOpacity",L"unfocusedOpacity",L"transparentBlur",L"dimInactive",L"glassNote",L"runPanel",L"runPosition",L"trayPanel",L"explorerDialogs",L"quietApps",
             L"palette", L"theme", L"wallpaper", L"wallpaperAll", L"wallpaperNote", L"themeButton", L"iconStyle", L"nightLightKelvin", L"windowMode", L"hideTaskbar", L"mainMonitor",
@@ -25217,6 +25413,7 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"autoHideBar", L"çubuk gizle otomatik auto hide"},
         {L"revealParts", L"çubuk gizle bölüm reveal"},
         {L"pushWindows", L"çubuk gizle pencere it push"},
+        {L"windowButtons", L"pencere düğme küçült kapat geri yükle büyüt çarpı close minimize maximize restore caption title"},
         {L"barStyle", L"çubuk stil biçim style shape pill cam glass"},
         {L"panelLink", L"panel bildirim eşitle bağla link sync match cam glass"},
         {L"panelStyle", L"panel bildirim notification stil biçim style shape pill cam glass saydam"},
@@ -25378,6 +25575,7 @@ bool SettingMatches(const CPage& page, const CSection& section, const CItem& ite
 bool ItemUseful(const CItem& it) {
     std::wstring_view k = it.key;
     if (k == L"revealParts" || k == L"pushWindows") return C.autoHide;
+    if (k == L"windowButtons") return Dock() == 0 || Dock() == 3;
     if (k == L"winKeyOpens" || k == L"searchShortcut") return C.splitSearch;
     if (k == L"classicMenu" || k == L"folderIcons" || k == L"explorerMotion" || k == L"explorer:sample") return C.explorerEnabled;
 #ifdef WP_STANDALONE
