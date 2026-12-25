@@ -1,7 +1,7 @@
-// Scenarios "floats" and "games". Part of desk.cpp. Stand-ins only: windows with a game's window class, never a game.
+// Scenarios "floats", "games" and "capture". Part of desk.cpp. Stand-ins only: windows with a game's window class, never a game.
 #include <aclapi.h>
 // --stand <class> <x> <y> <w> <h> <what>   what: any of  closed (nobody may ask the process for its path), late (a first
-// window, a wait, then the real one, made hidden and shown), bare (no frame)
+// window, a wait, then the real one, made hidden and shown), bare (no frame), overlay (as the Snipping Tool makes them)
 static int Stand(int argc, wchar_t** a) {
     if (argc < 8) return 2;
     std::wstring what = a[7];
@@ -14,7 +14,8 @@ static int Stand(int argc, wchar_t** a) {
     auto pump = [](ULONGLONG ms) { MSG m; for (ULONGLONG t = GetTickCount64(); GetTickCount64() - t < ms; Sleep(5)) while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) DispatchMessageW(&m); };
     if (what.find(L"late") != what.npos) { CreateWindowExW(0, L"Static", L"", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, c.hInstance, nullptr); pump(4000); }
     const DWORD style = what.find(L"bare") != what.npos ? WS_POPUP | WS_MINIMIZEBOX : WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | (what.find(L"fixed") != what.npos ? 0 : WS_THICKFRAME);
-    HWND win = CreateWindowExW(0, a[2], L"Stand-in", style, x, y, w, h, nullptr, nullptr, c.hInstance, nullptr);
+    const bool over = what.find(L"overlay") != what.npos;
+    HWND win = CreateWindowExW(over ? WS_EX_TOPMOST | WS_EX_TOOLWINDOW : 0, a[2], L"Stand-in", over ? WS_CAPTION | WS_CLIPSIBLINGS : style, x, y, w, h, nullptr, nullptr, c.hInstance, nullptr);
     pump(300); ShowWindow(win, SW_SHOWNOACTIVATE);
     MSG m; while (GetMessageW(&m, nullptr, 0, 0) > 0) DispatchMessageW(&m);
     return 0;
@@ -39,6 +40,28 @@ static void Floats(const std::wstring& what) {
         RECT r; GetWindowRect(f, &r); printf("      %s: [%ld,%ld %ldx%ld], put behind a tile %d times, stayed there %d times\n", kind.name, r.left, r.top, r.right - r.left, r.bottom - r.top, raised, bad); Say(!bad, "it stays above the tiles");
         TerminateProcess(q, 0); CloseHandle(q); Sleep(700);
     }
+}
+// The Snipping Tool covers each display with a picture of it. Each has to stay on its own display.
+static void Capture(const std::wstring& what) {
+    if (what != L"capture") return;
+    std::wstring tool = dir + L"\\SnippingTool.exe"; CopyFileW(Gui().c_str(), tool.c_str(), FALSE);
+    std::vector<RECT> all; EnumDisplayMonitors(nullptr, nullptr, [](HMONITOR m, HDC, LPRECT, LPARAM p) -> BOOL { MONITORINFO i{sizeof(i)}; GetMonitorInfoW(m, &i); ((std::vector<RECT>*)p)->push_back(i.rcMonitor); return TRUE; }, (LPARAM)&all);
+    int k = 0;
+    for (const RECT& at : all) {
+        std::wstring cls = L"Overlay" + std::to_wstring(k++); HWND o = nullptr;
+        HANDLE q = Start(tool, L"--stand " + cls + L" " + std::to_wstring(at.left) + L" " + std::to_wstring(at.top) + L" " + std::to_wstring(at.right - at.left) + L" " + std::to_wstring(at.bottom - at.top) + L" overlay");
+        Until([&] { o = FindWindowW(cls.c_str(), nullptr); return o && IsWindowVisible(o); }); Sleep(1500);
+        RECT r{}; GetWindowRect(o, &r); printf("      display %d: [%ld,%ld %ldx%ld] -> [%ld,%ld %ldx%ld]\n", k, at.left, at.top, at.right - at.left, at.bottom - at.top, r.left, r.top, r.right - r.left, r.bottom - r.top);
+        Say(o && EqualRect(&r, &at), "the overlay stays on its display"); TerminateProcess(q, 0); CloseHandle(q); Sleep(700);
+    }
+    // All at once, as they really come. The bar must lie below each of them, or no area can begin on it.
+    std::vector<HANDLE> open; std::vector<HWND> over; k = 0;
+    for (const RECT& at : all) open.push_back(Start(tool, L"--stand Both" + std::to_wstring(k++) + L" " + std::to_wstring(at.left) + L" " + std::to_wstring(at.top) + L" " + std::to_wstring(at.right - at.left) + L" " + std::to_wstring(at.bottom - at.top) + L" overlay"));
+    for (int i = 0; i < k; i++) { HWND o = nullptr; Until([&] { o = FindWindowW((L"Both" + std::to_wstring(i)).c_str(), nullptr); return o && IsWindowVisible(o); }); over.push_back(o); }
+    Sleep(1500); int bars = 0, above = 0;
+    for (HWND b = nullptr; (b = FindWindowExW(nullptr, b, L"PebbleShell", nullptr));) if (IsWindowVisible(b)) { bars++; for (HWND o : over) above += Above(b) < Above(o); }
+    printf("      %d surfaces of the shell, %d times above an overlay\n", bars, above); Say(bars && !above, "the bar lies below all of the overlays");
+    for (HANDLE q : open) { TerminateProcess(q, 0); CloseHandle(q); }
 }
 static void Games(const std::wstring& what) {
     if (what != L"games") return;

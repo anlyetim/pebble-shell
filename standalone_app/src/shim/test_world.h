@@ -82,12 +82,21 @@ inline BOOL WINAPI Test_ExitWindowsEx(UINT, DWORD) { TestWorld::Log("exit window
 inline BOOLEAN WINAPI Test_SetSuspendState(BOOLEAN, BOOLEAN, BOOLEAN) { TestWorld::Log("sleep"); return TRUE; }
 inline EXECUTION_STATE WINAPI Test_SetThreadExecutionState(EXECUTION_STATE) { TestWorld::Log("awake"); return ES_CONTINUOUS; }
 inline WINBOOL WINAPI Test_SetMonitorBrightness(HANDLE, DWORD) { TestWorld::Log("brightness"); return FALSE; }
+// Showing the desktop would move the user's own windows.
+inline HRESULT WINAPI Test_CoCreateInstance(REFCLSID what, LPUNKNOWN outer, DWORD where, REFIID as, LPVOID* out) {
+    constexpr GUID shellApp{0x13709620, 0xc279, 0x11ce, {0xa4, 0x9e, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00}};
+    if (!IsEqualGUID(what, shellApp)) return ::CoCreateInstance(what, outer, where, as, out);
+    TestWorld::Log("show desktop");
+    *out = nullptr;
+    return E_NOTIMPL;
+}
 // A window of the tests stands in for the desktop, which a hidden desktop does not have.
 // A window of the tests that is typed in, in Japanese: a hidden desktop has no window in front.
 inline HWND TestTyped() { return FindWindowW(L"PebbleTestTyped", nullptr); }
 inline HWND WINAPI Test_GetForegroundWindow() { HWND h = TestTyped(); return h ? h : ::GetForegroundWindow(); }
 inline HKL WINAPI Test_GetKeyboardLayout(DWORD thread) { HWND h = TestTyped(); return h && thread && thread == GetWindowThreadProcessId(h, nullptr) ? (HKL)(ULONG_PTR)0x04110411 : ::GetKeyboardLayout(thread); }
 inline HWND WINAPI Test_GetShellWindow() { return FindWindowW(L"PebbleTestDesk", nullptr); }
+#define CoCreateInstance Test_CoCreateInstance
 #define GetForegroundWindow Test_GetForegroundWindow
 #define GetKeyboardLayout Test_GetKeyboardLayout
 #define GetShellWindow Test_GetShellWindow
