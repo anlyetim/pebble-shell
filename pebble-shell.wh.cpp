@@ -1469,6 +1469,7 @@ Licensed under GPL-3.0.
 #include <shellscalingapi.h>
 #include <d3d11.h>
 #include <dxgi1_3.h>
+#include <dxgi1_4.h>
 #include <d2d1_3.h>
 #include <dwrite_3.h>
 #include <dcomp.h>
@@ -17087,7 +17088,7 @@ inline HWND FindStage(HWND shell, bool ask = true) {
 inline void Await(std::thread& t, DWORD most);
 struct Circles {
     static constexpr double kSeconds = .9;
-    static constexpr size_t kMost = size_t(448) << 20;  // of pictures at the same time: ten for 3840 x 2160 and 1920 x 1080
+    size_t most = size_t(448) << 20;  // of pictures at the same time: ten for 3840 x 2160 and 1920 x 1080
     static constexpr wchar_t kName[] = L"PebbleCurtain";
     static constexpr int kHoles = 10;
     struct Layer {
@@ -17147,6 +17148,14 @@ struct Circles {
     }
     bool Open(IDXGIDevice* dx, HWND stage, const std::vector<Display>& displays) {
         if (FAILED(DCompositionCreateDevice2(dx, IID_PPV_ARGS(&comp)))) return false;
+        ComPtr<IDXGIAdapter> card;
+        ComPtr<IDXGIAdapter3> more;
+        DXGI_ADAPTER_DESC about{};
+        DXGI_QUERY_VIDEO_MEMORY_INFO memory{};
+        if (SUCCEEDED(dx->GetAdapter(&card)) && SUCCEEDED(card->GetDesc(&about))) {
+            if (about.DedicatedVideoMemory < size_t(1) << 30) most = size_t(160) << 20;  // it takes the computer's own
+            if (SUCCEEDED(card.As(&more)) && SUCCEEDED(more->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &memory)) && memory.Budget) most = std::min<uint64_t>(most, memory.Budget / 4);
+        }
         part->stage = stage;
         for (auto& d : displays) part->at.push_back(d.at);
         thread = std::thread(Answer, part);
@@ -17486,7 +17495,7 @@ struct Session {
             PebbleBehind::hold = true;
         }
         circles->Trim();
-        while (circles->Any() && circles->Size() + size > Circles::kMost) {  // clicked faster than there is memory: some are left out
+        while (circles->Any() && circles->Size() + size > circles->most) {  // clicked faster than there is memory: some are left out
             const DWORD left = circles->Left(true);
             if (!left) break;
             Rest(left, true);
@@ -17584,8 +17593,9 @@ struct Session {
         }
         const HWND desk = GetAncestor(circles->part->stage, GA_ROOT);
         const double begun = NowMs();
+        int looks = 0;
         for (int same = 0; same < 2 && NowMs() - begun < 7000;) {
-            Rest(150, true);
+            Rest(looks++ ? 300 : 900, true);  // its fade takes about a second, and each look holds the display up a little
             if (Stale()) return false;
             if (circles->Gone()) return true;
             const auto there = places.empty() ? std::vector<uint32_t>{} : ShownAt(desk, places);
@@ -17623,7 +17633,7 @@ struct Session {
         if (!circles) PebbleBehind::another++;
     }
     bool Compare(const Order& o) {
-        if (looked) job->displays = d->Displays();
+        job->displays = d->Displays();  // another one may have been plugged in since the page was opened
         if (!job->Compare(o, todo)) return false;
         looked = NowMs();
         below.clear();
