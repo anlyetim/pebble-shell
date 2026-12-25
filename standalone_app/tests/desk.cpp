@@ -85,6 +85,7 @@ static void Drop(HWND t, HWND w, int ws) { Ask(t, WM_APP + 175, (WPARAM)w, ws); 
 #include "wall.h"
 #include "choices.h"
 #include "circles.h"
+#include "pins.h"
 int wmain(int argc, wchar_t** argv) {
     if (argc == 3 && !wcscmp(argv[1], L"--window")) return Window(_wtoi(argv[2]));
     if (argc > 2 && !wcscmp(argv[1], L"--stand")) { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); return Stand(argc, argv); }
@@ -95,6 +96,7 @@ int wmain(int argc, wchar_t** argv) {
     if (argc == 2 && !wcscmp(argv[1], L"--icon")) return IconApp();
     if (argc == 2 && !wcscmp(argv[1], L"--typed")) return Typed();
     if (argc == 2 && !wcscmp(argv[1], L"--dialog")) return Dialog();
+    if (argc == 1 && wcsstr(argv[0], L"pinone")) return Window(7);  // started from the bar
     if (argc < 4) return 2;
     wchar_t me[1024]; GetModuleFileNameW(nullptr, me, 1024); self = me; exe = argv[1]; dir = argv[2]; std::wstring what = argv[3];
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
@@ -103,7 +105,7 @@ int wmain(int argc, wchar_t** argv) {
     if (!SetInformationJobObject(job, JobObjectExtendedLimitInformation, &lim, sizeof(lim))) return 3;
     HDESK d = CreateDesktopW(Desk().c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr); if (!d || !SetThreadDesktop(d)) { printf("no desktop\n"); return 3; }
     // No AI quota requests and no clipboard history during tests.
-    if (File(L"advanced.ini").empty()) Put(L"advanced.ini", std::string("sound.mode = off\r\n") + (what == L"look" ? "language = tr\r\n" : "") + "showAiUsage = false\r\nskipAgy = true\r\nshowClipboard = false\r\nmonitors[0] = 1, 2, 3\r\nmonitors[1] = 4, 5\r\n");
+    if (File(L"advanced.ini").empty()) Put(L"advanced.ini", std::string("sound.mode = off\r\n") + (what == L"look" || what == L"pins" || what == L"slide" || what == L"drop" || what == L"drag" ? "language = tr\r\n" : "") + (what == L"pins" || what == L"slide" || what == L"drop" || what == L"drag" ? "openApps = all\r\ndesktopStrip = right\r\nglassPointer = light\r\n" : "") + "showAiUsage = false\r\nskipAgy = true\r\nshowClipboard = false\r\nmonitors[0] = 1, 2, 3\r\nmonitors[1] = 4, 5\r\n");
     MONITORINFOEXW mi{}; mi.cbSize = sizeof(mi); GetMonitorInfoW(MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY), &mi); area1 = std::wstring(L"area-") + (wcsrchr(mi.szDevice, 92) + 1);
     RECT m = mi.rcMonitor; const std::string native = "0 0 " + std::to_string(m.right) + " " + std::to_string(m.bottom - 48); Put(area1.c_str(), native);
     if (what == L"toptray") SetEnvironmentVariableW(L"PEBBLE_TEST_TOP", L"1");
@@ -111,6 +113,7 @@ int wmain(int argc, wchar_t** argv) {
     for (int i = 1; i <= 4; i++) Start(self, L"--window " + std::to_wstring(i));
     Say(Until([] { return Seen() == 4; }), "four sample windows");
     if (what == L"wallpaper" || what == L"picture" || what == L"circle") WallBefore();
+    if ((what == L"pins" || what == L"slide" || what == L"drop" || what == L"drag") && _wgetenv(L"PEBBLE_STATE")) CopyFileW(_wgetenv(L"PEBBLE_STATE"), (dir + L"\\state.dat").c_str(), FALSE);  // with someone's own settings
     if (what == L"fresh") InstallFirst();
     DWORD pid = 0; HWND t = nullptr; HANDLE p = Shell(&pid, &t);
     if (failed && WaitForSingleObject(p, 0) == WAIT_OBJECT_0) { DWORD code = 0; GetExitCodeProcess(p, &code); if (code <= 1) { puts("BUSY: another copy of the test app is running"); return 99; } }
@@ -141,6 +144,10 @@ int wmain(int argc, wchar_t** argv) {
         Say(Until([] { return Seen() == 4; }, 5000), "all four windows are visible at the end"); bool text = true; for (HWND h : Samples()) { wchar_t b[50]{}; HWND e = GetWindow(h, GW_CHILD); SendMessageTimeoutW(e, WM_GETTEXT, 50, (LPARAM)b, 0, 1000, nullptr); text &= !wcsncmp(b, L"unsaved", 7); } Say(text, "their typed text is still there"); Say(IsWindowVisible(OthersTray(pid)), "the taskbar is back");
         Sleep(700); auto gm = File((L"gamma-" + std::to_wstring(m.right) + L".bin").c_str()); bool plain = gm.size() == 1536; for (int i = 0; plain && i < 768; i++) plain = ((WORD*)gm.data())[i] == WORD((i % 256) * 257); Say(plain, "gamma is the original again"); printf("      work area at the end: %s\n", File(area1.c_str()).c_str()); Say(File(area1.c_str()) == native && area != native, "work area given back"); Say(File(L"state.dat").find("appRunning\t1") == std::string::npos, "marked as ended well"); if (g) Say(WaitForSingleObject(g, 3000) == WAIT_OBJECT_0, "the guard is gone too");
     }
+    if (what == L"pins") Pins(p, pid, t);
+    if (what == L"slide") Slide();
+    if (what == L"drop") GlassDrop();
+    if (what == L"drag") Drag();
     if (what == L"toptray") { HWND b = OthersTray(pid); Say(Until([&] { return !IsWindowVisible(b); }, 5000), "a taskbar at the top is hidden from the start"); Start(exe, L"--exit"); WaitForSingleObject(p, 20000); Say(Until([&] { return IsWindowVisible(b) != 0; }, 3000), "and comes back at the end"); }
     if (what == L"tray" || what == L"dnd" || what == L"cards") Extras(what, p, pid, t);
     Inject(what, p, pid, t);
@@ -150,6 +157,7 @@ int wmain(int argc, wchar_t** argv) {
     Update(what, p, pid, t);
     Floats(what);
     Games(what);
+    Capture(what);
     Bar(what, p);
     Terminal(what, p, pid, t, g);
     Focus(what, p, pid, t, g);

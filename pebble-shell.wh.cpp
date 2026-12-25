@@ -40,7 +40,7 @@
 /*
 # Pebble Shell
 
-**Version: v1.0.1r6**
+**Version: v1.0.1r7**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -117,7 +117,12 @@ bar and follow its layout and scale, independent of the Windows taskbar.
 - In tiling mode a maximized window fills its workspace between the gaps, beside the bar. Press the button
   again and it goes back to its place. Fullscreen windows of programs are left as they are.
 - A hidden bar does not come up over the buttons of a window, nor while a mouse button is held.
-- Bar > The open apps show: the minimized windows only, or all windows like a taskbar.
+- Bar > The open apps show: the minimized windows only, or every open app like a taskbar.
+- Apps, files and shortcuts can be pinned to the bar: in Bar > Layout > Pinned apps, by dropping them on it, or
+  with a right click on an app in the search. Copies of dropped shortcuts are kept in the shell's own folder and go when
+  they are unpinned. Something dragged over an open app brings its window to the front.
+- Off until you turn them on: a strip at the end of the bar that shows the desktop, a light or a drop of glass that
+  follows the pointer on glass, and the button Show desktop of the notification center and the bar.
 - Bar and panels come in several shapes, three of them glass. **Panels match the bar**
   in Bar > How it looks gives the notification center and the small panels the shape
   of the bar; turned off, they are chosen by themselves. Glass turns solid with the
@@ -489,8 +494,8 @@ Licensed under GPL-3.0.
   $name: Open apps, or the search button and window title
   $name:tr: Açık uygulamalar ya da arama düğmesi ve pencere başlığı
 - minimizedOn: every
-  $name: Minimized apps on
-  $name:tr: Küçültülen uygulamalar
+  $name: Open apps on
+  $name:tr: Açık uygulamalar nerede görünsün
   $description: With several displays. An icon goes to the main display if the bar of its own does not show the open apps.
   $description:tr: Birden fazla ekranda. Kendi ekranının çubuğunda açık uygulamalar yoksa simge ana ekrana gider.
   $options:
@@ -548,6 +553,9 @@ Licensed under GPL-3.0.
   $name:tr: Giriş dili düğmesi
   $description: Shows the language you are typing in, and あ while Japanese types kana. Click for the next language, right click to switch between あ and Latin letters. Hidden while only one language is installed.
   $description:tr: Yazdığınız dili, Japoncada kana yazılırken あ gösterir. Tıklayınca sıradaki dile geçer, sağ tık あ ile Latin harfleri arasında değiştirir. Tek dil yüklüyken görünmez.
+- showDesktop: false
+  $name: Show desktop button
+  $name:tr: Masaüstünü göster düğmesi
 - showBattery: true
   $name: Battery in the bar
   $name:tr: Çubukta pil göstergesi
@@ -589,6 +597,28 @@ Licensed under GPL-3.0.
 - screenCorners: true
   $name: Round screen corners
   $name:tr: Ekran köşelerini yuvarla
+- desktopStrip: "off"
+  $name: Strip at the end of the bar that shows the desktop
+  $name:tr: Çubuğun ucunda masaüstünü gösteren şerit
+  $options:
+  - "off": "Off"
+  - left: Left (top on a bar at the side)
+  - right: Right (bottom on a bar at the side)
+  $options:tr:
+  - "off": Kapalı
+  - left: Solda (yandaki çubukta üstte)
+  - right: Sağda (yandaki çubukta altta)
+- glassPointer: "off"
+  $name: What follows the pointer on glass
+  $name:tr: Camda imleci izleyen
+  $options:
+  - "off": Nothing
+  - light: A light
+  - lens: A drop of glass on the bar
+  $options:tr:
+  - "off": Hiçbiri
+  - light: Işık
+  - lens: Çubukta cam damlası
 - frameRate: 0
   $name: Frame rate (0 = monitor)
   $name:tr: Kare hızı (0 = monitör)
@@ -3393,7 +3423,8 @@ You chose another wallpaper in Windows, so Pebble's is off|Du hast in Windows ei
 The open apps show|Offene Apps zeigen|Les applis ouvertes montrent|Açık uygulamalarda görünenler|打开的应用显示|開いているアプリに表示|열린 앱에 표시|Las apps abiertas muestran|Le app aperte mostrano|В открытых приложениях|खुले ऐप में दिखें|Os apps abertos mostram
 Minimized windows|Minimierte Fenster|Fenêtres réduites|Küçültülen pencereler|最小化的窗口|最小化したウィンドウ|최소화한 창|Ventanas minimizadas|Finestre ridotte a icona|Свёрнутые окна|छोटी की गई विंडो|Janelas minimizadas
 All windows|Alle Fenster|Toutes les fenêtres|Tüm pencereler|所有窗口|すべてのウィンドウ|모든 창|Todas las ventanas|Tutte le finestre|Все окна|सभी विंडो|Todas as janelas
-Minimized apps on|Minimierte Apps auf|Applis réduites sur|Küçültülen uygulamalar|最小化的应用显示在|最小化したアプリの表示先|최소화한 앱 표시 위치|Apps minimizadas en|App ridotte a icona su|Свёрнутые приложения|छोटे किए ऐप कहाँ दिखें|Apps minimizados em
+Open apps on|Offene Apps auf|Applis ouvertes sur|Açık uygulamalar nerede görünsün|打开的应用显示在|開いているアプリの表示先|열린 앱 표시 위치|Apps abiertas en|App aperte su|Открытые приложения на|खुले ऐप कहाँ दिखें|Apps abertos em
+Bring to the front|In den Vordergrund|Mettre au premier plan|Öne getir|置于最前|前面に出す|앞으로 가져오기|Traer al frente|Porta in primo piano|На передний план|सामने लाएँ|Trazer para a frente
 Every display|Jeder Bildschirm|Chaque écran|Her ekranda|所有显示器|すべてのディスプレイ|모든 디스플레이|Todas las pantallas|Tutti gli schermi|На каждом экране|हर डिस्प्ले|Todas as telas
 The display where the window was|Bildschirm, auf dem das Fenster war|L'écran où était la fenêtre|Pencerenin bulunduğu ekranda|窗口所在的显示器|ウィンドウがあったディスプレイ|창이 있던 디스플레이|La pantalla donde estaba la ventana|Lo schermo dov'era la finestra|На экране, где было окно|जिस डिस्प्ले पर विंडो थी|A tela onde a janela estava
 Icons|Symbole|Icônes|Simgeler|图标|アイコン|아이콘|Iconos|Icone|Значки|आइकन|Ícones
@@ -3945,6 +3976,22 @@ Simple bar|Einfache Leiste|Barre simple|Basit çubuk|简单栏|シンプルバ�
 The other monitors show the full bar now.|Die anderen Bildschirme zeigen gerade die volle Leiste.|Les autres écrans affichent la barre complète.|Diğer monitörlerde şu an tam çubuk var.|其他显示器目前显示完整栏。|他のモニターは今フルバーです。|다른 모니터는 지금 전체 바입니다.|Los otros monitores muestran la barra completa.|Gli altri monitor mostrano la barra completa.|На других мониторах сейчас полная панель.|दूसरे मॉनिटर पर अभी पूरा बार है।|Os outros monitores mostram a barra completa.
 Use the simple bar|Einfache nutzen|Utiliser la simple|Basit çubuğu kullan|使用简单栏|シンプルを使う|간단한 바 사용|Usar la simple|Usa la semplice|Включить простую|सरल बार लगाएँ|Usar a simples
 Drag the parts to where they should be, or down to take them off the bar. The eye turns the preview that opens when you point at a part on or off.|Ziehe die Teile an ihren Platz oder nach unten, um sie von der Leiste zu nehmen. Das Auge schaltet die Vorschau beim Zeigen ein oder aus.|Glissez les éléments à leur place, ou vers le bas pour les retirer. L'œil active ou non l'aperçu au survol.|Bölümleri istediğin yere sürükle, çubuktan kaldırmak için aşağı bırak. Göz, üzerine gelince açılan önizlemeyi açar ya da kapatır.|将部件拖到所需位置，或拖到下方以从栏中移除。眼睛图标可开关指向时的预览。|部品を好きな場所へドラッグし、下に置くとバーから外れます。目のアイコンで、指したときのプレビューを切り替えます。|항목을 원하는 곳으로 끌거나 아래로 내려 바에서 빼세요. 눈 아이콘은 가리킬 때 열리는 미리보기를 켜고 끕니다.|Arrastra las partes a su sitio, o hacia abajo para quitarlas. El ojo activa o desactiva la vista previa al señalar.|Trascina le parti dove vuoi, o in basso per toglierle. L'occhio attiva o disattiva l'anteprima al passaggio.|Перетащите части на место или вниз, чтобы убрать их. Глаз включает и выключает просмотр при наведении.|हिस्सों को सही जगह खींचें, या हटाने के लिए नीचे लाएँ। आँख से पूर्वावलोकन चालू या बंद होता है।|Arraste as partes para o lugar certo, ou para baixo para tirá-las. O olho liga ou desliga a prévia ao apontar.
+Glass|Glas|Verre|Cam|玻璃|ガラス|유리|Cristal|Vetro|Стекло|काँच|Vidro
+What follows the pointer|Was dem Zeiger folgt|Ce qui suit le pointeur|İmleci izleyen|跟随指针的效果|ポインターを追うもの|포인터를 따라가는 효과|Qué sigue al puntero|Cosa segue il puntatore|Что следует за указателем|पॉइंटर के साथ क्या चले|O que segue o ponteiro
+Glow|Lichtschein|Lueur|Işık|光晕|光|빛|Resplandor|Bagliore|Свечение|चमक|Brilho
+Show desktop strip|Streifen „Desktop anzeigen“|Bande « Afficher le bureau »|Masaüstünü göster şeridi|“显示桌面”条|「デスクトップの表示」バー|바탕 화면 보기 막대|Franja «Mostrar escritorio»|Striscia «Mostra desktop»|Полоса «Показать рабочий стол»|डेस्कटॉप दिखाने की पट्टी|Faixa «Mostrar área de trabalho»
+Drop of glass|Glastropfen|Goutte de verre|Cam damlası|玻璃水滴|ガラスのしずく|유리 방울|Gota de cristal|Goccia di vetro|Капля стекла|काँच की बूँद|Gota de vidro
+Pinned apps|Angeheftete Apps|Applis épinglées|Sabitlenen uygulamalar|固定的应用|ピン留めしたアプリ|고정된 앱|Apps ancladas|App bloccate|Закреплённые приложения|पिन किए गए ऐप|Apps fixados
+Pin apps and files to the bar|Apps und Dateien an die Leiste heften|Épingler des applis et fichiers à la barre|Çubuğa uygulama ve dosya sabitle|将应用和文件固定到栏|アプリやファイルをバーにピン留め|앱과 파일을 바에 고정|Anclar apps y archivos a la barra|Blocca app e file sulla barra|Закрепить приложения и файлы на панели|ऐप और फ़ाइलें बार पर पिन करें|Fixar apps e arquivos na barra
+Pin to Pebble's bar|An Pebbles Leiste anheften|Épingler à la barre de Pebble|Pebble çubuğuna sabitle|固定到 Pebble 栏|Pebble のバーにピン留め|Pebble 바에 고정|Anclar a la barra de Pebble|Blocca sulla barra di Pebble|Закрепить на панели Pebble|Pebble के बार पर पिन करें|Fixar na barra do Pebble
+Remove from the bar|Von der Leiste entfernen|Retirer de la barre|Çubuktan kaldır|从栏上移除|バーから外す|바에서 제거|Quitar de la barra|Rimuovi dalla barra|Убрать с панели|बार से हटाएँ|Remover da barra
+New window|Neues Fenster|Nouvelle fenêtre|Yeni pencere|新窗口|新しいウィンドウ|새 창|Nueva ventana|Nuova finestra|Новое окно|नई विंडो|Nova janela
+Close all windows|Alle Fenster schließen|Fermer toutes les fenêtres|Tüm pencereleri kapat|关闭所有窗口|すべてのウィンドウを閉じる|모든 창 닫기|Cerrar todas las ventanas|Chiudi tutte le finestre|Закрыть все окна|सभी विंडो बंद करें|Fechar todas as janelas
+Choose a file|Datei wählen|Choisir un fichier|Dosya seç|选择文件|ファイルを選択|파일 선택|Elegir archivo|Scegli un file|Выбрать файл|फ़ाइल चुनें|Escolher arquivo
+Apps and shortcuts|Apps und Verknüpfungen|Applis et raccourcis|Uygulamalar ve kısayollar|应用和快捷方式|アプリとショートカット|앱과 바로 가기|Apps y accesos directos|App e collegamenti|Приложения и ярлыки|ऐप और शॉर्टकट|Apps e atalhos
+All files|Alle Dateien|Tous les fichiers|Tüm dosyalar|所有文件|すべてのファイル|모든 파일|Todos los archivos|Tutti i file|Все файлы|सभी फ़ाइलें|Todos os arquivos
+This file is no longer there|Diese Datei gibt es nicht mehr|Ce fichier n'existe plus|Bu dosya artık yerinde yok|此文件已不存在|このファイルはもうありません|이 파일이 더 이상 없습니다|Este archivo ya no existe|Questo file non c'è più|Этого файла больше нет|यह फ़ाइल अब नहीं है|Este arquivo não existe mais
+Click opens an app or brings it to the front, a right click shows more. You can also drop a file or shortcut on the bar, or right-click an app in the search.|Ein Klick öffnet eine App oder holt sie nach vorn, ein Rechtsklick zeigt mehr. Du kannst auch eine Datei oder Verknüpfung auf der Leiste ablegen oder eine App in der Suche mit rechts anklicken.|Un clic ouvre une appli ou la met au premier plan, un clic droit en montre plus. Vous pouvez aussi déposer un fichier ou un raccourci sur la barre, ou faire un clic droit sur une appli dans la recherche.|Tıklayınca uygulama açılır ya da öne gelir, sağ tık diğer seçenekleri gösterir. Bir dosyayı veya kısayolu çubuğun üstüne bırakabilir ya da aramada bir uygulamaya sağ tıklayabilirsin.|单击可打开应用或将其置于最前，右键单击显示更多。也可以将文件或快捷方式拖放到栏上，或在搜索中右键单击应用。|クリックでアプリを開くか前面に出し、右クリックでその他を表示します。ファイルやショートカットをバーにドロップしたり、検索でアプリを右クリックしたりもできます。|클릭하면 앱을 열거나 앞으로 가져오고, 오른쪽 클릭하면 더 많은 항목이 나옵니다. 파일이나 바로 가기를 바에 놓거나 검색에서 앱을 오른쪽 클릭할 수도 있습니다.|Un clic abre una app o la trae al frente; el clic derecho muestra más. También puedes soltar un archivo o acceso directo en la barra, o hacer clic derecho en una app en la búsqueda.|Un clic apre un'app o la porta in primo piano, il clic destro mostra altro. Puoi anche trascinare un file o un collegamento sulla barra, o fare clic destro su un'app nella ricerca.|Щелчок открывает приложение или выводит его вперёд, правый щелчок показывает больше. Можно также перетащить файл или ярлык на панель или щёлкнуть приложение в поиске правой кнопкой.|क्लिक से ऐप खुलता है या सामने आता है, राइट-क्लिक से और विकल्प दिखते हैं। फ़ाइल या शॉर्टकट को बार पर छोड़ भी सकते हैं, या खोज में ऐप पर राइट-क्लिक कर सकते हैं।|Um clique abre um app ou o traz para a frente; o clique direito mostra mais. Você também pode soltar um arquivo ou atalho na barra, ou clicar com o botão direito em um app na busca.
 Not on the bar|Nicht auf der Leiste|Hors de la barre|Çubukta değil|不在栏上|バーにない|바에 없음|Fuera de la barra|Fuori dalla barra|Не на панели|बार पर नहीं|Fora da barra
 On the bar|Auf der Leiste|Sur la barre|Çubukta|在栏上|バーにある|바에 있음|En la barra|Sulla barra|На панели|बार पर|Na barra
 Search and title|Suche und Titel|Recherche et titre|Arama ve başlık|搜索和标题|検索とタイトル|검색과 제목|Buscar y título|Cerca e titolo|Поиск и заголовок|खोज और शीर्षक|Busca e título
@@ -4006,7 +4053,9 @@ Change the workspace with the wheel|Das Mausrad wechselt den Arbeitsbereich|La m
 Windows and menus|Fenster und Menüs|Fenêtres et menus|Pencereler ve menüler|窗口和菜单|ウィンドウとメニュー|창과 메뉴|Ventanas y menús|Finestre e menu|Окна и меню|विंडो और मेनू|Janelas e menus
 Animate right-click menus|Rechtsklickmenüs animieren|Animer les menus contextuels|Sağ tık menüleri animasyonla açılsın|右键菜单动画|右クリックメニューをアニメーション表示|오른쪽 클릭 메뉴 애니메이션|Animar los menús contextuales|Anima i menu contestuali|Анимация контекстных меню|राइट-क्लिक मेनू एनिमेट करें|Animar menus de contexto
 Run window and emoji panel|Ausführen-Fenster und Emoji-Panel|Fenêtre Exécuter et panneau emoji|Çalıştır penceresi ve emoji paneli|运行窗口和表情面板|ファイル名を指定して実行と絵文字|실행 창과 이모지 패널|Ventana Ejecutar y emojis|Finestra Esegui ed emoji|Окно «Выполнить» и эмодзи|रन विंडो और इमोजी पैनल|Janela Executar e emojis
-Keep awake and focus timer|Wachhalten und Fokus-Timer|Veille et minuteur|Uyanık tutma ve odak zamanlayıcısı|保持唤醒和专注计时器|スリープ防止と集中タイマー|절전 방지와 집중 타이머|Mantener activo y temporizador|Resta attivo e timer|Без сна и таймер|जगाए रखना और फ़ोकस टाइमर|Manter ativo e temporizador)TR";
+Keep awake and focus timer|Wachhalten und Fokus-Timer|Veille et minuteur|Uyanık tutma ve odak zamanlayıcısı|保持唤醒和专注计时器|スリープ防止と集中タイマー|절전 방지와 집중 타이머|Mantener activo y temporizador|Resta attivo e timer|Без сна и таймер|जगाए रखना और फ़ोकस टाइमर|Manter ativo e temporizador
+Show desktop|Desktop anzeigen|Afficher le bureau|Masaüstünü göster|显示桌面|デスクトップを表示|바탕 화면 보기|Mostrar escritorio|Mostra desktop|Показать рабочий стол|डेस्कटॉप दिखाएँ|Mostrar área de trabalho
+Show or hide|Zeigen, verbergen|Afficher, masquer|Göster, gizle|显示或隐藏|表示・非表示|표시, 숨기기|Mostrar, ocultar|Mostra, nascondi|Показать, скрыть|दिखाएँ, छिपाएँ|Mostrar, ocultar)TR";
 const wchar_t* Tr(const wchar_t* english) {
     int lang = g_lang;
     if (!lang || !english || !*english) return english;
@@ -6853,6 +6902,8 @@ struct Gfx {
 #endif
     ComPtr<IDWriteInMemoryFontFileLoader> loader;
     std::map<std::tuple<std::wstring, int, int, int>, ComPtr<IDWriteTextFormat>> formats;
+    std::map<std::tuple<std::wstring, IDWriteTextFormat*, float, float, bool>, ComPtr<IDWriteTextLayout>> layouts;  // see KeptLayout; go with the formats
+    ComPtr<ID2D1StrokeStyle> round;
     std::wstring family = L"Segoe UI Variable Text";
     int iconStyle = 0;  // of kIconPacks
     bool iconFilled = false;
@@ -7039,8 +7090,18 @@ ComPtr<IDWriteTextLayout> Layout(const std::wstring& s, float size, int weight, 
     return l;
 }
 
+// Most of what is written stays the same from frame to frame, and setting it anew takes longer than drawing it.
+ComPtr<IDWriteTextLayout> KeptLayout(const std::wstring& s, float size, int weight, float maxW, float maxH, bool wrap = false) {
+    auto* f = Format(size, weight);
+    if (!f) return nullptr;
+    if (G.layouts.size() > 500) G.layouts.clear();
+    auto& l = G.layouts[{s, f, maxW, maxH, wrap}];
+    if (!l) l = Layout(s, size, weight, maxW, maxH, wrap);
+    return l;
+}
+
 float TextW(const std::wstring& s, float size, int weight = 450) {
-    auto l = Layout(s, size, weight, 10000, 200);
+    auto l = KeptLayout(s, size, weight, 10000, 200);
     DWRITE_TEXT_METRICS m{};
     if (l) l->GetMetrics(&m);
     return m.widthIncludingTrailingWhitespace;
@@ -7049,7 +7110,7 @@ float TextW(const std::wstring& s, float size, int weight = 450) {
 float TextW(const wchar_t* s, float size, int weight = 450) { return TextW(std::wstring(Tr(s)), size, weight); }
 
 float TextH(const std::wstring& s, float size, int weight, float w) {
-    auto l = Layout(s, size, weight, w, 10000, true);
+    auto l = KeptLayout(s, size, weight, w, 10000, true);
     DWRITE_TEXT_METRICS m{};
     if (l) l->GetMetrics(&m);
     return m.height;
@@ -7079,19 +7140,20 @@ void Circle(float cx, float cy, float r, Col c) {
     G.dc->FillEllipse({{cx, cy}, r, r}, G.brush.Get());
 }
 
+ID2D1StrokeStyle* RoundEnds() {
+    if (!G.round) G.factory->CreateStrokeStyle(D2D1_STROKE_STYLE_PROPERTIES{D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND}, nullptr, 0, &G.round);
+    return G.round.Get();
+}
+
 void Line(float x1, float y1, float x2, float y2, Col c, float w = 1) {
     G.brush->SetColor(c.d2d());
-    ComPtr<ID2D1StrokeStyle> st;
-    D2D1_STROKE_STYLE_PROPERTIES p{D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND};
-    G.factory->CreateStrokeStyle(p, nullptr, 0, &st);
-    G.dc->DrawLine({x1, y1}, {x2, y2}, G.brush.Get(), w, st.Get());
+    auto* st = RoundEnds();
+    G.dc->DrawLine({x1, y1}, {x2, y2}, G.brush.Get(), w, st);
 }
 
 // Circular progress like ii CircularProgress: track + arc from 12 o'clock.
 void Ring(float cx, float cy, float r, float value, Col track, Col fill, float width) {
-    ComPtr<ID2D1StrokeStyle> st;
-    D2D1_STROKE_STYLE_PROPERTIES p{D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND};
-    G.factory->CreateStrokeStyle(p, nullptr, 0, &st);
+    auto* st = RoundEnds();
     G.brush->SetColor(track.d2d());
     G.dc->DrawEllipse({{cx, cy}, r, r}, G.brush.Get(), width);
     value = std::clamp(value, 0.f, 1.f);
@@ -7112,7 +7174,7 @@ void Ring(float cx, float cy, float r, float value, Col track, Col fill, float w
     sink->EndFigure(D2D1_FIGURE_END_OPEN);
     sink->Close();
     G.brush->SetColor(fill.d2d());
-    G.dc->DrawGeometry(geo.Get(), G.brush.Get(), width, st.Get());
+    G.dc->DrawGeometry(geo.Get(), G.brush.Get(), width, st);
 }
 bool paintingRail=false;
 struct Upright {
@@ -7130,7 +7192,7 @@ struct Upright {
 void Text(const std::wstring& s, const D2D1_RECT_F& r, float size, Col c, int weight = 450, int align = 0, bool wrap = false) {
     if (s.empty() || r.right <= r.left) return;
     Upright upright((r.left+r.right)/2,(r.top+r.bottom)/2,r.right-r.left<=38 && s.size()<=4);
-    auto l = Layout(s, size, weight, r.right - r.left, r.bottom - r.top, wrap);
+    auto l = KeptLayout(s, size, weight, r.right - r.left, r.bottom - r.top, wrap);
     if (!l) return;
     l->SetTextAlignment(align == 1 ? DWRITE_TEXT_ALIGNMENT_CENTER : align == 2 ? DWRITE_TEXT_ALIGNMENT_TRAILING : DWRITE_TEXT_ALIGNMENT_LEADING);
     if (wrap) l->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR);
@@ -7166,8 +7228,13 @@ void Icon(const wchar_t* ic, float cx, float cy, float size, Col c, bool fill = 
     if (!f) return;
     G.brush->SetColor(c.d2d());
     D2D1_RECT_F r{cx - size, cy - size / 2 - 1, cx + size, cy + size / 2 + 1};
-    f->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
-    G.dc->DrawText(ic, (UINT32)wcslen(ic), f, r, G.brush.Get(), D2D1_DRAW_TEXT_OPTIONS_NONE);
+    if (G.layouts.size() > 500) G.layouts.clear();
+    auto& l = G.layouts[{ic, f, size, 0, false}];
+    if (!l) {
+        f->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+        G.dw->CreateTextLayout(ic, (UINT32)wcslen(ic), f, r.right - r.left, r.bottom - r.top, &l);
+    }
+    if (l) G.dc->DrawTextLayout({r.left, r.top}, l.Get(), G.brush.Get(), D2D1_DRAW_TEXT_OPTIONS_NONE);
 }
 
 void Image(ID2D1Bitmap* bmp, const D2D1_RECT_F& r, float radius = 0, float opacity = 1, bool cover = true) {
@@ -7209,10 +7276,50 @@ ComPtr<ID2D1Bitmap> BitmapFromHicon(HICON ic) {
     return BitmapFromWic(w.Get());
 }
 
-// HBITMAP from IShellItemImageFactory carries premultiplied-ish 32bpp alpha.
-ComPtr<ID2D1Bitmap> BitmapFromHbitmap(HBITMAP hb) {
+// The shell does not say how the pictures it gives carry their alpha. Most icons come with plain colors, and what is clear in
+// those of many packaged apps is white: taken for premultiplied, that white was added to the background as a square.
+// A color above its alpha is only possible in a plain one. Without any alpha the picture is opaque.
+WICBitmapAlphaChannelOption AlphaKind(IWICImagingFactory* wic, HBITMAP hb) {
+    ComPtr<IWICBitmap> look;
+    WICPixelFormatGUID format{};
+    UINT w = 0, h = 0;
+    if (FAILED(wic->CreateBitmapFromHBITMAP(hb, nullptr, WICBitmapUseAlpha, &look)) || FAILED(look->GetPixelFormat(&format)) ||
+        format != GUID_WICPixelFormat32bppBGRA || FAILED(look->GetSize(&w, &h)) || !w || !h) return WICBitmapUsePremultipliedAlpha;
+    std::vector<BYTE> px(size_t(w) * h * 4);
+    if (FAILED(look->CopyPixels(nullptr, w * 4, UINT(px.size()), px.data()))) return WICBitmapUsePremultipliedAlpha;
+    bool plain = false, any = false;
+    for (size_t i = 0; i < px.size(); i += 4) {
+        any |= px[i + 3] != 0;
+        plain |= std::max({px[i], px[i + 1], px[i + 2]}) > px[i + 3];
+    }
+    return !any ? WICBitmapIgnoreAlpha : plain ? WICBitmapUseAlpha : WICBitmapUsePremultipliedAlpha;
+}
+// The square around what is seen of a picture. The logo of a packaged app is made for a tile, with a wide clear margin: beside
+// the icons of other apps, which fill their place, it looked a third smaller.
+WICRect SeenSquare(IWICBitmap* look) {
+    UINT w = 0, h = 0;
+    look->GetSize(&w, &h);
+    const WICRect all{0, 0, INT(w), INT(h)};
+    std::vector<BYTE> px(size_t(w) * h * 4);
+    WICPixelFormatGUID format{};
+    if (!w || w != h || FAILED(look->GetPixelFormat(&format)) || (format != GUID_WICPixelFormat32bppBGRA && format != GUID_WICPixelFormat32bppPBGRA) ||
+        FAILED(look->CopyPixels(nullptr, w * 4, UINT(px.size()), px.data()))) return all;
+    const int n = int(w);
+    int l = n, t = n, r = -1, b = -1;
+    for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) if (px[(size_t(y) * n + x) * 4 + 3] > 16) {
+        l = std::min(l, x); r = std::max(r, x);
+        t = std::min(t, y); b = std::max(b, y);
+    }
+    const int side = std::max({r - l + 1, b - t + 1, n / 2});  // a very small sign stays small
+    if (r < 0 || side * 10 > n * 9) return all;
+    return {std::clamp((l + r + 1 - side) / 2, 0, n - side), std::clamp((t + b + 1 - side) / 2, 0, n - side), side, side};
+}
+ComPtr<ID2D1Bitmap> BitmapFromHbitmap(HBITMAP hb, bool fill = false) {
     ComPtr<IWICBitmap> w;
-    if (!hb || FAILED(G.wic->CreateBitmapFromHBITMAP(hb, nullptr, WICBitmapUsePremultipliedAlpha, &w))) return {};
+    if (!hb || FAILED(G.wic->CreateBitmapFromHBITMAP(hb, nullptr, AlphaKind(G.wic.Get(), hb), &w))) return {};
+    ComPtr<IWICBitmapClipper> part;
+    if (fill && SUCCEEDED(G.wic->CreateBitmapClipper(&part)))
+        if (const WICRect seen = SeenSquare(w.Get()); SUCCEEDED(part->Initialize(w.Get(), &seen))) return BitmapFromWic(part.Get());
     return BitmapFromWic(w.Get());
 }
 
@@ -7277,6 +7384,8 @@ struct Surface {
     bool hand = false;
     struct TrayHit { D2D1_RECT_F box; std::wstring identity; };
     std::vector<TrayHit> trayHits;
+    struct DragHit { D2D1_RECT_F box; int what; unsigned key; };  // see BarDrag
+    std::vector<DragHit> dragHits;
     float traySplit = 0;
     std::wstring movingIcon;
     Input in;
@@ -7448,6 +7557,7 @@ void DestroySurface(Surface* s) {
     s->visual.Reset();
     s->ctarget.Reset();
     s->chain.Reset();
+    if (s->hwnd && s->kind == Kind::Bar) RevokeDragDrop(s->hwnd);
     if (s->hwnd) DestroyWindow(s->hwnd);
     g_surfaces.erase(std::remove_if(g_surfaces.begin(), g_surfaces.end(), [&](auto& p) { return p.get() == s; }), g_surfaces.end());
 }
@@ -7455,6 +7565,17 @@ void DestroySurface(Surface* s) {
 Surface* g_topSurface = nullptr;  // full-screen surface that must stay above the bar (session screen)
 
 void ForceForeground(HWND h);
+
+// While the screen is being captured, all of ours stays below the pictures that cover the displays: whatever lies above one
+// of them would take the pointer there, and no area could begin on it. The lowest of the pictures, or none.
+std::set<HWND> captureOverlays;
+HWND LowestOverlay() {
+    HWND lowest = nullptr;
+    if (!captureOverlays.empty())
+        for (HWND w = GetTopWindow(nullptr); w; w = GetWindow(w, GW_HWNDNEXT))
+            if (captureOverlays.contains(w)) lowest = w;
+    return lowest;
+}
 
 // Place in screen pixels and show without activation (unless asked).
 void Place(Surface& s, RECT r, float dpi, bool activate = false) {
@@ -7466,7 +7587,8 @@ void Place(Surface& s, RECT r, float dpi, bool activate = false) {
     }
     Resize(s, r.right - r.left, r.bottom - r.top);
 #ifndef WP_TEST
-    SetWindowPos(s.hwnd, HWND_TOPMOST, r.left, r.top, r.right - r.left, r.bottom - r.top,
+    const HWND overlay = LowestOverlay();
+    SetWindowPos(s.hwnd, overlay ? overlay : HWND_TOPMOST, r.left, r.top, r.right - r.left, r.bottom - r.top,
                  (activate ? 0 : SWP_NOACTIVATE) | SWP_SHOWWINDOW);
     if (activate) ForceForeground(s.hwnd);
 #endif
@@ -7517,11 +7639,13 @@ struct Config {
     std::wstring workspaceStyle = L"icons";
     bool showResources = true, showMedia = true;
     bool showScreenshot = true, showPicker = true, showTheme = true, showRandom = true, showKeys = true, showBattery = true;
-    bool showMic = true, showVolume = true, showClipboard = true, showCalculator = true, showTerminal = true, showLanguage = true;
+    bool showMic = true, showVolume = true, showClipboard = true, showCalculator = true, showTerminal = true, showLanguage = true, showDesktop = false;
     std::wstring terminal;     // id of the terminal the bar button opens (empty: the first one found)
     bool dndSilence = true;    // the shell's do not disturb also mutes notification sounds
     std::wstring timeFormat = L"HH:mm", dateFormat = L"ddd, dd/MM";
     bool hideTaskbar = true, screenCorners = true;
+    std::wstring glassPointer = L"off";  // off, light or lens
+    std::wstring desktopStrip = L"off";  // off, left or right
     int frameRate = 0;
     std::wstring themeButton = L"random", language = L"auto";
     bool splitSearch = false;                       // search and workspaces are two screens
@@ -7540,7 +7664,7 @@ struct Config {
     bool showLeft = true, overviewBlur = true;
     bool floatingTaskbar = true;
     bool openAll = false;       // the open apps: every window, not only the minimized ones
-    bool minimizedOwn = false;  // the icon of a minimized window only on the bar of its display
+    bool minimizedOwn = false;  // the icon of an app only on the bar of the display its window is on
     bool explorerEnabled=true,explorerMotion=true;
     bool folderIcons=true,classicMenu=true,taskManager=true,copyWindow=true,terminalTheme=false;
     bool transparentMode=false,runPanel=true,trayPanel=false,explorerDialogs=true;
@@ -7553,7 +7677,7 @@ struct Config {
     std::wstring swipes[6];  // three fingers sideways, up, down, then four
 } C;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0.1r6";
+constexpr wchar_t kRelease[] = L"v1.0.1r7";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -7653,6 +7777,7 @@ void LoadConfig() {
     c.showRandom = BoolSetting(L"showRandomTheme", true);
     c.showKeys = BoolSetting(L"showKeys", true);
     c.showLanguage = BoolSetting(L"showLanguage", true);
+    c.showDesktop = BoolSetting(L"showDesktop", false);
     c.sheetKey = Trim(SettingOrEmpty(L"keysShortcut"));
     c.clipKey = Trim(SettingOrEmpty(L"clipboardShortcut"));
     c.fileSearch = BoolSetting(L"fileSearch", true);
@@ -7684,6 +7809,8 @@ void LoadConfig() {
     c.dateFormat = Setting(L"dateFormat", L"ddd, dd/MM");
     c.hideTaskbar = BoolSetting(L"hideTaskbar", true);
     c.screenCorners = BoolSetting(L"screenCorners", true);
+    c.glassPointer = Setting(L"glassPointer", L"off");
+    c.desktopStrip = Setting(L"desktopStrip", L"off");
     c.frameRate = IntSetting(L"frameRate", 0, 0, 500);
     c.overviewKey = Trim(SettingOrEmpty(L"overviewShortcut"));
     c.splitSearch = BoolSetting(L"splitSearch", false);
@@ -7725,6 +7852,7 @@ void LoadConfig() {
     G.family = C.font;
     G.iconStyle = C.iconStyle;
     G.iconFilled = C.iconFilled;
+    G.layouts.clear();
     G.formats.clear();
 }
 
@@ -9369,7 +9497,7 @@ ComPtr<ID2D1Bitmap> ShellItemIcon(const std::wstring& parsing, int size = 64) {
         bool packaged = !_wcsnicmp(parsing.c_str(), L"shell:AppsFolder", 16);
         SIIGBF flags = packaged ? SIIGBF_RESIZETOFIT : SIIGBF(SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK);
         if (SUCCEEDED(f->GetImage({size, size}, flags, &hb)) && hb) {
-            bmp = BitmapFromHbitmap(hb);
+            bmp = BitmapFromHbitmap(hb, packaged);
             DeleteObject(hb);
         }
     }
@@ -10791,7 +10919,7 @@ namespace {
 // Shell state shared by the drawing code
 // ============================================================================
 
-enum class PopKind { None, Resources, Media, Clock, Battery, Clipboard, Calculator, TaskPreview, TaskMenu, AiUsagePanel, Tray, Options };
+enum class PopKind { None, Resources, Media, Clock, Battery, Clipboard, Calculator, TaskPreview, TaskMenu, AiUsagePanel, Tray, Options, PinName, PinMenu };
 
 struct ShellState {
     AiUsage usage[AiCount];
@@ -10942,17 +11070,49 @@ void KeepOldPanel() {
 }
 struct Lens { ComPtr<ID2D1Bitmap> map, rim; ComPtr<ID2D1Effect> move, bend, mask; };
 std::map<std::tuple<int,int,int,int>, Lens> g_lenses;
+struct LensTile { ComPtr<ID2D1Bitmap> map, rim; };
+std::map<std::pair<int,int>, LensTile> g_lensTiles;
+ComPtr<ID2D1DeviceContext> g_lensDc;  // of its own: the other one may be in the middle of a layer
+void DropLens();
+void DropSheets();
 void DropGlass() {  // the device is gone, or nothing is made of glass any more
+    DropSheets();
     g_lenses.clear();
+    g_lensTiles.clear();
+    g_lensDc.Reset();
     g_shots.clear();
     g_deskBehind = g_osdShot = g_pickerShot = {};
     g_back = nullptr;
+    DropLens();
 }
 constexpr float kBend = 40, kRim = 20;
-Lens& LensFor(int w, int h, int r, float k) {  // in pixels; k of them make a unit
-    if (g_lenses.size() > 40) g_lenses.clear();
-    auto& l = g_lenses[{w, h, r, int(k * 100)}];
-    if (l.map) return l;
+// Only the rim bends, so all sizes with the same corners are the same picture, drawn out in the middle. Reckoning every
+// point anew was far too slow for a panel that changes its size with every frame. m: the part at each end that stays as it is.
+bool StretchLens(const LensTile& tile, int m, int w, int h, Lens& l) {
+    if (!g_lensDc && FAILED(G.device->CreateDeviceContext(D2D1_DEVICE_CONTEXT_OPTIONS_NONE, &g_lensDc))) return false;
+    auto& dc = g_lensDc;
+    auto make = [&](ID2D1Bitmap* from, ComPtr<ID2D1Bitmap>& into) {
+        ComPtr<ID2D1Bitmap1> to;
+        D2D1_BITMAP_PROPERTIES1 bp{{DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED}, 96, 96, D2D1_BITMAP_OPTIONS_TARGET, nullptr};
+        if (FAILED(dc->CreateBitmap({UINT(w), UINT(h)}, nullptr, 0, &bp, &to))) return false;
+        const float a = float(m), xs[] = {0, a, w - a, float(w)}, ys[] = {0, a, h - a, float(h)}, us[] = {0, a, a + 1, 2 * a + 1};
+        dc->SetTarget(to.Get());
+        dc->BeginDraw();
+        dc->SetAntialiasMode(D2D1_ANTIALIAS_MODE_ALIASED);
+        dc->SetPrimitiveBlend(D2D1_PRIMITIVE_BLEND_COPY);
+        for (int y = 0; y < 3; y++) for (int x = 0; x < 3; x++)
+            dc->DrawBitmap(from, D2D1::RectF(xs[x], ys[y], xs[x + 1], ys[y + 1]), 1, D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR, D2D1::RectF(us[x], us[y], us[x + 1], us[y + 1]));
+        const bool ok = SUCCEEDED(dc->EndDraw());
+        dc->SetTarget(nullptr);
+        if (ok) into = to;
+        return ok;
+    };
+    if (make(tile.map.Get(), l.map) && make(tile.rim.Get(), l.rim)) return true;
+    l.map.Reset();
+    l.rim.Reset();
+    return false;
+}
+void DrawLens(int w, int h, int r, float k, ComPtr<ID2D1Bitmap>& mapInto, ComPtr<ID2D1Bitmap>& rimInto) {
     std::vector<uint32_t> map(size_t(w) * h), rim(size_t(w) * h);
     for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
         const float px = x + .5f - w / 2.f, py = y + .5f - h / 2.f, qx = std::fabs(px) - (w / 2.f - r), qy = std::fabs(py) - (h / 2.f - r);
@@ -10969,8 +11129,21 @@ Lens& LensFor(int w, int h, int r, float k) {  // in pixels; k of them make a un
         rim[size_t(y) * w + x] = a << 24 | a << 16 | a << 8 | a;
     }
     D2D1_BITMAP_PROPERTIES bp{{DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED}, 96, 96};
-    G.dc->CreateBitmap({UINT(w), UINT(h)}, map.data(), w * 4, bp, &l.map);
-    G.dc->CreateBitmap({UINT(w), UINT(h)}, rim.data(), w * 4, bp, &l.rim);
+    G.dc->CreateBitmap({UINT(w), UINT(h)}, map.data(), w * 4, bp, &mapInto);
+    G.dc->CreateBitmap({UINT(w), UINT(h)}, rim.data(), w * 4, bp, &rimInto);
+}
+Lens& LensFor(int w, int h, int r, float k) {  // in pixels; k of them make a unit
+    if (g_lenses.size() > 40) g_lenses.clear();
+    auto& l = g_lenses[{w, h, r, int(k * 100)}];
+    if (l.map) return l;
+    const int m = std::max(r, int(std::ceil(kRim * k))) + 1;
+    if (w > 2 * m && h > 2 * m) {
+        if (g_lensTiles.size() > 40) g_lensTiles.clear();
+        auto& tile = g_lensTiles[{r, int(k * 100)}];
+        if (!tile.map) DrawLens(2 * m + 1, 2 * m + 1, r, k, tile.map, tile.rim);
+        if (tile.map && tile.rim && StretchLens(tile, m, w, h, l)) return l;
+    }
+    DrawLens(w, h, r, k, l.map, l.rim);
     return l;
 }
 // A point of the surface in the coordinates that are in use: the light comes from the upper left also on a bar at the side.
@@ -10986,20 +11159,139 @@ struct Lit {
     }
     D2D1_POINT_2F At(float x, float y) const { return back.TransformPoint({box.left + (box.right - box.left) * x, box.top + (box.bottom - box.top) * y}); }
 };
+// The same few courses of light come again in every frame.
+std::map<std::vector<float>, ComPtr<ID2D1GradientStopCollection>> g_stops;
+ID2D1GradientStopCollection* KeptStops(const D2D1_GRADIENT_STOP* g, size_t n) {
+    std::vector<float> key;
+    for (size_t i = 0; i < n; i++) key.insert(key.end(), {g[i].position, g[i].color.r, g[i].color.g, g[i].color.b, g[i].color.a});
+    if (g_stops.size() > 60) g_stops.clear();
+    auto& kept = g_stops[key];
+    if (!kept) G.dc->CreateGradientStopCollection(g, UINT(n), &kept);
+    return kept.Get();
+}
 void EdgeLight(const D2D1_RECT_F& r, float rad, float strength) {
-    ComPtr<ID2D1GradientStopCollection> stops;
     const float a = strength;
     D2D1_GRADIENT_STOP g[] = {{0, {1, 1, 1, a}}, {.28f, {1, 1, 1, a * .38f}}, {.55f, {1, 1, 1, a * .12f}}, {.8f, {1, 1, 1, a * .3f}}, {1, {1, 1, 1, a * .75f}}};
     ComPtr<ID2D1LinearGradientBrush> b;
     const Lit lit(r);
-    if (FAILED(G.dc->CreateGradientStopCollection(g, 5, &stops)) || FAILED(G.dc->CreateLinearGradientBrush({lit.At(.15f, 0), lit.At(.85f, 1)}, stops.Get(), &b))) return;
+    auto* stops = KeptStops(g, 5);
+    if (!stops || FAILED(G.dc->CreateLinearGradientBrush({lit.At(.15f, 0), lit.At(.85f, 1)}, stops, &b))) return;
     const float q = std::max(0.f, rad - .6f);
     G.dc->DrawRoundedRectangle({{r.left + .6f, r.top + .6f, r.right - .6f, r.bottom - .6f}, q, q}, b.Get(), 1.2f);
 }
-void GlassSheet(const D2D1_RECT_F& at, float radius) {
+// The light under the pointer. It trails a little behind, as if it went through the glass, and is brighter while a button is held.
+struct PointerLight {
+    float x=0,y=0,on=0,press=0;
+    double at=0;
+};
+PointerLight& LightOf(const Surface& s) {
+    static std::map<Kind, std::map<int, PointerLight>> all;
+    auto& l = all[s.kind][s.kind == Kind::Bar ? s.mon : 0];
+    const double now = NowMs();
+    if (now - l.at < 2) return l;  // once in a frame
+    const float dt = float(std::min(now - l.at, 100.));
+    l.at = now;
+    const bool want = s.in.inside;
+    const float x = s.in.x / s.zoom, y = s.in.y / s.zoom;
+    if (l.on < .02f || g_noAnimations) { if (want) { l.x = x; l.y = y; } }
+    else if (want) {
+        const float k = 1 - std::exp(-dt / 55);
+        l.x += (x - l.x) * k;
+        l.y += (y - l.y) * k;
+    }
+    auto go = [&](float& v, float to, float ms) {
+        v = g_noAnimations || std::abs(to - v) < .01f ? to : v + (to - v) * (1 - std::exp(-dt / ms));
+        return v != to;
+    };
+    bool moving = go(l.on, want ? 1.f : 0.f, want ? 70.f : 130.f);
+    moving |= go(l.press, want && s.in.down ? 1.f : 0.f, 60);
+    if (moving || (want && std::abs(x - l.x) + std::abs(y - l.y) > .3f)) g_frameWanted = true;
+    return l;
+}
+ComPtr<ID2D1RadialGradientBrush> LightBrush(float x, float y, float size, float strength) {
+    ComPtr<ID2D1GradientStopCollection> stops;
+    ComPtr<ID2D1RadialGradientBrush> b;
+    const Col c = T.dark ? Mix(Col{1, 1, 1, 1}, T.primary, .8f) : Col{1, 1, 1, 1};
+    D2D1_GRADIENT_STOP g[] = {{0, {c.r, c.g, c.b, strength}}, {.35f, {c.r, c.g, c.b, strength * .55f}}, {.7f, {c.r, c.g, c.b, strength * .14f}}, {1, {c.r, c.g, c.b, 0}}};
+    if (SUCCEEDED(G.dc->CreateGradientStopCollection(g, 4, &stops))) G.dc->CreateRadialGradientBrush({{x, y}, {0, 0}, size, size}, stops.Get(), &b);
+    return b;
+}
+bool LensWanted() { return C.glassPointer == L"lens" && IsGlass(C.barLook); }
+bool g_dropPass = false;              // the bar is drawn a second time, for what is seen through the drop
+D2D1_RECT_F g_dropArea{};             // of the bar, what is needed for that
+std::vector<D2D1_RECT_F> g_panes;     // the pieces of glass of the bar
+// A piece of glass on the bar looks the same until something about it changes, so it is made once and kept as a picture.
+std::map<std::vector<double>, ComPtr<ID2D1Bitmap>> g_sheets;
+ComPtr<ID2D1DeviceContext> g_sheetDc;
+POINT g_sheetAt{};         // where the picture that is being made lies on its surface, in pixels
+bool g_sheetMade = false;  // one is being made
+void GlassSheet(const D2D1_RECT_F& given, float radius);
+bool KeptSheet(const D2D1_RECT_F& given, const D2D1_RECT_F& r, float radius) {
+    if (g_sheetMade || !g_cur || g_cur->kind != Kind::Bar || !g_back || !g_back->soft) return false;
+    const auto& s = *g_cur;
+    const float k = s.S(), edge = 9;  // the room for its shadow
+    const Lit seen(r);
+    const int left = std::max(0, int(std::floor((seen.box.left - edge) * k))), top = std::max(0, int(std::floor((seen.box.top - edge) * k)));
+    const int right = std::min(s.pw, int(std::ceil((seen.box.right + edge) * k))), bottom = std::min(s.ph, int(std::ceil((seen.box.bottom + edge) * k)));
+    if (right <= left || bottom <= top) return false;
+    const auto& t = seen.there;
+    const Col c = T.primaryContainer;
+    const std::vector<double> key{double(s.mon), s.dpi, double(s.rc.left), double(s.rc.top), double(left), double(top), double(right), double(bottom),
+        r.left, r.top, r.right, r.bottom, radius, t._11, t._12, t._21, t._22, t._31, t._32, double(T.dark), c.r, c.g, c.b,
+        double(g_back->version), double((UINT_PTR)g_back->soft.Get()), double((UINT_PTR)g_back->clear.Get()), double(g_back->at.left), double(g_back->at.top)};
+    if (g_sheets.size() > 60) g_sheets.clear();
+    auto& kept = g_sheets[key];
+    if (!kept) {
+        if (!g_sheetDc && FAILED(G.device->CreateDeviceContext(D2D1_DEVICE_CONTEXT_OPTIONS_NONE, &g_sheetDc))) return false;
+        ComPtr<ID2D1Bitmap1> to;
+        D2D1_BITMAP_PROPERTIES1 bp{{DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED}, s.dpi, s.dpi, D2D1_BITMAP_OPTIONS_TARGET, nullptr};
+        if (FAILED(g_sheetDc->CreateBitmap({UINT(right - left), UINT(bottom - top)}, nullptr, 0, &bp, &to))) return false;
+        G.dc.Swap(g_sheetDc);
+        g_sheetAt = {left, top};
+        g_sheetMade = true;
+        G.dc->SetTarget(to.Get());
+        G.dc->SetDpi(s.dpi, s.dpi);
+        G.dc->BeginDraw();
+        G.dc->Clear({0, 0, 0, 0});
+        G.dc->SetTransform(t * D2D1::Matrix3x2F::Translation(-left / k, -top / k));
+        GlassSheet(given, radius);
+        const bool ok = SUCCEEDED(G.dc->EndDraw());
+        G.dc->SetTarget(nullptr);
+        g_sheetMade = false;
+        g_sheetAt = {};
+        G.dc.Swap(g_sheetDc);
+        if (!ok) return false;
+        kept = to;
+    }
+    G.dc->SetTransform(D2D1::Matrix3x2F::Identity());
+    G.dc->DrawBitmap(kept.Get(), D2D1::RectF(left / k, top / k, right / k, bottom / k), 1, D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR);
+    G.dc->SetTransform(t);
+    return true;
+}
+void GlassSheet(const D2D1_RECT_F& given, float radius) {
+    D2D1_RECT_F at = given;
+    // Only what the pointer is on or near is lit. A pill of the bar also swells a little towards it.
+    PointerLight light;
+    float near_ = 0;
+    if (g_sheetMade) {}  // all of it, and without the pointer
+    else if (g_cur && g_cur->kind == Kind::Bar && LensWanted()) {
+        const Lit seen(at);
+        if (!g_dropPass) g_panes.push_back(seen.box);
+        else if (seen.box.right < g_dropArea.left || seen.box.left > g_dropArea.right || seen.box.bottom < g_dropArea.top || seen.box.top > g_dropArea.bottom) return;
+    } else if (C.glassPointer != L"off" && g_cur && (g_cur->kind == Kind::Bar || g_cur->kind == Kind::Popup || g_cur->kind == Kind::Sidebar)) {
+        light = LightOf(*g_cur);
+        const float dx = std::max({at.left - light.x, light.x - at.right, 0.f}), dy = std::max({at.top - light.y, light.y - at.bottom, 0.f});
+        near_ = light.on * std::clamp(1 - std::hypot(dx, dy) / 46, 0.f, 1.f);
+        if (g_cur->kind == Kind::Bar && C.barLook == L"pillsGlass") {
+            const float grow = (1.6f - .8f * light.press) * light.on * std::clamp(1 - std::hypot(dx, dy) / 8, 0.f, 1.f), k = 1 / g_cur->S();
+            const float g = std::round(grow / k) * k;
+            at = {at.left - g, at.top - g, at.right + g, at.bottom + g};
+        }
+    }
     const D2D1_RECT_F r{std::round(at.left), std::round(at.top), std::round(at.right), std::round(at.bottom)};
     const float w = r.right - r.left, h = r.bottom - r.top;
     if (w < 4 || h < 4) return;
+    if (near_ <= .01f && KeptSheet(at, r, radius)) return;
     const float rad = std::min(radius, std::min(w, h) / 2);
     for (int i = 6; i >= 1; i--) Stroke(R(r.left - i, r.top - i + 2, w + 2 * i, h + 2 * i), rad + i, Col{0, 0, 0, (T.dark ? .05f : .028f) * (7 - i) / 3}, 1.6f);
     ComPtr<ID2D1RoundedRectangleGeometry> shape;
@@ -11012,7 +11304,7 @@ void GlassSheet(const D2D1_RECT_F& at, float radius) {
         D2D1::Matrix3x2F there;
         G.dc->GetTransform(&there);
         const float px = 1 / g_cur->S();
-        const auto place = D2D1::Matrix3x2F::Translation(float(g_back->at.left - g_cur->rc.left), float(g_back->at.top - g_cur->rc.top)) * D2D1::Matrix3x2F::Scale(px, px);
+        const auto place = D2D1::Matrix3x2F::Translation(float(g_back->at.left - g_cur->rc.left - g_sheetAt.x), float(g_back->at.top - g_cur->rc.top - g_sheetAt.y)) * D2D1::Matrix3x2F::Scale(px, px);
         const auto size = g_back->soft->GetSize();
         G.dc->SetTransform(D2D1::Matrix3x2F::Scale(8, 8) * place);
         G.dc->DrawBitmap(g_back->soft.Get(), D2D1::RectF(0, 0, size.width, size.height), 1, D2D1_INTERPOLATION_MODE_CUBIC);
@@ -11042,7 +11334,7 @@ void GlassSheet(const D2D1_RECT_F& at, float radius) {
             G.dc->SetDpi(96, 96);
             G.dc->SetTransform(D2D1::Matrix3x2F::Identity());
             l.move->SetInput(0, g_back->clear.Get());
-            l.move->SetValue(D2D1_2DAFFINETRANSFORM_PROP_TRANSFORM_MATRIX, D2D1::Matrix3x2F::Scale(4, 4) * D2D1::Matrix3x2F::Translation(float(g_back->at.left - g_cur->rc.left - left), float(g_back->at.top - g_cur->rc.top - top)));
+            l.move->SetValue(D2D1_2DAFFINETRANSFORM_PROP_TRANSFORM_MATRIX, D2D1::Matrix3x2F::Scale(4, 4) * D2D1::Matrix3x2F::Translation(float(g_back->at.left - g_cur->rc.left - g_sheetAt.x - left), float(g_back->at.top - g_cur->rc.top - g_sheetAt.y - top)));
             G.dc->DrawImage(l.mask.Get(), D2D1::Point2F(float(left), float(top)), D2D1::RectF(0, 0, float(wide), float(high)));
             l.move->SetInput(0, nullptr);  // it must not keep the picture
             G.dc->SetDpi(g_cur->dpi, g_cur->dpi);
@@ -11054,17 +11346,34 @@ void GlassSheet(const D2D1_RECT_F& at, float radius) {
         Fill(r, 0, tint.alpha(!T.dark ? .60f : brief ? .64f : .42f));
     } else Fill(r, 0, T.background);
     {  // light from above
-        ComPtr<ID2D1GradientStopCollection> stops;
         D2D1_GRADIENT_STOP g[] = {{0, {1, 1, 1, T.dark ? .13f : .30f}}, {1, {1, 1, 1, 0}}};
         ComPtr<ID2D1LinearGradientBrush> b;
         const Lit lit(r);
         const float high = lit.box.bottom - lit.box.top;
-        if (SUCCEEDED(G.dc->CreateGradientStopCollection(g, 2, &stops)) &&
-            SUCCEEDED(G.dc->CreateLinearGradientBrush({lit.At(0, 0), lit.At(0, std::min(.6f, 90.f / std::max(1.f, high)))}, stops.Get(), &b))) G.dc->FillRectangle(r, b.Get());
+        if (auto* stops = KeptStops(g, 2); stops &&
+            SUCCEEDED(G.dc->CreateLinearGradientBrush({lit.At(0, 0), lit.At(0, std::min(.6f, 90.f / std::max(1.f, high)))}, stops, &b))) G.dc->FillRectangle(r, b.Get());
     }
+    const float size = g_cur && g_cur->kind == Kind::Bar ? 95.f : 190.f;
+    if (near_ > .01f)
+        if (auto b = LightBrush(light.x, light.y, size, near_ * ((T.dark ? .29f : .55f) + .15f * light.press))) G.dc->FillRectangle(r, b.Get());
     G.dc->PopLayer();
     if (!T.dark) Stroke(r, rad, Col{.1f, .12f, .2f, .10f});
     EdgeLight(r, rad, T.dark ? .62f : .95f);
+    if (near_ > .01f)  // the edge catches more of it than the pane
+        if (auto b = LightBrush(light.x, light.y, size * .8f, near_ * .95f)) {
+            const float q = std::max(0.f, rad - .7f);
+            G.dc->DrawRoundedRectangle({{r.left + .7f, r.top + .7f, r.right - .7f, r.bottom - .7f}, q, q}, b.Get(), 1.5f);
+        }
+}
+void DropSheets() {
+    g_sheets.clear();
+    g_stops.clear();
+    g_sheetDc.Reset();
+}
+// Through the drop everything that is written has the accent color, in a strong shade.
+Col DropInk() {
+    const Lch l = ToLch(T.primary);
+    return l.c < 8 ? T.primary : Tone(l.h, std::max(l.c, 52.), T.dark ? 82 : 44);
 }
 // The colors on glass: parts of a sheet are light veils, what is written on it has more contrast.
 struct OnGlass {
@@ -11073,7 +11382,7 @@ struct OnGlass {
     OnGlass(bool glass) : on(glass) {
         if (!on) return;
         was = T;
-        const Col veil{1, 1, 1, 1}, ink = T.dark ? Col{1, 1, 1, 1} : Col{.055f, .06f, .09f, 1};
+        const Col veil{1, 1, 1, 1}, ink = g_dropPass ? DropInk() : T.dark ? Col{1, 1, 1, 1} : Col{.055f, .06f, .09f, 1};
         T.layer1 = veil.alpha(T.dark ? .085f : .38f);
         T.layer2 = veil.alpha(T.dark ? .11f : .46f);
         T.layer3 = veil.alpha(T.dark ? .16f : .60f);
@@ -11089,6 +11398,193 @@ struct OnGlass {
     }
     ~OnGlass() { if (on) T = was; }
 };
+// ---- a drop of glass that glides over the bar with the pointer
+// What is below it is drawn once more, in the accent color, and bent like by a thick lens: a little larger in the middle,
+// from far inside at the edge. Each color bends differently, so the edge shows all of them.
+// Each piece of glass of the bar has its own, which never leaves it: at the end it stops, and the next piece gets the next one.
+struct GlassDrop { float at = 0, speed = 0, on = 0, press = 0; double when = 0; D2D1_RECT_F home{}, box{}; };
+std::map<int, std::map<int, GlassDrop>> g_drops;  // by display and piece
+struct DropShape { ComPtr<ID2D1Bitmap> map, mask; };
+std::map<std::pair<int, int>, DropShape> g_dropShapes;
+struct {
+    ComPtr<ID2D1Bitmap1> source;
+    ComPtr<ID2D1Effect> move, bend[3], channel[3], sum, mask;
+} g_dropFx;
+void DropLens() {
+    g_dropShapes.clear();
+    g_dropFx = {};
+    g_drops.clear();
+}
+constexpr float kDropReach = 30;      // how far the edge looks inside, at most
+DropShape& DropShapeFor(int w, int h, float k, bool upright) {
+    if (g_dropShapes.size() > 60) g_dropShapes.clear();
+    auto& d = g_dropShapes[{w, h}];
+    if (d.map) return d;
+    std::vector<uint32_t> map(size_t(w) * h), mask(size_t(w) * h);
+    const float r = std::min(w, h) / 2.f, zone = r * .62f, reach = kDropReach * k;
+    for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+        const float px = x + .5f - w / 2.f, py = y + .5f - h / 2.f, qx = std::max(0.f, std::fabs(px) - (w / 2.f - r)), qy = std::max(0.f, std::fabs(py) - (h / 2.f - r));
+        const float away = std::hypot(qx, qy), d = r - away;  // how far inside
+        float nx = away > .01f ? qx / away : 0, ny = away > .01f ? qy / away : 0;
+        if (px < 0) nx = -nx;
+        if (py < 0) ny = -ny;
+        const float t = std::clamp(1 - d / zone, 0.f, 1.f), bent = t * t * t;
+        const float along = upright ? std::fabs(ny) : std::fabs(nx);   // the round ends bend more than the long sides
+        const float far_ = r * (.40f + .42f * along) * bent;
+        const float grow = .09f * (1 - bent);                         // larger in the middle
+        const float dx = -nx * far_ - px * grow, dy = -ny * far_ - py * grow;
+        auto byte = [](float v) { return uint32_t(std::clamp(std::lround(v * 255), 0l, 255l)); };
+        map[size_t(y) * w + x] = 0xff000000 | byte(.5f + dx / (2 * reach)) << 16 | byte(.5f + dy / (2 * reach)) << 8;
+        const uint32_t a = byte(std::clamp(d + .5f, 0.f, 1.f));
+        mask[size_t(y) * w + x] = a << 24 | a << 16 | a << 8 | a;
+    }
+    D2D1_BITMAP_PROPERTIES bp{{DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED}, 96, 96};
+    G.dc->CreateBitmap({UINT(w), UINT(h)}, map.data(), w * 4, bp, &d.map);
+    G.dc->CreateBitmap({UINT(w), UINT(h)}, mask.data(), w * 4, bp, &d.mask);
+    return d;
+}
+bool MakeDropFx(const Surface& s) {
+    auto& f = g_dropFx;
+    if (f.source) if (auto size = f.source->GetPixelSize(); size.width != UINT(s.pw) || size.height != UINT(s.ph)) f.source.Reset();
+    if (!f.source) {
+        D2D1_BITMAP_PROPERTIES1 bp{{DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED}, 96, 96, D2D1_BITMAP_OPTIONS_TARGET, nullptr};
+        if (FAILED(G.dc->CreateBitmap({UINT(s.pw), UINT(s.ph)}, nullptr, 0, &bp, &f.source))) return false;
+    }
+    if (f.mask) return true;
+    ComPtr<ID2D1Effect> mask;
+    if (FAILED(G.dc->CreateEffect(CLSID_D2D12DAffineTransform, &f.move)) || FAILED(G.dc->CreateEffect(CLSID_D2D1Composite, &f.sum)) || FAILED(G.dc->CreateEffect(CLSID_D2D1AlphaMask, &mask))) return false;
+    f.move->SetValue(D2D1_2DAFFINETRANSFORM_PROP_BORDER_MODE, D2D1_BORDER_MODE_HARD);
+    f.sum->SetInputCount(3);
+    f.sum->SetValue(D2D1_COMPOSITE_PROP_MODE, D2D1_COMPOSITE_MODE_PLUS);
+    for (int i = 0; i < 3; i++) {
+        if (FAILED(G.dc->CreateEffect(CLSID_D2D1DisplacementMap, &f.bend[i])) || FAILED(G.dc->CreateEffect(CLSID_D2D1ColorMatrix, &f.channel[i]))) return false;
+        f.bend[i]->SetInputEffect(0, f.move.Get());
+        f.bend[i]->SetValue(D2D1_DISPLACEMENTMAP_PROP_X_CHANNEL_SELECT, D2D1_CHANNEL_SELECTOR_R);
+        f.bend[i]->SetValue(D2D1_DISPLACEMENTMAP_PROP_Y_CHANNEL_SELECT, D2D1_CHANNEL_SELECTOR_G);
+        D2D1_MATRIX_5X4_F only{};
+        only.m[i][i] = 1;
+        only.m[3][3] = 1;
+        f.channel[i]->SetInputEffect(0, f.bend[i].Get());
+        f.channel[i]->SetValue(D2D1_COLORMATRIX_PROP_COLOR_MATRIX, only);
+        f.sum->SetInputEffect(i, f.channel[i].Get());
+    }
+    mask->SetInputEffect(0, f.sum.Get());
+    f.mask = mask;
+    return true;
+}
+void DrawBar(Surface& s);
+void DrawOneDrop(Surface& s, GlassDrop& d, bool over, const D2D1_RECT_F* clip) {
+    const bool side = Vertical();
+    const double now = NowMs();
+    const float dt = float(std::clamp(now - d.when, 0., 50.)) / 1000;
+    d.when = now;
+    // its place: the piece of glass, less a thin edge that stays free around it
+    constexpr float free = 1.5f;
+    const D2D1_RECT_F home{std::max(d.home.left, 0.f) + free, std::max(d.home.top, 0.f) + free, std::min(d.home.right, s.W()) - free, std::min(d.home.bottom, s.H()) - free};
+    const float from = side ? home.top : home.left, to = side ? home.bottom : home.right, middle = side ? (home.left + home.right) / 2 : (home.top + home.bottom) / 2;
+    const float across = std::min(side ? home.right - home.left : home.bottom - home.top, 36.f), length = to - from;
+    if (across < 8 || length < 8) return;
+    // drawn out by its speed, like a drop, and flatter while a button is held
+    const float pull = std::min(1.f, std::abs(d.speed) / 1500), size = .7f + .3f * d.on;
+    const float tall = across * size * (1 - .06f * pull - .05f * d.press), wide = std::max(tall, std::min(length, across * 1.4f * size * (1 + .3f * pull + .06f * d.press)));
+    const float low = from + wide / 2, high = std::max(low, to - wide / 2), want = std::clamp(side ? s.in.y : s.in.x, low, high);
+    if (d.on < .03f && over) { d.at = want; d.speed = 0; }
+    auto go = [&](float& v, float to_, float slow) {
+        v = g_noAnimations || std::abs(to_ - v) < .008f ? to_ : v + (to_ - v) * (1 - std::exp(-dt / slow));
+        return v != to_;
+    };
+    bool moving = go(d.on, over ? 1.f : 0.f, over ? .07f : .06f);
+    moving |= go(d.press, over && s.in.down ? 1.f : 0.f, .06f);
+    if (over) {  // a spring without overshoot
+        constexpr float stiff = 26;
+        const float a = d.at - want, b = d.speed + stiff * a, fade = std::exp(-stiff * dt);
+        d.at = want + (a + b * dt) * fade;
+        d.speed = (b - stiff * (a + b * dt)) * fade;
+        if (g_noAnimations || (std::abs(d.at - want) < .25f && std::abs(d.speed) < 4)) { d.at = want; d.speed = 0; }
+        else moving = true;
+    } else d.speed = 0;
+    if (moving) g_frameWanted = true;
+    if (d.on < .02f || !g_back || !MakeDropFx(s)) return;
+    const float k = s.S(), at = std::clamp(d.at, low, high);
+    const int w = std::max(6, int((side ? tall : wide) * k / 2) * 2), h = std::max(6, int((side ? wide : tall) * k / 2) * 2);
+    const int left = int(std::lround((side ? middle : at) * k)) - w / 2, top = int(std::lround((side ? at : middle) * k)) - h / 2;
+    d.box = {left / k, top / k, (left + w) / k, (top + h) / k};
+    const float room = kDropReach + 14;
+    g_dropArea = {left / k - room, top / k - room, (left + w) / k + room, (top + h) / k + room};
+    // below it: the desktop, and the bar with its writing in the accent color
+    auto& f = g_dropFx;
+    ComPtr<ID2D1Image> screen;
+    G.dc->GetTarget(&screen);
+    G.dc->SetTarget(f.source.Get());
+    G.dc->SetTransform(D2D1::Matrix3x2F::Identity());
+    G.dc->PushAxisAlignedClip(g_dropArea, D2D1_ANTIALIAS_MODE_ALIASED);
+    G.dc->Clear(T.background.d2d());
+    if (g_back->clear) {
+        const auto pic = g_back->clear->GetSize();
+        G.dc->SetTransform(D2D1::Matrix3x2F::Scale(4 / k, 4 / k) * D2D1::Matrix3x2F::Translation((g_back->at.left - s.rc.left) / k, (g_back->at.top - s.rc.top) / k));
+        G.dc->DrawBitmap(g_back->clear.Get(), D2D1::RectF(0, 0, pic.width, pic.height), 1, D2D1_INTERPOLATION_MODE_LINEAR);
+        G.dc->SetTransform(D2D1::Matrix3x2F::Identity());
+    }
+    g_dropPass = true;
+    DrawBar(s);
+    g_dropPass = false;
+    G.dc->SetTransform(D2D1::Matrix3x2F::Identity());
+    G.dc->PopAxisAlignedClip();
+    G.dc->Flush();  // else the lens now and then takes its picture before all of it is there
+    G.dc->SetTarget(screen.Get());
+    if (clip) G.dc->PushAxisAlignedClip(*clip, D2D1_ANTIALIAS_MODE_ALIASED);
+    const float show = std::min(1.f, d.on * 1.25f), rx = std::min(w, h) / 2.f / k;
+    const D2D1_RECT_F r{left / k, top / k, (left + w) / k, (top + h) / k};
+    Stroke(R(r.left - .5f, r.top - .5f, r.right - r.left + 1, r.bottom - r.top + 1), rx + .5f, Col{0, 0, 0, .16f * show}, 1);  // no shadow: it would fall outside its glass
+    auto& shape = DropShapeFor(w, h, k, side);
+    ComPtr<ID2D1Layer> layer;
+    G.dc->CreateLayer(&layer);
+    G.dc->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1::IdentityMatrix(), show), layer.Get());
+    if (shape.map && shape.mask) {
+        constexpr float each[] = {.80f, 1.f, 1.22f};  // red bends least, blue most
+        f.move->SetInput(0, f.source.Get());
+        f.move->SetValue(D2D1_2DAFFINETRANSFORM_PROP_TRANSFORM_MATRIX, D2D1::Matrix3x2F::Translation(float(-left), float(-top)));
+        for (int i = 0; i < 3; i++) {
+            f.bend[i]->SetInput(1, shape.map.Get());
+            f.bend[i]->SetValue(D2D1_DISPLACEMENTMAP_PROP_SCALE, 2 * kDropReach * k * each[i]);
+        }
+        f.mask->SetInput(1, shape.mask.Get());
+        G.dc->SetDpi(96, 96);
+        G.dc->DrawImage(f.mask.Get(), D2D1::Point2F(float(left), float(top)), D2D1::RectF(0, 0, float(w), float(h)));
+        G.dc->SetDpi(s.dpi, s.dpi);
+        f.move->SetInput(0, nullptr);
+    }
+    // the light it collects: all colors in the middle of the long sides, white on the rim
+    auto rim = [&](float inside, float width, std::initializer_list<D2D1_GRADIENT_STOP> g) {
+        ComPtr<ID2D1LinearGradientBrush> b;
+        auto* stops = KeptStops(g.begin(), g.size());
+        if (!stops) return;
+        const auto a = side ? D2D1::Point2F(r.left, r.top) : D2D1::Point2F(r.left, r.top), z = side ? D2D1::Point2F(r.left, r.bottom) : D2D1::Point2F(r.right, r.top);
+        if (FAILED(G.dc->CreateLinearGradientBrush({a, z}, stops, &b))) return;
+        const float q = std::max(0.f, rx - inside);
+        G.dc->DrawRoundedRectangle({{r.left + inside, r.top + inside, r.right - inside, r.bottom - inside}, q, q}, b.Get(), width);
+    };
+    const float glow = T.dark ? 1.f : .8f;
+    rim(1.6f, 1.8f, {{.16f, {1, .25f, .2f, 0}}, {.30f, {1, .45f, .15f, .38f * glow}}, {.41f, {1, .95f, .35f, .48f * glow}}, {.50f, {1, 1, 1, .66f * glow}}, {.59f, {.35f, .95f, 1, .48f * glow}}, {.70f, {.35f, .4f, 1, .38f * glow}}, {.84f, {.6f, .2f, 1, 0}}});
+    rim(.7f, 1.2f, {{0, {1, 1, 1, .55f}}, {.25f, {1, 1, 1, .30f}}, {.5f, {1, 1, 1, .75f}}, {.75f, {1, 1, 1, .30f}}, {1, {1, 1, 1, .55f}}});
+    Stroke(r, rx, Col{0, 0, 0, T.dark ? .30f : .16f}, .8f);
+    G.dc->PopLayer();
+    if (clip) G.dc->PopAxisAlignedClip();
+}
+// After the bar has been drawn, on top of it. clip: the part of a bar that hides itself which can be seen.
+void DrawDrops(Surface& s, const D2D1_RECT_F* clip) {
+    const auto panes = g_panes;
+    auto& drops = g_drops[s.mon];
+    int on = -1;
+    if (s.in.inside) for (int i = 0; i < (int)panes.size() && on < 0; i++)
+        if (Vertical() ? s.in.y >= panes[i].top && s.in.y < panes[i].bottom : s.in.x >= panes[i].left && s.in.x < panes[i].right) on = i;
+    if (on >= 0) drops[on];
+    std::erase_if(drops, [&](auto& d) { return d.first >= (int)panes.size() || (d.first != on && d.second.on < .02f); });
+    for (auto& [i, d] : drops) {
+        d.home = panes[i];
+        DrawOneDrop(s, d, i == on, clip);
+    }
+}
 // The parts of the side panel stand alone in some shapes, without a panel behind them.
 bool Apart() { return C.panelLook == L"pills" || C.panelLook == L"simplePills" || C.panelLook == L"pillsGlass" || C.panelLook == L"transparent"; }
 std::vector<D2D1_RECT_F> g_cards;  // those of this frame
@@ -11451,7 +11947,7 @@ void SetDnd(bool on) {
 }
 
 // A bar button's panel (clipboard, calculator): opens pinned under the button, a second click closes it.
-enum OptionKind { OptNone, OptBluetooth, OptMic, OptAwake, OptNight, OptTheme };
+enum OptionKind { OptNone, OptBluetooth, OptMic, OptAwake, OptNight, OptTheme, OptDesktop };
 int g_optPopup = OptNone;  // what the option pop-up shows
 void OpenOptionPopup(int kind, int mon, D2D1_RECT_F anchor);
 void DrawOptionPopup(D2D1_RECT_F box);
@@ -11644,12 +12140,12 @@ void DrawWorkspaces(Surface& s, float x, float top, float h, std::vector<const W
 
 void DirtyBars();
 // Stable IDs are also used by the persisted left | middle | right order.
-enum BarPart { BTasks, BAi, BStats, BMusic, BSpaces, BClock, BTools, BPower, BTray, BStatus, BCount };
+enum BarPart { BTasks, BAi, BStats, BMusic, BSpaces, BClock, BTools, BPower, BTray, BStatus, BPinned, BCount };
 struct BarOrder {
     std::vector<int> zone[3];
     bool operator==(const BarOrder&) const = default;
 };
-BarOrder DefaultOrder() { return {{{BTasks},{BAi,BStats,BMusic,BSpaces,BClock,BTools,BPower},{BTray,BStatus}}}; }
+BarOrder DefaultOrder() { return {{{BPinned,BTasks},{BAi,BStats,BMusic,BSpaces,BClock,BTools,BPower},{BTray,BStatus}}}; }
 BarOrder barOrder=DefaultOrder();
 // The simple bar of the other displays has a layout of its own, with only the parts that are on it.
 BarOrder SimpleOrder() { return {{{},{BSpaces,BClock},{BStatus}}}; }
@@ -11661,7 +12157,7 @@ constexpr QuickInfo kQuick[]={{L"showScreenshot",L"Screenshot",ic::screenshot_re
     {L"showClipboard",L"Clipboard history",ic::content_paste},{L"showCalculator",L"Calculator",ic::calculate},{L"showTerminal",L"Terminal",ic::terminal},
     {L"showMic",L"Microphone",ic::mic},{L"showVolume",L"Volume",ic::volume_up},{L"showTheme",L"Dark / light",ic::light_mode},
     {L"showRandomTheme",L"Change colors",ic::palette},{L"showKeys",L"Shortcut list",ic::keyboard},
-    {L"showLanguage",L"Input language",ic::language}};
+    {L"showLanguage",L"Input language",ic::language},{L"showDesktop",L"Show desktop",ic::desktop_windows}};
 constexpr int QuickCount=ARRAYSIZE(kQuick);
 bool OnMainBar(int part) {
     switch (part) {
@@ -11679,14 +12175,14 @@ bool OnSimpleBar(int part) {
 bool PartOn(int part,int mon) { return SimpleBar(mon)?OnSimpleBar(part):OnMainBar(part); }
 bool AnyBar(int part) { return OnMainBar(part) || (C.secondaryBar==L"simple" && OnSimpleBar(part)); }
 unsigned MainTools() {
-    const bool on[QuickCount]={C.showScreenshot,C.showPicker,C.showClipboard,C.showCalculator,C.showTerminal,C.showMic,C.showVolume,C.showTheme,C.showRandom,C.showKeys,C.showLanguage};
+    const bool on[QuickCount]={C.showScreenshot,C.showPicker,C.showClipboard,C.showCalculator,C.showTerminal,C.showMic,C.showVolume,C.showTheme,C.showRandom,C.showKeys,C.showLanguage,C.showDesktop};
     unsigned bits=0;
     for (int i=0;i<QuickCount;++i) bits|=unsigned(on[i])<<i;
     return bits;
 }
 unsigned ToolsOn(bool simple) { return simple && simpleTools>=0?unsigned(simpleTools):MainTools(); }
 // The language of the window that is typed in, from InputMain. kana: Japanese is typing あ, not Latin letters.
-constexpr int QuickLanguage=QuickCount-1;
+constexpr int QuickLanguage=10;
 struct InputLanguage {
     std::wstring label;
     bool several=false,kana=false;
@@ -11737,20 +12233,22 @@ bool BitsOf(const std::wstring& s,int count,unsigned& bits) {
     bits=b;
     return true;
 }
-constexpr unsigned kNoSetting=1u<<BSpaces|1u<<BClock|1u<<BTools|1u<<BTray|1u<<BStatus;
+constexpr unsigned kNoSetting=1u<<BSpaces|1u<<BClock|1u<<BTools|1u<<BTray|1u<<BStatus|1u<<BPinned;
+// All parts, each once. An order from before there were pinned apps gets them first on the left side.
+bool ReadOrder(const std::wstring& value,BarOrder& out) {
+    BarOrder result;
+    if (!DecodeParts(value,result)) return false;
+    size_t count=0;
+    bool pinned=false;
+    for (auto& z:result.zone) { count+=z.size(); pinned|=std::find(z.begin(),z.end(),BPinned)!=z.end(); }
+    if (!pinned) { result.zone[0].insert(result.zone[0].begin(),BPinned); ++count; }
+    if (count!=BCount) return false;
+    out=result;
+    return true;
+}
 BarOrder DecodeOrder(const std::wstring& value) {
     BarOrder result;
-    bool seen[BCount]{};
-    int z=0,count=0;
-    for (wchar_t ch:value) {
-        if (ch==L'|') { if (++z>2) return DefaultOrder(); continue; }
-        int part=ch-L'A';
-        if (part<0 || part>=BCount || seen[part]) return DefaultOrder();
-        seen[part]=true;
-        result.zone[z].push_back(part);
-        ++count;
-    }
-    return z==2 && count==BCount?result:DefaultOrder();
+    return ReadOrder(value,result)?result:DefaultOrder();
 }
 void LoadBarOrder() {
     wchar_t value[64]{};
@@ -11829,6 +12327,11 @@ struct BarPlan {
         }
         trim(BTasks,tasks?44.f:46.f);
         trim(BMusic,66);
+        trim(BPinned,44);
+        if (w[BPinned]>0) {  // whole icons, the wheel reaches the others
+            float whole=10+34*std::floor((w[BPinned]-10+.01f)/34);
+            total-=w[BPinned]-whole; w[BPinned]=whole;
+        }
         if (tasks && w[BTasks]>0) {
             float rounded=10+34*std::floor((w[BTasks]-10+.01f)/34);
             total-=w[BTasks]-rounded; w[BTasks]=rounded;
@@ -11849,11 +12352,60 @@ struct BarPlan {
     }
 };
 
-// Floating task strip. Only the timer resolves window metadata and shell icons.
+// Apps pinned to the bar, like on a taskbar: always there, with a mark under those that are open.
+struct PinnedApp {
+    std::wstring id, name;      // id: in the Apps folder, or "file:" and a path
+    unsigned key=0;             // for its animations and messages, new at each start
+    std::wstring app, exe;      // what its windows have: AppUserModelID (lower case) and program
+    std::vector<HWND> windows;  // the one used last first
+    bool front=false;
+};
+std::vector<PinnedApp> pins;
+unsigned pinNext=0, pinPopup=0, pinHover=0;
+unsigned pinDrag=0, pinQuiet=0;  // pressed on; clicked, so its name stays away until the pointer has left
+int pinMon=-1;                   // where that is
+std::map<int,int> pinOffsets;    // as miniOffsets
+enum class PinAction { Click, Open, Location, Close, Remove };
+constexpr UINT WM_PIN_ACTION=WM_APP+337;  // wp: its key, lp: PinAction
+constexpr UINT WM_PIN_FILE=WM_APP+338;    // the settings: choose a file to pin
+constexpr const wchar_t* kPinFile=L"file:";
+// Something dragged over a bar. As on a taskbar, holding it on an open app brings its window to the front, so that it can be
+// dropped there. Files dropped beside the apps are pinned.
+enum DragOn { DragNothing, DragTask, DragPin, DragDesktop };
+struct BarDrag {
+    HWND bar=nullptr;     // which one, none: nothing is dragged over any
+    bool files=false;
+    int what=DragNothing;
+    unsigned key=0;       // of the app
+    double since=0;       // on it, or since its last window came
+    double seen=0;        // the last word from the program the drag belongs to
+    int times=0;
+} barDrag;
+PinnedApp* PinByKey(unsigned key) {
+    for (auto& p:pins) if (p.key==key) return &p;
+    return nullptr;
+}
+// On a server that does not answer, each question about a file takes many seconds: it is only asked when it is opened.
+bool FarPin(const PinnedApp& p) { return p.id.starts_with(L"file:\\\\"); }
+std::wstring PinTarget(const PinnedApp& p) { return p.id.starts_with(kPinFile)?p.id.substr(5):L"shell:AppsFolder\\"+p.id; }
+// A window its pinned app stands for is not shown a second time among the open apps.
+bool PinHas(HWND h,int mon) {
+    return PartOn(BPinned,mon) && std::any_of(pins.begin(),pins.end(),[&](auto& p){return std::find(p.windows.begin(),p.windows.end(),h)!=p.windows.end();});
+}
+
+// The open apps, one icon each. Only the timer resolves window metadata and shell icons.
 bool IsOurWindow(HWND);
+struct WindowApp { DWORD pid; ULONGLONG at; std::wstring app, exe; };  // which app a window belongs to: AppUserModelID and program, lower case
+const WindowApp& AppOfWindow(HWND h);
+std::vector<HWND> OpenWindows();  // the one used last first
+void AltActivate(HWND h);
+bool PinWindow(HWND h);
 struct MiniTask {
-    HWND hwnd{};
+    HWND hwnd{};      // the window used last
     DWORD pid{};
+    std::wstring group;
+    std::vector<HWND> windows;
+    bool front{};
     unsigned id{};
     std::wstring app, title;
     ComPtr<ID2D1Bitmap> icon;
@@ -11877,10 +12429,11 @@ int MiniMon(HMONITOR home) {
     }
     return main>=0?main:first;
 }
-bool MiniOn(const MiniTask& t,int mon) { return !C.minimizedOwn || g_mons.size()<2 || MiniMon(t.home)==mon; }
+bool MiniOn(const MiniTask& t,int mon) { return (!C.minimizedOwn || g_mons.size()<2 || MiniMon(t.home)==mon) && !PinHas(t.hwnd,mon); }
 #if PEBBLE_SHELL
 HTHUMBNAIL miniThumb{};
 unsigned thumbTask{};
+HWND thumbWindow{};
 void DropMiniThumb() {
     if (miniThumb) DwmUnregisterThumbnail(miniThumb);
     miniThumb = nullptr;
@@ -11893,18 +12446,16 @@ MiniTask* MiniById(unsigned id) {
 bool MiniEnabled() {
     return AnyBar(BTasks) && C.floatingTaskbar;
 }
+// A minimized window, for the bar that shows only those.
 bool MiniCandidate(HWND h) {
-    if ((!C.openAll && !IsIconic(h)) || !IsWindowVisible(h) || IsOurWindow(h) || h == GetShellWindow()) return false;
-    const auto ex=GetWindowLongPtrW(h,GWL_EXSTYLE);
-    // As the taskbar chooses them: a window that belongs to another one only when it asks for a button.
-    if ((ex & WS_EX_TOOLWINDOW) || (GetWindow(h,GW_OWNER) && !(C.openAll && (ex & WS_EX_APPWINDOW)))) return false;
-    if (C.openAll && !IsIconic(h) && (((ex & WS_EX_NOACTIVATE) && !(ex & WS_EX_APPWINDOW)) || !GetWindowTextLengthW(h))) return false;
+    if (!IsIconic(h) || !IsWindowVisible(h) || IsOurWindow(h) || GetWindow(h,GW_OWNER) ||
+        (GetWindowLongPtrW(h,GWL_EXSTYLE) & WS_EX_TOOLWINDOW) || h == GetShellWindow()) return false;
     DWORD cloaked{};
     return SUCCEEDED(DwmGetWindowAttribute(h,DWMWA_CLOAKED,&cloaked,sizeof(cloaked))) && !cloaked;
 }
 DWORD MiniOwner(HWND h) {
-    if (!MiniCandidate(h)) return 0;
     DWORD pid{};
+    if (!IsWindow(h) || IsOurWindow(h)) return 0;
     GetWindowThreadProcessId(h,&pid);
     return pid==GetCurrentProcessId()?0:pid;
 }
@@ -11917,7 +12468,7 @@ void CloseMini() {
     DirtyBars();
 }
 #if PEBBLE_SHELL
-// The display a minimized window belongs to: that of its workspace, which may have moved since, else where it was before.
+// The display a window belongs to: that of its workspace, which may have moved since, else where it was before.
 // silent: the window manager is busy. It is not asked for the next window then, and what was known stays until the next look.
 HMONITOR MiniHome(HWND h,HMONITOR known,bool& silent) {
     DWORD_PTR at=0;
@@ -11927,11 +12478,6 @@ HMONITOR MiniHome(HWND h,HMONITOR known,bool& silent) {
     if (silent && known) return known;
     return MonitorFromWindow(h,MONITOR_DEFAULTTONEAREST);
 }
-using MiniPair = std::pair<HWND,DWORD>;
-BOOL CALLBACK CollectMini(HWND h,LPARAM p) {
-    if (DWORD pid=MiniOwner(h)) reinterpret_cast<std::vector<MiniPair>*>(p)->emplace_back(h,pid);
-    return TRUE;
-}
 bool PollMiniTasks() {
     static bool busy;
     if (busy) return false;
@@ -11940,13 +12486,30 @@ bool PollMiniTasks() {
     bool enabled = MiniEnabled(), changed = false;
     changed=enabled!=miniMode;
     miniMode=enabled;
-    std::vector<MiniPair> found;
-    if (enabled && !EnumWindows(CollectMini,(LPARAM)&found)) return false;
     const bool own=C.minimizedOwn && g_mons.size()>1;
     bool silent=false;
+    struct Found { std::wstring group; std::vector<HWND> windows; HMONITOR home; };
+    std::vector<Found> found;
+    std::vector<HWND> open;
+    if (enabled && C.openAll) open=OpenWindows();
+    else if (enabled && !EnumWindows([](HWND h,LPARAM p) CALLBACK -> BOOL { if (MiniCandidate(h)) ((std::vector<HWND>*)p)->push_back(h); return TRUE; },(LPARAM)&open)) return false;
+    for (HWND h:open) {
+        if (!MiniOwner(h) || (C.openAll && !IsIconic(h) && !GetWindowTextLengthW(h))) continue;  // nobody works in a nameless one
+        std::wstring group=Fmt(L"%p",h);
+        if (C.openAll) if (const auto& app=AppOfWindow(h); !app.app.empty() || !app.exe.empty()) group=!app.app.empty()?app.app:app.exe;
+        HMONITOR home=nullptr;
+        if (own) {  // one icon on each display that has windows of the app
+            for (auto& t:miniTasks) if (std::find(t.windows.begin(),t.windows.end(),h)!=t.windows.end()) home=t.home;
+            home=MiniHome(h,home,silent);
+            if (C.openAll) group+=Fmt(L"|%p",home);
+        }
+        auto it=std::find_if(found.begin(),found.end(),[&](auto& f){return f.group==group;});
+        if (it==found.end()) found.push_back({group,{h},home});
+        else it->windows.push_back(h);
+    }
     double now = NowMs();
     std::erase_if(miniTasks,[&](MiniTask& t) {
-        if (std::find(found.begin(),found.end(),MiniPair{t.hwnd,t.pid}) != found.end()) {
+        if (std::any_of(found.begin(),found.end(),[&](auto& f){return f.group==t.group;})) {
             if (t.leaving) { t.leaving=0; changed=true; }
             return false;
         }
@@ -11957,16 +12520,24 @@ bool PollMiniTasks() {
         changed=true;
         return true;
     });
-    for (auto [h,pid]:found) {
+    for (auto& f:found) {
+        const HWND h=f.windows.front();
+        const bool front=std::find(f.windows.begin(),f.windows.end(),S.activeWnd)!=f.windows.end();
         wchar_t title[512]{};
         InternalGetWindowText(h,title,512);
-        auto it=std::find_if(miniTasks.begin(),miniTasks.end(),[&](auto& t){return t.hwnd==h && t.pid==pid;});
+        auto it=std::find_if(miniTasks.begin(),miniTasks.end(),[&](auto& t){return t.group==f.group;});
         if (it!=miniTasks.end()) {
-            if (it->title!=title) { it->title=title; changed=true; }
-            if (const bool small=IsIconic(h); it->small!=small) { it->small=small; changed=true; }
-            if (HMONITOR home=own?MiniHome(h,it->home,silent):nullptr; it->home!=home) {
-                const int before=MiniMon(it->home),now=MiniMon(home);
-                it->home=home;
+            const bool small=std::all_of(f.windows.begin(),f.windows.end(),[](HWND w){return IsIconic(w)!=0;});
+            changed|=it->title!=title || it->hwnd!=h || it->front!=front || it->small!=small || it->windows.size()!=f.windows.size();
+            it->title=title;
+            it->hwnd=h;
+            it->pid=MiniOwner(h);
+            it->front=front;
+            it->small=small;
+            it->windows=std::move(f.windows);
+            if (it->home!=f.home) {
+                const int before=MiniMon(it->home),now=MiniMon(f.home);
+                it->home=f.home;
                 if (own && now!=before) {
                     SnapAnim(Key("mini-in",it->id,now),0);
                     g_anims.erase(Key("mini-x",it->id,now));
@@ -11975,10 +12546,19 @@ bool PollMiniTasks() {
             }
             continue;
         }
-        MiniTask task{h,pid,++miniNext,AppName(ProcessPath(RealWindow(h))),title,WindowIcon(h)};
+        MiniTask task;
+        task.hwnd=h;
+        task.pid=MiniOwner(h);
+        task.group=f.group;
+        task.windows=std::move(f.windows);
+        task.front=front;
+        task.id=++miniNext;
+        task.app=AppName(ProcessPath(RealWindow(h)));
+        task.title=title;
+        task.icon=WindowIcon(h);
+        task.home=f.home;
         if (task.app.empty()) task.app=L"Application";
-        task.small=IsIconic(h);
-        if (own) task.home=MiniHome(h,nullptr,silent);
+        task.small=std::all_of(task.windows.begin(),task.windows.end(),[](HWND w){return IsIconic(w)!=0;});
         for (int m=0;m<(int)g_mons.size();++m) SnapAnim(Key("mini-in",task.id,m),0);
         miniTasks.push_back(std::move(task));
         changed=true;
@@ -11986,14 +12566,14 @@ bool PollMiniTasks() {
     if (changed) {
         if (!MiniById(miniHover) && S.hoverKind==PopKind::TaskPreview) S.hoverKind=PopKind::None;
         if (!MiniById(miniPopup)) CloseMini();
-        if (g_popup && S.popKind==PopKind::TaskPreview) g_popup->dirty=true;
+        if (g_popup && (S.popKind==PopKind::TaskPreview || S.popKind==PopKind::TaskMenu)) g_popup->dirty=true;
         if (miniTasks.empty()) miniOffsets.clear();
     }
     return changed;
 }
 #endif
 
-enum class MiniAction { Restore, Maximize, Close, Location, End };
+enum class MiniAction { Click, Restore, Maximize, Close, Location, Pin, End };
 struct MiniRequest { unsigned id; MiniAction action; };
 MiniRequest miniPending{};
 constexpr UINT WM_MINI_ACTION = WM_APP+334;
@@ -12020,11 +12600,15 @@ void RunMiniAction() {
     auto* t=MiniById(req.id);
     if (!t || !MiniEnabled() || MiniOwner(t->hwnd)!=t->pid) return;
     HWND h=t->hwnd;
-    if (req.action==MiniAction::Restore && !IsIconic(h)) {  // on the taskbar a click does the same
-        if (GetForegroundWindow()==h) ShowWindowAsync(h,SW_MINIMIZE);
-        else ForceForeground(h);
+    // As on a taskbar: to the front, from there to the next window of the app, and away if it has only this one.
+    if (req.action==MiniAction::Click) {
+        if (!t->front || IsIconic(h)) AltActivate(h);
+        else if (t->windows.size()>1) AltActivate(t->windows.back());
+        else PostMessageW(h,WM_SYSCOMMAND,SC_MINIMIZE,0);
         return;
     }
+    if (req.action==MiniAction::Pin) { PinWindow(h); return; }
+    if (req.action==MiniAction::Restore && !IsIconic(h)) { AltActivate(h); return; }
     if (req.action==MiniAction::Restore || req.action==MiniAction::Maximize) {
         bool floating=g_tiling.wnd && (UINT_PTR)GetPropW(g_tiling.wnd,L"WP.Mode")==2;
         int cmd=req.action==MiniAction::Maximize?SW_MAXIMIZE:(floating?FloatRestoreCommand(h):SW_RESTORE);
@@ -12033,7 +12617,9 @@ void RunMiniAction() {
         return;
     }
     if (req.action==MiniAction::Close) {
-        if (!PostMessageW(h,WM_CLOSE,0,0)) ShowMessage(L"Cannot close window",{});
+        bool ok=true;
+        for (HWND w:t->windows) if (IsWindow(w)) ok&=PostMessageW(w,WM_CLOSE,0,0)!=FALSE;
+        if (!ok) ShowMessage(L"Cannot close window",{});
         return;
     }
     HWND real=RealWindow(h);
@@ -12073,6 +12659,11 @@ void DrawMiniIcon(const MiniTask& t,float x,float y,float size,float alpha) {
     if (t.icon) Image(t.icon.Get(),R(x-size/2,y-size/2,size,size),0,alpha,false);
     else Icon(ic::apps,x,y,size,T.primary.alpha(alpha));
 }
+// Under an open app: a dot, longer under the one in front.
+void OpenMark(float cx,float cy,float front,float alpha) {
+    const float wide=5+9*front;
+    if (alpha>.01f) Fill(R(cx-wide/2,cy+std::min(12.f,Hb()/2-3.5f),wide,3),1.5f,Mix(T.primary,T.onLayer0,front).alpha((.65f+.35f*front)*alpha));
+}
 void DrawMiniStrip(Surface& s,float x,float cy,int slots,unsigned& hot,D2D1_RECT_F& anchor,float sx) {
     int count=0;
     for (auto& t:miniTasks) if (!t.leaving && MiniOn(t,s.mon)) ++count;
@@ -12096,23 +12687,17 @@ void DrawMiniStrip(Surface& s,float x,float cy,int slots,unsigned& hot,D2D1_RECT
         bool selected=S.popKind==PopKind::TaskMenu && S.popPinned && miniPopup==t.id;
         float glow=Animate(Key("mini-hot",t.id,s.mon),hover||selected?1.f:0.f,140);
         if (hover) { s.hand=true; hot=t.id; anchor=hit; }
+        if (!t.leaving) s.dragHits.push_back({hit,DragTask,t.id});
         Fill(R(cx-15,cy-15,30,30),15,T.primary.alpha(.18f*glow*a));
-        float seen=1;
-        if (C.openAll) {  // which one is in front, which are open, and the minimized ones paler
-            const bool front=!t.small && S.activeWnd==t.hwnd;
-            seen=Animate(Key("mini-open",t.id,s.mon),t.small?.5f:1.f,200);
-            const float wide=Animate(Key("mini-front",t.id,s.mon),front?14.f:t.small?0.f:5.f,220,kEmphDecel);
-            if (wide>.5f) Fill(R(cx-wide/2,cy+13,wide,2.5f),1.25f,(front?T.primary:T.subtext).alpha(a));
-        }
-        DrawMiniIcon(t,cx,cy-(C.openAll?1.5f:0.f)+7*(1-a),(21+2*glow-(C.openAll?1:0))*(.55f+.45f*a),a*seen);
+        const float seen=C.openAll?Animate(Key("mini-open",t.id,s.mon),t.small?.5f:1.f,200):1;  // the minimized ones paler
+        DrawMiniIcon(t,cx,cy+7*(1-a),(21+2*glow)*(.55f+.45f*a),a*seen);
+        if (C.openAll) OpenMark(cx,cy,Animate(Key("mini-front",t.id,s.mon),t.front?1.f:0.f,220,kEmphDecel),a*seen);
         if (t.leaving) continue;
-        if (Clicked(hit)) RequestMini(t.id,MiniAction::Restore);
+        if (Clicked(hit)) RequestMini(t.id,C.openAll?MiniAction::Click:MiniAction::Restore);
         if (RightClicked(hit)) {
             if (miniPopup!=t.id && S.popKind==PopKind::TaskMenu) S.popPinned=false;
             if (S.popKind!=PopKind::TaskMenu || miniPopup!=t.id) {
-                SnapAnim(Key("pop-open"),0);
-                SnapAnim(Key("pop-move"),0);
-                for (int i=0;i<5;++i) SnapAnim(Key("mini-row",i),0);
+                for (int i=0;i<8;++i) SnapAnim(Key("mini-row",i),0);
             }
             miniPopup=t.id;
             hit.left*=sx; hit.right*=sx;
@@ -12121,6 +12706,109 @@ void DrawMiniStrip(Surface& s,float x,float cy,int slots,unsigned& hot,D2D1_RECT
         }
     }
     G.dc->PopAxisAlignedClip();
+}
+
+void SavePins();
+void ClosePinPopup() {
+    if (S.popKind!=PopKind::PinMenu && S.popKind!=PopKind::PinName) return;
+    S.popPinned=false;
+    S.popClosing=true;
+    if (g_popup) g_popup->dirty=true;
+    DirtyBars();
+}
+void AskPin(unsigned key,PinAction action) {
+    PostMessageW(g_msgWnd,WM_PIN_ACTION,key,(LPARAM)action);  // not while drawing
+    ClosePinPopup();
+    S.hoverKind=PopKind::None;
+    pinQuiet=key;
+}
+void DrawPinIcon(const PinnedApp& p,float x,float y,float size,float alpha=1) {
+    if (auto bmp=FarPin(p)?nullptr:ShellItemIcon(PinTarget(p))) Image(bmp.Get(),R(x-size/2,y-size/2,size,size),0,alpha,false);
+    else Icon(ic::apps,x,y,size,T.primary.alpha(alpha));
+}
+// Click: open it or bring it to the front. Middle button or Shift: another window. Dragging changes the order.
+void DrawPins(Surface& s,float x,float cy,int slots,unsigned& hot,D2D1_RECT_F& anchor,float sx) {
+    constexpr float step=34;
+    auto& in=s.in;
+    const int count=(int)pins.size();
+    int& offset=pinOffsets[s.mon];
+    const auto view=R(x,cy-16,slots*step,32);
+    const float wheel=count>slots?WheelIn(view):0;
+    offset=std::clamp(offset+(wheel<0?1:wheel>0?-1:0),0,std::max(0,count-slots));
+    if (pinMon==s.mon && !in.down && !in.click) pinDrag=0;
+    if (!pinDrag && (in.down || in.click) && In(view,in.px,in.py))
+        if (int i=offset+int((in.px-x)/step); i<count) { pinDrag=pins[i].key; pinMon=s.mon; }
+    std::vector<int> order(count);
+    for (int i=0;i<count;++i) order[i]=i;
+    const float mx=in.click?in.cx:in.x;
+    bool moved=pinDrag && pinMon==s.mon && std::abs(mx-in.px)>=8;
+    if (moved) {
+        const int from=int(std::find_if(pins.begin(),pins.end(),[](auto& p){return p.key==pinDrag;})-pins.begin());
+        if (from<count) {
+            order.erase(order.begin()+from);
+            order.insert(order.begin()+std::clamp(offset+(int)std::floor((mx-x)/step),0,count-1),from);
+        } else moved=false;
+        if (moved && in.click) {
+            std::vector<PinnedApp> next;
+            for (int& i:order) { next.push_back(std::move(pins[i])); i=int(next.size())-1; }
+            pins=std::move(next);
+            SavePins();
+            DirtyBars();
+            in.click=moved=false;
+            pinDrag=0;
+        }
+    }
+    G.dc->PushAxisAlignedClip(view,D2D1_ANTIALIAS_MODE_ALIASED);
+    for (int n=0;n<count;++n) {
+        auto& p=pins[order[n]];
+        const float cx=x+Animate(Key("pin-x",p.key,s.mon),(n-offset+.5f)*step,210,kEmphDecel);
+        if ((moved && p.key==pinDrag) || cx<x-16 || cx>view.right+16) continue;
+        const auto hit=R(std::max(x,cx-16),cy-16,std::min(view.right,cx+16)-std::max(x,cx-16),32);
+        const bool hover=!moved && Hover(hit),selected=S.popKind==PopKind::PinMenu && S.popPinned && pinPopup==p.key;
+        const float glow=Animate(Key("pin-hot",p.key,s.mon),hover || selected?1.f:0.f,140);
+        if (hover) { s.hand=true; hot=p.key; anchor=hit; }
+        if (!p.windows.empty()) s.dragHits.push_back({hit,DragPin,p.key});
+        Fill(R(cx-15,cy-15,30,30),15,T.primary.alpha(.18f*glow));
+        DrawPinIcon(p,cx,cy,21+2*glow-(hover && in.down?3.f:0.f));
+        const float on=Animate(Key("pin-on",p.key,s.mon),p.windows.empty()?0.f:1.f,200);
+        OpenMark(cx,cy,Animate(Key("pin-front",p.key,s.mon),p.front?1.f:0.f,220,kEmphDecel),on);
+        if (MiddleClicked(hit)) AskPin(p.key,PinAction::Open);
+        else if (Clicked(hit)) AskPin(p.key,GetAsyncKeyState(VK_SHIFT)<0?PinAction::Open:PinAction::Click);
+        else if (RightClicked(hit)) {
+            if (pinPopup!=p.key && S.popKind==PopKind::PinMenu) S.popPinned=false;
+            if (S.popKind!=PopKind::PinMenu || pinPopup!=p.key) {
+                for (int i=0;i<5;++i) SnapAnim(Key("pin-row",i),0);
+            }
+            pinPopup=p.key;
+            TogglePopup(PopKind::PinMenu,s.mon,D2D1_RECT_F{hit.left*sx,hit.top,hit.right*sx,hit.bottom});
+            g_frameWanted=true;
+        }
+    }
+    G.dc->PopAxisAlignedClip();
+    if (moved) if (auto* p=PinByKey(pinDrag)) {
+        s.hand=true;
+        const float at=std::clamp(mx,x+step/2,view.right-step/2);
+        Fill(R(at-15,cy-15,30,30),15,T.primaryContainer);
+        DrawPinIcon(*p,at,cy,23);
+        SnapAnim(Key("pin-x",p->key,s.mon),at-x);  // from here to its place
+    }
+    if (pinQuiet && pinMon==s.mon && hot!=pinQuiet) pinQuiet=0;
+}
+struct PinRow { const wchar_t* label; const wchar_t* icon; PinAction action; };
+std::vector<PinRow> PinRows() {
+    std::vector<PinRow> rows;
+    if (auto* p=PinByKey(pinPopup)) {
+        rows.push_back({p->windows.empty()?L"Open":L"New window",ic::open_in_new,PinAction::Open});
+        if (!p->exe.empty() || p->id.starts_with(kPinFile)) rows.push_back({L"Open file location",ic::open_with,PinAction::Location});
+        if (!p->windows.empty()) rows.push_back({p->windows.size()>1?L"Close all windows":L"Close",ic::close,PinAction::Close});
+        rows.push_back({L"Remove from the bar",ic::delete_,PinAction::Remove});
+    }
+    return rows;
+}
+float PinRowsWidth() {
+    float w=190;
+    for (auto& r:PinRows()) w=std::max(w,TextW(r.label,14,500)+72);
+    return std::ceil(w);
 }
 
 // Resolve installed apps and logos between frames, including Store packages.
@@ -12219,7 +12907,6 @@ D2D1_RECT_F DrawAiStrip(float right,float cy,float space,int mon,int& hot,float&
 #if PEBBLE_SHELL
 void DrawAiPanel(D2D1_RECT_F box) {
     int i=aiPopup;
-    Sheet(box,16,T.layer0,T.layer0Border);
     float x=box.left,y=box.top;
     AiLogo(i,x+28,y+26,24);
     Text(aiNames[i],R(x+49,y+7,195,22),16,T.onLayer0,600);
@@ -12308,6 +12995,20 @@ void Logo(float x,float y,float size,Col c){
     G.dc->DrawGeometry(logoShape.Get(),G.brush.Get(),line,logoJoin.Get());
     for(float e:logoEyes)G.dc->FillEllipse({{e,logoEyeY},eye,eye},G.brush.Get());
     G.dc->SetTransform(was);
+}
+// At one end of the bar, as at the end of the taskbar: a click shows the desktop, the next one brings the windows back.
+// It reaches to the edge of the screen.
+D2D1_RECT_F DesktopStrip(float W,float m) {
+    return C.desktopStrip==L"left"?D2D1_RECT_F{-1,-1,m+14,Hb()+2*m+1}:D2D1_RECT_F{W-m-14,-1,W+1,Hb()+2*m+1};
+}
+void DrawDesktopStrip(Surface& s,const D2D1_RECT_F& hit,float cx,float cy) {
+    const bool hover=Hover(hit) && !s.in.down,press=s.in.down && In(hit,s.in.px,s.in.py);
+    if (Hover(hit)) s.hand=true;
+    const float on=Animate(Key("desk-strip",s.mon),press?.6f:hover?1.f:0.f,160,kEmphDecel);
+    const float tall=std::min(14+8*on,Hb()-8),wide=3+on;
+    if (PillBar() || FlatBar()) Fill(R(cx-wide/2-1,cy-tall/2-1,wide+2,tall+2),wide/2+1,T.shadow.alpha(.22f));  // on the bare wallpaper
+    Fill(R(cx-wide/2,cy-tall/2,wide,tall),wide/2,Mix(T.primary,T.onLayer0,on).alpha(.45f+.55f*on));
+    if (In(hit,s.in.px,s.in.py) && Clicked(hit)) PostMessageW(g_msgWnd,WM_APP+342,6,0);
 }
 void DrawBar(Surface& s) {
     // Keep hit testing, tray dragging and the layout editor in a common along-edge coordinate space.
@@ -12400,6 +13101,7 @@ void DrawBar(Surface& s) {
     float batW=bat?48.f:0;
     const auto minis=std::count_if(miniTasks.begin(),miniTasks.end(),[&](auto& t){return MiniOn(t,s.mon);});
     plan.w[BTasks]=!has(BTasks)?0:miniMode?(minis?10+34.f*minis:0):Vertical()?46.f:254.f;
+    plan.w[BPinned]=has(BPinned) && !pins.empty()?10+34.f*pins.size():0;
     plan.w[BAi]=AiStripWidth(providers);
     plan.w[BStats]=showRes?10+3*(ResourceWidth()+6):0;
     plan.w[BMusic]=showMed?(Vertical()?36:212):0;
@@ -12409,7 +13111,11 @@ void DrawBar(Surface& s) {
     plan.w[BPower]=batW;
     plan.w[BTray]=!showTray?0:30+step*pinned.size()+full*open;
     plan.w[BStatus]=showStatus?iw+8:0;
-    plan.arrange(bar.left+11,bar.right-11,simple?simpleOrder:barOrder,TextW(tmNow,17)+24+timerW,miniMode);
+    const bool strip=C.desktopStrip==L"left" || C.desktopStrip==L"right",stripLeft=C.desktopStrip==L"left";
+    const auto stripAt=DesktopStrip(W,m);
+    s.dragHits.clear();
+    if (strip) DrawDesktopStrip(s,stripAt,stripLeft?bar.left+7:bar.right-7,cy);
+    plan.arrange(bar.left+(strip && stripLeft?17:11),bar.right-(strip && !stripLeft?17:11),simple?simpleOrder:barOrder,TextW(tmNow,17)+24+timerW,miniMode);
     float wsX=plan.x[BSpaces];
     float sx=plan.scale;
     auto mapAnchor=[&](D2D1_RECT_F a){a.left*=sx; a.right*=sx;return a;};
@@ -12517,7 +13223,7 @@ void DrawBar(Surface& s) {
     br.clip = {};
     if (utilW) {
         // screenshot, color picker, clipboard, calculator, terminal, microphone, volume, theme (each can be turned off)
-        enum { Shot, Pick, Clip, Calc, Term, Mic, Vol, Theme, Random, Keys, Lang };
+        enum { Shot, Pick, Clip, Calc, Term, Mic, Vol, Theme, Random, Keys, Lang, Desk };
         for (int id = 0; id < QuickCount; id++) {
             if (!(tools>>id&1)) continue;
             D2D1_RECT_F r = R(x + 2, cy - 13, 26, 26);
@@ -12526,7 +13232,7 @@ void DrawBar(Surface& s) {
             bool panel = id == Keys && S.overviewOpen && S.overviewMon == s.mon && KeySheetOpen();
             panel |= S.popPinned && !S.popClosing && S.popMon == s.mon &&
                          ((id == Clip && S.popKind == PopKind::Clipboard) || (id == Calc && S.popKind == PopKind::Calculator) ||
-                          (S.popKind == PopKind::Options && ((id == Mic && g_optPopup == OptMic) || (id == Theme && g_optPopup == OptTheme))));
+                          (S.popKind == PopKind::Options && ((id == Mic && g_optPopup == OptMic) || (id == Theme && g_optPopup == OptTheme) || (id == Desk && g_optPopup == OptDesktop))));
             float lit = std::clamp(Animate(Key("util-lit", s.mon, id), panel ? 1.f : 0.f, 260, kExprFast), 0.f, 1.f);
             Col base = Mix(T.secondaryContainer, T.layer2, lit), ink = lit > .5f ? T.onSecondaryContainer : T.onLayer2;
             if (id == Mic) {  // muted: the button turns to the error color
@@ -12581,6 +13287,11 @@ void DrawBar(Surface& s) {
                     if (click) PostMessageW(g_msgWnd, WM_APP + 342, 2, 0);
                     Icon(ic::palette, bx, cy, 17, ink);
                     break;
+                case Desk:
+                    if (click) PostMessageW(g_msgWnd, WM_APP + 342, 6, 0);
+                    if (RightClicked(r)) OpenOptionPopup(OptDesktop, s.mon, mapAnchor(r));
+                    Icon(ic::desktop_windows, bx, cy, 17, ink);
+                    break;
                 case Keys:
                     if (click) PostMessageW(g_msgWnd, WM_SHELL_HOTKEY, 5, s.mon + 1);
                     Icon(ic::keyboard, bx, cy, 17, ink);
@@ -12625,6 +13336,12 @@ void DrawBar(Surface& s) {
     float aiWidth=0;
     D2D1_RECT_F aiAnchor{};
     if (providers) aiAnchor=DrawAiStrip(plan.x[BAi]+plan.w[BAi],cy,plan.w[BAi],s.mon,hoveredAi,aiWidth);
+    unsigned hoveredPin=0;
+    D2D1_RECT_F pinAnchor{};
+    if (int slots=(int)((plan.w[BPinned]-10+.01f)/34); plan.w[BPinned]>0 && slots>0) {
+        if (PillBar()) Group(R(plan.x[BPinned],gTop,plan.w[BPinned],gH));
+        DrawPins(s,plan.x[BPinned]+5,cy,slots,hoveredPin,pinAnchor,sx);
+    }
     if (miniMode && has(BTasks)) {
         float x=plan.x[BTasks]+5;
         int slots=std::max(0,(int)((plan.w[BTasks]-10+.01f)/34));
@@ -12786,7 +13503,8 @@ void DrawBar(Surface& s) {
     // Hover targets for popups (bar coordinates == monitor-relative DIPs)
     PopKind k = PopKind::None;
     D2D1_RECT_F a{};
-    if (C.hoverAi && hoveredAi>=0) {
+    if (barDrag.bar && barDrag.bar==s.hwnd) {  // a panel would lie over the window that is to come
+    } else if (C.hoverAi && hoveredAi>=0) {
         if (aiHover!=hoveredAi) S.hoverSince=NowMs();
         aiHover=hoveredAi;
         k=PopKind::AiUsagePanel; a=aiAnchor;
@@ -12794,6 +13512,10 @@ void DrawBar(Surface& s) {
         if (miniHover!=hoveredTask) S.hoverSince=NowMs();
         miniHover=hoveredTask;
         k=PopKind::TaskPreview; a=taskAnchor;
+    } else if (hoveredPin && hoveredPin!=pinQuiet) {
+        if (pinHover!=hoveredPin) S.hoverSince=NowMs();
+        pinHover=hoveredPin;
+        k=PopKind::PinName; a=pinAnchor;
     } else if (C.hoverResources && showRes && Hover(br.resources)) { k = PopKind::Resources; a = br.resources; }
     else if (C.hoverMedia && showMed && Hover(br.media)) { k = PopKind::Media; a = br.media; }
     else if (C.hoverClock && Hover(br.clock)) { k = PopKind::Clock; a = br.clock; }
@@ -12810,6 +13532,8 @@ void DrawBar(Surface& s) {
     s.in.x=originalX; s.in.cx=originalCx; s.in.px=originalPx;
     s.traySplit*=sx;
     for (auto& hit:s.trayHits) hit.box=mapAnchor(hit.box);
+    for (auto& hit:s.dragHits) hit.box=mapAnchor(hit.box);
+    if (strip) s.dragHits.push_back({stripAt,DragDesktop,0});
     if(Vertical())orient(undo);
     G.dc->SetTransform(D2D1::Matrix3x2F::Identity());
     paintingRail=false;
@@ -12909,15 +13633,19 @@ D2D1_SIZE_F PopupSize(PopKind k) {
             return {cols * 48.f + 20, rows * 48.f + 20};
         }
         case PopKind::TaskPreview: return {320, 224};
-        case PopKind::TaskMenu: return {254, 265};
+        case PopKind::TaskMenu: return {254, 302};
         case PopKind::AiUsagePanel: return {256,168};
+        case PopKind::PinName: {
+            auto* p=PinByKey(pinPopup);
+            return {std::ceil(std::min(320.f,p?TextW(p->name,13,550)+1:0.f))+26,34};
+        }
+        case PopKind::PinMenu: return {PinRowsWidth(),80.f+37*PinRows().size()};
         default: return {10, 10};
     }
 }
 
 void DrawMediaPanel(D2D1_RECT_F box) {
     Scheme& k = T;  // the selected theme, not the cover colors
-    Sheet(box, 23, k.layer0, k.layer0Border);
     float pad = 13, cs = box.bottom - box.top - 2 * pad;
     D2D1_RECT_F cover = R(box.left + pad, box.top + pad, cs, cs);
     if (S.art) Image(S.art.Get(), cover, 8);
@@ -13007,7 +13735,6 @@ void DrawClipboardPanel(D2D1_RECT_F box);
 void DrawCalculatorPanel(D2D1_RECT_F box);
 // The icons that are not pinned to the bar. Left and right click reach the app, the middle button pins to the bar.
 void DrawTrayPanel(D2D1_RECT_F box) {
-    Sheet(box, 23, T.layer0, T.outlineVariant);
     int n = 0;
     for (auto& t : g_tray) n += t.pin.empty();
     if (!n) {
@@ -13041,7 +13768,6 @@ void DrawTrayPanel(D2D1_RECT_F box) {
 }
 void DrawMiniPanel(D2D1_RECT_F box) {
     auto* t=MiniById(miniPopup);
-    Sheet(box,16,T.layer0,T.layer0Border);
     if (!t) return;
     float x=box.left+10, y=box.top+10, w=box.right-x-10;
     DrawMiniIcon(*t,x+18,y+20,27,1);
@@ -13058,10 +13784,11 @@ void DrawMiniPanel(D2D1_RECT_F box) {
     }
     struct Entry { const wchar_t* label; const wchar_t* icon; MiniAction action; };
     const Entry items[]={
-        {L"Restore",ic::open_in_new,MiniAction::Restore},
+        {IsIconic(t->hwnd)?L"Restore":L"Bring to the front",ic::open_in_new,MiniAction::Restore},
         {L"Maximize",ic::fullscreen,MiniAction::Maximize},
-        {L"Close",ic::close,MiniAction::Close},
+        {t->windows.size()>1?L"Close all windows":L"Close",ic::close,MiniAction::Close},
         {L"Open file location",ic::open_with,MiniAction::Location},
+        {L"Pin to Pebble's bar",ic::keep,MiniAction::Pin},
         {L"End task",ic::delete_,MiniAction::End}
     };
     for (auto& item:items) {
@@ -13079,14 +13806,106 @@ void DrawMiniPanel(D2D1_RECT_F box) {
     }
 }
 
+void DrawPinPanel(D2D1_RECT_F box) {
+    auto* p=PinByKey(pinPopup);
+    const bool name=S.popKind==PopKind::PinName;
+    if (!p) return;
+    if (name) { Text(p->name,R(box.left+13,box.top,box.right-box.left-26,box.bottom-box.top),13,T.onLayer0,550,1); return; }
+    const float x=box.left+10,w=box.right-x-10;
+    float y=box.top+10;
+    DrawPinIcon(*p,x+18,y+20,27);
+    Text(p->name,R(x+42,y,w-46,40),15,T.onLayer0,600);
+    y+=48;
+    int i=0;
+    for (auto& item:PinRows()) {
+        const bool last=item.action==PinAction::Remove;
+        if (last) { Fill(R(x+8,y+5,w-16,1),0,T.outlineVariant); y+=12; }
+        const auto row=R(x,y,w,36);
+        const Col ink=last?T.error:T.onLayer0;
+        const float hover=Animate(Key("pin-row",i++),Hover(row)?1.f:0.f,130);
+        Fill(row,10,(last?T.error:T.primary).alpha(.14f*hover));
+        Icon(item.icon,x+20,y+18,19,ink);
+        Text(item.label,R(x+40,y,w-46,36),14,ink,500);
+        if (Hover(row)) g_cur->hand=true;
+        if (Clicked(row)) { AskPin(p->key,item.action); return; }
+        y+=37;
+    }
+}
+
+// The panel slides from one part of the bar to the next and takes its new size on the way. Its window lies still along the
+// bar and is as long as the display, so nothing jumps; its region keeps everything beside the panel free for the windows below.
+struct PopupPick {
+    PopKind kind=PopKind::None;
+    int ai=0,option=0;
+    unsigned mini=0,pin=0;
+    bool operator==(const PopupPick&) const = default;
+};
+PopupPick PickNow() {
+    PopupPick p{S.popKind};
+    if (p.kind==PopKind::AiUsagePanel) p.ai=aiPopup;
+    if (p.kind==PopKind::Options) p.option=g_optPopup;
+    if (p.kind==PopKind::TaskPreview || p.kind==PopKind::TaskMenu) p.mini=miniPopup;
+    if (p.kind==PopKind::PinName || p.kind==PopKind::PinMenu) p.pin=pinPopup;
+    return p;
+}
+struct PopupSlide {
+    PopupPick shown,was;
+    float at[4]{},speed[4]{},to[4]{},test[4]{};  // the edges of the panel on the screen, in pixels: left, top, right, bottom
+    float wasWide=0,wasHigh=0;
+    double since=0,stepped=0;
+    bool on=false;
+    RECT open{};  // the region of the window
+    void Snap(const D2D1_RECT_F& r) {
+        const float e[]={r.left,r.top,r.right,r.bottom};
+        for (int i=0;i<4;++i) { at[i]=to[i]=e[i]; speed[i]=0; }
+        on=false;
+    }
+    // A spring without overshoot. It keeps its speed when it is sent somewhere else on the way.
+    void Step() {
+        const double now=NowMs();
+        const float dt=float(std::clamp((now-stepped)/1000,0.,.04));
+        stepped=now;
+        if (!on) return;
+        constexpr float stiff=17;
+        const float fade=std::exp(-stiff*dt);
+        bool still=now-since>260;
+        for (int i=0;i<4;++i) {
+            const float a=at[i]-to[i],b=speed[i]+stiff*a;
+            at[i]=to[i]+(a+b*dt)*fade;
+            speed[i]=(b-stiff*(a+b*dt))*fade;
+            still&=std::abs(at[i]-to[i])<.4f && std::abs(speed[i])<12;
+        }
+        if (still || g_noAnimations) for (int i=0;i<4;++i) { at[i]=to[i]; speed[i]=0; on=false; }
+        g_frameWanted=true;  // also once more when it is there: the region follows
+    }
+} popSlide;
+D2D1_RECT_F PopupBox(const Surface& s) {
+    const float k=1/(s.S()*PopupZoom());
+    return {(popSlide.at[0]-s.rc.left)*k,(popSlide.at[1]-s.rc.top)*k,(popSlide.at[2]-s.rc.left)*k,(popSlide.at[3]-s.rc.top)*k};
+}
+
 // DWM owns the image. Register only after the popup's entrance motion settles.
 void SyncMiniThumb() {
     auto* t=MiniById(miniPopup);
-    if (!g_popup || !g_popup->shown || S.popKind!=PopKind::TaskPreview || S.popClosing ||
+    if (!g_popup || !g_popup->shown || S.popKind!=PopKind::TaskPreview || S.popClosing || popSlide.on ||
         !t || !IsWindowVisible(t->hwnd) || NowMs()-S.popOpened<350) { DropMiniThumb(); return; }
-    if (thumbTask==t->id) return;
+    static double since=0;
+    static int seen=0;
+    if (thumbTask==t->id && thumbWindow==t->hwnd) {
+        if (!miniThumb || seen>=255) return;
+        seen=g_noAnimations?255:std::clamp(int((NowMs()-since)*255/140),0,255);
+        DWM_THUMBNAIL_PROPERTIES fade{};
+        fade.dwFlags=DWM_TNP_OPACITY;
+        fade.opacity=BYTE(seen);
+        DwmUpdateThumbnailProperties(miniThumb,&fade);
+        g_popup->dirty=true;
+        return;
+    }
     DropMiniThumb();
+    since=NowMs();
+    seen=0;
     thumbTask=t->id;
+    thumbWindow=t->hwnd;
     SIZE src{};
     HTHUMBNAIL thumb{};
     if (FAILED(DwmRegisterThumbnail(g_popup->hwnd,t->hwnd,&thumb))) return;
@@ -13096,40 +13915,29 @@ void SyncMiniThumb() {
     float z=g_popup->dpi/96.f*PopupZoom();
     float scale=std::min(284.f/src.cx,146.f/src.cy)*z;
     int w=(int)(src.cx*scale), h=(int)(src.cy*scale);
-    int x=(int)(170*z)-w/2, y=(int)(146*z)-h/2;
+    int x=(int)(popSlide.to[0]-g_popup->rc.left+160*z)-w/2, y=(int)(popSlide.to[1]-g_popup->rc.top+136*z)-h/2;
     DWM_THUMBNAIL_PROPERTIES props{};
     props.dwFlags=DWM_TNP_RECTDESTINATION|DWM_TNP_VISIBLE|DWM_TNP_OPACITY;
     props.rcDestination={x,y,x+w,y+h};
     props.fVisible=TRUE;
-    props.opacity=255;
+    props.opacity=0;
     if (!w || !h || FAILED(DwmUpdateThumbnailProperties(thumb,&props))) DwmUnregisterThumbnail(thumb);
     else { miniThumb=thumb; g_popup->dirty=true; }
 }
 
-void DrawPopup(Surface& s) {
-    const float m = 10;  // ii elevationMargin
-    s.zoom = PopupZoom();
-    float bw = s.W() / s.zoom, bh = s.H() / s.zoom;
-    // ii motion: opacity on the effects curve, size and position on the expressive spatial spring.
-    float t = Animate(Key("pop-open"), S.popClosing ? 0.f : 1.f, S.popClosing ? 120.f : 200.f, S.popClosing ? kEmphAccel : kExprEffects);
-    float sp = Animate(Key("pop-move"), S.popClosing ? 0.f : 1.f, S.popClosing ? 150.f : 350.f, S.popClosing ? kEmphAccel : kExprFast);
-    float sc = 0.9f + 0.1f * sp;
-    D2D1_POINT_2F pivot=Vertical()?D2D1::Point2F(Dock()==2?0:bw,bh/2):D2D1::Point2F(bw/2,Dock()==1?bh:0);
-    float drift=(1-sp)*10;
-    G.dc->SetTransform(D2D1::Matrix3x2F::Scale(sc, sc, pivot)*D2D1::Matrix3x2F::Translation(Vertical()?(Dock()==2?-drift:drift):0,Vertical()?0:Dock()==1?drift:-drift) *
-                       D2D1::Matrix3x2F::Scale(s.zoom, s.zoom));
-    t = std::clamp(t, 0.f, 1.f);
-    D2D1_RECT_F box = R(m, m, bw - 2 * m, bh - 2 * m);
-    ComPtr<ID2D1Layer> layer;
-    G.dc->CreateLayer(&layer);
-    G.dc->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1::IdentityMatrix(), t), layer.Get());
-    // soft shadow
-    if (!IsGlass(C.panelLook) && C.panelLook != L"transparent")
-        for (int i = 3; i >= 1; i--) Fill(R(box.left - i, box.top - i + 2, box.right - box.left + 2 * i, box.bottom - box.top + 2 * i), 14.f + i, T.shadow.alpha(0.05f));
-    OnGlass colors(IsGlass(C.panelLook));
+float PopupRound(PopKind k) {
+    switch (k) {
+        case PopKind::AiUsagePanel: case PopKind::TaskPreview: case PopKind::TaskMenu: case PopKind::PinMenu: return 16;
+        case PopKind::Resources: case PopKind::Clock: case PopKind::Battery: case PopKind::PinName: return 12;
+        default: return 23;
+    }
+}
+void DrawPopupContent(D2D1_RECT_F box) {
     if (S.popKind==PopKind::AiUsagePanel) DrawAiPanel(box);
     else if (S.popKind==PopKind::TaskPreview || S.popKind==PopKind::TaskMenu) {
         DrawMiniPanel(box);
+    } else if (S.popKind==PopKind::PinName || S.popKind==PopKind::PinMenu) {
+        DrawPinPanel(box);
     } else if (S.popKind == PopKind::Media) {
         DrawMediaPanel(box);
     } else if (S.popKind == PopKind::Clipboard) {
@@ -13141,7 +13949,6 @@ void DrawPopup(Surface& s) {
     } else if (S.popKind == PopKind::Options) {
         DrawOptionPopup(box);
     } else {
-        Sheet(box, 12, T.layer0, T.layer0Border);
         float x = box.left + 12, y = box.top + 12;
         if (S.popKind == PopKind::Resources) {
             float cw = (box.right - box.left - 24 - 24) / 3;
@@ -13170,6 +13977,75 @@ void DrawPopup(Surface& s) {
             PopupRow(x, y, box.right - x - 12, ic::bolt, L"Charge:", Fmt(L"%d%%", g_stats.battery));
             PopupRow(x, y, box.right - x - 12, ic::info, L"State:", g_stats.charging ? L"Charging" : L"Discharging");
         }
+    }
+}
+// What was shown before, for the moment in which it fades. Nothing on it can be used any more.
+void DrawLastPopup(Surface& s,D2D1_RECT_F box) {
+    const auto& was=popSlide.was;
+    switch (was.kind) {  // the others only show their background
+        case PopKind::Clipboard: case PopKind::Calculator: case PopKind::Tray: case PopKind::Options: case PopKind::None: return;
+        default: break;
+    }
+    const auto now=PickNow();
+    const auto in=s.in;
+    const bool hand=s.hand;
+    s.in={};
+    auto use=[](const PopupPick& p) {
+        S.popKind=p.kind;
+        if (p.kind==PopKind::AiUsagePanel) aiPopup=p.ai;
+        if (p.kind==PopKind::TaskPreview || p.kind==PopKind::TaskMenu) miniPopup=p.mini;
+        if (p.kind==PopKind::PinName || p.kind==PopKind::PinMenu) pinPopup=p.pin;
+    };
+    use(was);
+    DrawPopupContent(box);
+    use(now);
+    s.in=in;
+    s.hand=hand;
+}
+void DrawPopup(Surface& s) {
+    s.zoom = PopupZoom();
+    popSlide.Step();
+    const D2D1_RECT_F box = PopupBox(s);
+    const float wide = box.right - box.left, high = box.bottom - box.top;
+    // ii motion: opacity on the effects curve, size and position on the expressive spatial spring.
+    float t = Animate(Key("pop-open"), S.popClosing ? 0.f : 1.f, S.popClosing ? 120.f : 200.f, S.popClosing ? kEmphAccel : kExprEffects);
+    float sp = Animate(Key("pop-move"), S.popClosing ? 0.f : 1.f, S.popClosing ? 150.f : 350.f, S.popClosing ? kEmphAccel : kExprFast);
+    float sc = 0.9f + 0.1f * sp;
+    D2D1_POINT_2F pivot=Vertical()?D2D1::Point2F(Dock()==2?box.left-10:box.right+10,(box.top+box.bottom)/2):D2D1::Point2F((box.left+box.right)/2,Dock()==1?box.bottom+10:box.top-10);
+    float drift=(1-sp)*10;
+    G.dc->SetTransform(D2D1::Matrix3x2F::Scale(sc, sc, pivot)*D2D1::Matrix3x2F::Translation(Vertical()?(Dock()==2?-drift:drift):0,Vertical()?0:Dock()==1?drift:-drift) *
+                       D2D1::Matrix3x2F::Scale(s.zoom, s.zoom));
+    t = std::clamp(t, 0.f, 1.f);
+    ComPtr<ID2D1Layer> layer;
+    G.dc->CreateLayer(&layer);
+    G.dc->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1::IdentityMatrix(), t), layer.Get());
+    // soft shadow
+    if (!IsGlass(C.panelLook) && C.panelLook != L"transparent")
+        for (int i = 3; i >= 1; i--) Fill(R(box.left - i, box.top - i + 2, wide + 2 * i, high + 2 * i), 14.f + i, T.shadow.alpha(0.05f));
+    OnGlass colors(IsGlass(C.panelLook));
+    const float ms = popSlide.on ? float(NowMs() - popSlide.since) : 1000;
+    const float turn = std::clamp(ms / 220, 0.f, 1.f), round = PopupRound(popSlide.was.kind) * (1 - turn) + PopupRound(S.popKind) * turn;
+    Sheet(box, round, S.popKind == PopKind::Options ? T.layer1 : T.layer0, S.popKind == PopKind::Options || S.popKind == PopKind::Tray ? T.outlineVariant : T.layer0Border);
+    if (!popSlide.on) DrawPopupContent(box);
+    else {
+        // Both keep their own size, held at the bar in the middle of the panel, which cuts off what does not fit yet.
+        auto held = [&](float w, float h) {
+            return Vertical() ? R(Dock() == 2 ? box.left : box.right - w, box.top + (high - h) / 2, w, h)
+                              : R(box.left + (wide - w) / 2, Dock() == 1 ? box.bottom - h : box.top, w, h);
+        };
+        const float k = 1 / (s.S() * s.zoom);
+        ComPtr<ID2D1RoundedRectangleGeometry> shape;
+        G.factory->CreateRoundedRectangleGeometry({box, round, round}, &shape);
+        auto fading = [&](float alpha, auto draw) {
+            if (alpha <= .01f) return;
+            ComPtr<ID2D1Layer> part;
+            G.dc->CreateLayer(&part);
+            G.dc->PushLayer(D2D1::LayerParameters(box, shape.Get(), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1::IdentityMatrix(), std::min(alpha, 1.f)), part.Get());
+            draw();
+            G.dc->PopLayer();
+        };
+        fading(1 - ms / 90, [&] { DrawLastPopup(s, held(popSlide.wasWide * k, popSlide.wasHigh * k)); });
+        fading((ms - 80) / 170, [&] { DrawPopupContent(held((popSlide.to[2] - popSlide.to[0]) * k, (popSlide.to[3] - popSlide.to[1]) * k)); });
     }
     G.dc->PopLayer();
     G.dc->SetTransform(D2D1::Matrix3x2F::Identity());
@@ -13207,6 +14083,7 @@ void ForceForeground(HWND h);
 float CornerR() { return 23.f; }  // ii rounding.screenRounding
 
 void DrawSurface(Surface& s);
+bool TakeDrags(HWND bar);
 
 void BuildSurfaces() {
     DropMiniThumb();
@@ -13222,6 +14099,7 @@ void BuildSurfaces() {
     for (size_t i = 0; i < g_mons.size(); i++) {
         MonSurfaces ms;
         ms.bar = CreateSurface(Kind::Bar, (int)i, false, false);
+        if (ms.bar && !TakeDrags(ms.bar->hwnd)) DragAcceptFiles(ms.bar->hwnd, TRUE);
         for (int c = 0; c < 4; c++) ms.corners[c] = CreateSurface(Kind::Corner, (int)i * 4 + c, true, false);
         g_ms.push_back(ms);
     }
@@ -13317,24 +14195,26 @@ bool MonitorFullscreen(int mon, bool closely = true) {
 }
 
 // Capture overlays show a frozen desktop, bar included. The live bar stays, just below them.
+// Newer Snipping Tools give the overlay of each display a caption style. What tells it from the tool's own window then:
+// it is a topmost tool window. Taken for an ordinary window it would be moved to the pointer's display, over that one's own.
 bool CaptureOverlay(HWND h) {
-    if (!h || !IsWindowVisible(h) || IsIconic(h) || (GetWindowLongW(h, GWL_STYLE) & (WS_CHILD | WS_THICKFRAME)) || (GetWindowLongW(h, GWL_STYLE) & WS_CAPTION)) return false;
+    if (!h || !IsWindowVisible(h) || IsIconic(h)) return false;
+    const LONG style = GetWindowLongW(h, GWL_STYLE);
+    constexpr LONG overlay = WS_EX_TOPMOST | WS_EX_TOOLWINDOW;
+    if ((style & (WS_CHILD | WS_THICKFRAME)) || ((style & WS_CAPTION) && (GetWindowLongW(h, GWL_EXSTYLE) & overlay) != overlay)) return false;
     auto path = ProcessPath(h);
     auto exe = PathFindFileNameW(path.c_str());
     if (_wcsicmp(exe,L"ScreenClippingHost.exe") && _wcsicmp(exe,L"SnippingTool.exe") &&
         _wcsicmp(exe,L"ScreenSketch.exe")) return false;
     DWORD cloaked = 0;
     DwmGetWindowAttribute(h, DWMWA_CLOAKED, &cloaked, sizeof(cloaked));
-    if (cloaked) return false;
-    LONG style = GetWindowLongW(h,GWL_STYLE);
-    return !(style & WS_CHILD) && !(style & WS_CAPTION) && !(style & WS_THICKFRAME);
+    return !cloaked;
 }
 bool CoversDisplay(HWND h, const RECT& rc) {
     RECT r{};
     return GetWindowRect(h, &r) && r.left <= rc.left+2 && r.top <= rc.top+2 &&
            r.right >= rc.right-2 && r.bottom >= rc.bottom-2;
 }
-std::set<HWND> captureOverlays;
 constexpr UINT WM_CAPTURE_OVERLAY = WM_APP + 365;
 constexpr UINT WM_REDIRECT_START = WM_APP + 366;
 constexpr UINT WM_SAVE_PREFERENCES = WM_APP + 367;
@@ -13504,12 +14384,61 @@ void PlacePopup() {
     LONG left=Vertical()?(Dock()==2?area.left:area.right-pw):std::clamp(area.left+LONG(std::lround(x*sc)),area.left,area.right-pw);
     LONG top=Vertical()?std::clamp(area.top+LONG(std::lround((cx-h/2)*sc)),area.top,area.bottom-ph):
         Dock()==1?area.bottom-ph:area.top;
-    RECT r{left,top,left+pw,top+ph};
-    if (!g_popup->shown || !EqualRect(&g_popup->rc, &r) || g_popup->dpi != mon.dpi) {
+    const RECT r{left,top,left+pw,top+ph};
+    const float edge=10*z*sc;  // the room for its shadow
+    const D2D1_RECT_F box{r.left+edge,r.top+edge,r.right-edge,r.bottom-edge};
+    const auto pick=PickNow();
+    const bool anew=!g_popup->shown || g_popup->mon!=S.popMon || g_popup->dpi!=mon.dpi;
+    if (anew || r.left<g_popup->rc.left || r.top<g_popup->rc.top || r.right>g_popup->rc.right || r.bottom>g_popup->rc.bottom) {
         if (!g_popup->shown) { SnapAnim(Key("pop-open"), 0); SnapAnim(Key("pop-move"), 0); }
         if (IsGlass(C.panelLook)) TakeShot(S.popMon);
+        // deep enough for all that open by pointing at them; the larger ones make it grow
+        RECT strip=area;
+        const LONG deep=Vertical()?std::max(pw,LONG(std::lround(520*z*sc))):std::max(ph,LONG(std::lround(264*z*sc)));
+        if (Dock()==1) strip.top=std::max(area.top,area.bottom-deep);
+        else if (Dock()==2) strip.right=std::min(area.right,area.left+deep);
+        else if (Dock()==3) strip.left=std::max(area.left,area.right-deep);
+        else strip.bottom=std::min(area.bottom,area.top+deep);
         DropMiniThumb();
-        Place(*g_popup, r, mon.dpi);
+        SetWindowRgn(g_popup->hwnd,CreateRectRgn(r.left-strip.left,r.top-strip.top,r.right-strip.left,r.bottom-strip.top),FALSE);
+        popSlide.open={};
+        g_popup->mon=S.popMon;
+        Place(*g_popup, strip, mon.dpi);
+    }
+    auto& p=popSlide;
+    const float to[]={box.left,box.top,box.right,box.bottom};
+    if (anew) {
+        p.shown=p.was=pick;
+        p.Snap(box);
+    } else if (!(pick==p.shown)) {
+        p.was=p.shown;
+        std::copy(p.at,p.at+4,p.test);
+        p.wasWide=p.to[2]-p.to[0];
+        p.wasHigh=p.to[3]-p.to[1];
+        p.shown=pick;
+        std::copy(to,to+4,p.to);
+        if (!p.on) p.stepped=NowMs();
+        p.since=NowMs();
+        p.on=true;
+        DropMiniThumb();
+        g_popup->dirty=true;
+    } else if (!std::equal(to,to+4,p.to)) {  // the same panel, with more or less on it
+        if (p.on) std::copy(to,to+4,p.to);
+        else p.Snap(box);
+        DropMiniThumb();
+        g_popup->dirty=true;
+    }
+    // clicks beside the panel belong to the windows there
+    RECT open=r;
+    if (p.on) open={std::min(r.left,LONG(std::floor(p.at[0]-edge))),std::min(r.top,LONG(std::floor(p.at[1]-edge))),
+                    std::max(r.right,LONG(std::ceil(p.at[2]+edge))),std::max(r.bottom,LONG(std::ceil(p.at[3]+edge)))};
+    OffsetRect(&open,-g_popup->rc.left,-g_popup->rc.top);
+    // While it slides the region only grows: a new one with every frame costs more than the frame itself.
+    RECT both;
+    UnionRect(&both,&open,&p.open);
+    if (!EqualRect(&open,&p.open) && !(p.on && EqualRect(&both,&p.open))) {
+        p.open=open;
+        SetWindowRgn(g_popup->hwnd,CreateRectRgnIndirect(&open),FALSE);
     }
 }
 
@@ -13519,11 +14448,14 @@ void StepPopups() {
     if (S.hoverKind != PopKind::None) {
         bool same = S.popKind == S.hoverKind && S.popMon == S.hoverMon && !S.popClosing &&
                     (S.hoverKind!=PopKind::AiUsagePanel || aiPopup==aiHover) &&
-                    (S.hoverKind!=PopKind::TaskPreview || miniPopup==miniHover);
-        if (!same && !S.popPinned && now - S.hoverSince > 150) {
+                    (S.hoverKind!=PopKind::TaskPreview || miniPopup==miniHover) &&
+                    (S.hoverKind!=PopKind::PinName || pinPopup==pinHover);
+        const bool open = S.popKind != PopKind::None;
+        if (!same && !S.popPinned && now - S.hoverSince > (open ? 50 : 150)) {
             if (S.popKind == PopKind::None) { SnapAnim(Key("pop-open"), 0); SnapAnim(Key("pop-move"), 0); }
             S.popKind = S.hoverKind;
             if (S.popKind==PopKind::TaskPreview) miniPopup=miniHover;
+            if (S.popKind==PopKind::PinName) pinPopup=pinHover;
             if (S.popKind==PopKind::AiUsagePanel) aiPopup=aiHover;
             S.popMon = S.hoverMon;
             S.popAnchor = S.hoverAnchor;
@@ -13534,7 +14466,7 @@ void StepPopups() {
         S.leftSince = now;
     } else if (S.popKind != PopKind::None && !S.popPinned && !S.popClosing) {
         if (overPopup) S.leftSince = now;
-        else if (now - S.leftSince > 120) {
+        else if (now - S.leftSince > 220) {
             S.popClosing = true;
             if (g_popup) g_popup->dirty = true;
         }
@@ -15029,7 +15961,7 @@ void HandleOutsideClick(POINT pt) {
     CloseRun();
     CloseEmoji();
     if (S.popPinned) {
-        if (S.popKind==PopKind::TaskMenu) DirtyBars();
+        if (S.popKind==PopKind::TaskMenu || S.popKind==PopKind::PinMenu) DirtyBars();
         S.popPinned = false;
         S.popClosing = true;
         if (g_popup) g_popup->dirty = true;
@@ -15040,6 +15972,7 @@ void HandleOutsideClick(POINT pt) {
 // Window procedures
 // ============================================================================
 
+void PinDropped(HDROP drop);
 LRESULT CALLBACK SurfaceProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     auto* s = (Surface*)GetWindowLongPtrW(h, GWLP_USERDATA);
     if (!s) return DefWindowProcW(h, msg, wp, lp);
@@ -15115,6 +16048,10 @@ LRESULT CALLBACK SurfaceProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (s->kind == Kind::Popup && S.popKind == PopKind::Calculator) return MA_ACTIVATE;
             if (s->kind == Kind::Bar || s->kind == Kind::Popup || s->kind == Kind::Corner || s->kind == Kind::Osd || s->kind == Kind::AltTab) return MA_NOACTIVATE;
             break;
+        case WM_DROPFILES:  // files dropped on the bar are pinned to it
+            if (s->kind == Kind::Bar) PinDropped((HDROP)wp);
+            else DragFinish((HDROP)wp);
+            return 0;
         case WM_CHAR:
             if (wp >= 32 || wp == 8 || wp == 13 || wp == 27) s->in.chars += (wchar_t)wp;
             s->dirty = true;
@@ -15142,6 +16079,11 @@ LRESULT CALLBACK SurfaceProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
 
 void OnDeactivated(Kind k);
 void LoadTodos();
+void LoadPins();
+bool PollPins();
+void RunPinAction(unsigned key, PinAction action);
+void ChoosePinFile();
+void ShowDesktop();
 
 constexpr UINT_PTR TIMER_FAST = 1, TIMER_SLOW = 2, TIMER_REBUILD = 3, TIMER_SECOND = 47;
 bool SecondsShown() {  // by the clock of a bar; one at the side has only hour and minute
@@ -15619,10 +16561,9 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (lp && CaptureOverlay(overlay)) captureOverlays.insert(overlay);
             else captureOverlays.erase(overlay);
             PlaceSurfaces();
-            for (HWND above : captureOverlays)
-                for (auto& m : g_ms)
-                    if (m.bar && m.bar->hwnd && m.bar->shown)
-                        SetWindowPos(m.bar->hwnd, above, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            if (HWND above = LowestOverlay())
+                for (auto& s : g_surfaces)
+                    if (s->hwnd && s->shown) SetWindowPos(s->hwnd, above, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
             DirtyBars();
             return 0;
         }
@@ -15645,6 +16586,7 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 if (pending & WindowsChanged) {
                     changed = PollTiling();
                     changed |= PollForeground();
+                    changed |= PollPins();
                     changed |= PollMiniTasks();
                 }
                 bool oldMic=g_audio.micMuted;
@@ -15774,6 +16716,7 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (wp == 1) ToggleDarkMode();
             if (wp == 2) ChangePalette();
             if (wp == 4) Launch(L"taskmgr.exe");
+            if (wp == 6) ShowDesktop();
             if (wp == 5) {  // the settings show the tray icons
                 PollTray();
                 if (g_settingsRedraw) g_settingsRedraw();
@@ -15793,6 +16736,12 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         case WM_MINI_ACTION:
             RunMiniAction();
+            return 0;
+        case WM_PIN_ACTION:
+            RunPinAction((unsigned)wp, (PinAction)lp);
+            return 0;
+        case WM_PIN_FILE:
+            ChoosePinFile();
             return 0;
         case WM_APP+336:
             LaunchTerminal();
@@ -15865,8 +16814,14 @@ bool RenderSurface(Surface& s) {
         G.dc->PushAxisAlignedClip(Vertical()?R(0,lo,s.W(),hi-lo):R(lo,0,hi-lo,s.H()),D2D1_ANTIALIAS_MODE_ALIASED);
     }
     ChooseBehind(s);
+    g_panes.clear();
     DrawSurface(s);
     if(clip)G.dc->PopAxisAlignedClip();
+    if(s.kind==Kind::Bar && LensWanted()) {
+        const float lo=s.lo/s.S(),hi=s.hi/s.S();
+        const auto part=Vertical()?R(0,lo,s.W(),hi-lo):R(lo,0,hi-lo,s.H());
+        DrawDrops(s,clip?&part:nullptr);
+    }
     HRESULT hr = G.dc->EndDraw();
     G.dc->SetTarget(nullptr);
     bool anim = g_frameWanted;
@@ -15884,11 +16839,16 @@ bool RenderSurface(Surface& s) {
     return SUCCEEDED(hr);
 }
 
+// As fast as the display on which something moves, not as the fastest one there is.
 int FrameHz() {
     if (C.frameRate > 0) return C.frameRate;
-    int hz = 60;
-    for (auto& m : g_mons) hz = std::max(hz, m.hz);
-    return hz;
+    int hz = 0, most = 60;
+    for (auto& m : g_mons) {
+        most = std::max(most, m.hz);
+        for (auto& s : g_surfaces)
+            if (RECT both; s->shown && s->dirty && IntersectRect(&both, &s->rc, &m.rc)) hz = std::max(hz, m.hz);
+    }
+    return hz ? hz : most;
 }
 #endif
 
@@ -18805,12 +19765,13 @@ void SwitchBluetooth(const BtDevice& d) {
 #endif
 }
 
+void ApplyConfigChange();
 void ReadOptions(int kind) {
     if (kind == OptBluetooth) ReadBluetooth();
     if (kind == OptMic) RequestAudio(8);
 }
 void OpenOptionPopup(int kind, int mon, D2D1_RECT_F anchor) {
-    if (S.popKind == PopKind::Options && S.popPinned && !S.popClosing && g_optPopup != kind) S.popKind = PopKind::None;
+    if (S.popKind == PopKind::Options && S.popPinned && !S.popClosing && g_optPopup != kind) S.popPinned = false;  // not closed: it slides there
     g_optPopup = kind;
     ReadOptions(kind);
     TogglePopup(PopKind::Options, mon, anchor);
@@ -18824,6 +19785,7 @@ float OptionHeight(int kind) {
         case OptMic: rows = std::max<size_t>(1, OP.inputs.size()); break;
         case OptAwake: rows = 3; break;
         case OptNight: case OptTheme: rows = 3; break;
+        case OptDesktop: rows = 1; break;
     }
     return 44 + rows * kOptRow + 8;
 }
@@ -18866,6 +19828,7 @@ void DrawOptions(int kind, float x, float y, float w) {
         case OptAwake: head = {ic::coffee, L"Keep awake", S.keepAwake}; break;
         case OptNight: head = {ic::nightlight, L"Night light", S.nightLight}; break;
         case OptTheme: head = {T.dark ? ic::dark_mode : ic::light_mode, L"Dark theme", T.dark}; break;
+        case OptDesktop: head = {ic::desktop_windows, L"Show desktop strip", C.desktopStrip != L"off"}; break;
         default: return;
     }
     const float left = x + 16, right = x + w - 14;
@@ -18874,6 +19837,20 @@ void DrawOptions(int kind, float x, float y, float w) {
     if (kind == OptAwake && S.keepAwake && OP.awakeUntil)
         title += Fmt(L" · %d min left", std::max(1, (int)std::ceil((OP.awakeUntil - NowMs()) / 60000)));
     Text(title, R(left + 28, y + 11, right - 56 - left - 28, 24), 14, T.onLayer1, 600);
+    if (kind == OptDesktop) {  // where it is; the button works without it
+        constexpr std::pair<const wchar_t*, const wchar_t*> at[] = {{L"off", L"Off"}, {L"left", L"Left"}, {L"right", L"Right"}};
+        const float cw = (right - left - 2 * 6) / 3;
+        for (int i = 0; i < 3; i++) {
+            const D2D1_RECT_F chip = R(left + i * (cw + 6), y + 48, cw, 30);
+            const bool on = C.desktopStrip == at[i].first;
+            if (Button(chip, 15, on ? T.primary : T.layer2, on ? T.onPrimary : T.onLayer2) && !on) {
+                SetOverride(L"desktopStrip", at[i].first, false);
+                ApplyConfigChange();
+            }
+            Text(at[i].second, chip, 13, on ? T.onPrimary : T.onLayer2, 600, 1);
+        }
+        return;
+    }
     if (OptionSwitch(right, y + 23, head.on, kind * 10)) {
         switch (kind) {
             case OptBluetooth: ToggleRadio(false); break;
@@ -18971,7 +19948,6 @@ void DrawOptions(int kind, float x, float y, float w) {
 }
 D2D1_SIZE_F OptionPopupSize() { return {330, OptionHeight(g_optPopup)}; }
 void DrawOptionPopup(D2D1_RECT_F box) {
-    Sheet(box, 23, T.layer1, T.outlineVariant);
     DrawOptions(g_optPopup, box.left, box.top, box.right - box.left);
 }
 
@@ -19011,7 +19987,7 @@ void ChangePalette() {
 // The buttons of the notification center: which, in what order, how many of the five columns each takes.
 struct GridToggle { int id, size; };
 const wchar_t* const kToggleKeys[] = {L"wifi", L"bluetooth", L"mic", L"night", L"awake", L"dark", L"picker",
-                                      L"dnd", L"sound", L"screenshot", L"random", L"transparent", L"terminal", L"keys"};
+                                      L"dnd", L"sound", L"screenshot", L"random", L"transparent", L"terminal", L"keys", L"desktop"};
 std::vector<GridToggle> g_toggleGrid;
 void DefaultToggleGrid() { g_toggleGrid = {{0, 2}, {1, 2}, {2, 1}, {3, 2}, {4, 1}, {5, 1}, {6, 1}}; }
 void SaveToggleGrid() {
@@ -20080,6 +21056,7 @@ void DrawSidebar(Surface& s) {
         {ic::picture_in_picture, L"Transparent", C.transparentMode ? L"On" : L"Off", C.transparentMode, 1, ask(3), nullptr},
         {ic::terminal, L"Terminal", L"Open", false, 1, [] { CloseSidebar(); PostMessageW(g_msgWnd, WM_APP + 336, 0, 0); }, nullptr},
         {ic::keyboard, L"Shortcuts", L"Show the list", false, 1, [] { CloseSidebar(); PostMessageW(g_msgWnd, WM_SHELL_HOTKEY, 5, 0); }, nullptr},
+        {ic::desktop_windows, L"Desktop", L"Show or hide", false, 1, [] { CloseSidebar(); PostMessageW(g_msgWnd, WM_APP + 342, 6, 0); }, option(OptDesktop)},
     };
     const float tPad = 6, tSp = 6, cellH = 56;
     const float cellW = (w - tPad * 2 - tSp * 4) / 5;
@@ -20649,6 +21626,10 @@ void CloseAppMenu() {
     AM.menu = nullptr;
 }
 
+constexpr UINT kPinItem = 0x8000;  // Windows' own go up to 0x7FFF
+int PinIndex(const std::wstring& id);
+bool PinApp(const std::wstring& id, const std::wstring& name);
+void Unpin(int i);
 bool BuildAppMenu(const AppEntry& app) {
     CloseAppMenu();
     if (app.parsing.empty()) return false;
@@ -20683,6 +21664,7 @@ bool BuildAppMenu(const AppEntry& app) {
                t.find(L"kald\x131r") != std::wstring::npos;
     });
     if (!hasUninstall) AM.items.push_back({0, Tr(L"Uninstall"), L"uninstall"});
+    AM.items.insert(AM.items.begin() + !AM.items.empty(), {kPinItem, Tr(PinIndex(app.parsing) < 0 ? L"Pin to Pebble's bar" : L"Remove from the bar"), L"pin"});
     AM.open = !AM.items.empty();
     if (!AM.open) CloseAppMenu();
     return AM.open;
@@ -20691,6 +21673,12 @@ bool BuildAppMenu(const AppEntry& app) {
 void InvokeAppMenu(size_t index) {
     if (!AM.cm || index >= AM.items.size()) { CloseAppMenu(); return; }
     UINT id = AM.items[index].id;
+    if (id == kPinItem) {
+        CloseAppMenu();
+        if (int i = PinIndex(g_menuApp.parsing); i >= 0) Unpin(i);
+        else PinApp(g_menuApp.parsing, g_menuApp.name);
+        return;
+    }
     if (!id) {  // our own item: uninstall in Settings
         CloseAppMenu();
         CloseOverview();
@@ -21038,7 +22026,6 @@ void OnClipTimer(UINT_PTR id) {
 }
 
 void DrawClipboardPanel(D2D1_RECT_F box) {
-    Sheet(box, 23, T.layer0, T.layer0Border);
     const float pad = 14;
     float x = box.left + pad, w = box.right - box.left - 2 * pad, y = box.top + pad;
     Icon(ic::content_paste, x + 12, y + 16, 20, T.primary);
@@ -21184,7 +22171,6 @@ void CalcKey(wchar_t k) {
 }
 
 void DrawCalculatorPanel(D2D1_RECT_F box) {
-    Sheet(box, 23, T.layer0, T.layer0Border);
     const float pad = 14;
     float x = box.left + pad, w = box.right - box.left - 2 * pad, y = box.top + pad;
     // keyboard (when the panel has the focus)
@@ -22340,6 +23326,406 @@ void AltActivate(HWND h) {
     if (IsIconic(h)) ShowWindowAsync(h, SW_RESTORE);
     ForceForeground(h);
 }
+// ---- the apps pinned to the bar
+void SavePins() {
+    std::wstring all;
+    for (auto& p : pins) all += p.id + L"\t" + p.name + L"\x1e";
+    if (all.size() < 32767) Wh_SetStringValue(L"pinnedAppsV1", all.c_str());  // longer values do not come back whole
+}
+// What the shell knows about an app or a shortcut, to find its windows.
+void ResolvePin(PinnedApp& p) {
+    const bool file = p.id.starts_with(kPinFile);
+    p.app = file ? L"" : Lower(p.id);
+    p.exe.clear();
+    ComPtr<IShellItem2> item;
+    if (!FarPin(p) && SUCCEEDED(SHCreateItemFromParsingName(PinTarget(p).c_str(), nullptr, IID_PPV_ARGS(&item)))) {
+        auto text = [&](const PROPERTYKEY& key) {
+            LPWSTR raw = nullptr;
+            std::wstring out;
+            if (SUCCEEDED(item->GetString(key, &raw)) && raw) out = raw;
+            CoTaskMemFree(raw);
+            return out;
+        };
+        constexpr PROPERTYKEY linkTarget = {{0xB9B4B3FC, 0x2B51, 0x4A42, {0xB5, 0xD8, 0x32, 0x41, 0x46, 0xAF, 0xCF, 0x25}}, 2};
+        if (file) p.app = Lower(text(PKEY_AppUserModel_ID));
+        p.exe = text(linkTarget);
+    }
+    if (p.exe.empty() && file && Lower(p.id).ends_with(L".exe")) p.exe = p.id.substr(5);
+    if (!Lower(p.exe).ends_with(L".exe")) p.exe.clear();
+}
+void LoadPins() {
+    pins.clear();
+    std::vector<wchar_t> buf(32768);
+    if (!Wh_GetStringValue(L"pinnedAppsV1", buf.data(), buf.size())) return;
+    const std::wstring all(buf.data());
+    for (size_t a = 0, b; a < all.size(); a = b + 1) {
+        b = std::min(all.find(L'\x1e', a), all.size());
+        const std::wstring line = all.substr(a, b - a);
+        const size_t tab = line.find(L'\t');
+        if (tab == line.npos || !tab) continue;
+        PinnedApp p{line.substr(0, tab), line.substr(tab + 1), ++pinNext};
+        ResolvePin(p);
+        pins.push_back(std::move(p));
+    }
+}
+int PinIndex(const std::wstring& id) {
+    for (int i = 0; i < (int)pins.size(); i++) if (!_wcsicmp(pins[i].id.c_str(), id.c_str())) return i;
+    return -1;
+}
+void PinsChanged() {
+    SavePins();
+    PollPins();
+    DirtyBars();
+    if (g_settingsRedraw) g_settingsRedraw();
+}
+bool PinApp(const std::wstring& id, const std::wstring& name) {
+    if (id.empty() || PinIndex(id) >= 0) return false;
+    PinnedApp p{id, name, ++pinNext};
+    std::erase_if(p.name, [](wchar_t c) { return c < 32; });
+    ResolvePin(p);
+    pins.push_back(std::move(p));
+    if (!AnyBar(BPinned)) {  // it was taken off the bar
+        barHidden &= ~(1u << BPinned);
+        BarChanged();
+    }
+    PinsChanged();
+    return true;
+}
+std::wstring PinFolder() {  // copies of shortcuts: the one on the desktop may be deleted
+    const std::wstring local = LocalAiPath(L"\\Pebble Shell");
+    return local.empty() ? local : local + L"\\Pins";
+}
+void Unpin(int i) {
+    if (i < 0 || i >= (int)pins.size()) return;
+    const std::wstring id = pins[i].id, folder = kPinFile + PinFolder() + L"\\";
+    // Our copy of a shortcut, and nothing else: a file right in our folder, by its plain name.
+    const std::wstring file = id.starts_with(folder) ? id.substr(folder.size()) : L"", ext = Lower(PathFindExtensionW(file.c_str()));
+    if (folder.size() > 6 && !file.empty() && file.find_first_of(L"\\/:") == file.npos && (ext == L".lnk" || ext == L".url" || ext == L".appref-ms")) DeleteFileW(id.c_str() + 5);
+    pins.erase(pins.begin() + i);
+    PinsChanged();
+}
+bool PinFile(const std::wstring& path) {
+    const std::wstring ext = Lower(PathFindExtensionW(path.c_str()));
+    PinnedApp look{kPinFile + path, L""};
+    ComPtr<IShellItem> item;
+    if (SUCCEEDED(SHCreateItemFromParsingName(path.c_str(), nullptr, IID_PPV_ARGS(&item)))) {
+        LPWSTR raw = nullptr;
+        if (SUCCEEDED(item->GetDisplayName(SIGDN_NORMALDISPLAY, &raw)) && raw) look.name = raw;
+        CoTaskMemFree(raw);
+    }
+    const bool link = ext == L".lnk" || ext == L".url" || ext == L".appref-ms";
+    if (look.name.empty()) look.name = PathFindFileNameW(path.c_str());
+    if (link && Lower(look.name).ends_with(ext)) look.name.resize(look.name.size() - ext.size());
+    if (ext == L".exe") look.name = AppName(path);
+    if (!link) return PinApp(look.id, look.name);
+    // The app the shortcut stands for, if it is an installed one.
+    ResolvePin(look);
+    if (!g_appsLoaded) LoadApps();
+    const std::wstring name = Lower(look.name);
+    for (auto& a : g_apps) {
+        if (!look.app.empty() && Lower(a.parsing) == look.app) return PinApp(a.parsing, a.name);
+        if (a.lower != name || look.exe.empty()) continue;
+        PinnedApp same{a.parsing, a.name};
+        ResolvePin(same);
+        if (!_wcsicmp(same.exe.c_str(), look.exe.c_str())) return PinApp(a.parsing, a.name);
+    }
+    const std::wstring folder = PinFolder();
+    if (folder.empty()) return PinApp(look.id, look.name);
+    SHCreateDirectoryExW(nullptr, folder.c_str(), nullptr);
+    std::wstring stem = PathFindFileNameW(path.c_str()), copy;
+    stem.resize(stem.size() - ext.size());
+    for (int n = 1; n < 100; n++) {
+        copy = folder + L"\\" + stem + (n > 1 ? Fmt(L" (%d)", n) : L"") + ext;
+        if (CopyFileW(path.c_str(), copy.c_str(), TRUE)) return PinApp(kPinFile + copy, look.name);
+        if (GetLastError() != ERROR_FILE_EXISTS) break;
+    }
+    return PinApp(look.id, look.name);
+}
+void PinDropped(HDROP drop) {
+    std::vector<std::wstring> files;
+    for (UINT i = 0, n = DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0); i < n && i < 20; i++) {
+        std::wstring path(DragQueryFileW(drop, i, nullptr, 0) + 1, 0);
+        path.resize(DragQueryFileW(drop, i, path.data(), (UINT)path.size()));
+        if (!path.empty()) files.push_back(path);
+    }
+    DragFinish(drop);
+    for (auto& f : files) PinFile(f);
+}
+extern Surface* g_settings;
+void ChoosePinFile() {
+    ComPtr<IFileOpenDialog> dlg;
+    if (!g_settings || !g_settings->shown || FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg)))) return;
+    const COMDLG_FILTERSPEC types[] = {{Tr(L"Apps and shortcuts"), L"*.exe;*.lnk;*.url;*.appref-ms;*.bat;*.cmd"}, {Tr(L"All files"), L"*.*"}};
+    dlg->SetFileTypes(2, types);
+    dlg->SetOptions(FOS_FORCEFILESYSTEM | FOS_NOCHANGEDIR | FOS_FILEMUSTEXIST | FOS_NODEREFERENCELINKS);
+    if (FAILED(dlg->Show(g_settings->hwnd))) return;
+    ComPtr<IShellItem> item;
+    LPWSTR raw = nullptr;
+    if (FAILED(dlg->GetResult(&item)) || FAILED(item->GetDisplayName(SIGDN_FILESYSPATH, &raw)) || !raw) return;
+    const std::wstring path = raw;
+    CoTaskMemFree(raw);
+    PinFile(path);
+}
+
+// Which app a window belongs to, asked again after some seconds: some programs name themselves late.
+std::map<HWND, WindowApp> windowApps;
+const WindowApp& AppOfWindow(HWND h) {
+    DWORD pid = 0;
+    GetWindowThreadProcessId(h, &pid);
+    const ULONGLONG now = GetTickCount64();
+    auto& w = windowApps[h];
+    if (w.pid == pid && now - w.at < 5000) return w;
+    w = {pid, now, L"", Lower(ProcessPath(RealWindow(h)))};
+    ComPtr<IPropertyStore> store;
+    if (SUCCEEDED(SHGetPropertyStoreForWindow(h, IID_PPV_ARGS(&store)))) {
+        PROPVARIANT v;
+        PropVariantInit(&v);
+        if (SUCCEEDED(store->GetValue(PKEY_AppUserModel_ID, &v)) && v.vt == VT_LPWSTR && v.pwszVal) w.app = Lower(v.pwszVal);
+        PropVariantClear(&v);
+    }
+    if (w.app.empty()) {  // packaged desktop apps have it on their process
+        static const auto ask = (LONG(WINAPI*)(HANDLE, UINT32*, PWSTR))GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "GetApplicationUserModelId");
+        if (HANDLE p = ask ? OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid) : nullptr) {
+            wchar_t id[256]{};
+            UINT32 n = ARRAYSIZE(id);
+            if (ask(p, &n, id) == ERROR_SUCCESS) w.app = Lower(id);
+            CloseHandle(p);
+        }
+    }
+    return w;
+}
+PinnedApp* PinOfWindow(HWND h) {
+    const auto& w = AppOfWindow(h);
+    if (!w.app.empty()) for (auto& p : pins) if (p.app == w.app) return &p;
+    // By its program. Not a website installed as an app: its window is the browser's too. Not programs that run others.
+    if (w.exe.empty() || w.app.find(L"_crx_") != w.app.npos) return nullptr;
+    const std::wstring exe = w.exe.substr(w.exe.find_last_of(L'\\') + 1);
+    for (auto no : {L"cmd.exe", L"powershell.exe", L"rundll32.exe", L"mmc.exe", L"conhost.exe", L"wscript.exe"}) if (exe == no) return nullptr;
+    for (auto& p : pins)
+        if (Lower(p.exe) == w.exe && (exe != L"explorer.exe" || p.app == L"microsoft.windows.explorer" || p.id.starts_with(kPinFile))) return &p;
+    return nullptr;
+}
+std::vector<HWND> OpenWindows() {
+    static double at = 0;
+    static std::vector<HWND> open;
+    if (NowMs() - at < 10) return open;  // the pinned apps and the others ask one after the other
+    open.clear();
+    EnumWindows([](HWND h, LPARAM p) CALLBACK -> BOOL { if (AltEligible(h)) ((std::vector<HWND>*)p)->push_back(h); return TRUE; }, (LPARAM)&open);
+    for (auto& ws : g_tiling.ws)  // on a workspace that is not shown
+        if (!ws.shown) for (HWND h : ws.wins) if (IsWindow(h) && !IsWindowVisible(h)) open.push_back(h);
+    auto rank = [](HWND h) { return std::find(g_recentWindows.begin(), g_recentWindows.end(), h) - g_recentWindows.begin(); };
+    std::stable_sort(open.begin(), open.end(), [&](HWND a, HWND b) { return rank(a) < rank(b); });
+    std::erase_if(windowApps, [&](auto& w) { return std::find(open.begin(), open.end(), w.first) == open.end(); });
+    at = NowMs();
+    return open;
+}
+// An open app: the installed one it is, else its program.
+bool PinWindow(HWND h) {
+    const WindowApp w = AppOfWindow(h);
+    if (!g_appsLoaded) LoadApps();
+    if (!w.app.empty()) for (auto& a : g_apps) if (Lower(a.parsing) == w.app) return PinApp(a.parsing, a.name);
+    const std::wstring path = ProcessPath(RealWindow(h)), name = Lower(AppName(path));
+    const AppEntry* found = nullptr;
+    if (w.exe.ends_with(L"\\explorer.exe")) {
+        for (auto& a : g_apps) if (Lower(a.parsing) == L"microsoft.windows.explorer") found = &a;
+    } else for (auto& a : g_apps) {
+        PinnedApp look{a.parsing, a.name};
+        ResolvePin(look);
+        if (_wcsicmp(look.exe.c_str(), path.c_str()) || path.empty()) continue;
+        if (!found || a.lower == name) found = &a;
+    }
+    return found ? PinApp(found->parsing, found->name) : !path.empty() && PinFile(path);
+}
+bool PollPins() {
+    if (pins.empty()) return false;
+    std::vector<HWND> open;
+    if (AnyBar(BPinned)) open = OpenWindows();
+    std::vector<std::vector<HWND>> now(pins.size());
+    for (HWND h : open)
+        if (auto* p = PinOfWindow(h)) now[p - pins.data()].push_back(h);
+    bool changed = false;
+    for (size_t i = 0; i < pins.size(); i++) {
+        auto& p = pins[i];
+        const bool front = std::find(now[i].begin(), now[i].end(), S.activeWnd) != now[i].end();
+        changed |= p.windows.size() != now[i].size() || p.front != front;
+        p.windows = std::move(now[i]);
+        p.front = front;
+    }
+    return changed;
+}
+void StartPin(const PinnedApp& p) {
+    if (!p.id.starts_with(kPinFile)) { LaunchApp({p.name, p.id, Lower(p.name)}); return; }
+    std::wstring path = p.id.substr(5);
+    BOOL wow = FALSE;
+    if (IsWow64Process(GetCurrentProcess(), &wow) && wow) {  // else a 32-bit process gets SysWOW64's
+        wchar_t win[MAX_PATH]{};
+        GetWindowsDirectoryW(win, MAX_PATH);
+        const std::wstring system = std::wstring(win) + L"\\System32\\";
+        if (!_wcsnicmp(path.c_str(), system.c_str(), system.size())) path = std::wstring(win) + L"\\Sysnative\\" + path.substr(system.size());
+    }
+    if (!FarPin(p) && GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES) { ShowMessage(L"This file is no longer there", {}); return; }
+    Work([path] {
+        const std::wstring folder = path.substr(0, path.find_last_of(L'\\') + 1);
+        SHELLEXECUTEINFOW info{sizeof(info)};
+        info.fMask = SEE_MASK_FLAG_NO_UI | SEE_MASK_NOASYNC;
+        info.lpFile = path.c_str();
+        if (!Lower(path).ends_with(L".lnk")) info.lpDirectory = folder.c_str();  // a shortcut has its own
+        info.nShow = SW_SHOWNORMAL;
+        ShellExecuteExW(&info);
+    });
+}
+void RunPinAction(unsigned key, PinAction action) {
+    PollForeground();
+    PollPins();
+    auto* p = PinByKey(key);
+    if (!p) return;
+    switch (action) {
+        case PinAction::Click: {
+            if (p->windows.empty()) return StartPin(*p);
+            const HWND first = p->windows.front();
+            if (!p->front || IsIconic(first)) return AltActivate(first);
+            if (p->windows.size() > 1) return AltActivate(p->windows.back());  // one after another
+            PostMessageW(first, WM_SYSCOMMAND, SC_MINIMIZE, 0);
+            return;
+        }
+        case PinAction::Open: return StartPin(*p);
+        case PinAction::Location: return ShowInFolder(p->exe.empty() ? p->id.substr(5) : p->exe);
+        case PinAction::Close:
+            for (HWND h : p->windows) PostMessageW(h, WM_CLOSE, 0, 0);
+            return;
+        case PinAction::Remove: return Unpin(PinIndex(p->id));
+    }
+}
+// What the end of the taskbar and Win+D do: every window away, and the same ones back.
+void ShowDesktop() {
+    constexpr GUID shellApp{0x13709620, 0xc279, 0x11ce, {0xa4, 0x9e, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00}};
+    ComPtr<IShellDispatch4> shell;
+    if (FAILED(CoCreateInstance(shellApp, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&shell))) || FAILED(shell->ToggleDesktop())) SendKeys({VK_LWIN, 'D'});
+}
+// ---- dragging over a bar
+constexpr double kDragHold = 500, kDragNext = 1400;  // until the window comes; until the next one of the same app
+void EndBarDrag() {
+    barDrag = {};
+    DirtyBars();
+}
+// Only tells what it is on. The windows are brought between two frames: the program the drag belongs to waits for the answer.
+struct BarDrop final : IDropTarget {
+    LONG refs = 1;
+    const HWND bar;
+    ComPtr<IDropTargetHelper> ghost;  // draws the picture of what is dragged
+    explicit BarDrop(HWND h) : bar(h) { CoCreateInstance(CLSID_DragDropHelper, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&ghost)); }
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void** out) override {
+        if (!out) return E_POINTER;
+        *out = id == __uuidof(IUnknown) || id == __uuidof(IDropTarget) ? static_cast<IDropTarget*>(this) : nullptr;
+        if (!*out) return E_NOINTERFACE;
+        AddRef();
+        return S_OK;
+    }
+    ULONG STDMETHODCALLTYPE AddRef() override { return InterlockedIncrement(&refs); }
+    ULONG STDMETHODCALLTYPE Release() override {
+        const LONG left = InterlockedDecrement(&refs);
+        if (!left) delete this;
+        return left;
+    }
+    static FORMATETC Files() { return {CF_HDROP, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL}; }
+    DWORD Over(POINTL at, DWORD allowed) {
+        auto* s = (Surface*)GetWindowLongPtrW(bar, GWLP_USERDATA);
+        if (!s) return DROPEFFECT_NONE;
+        POINT pt{at.x, at.y};
+        ScreenToClient(bar, &pt);
+        s->in.x = pt.x / s->S();
+        s->in.y = pt.y / s->S();
+        s->in.inside = true;
+        s->dirty = true;
+        const float x = Vertical() ? s->in.y : s->in.x, y = Vertical() ? s->W() - s->in.x : s->in.y;  // along the edge, as in DrawBar
+        const Surface::DragHit* on = nullptr;
+        for (auto& hit : s->dragHits) if (In(hit.box, x, y)) on = &hit;
+        const int what = on ? on->what : DragNothing;
+        const unsigned key = on ? on->key : 0;
+        const double now = NowMs();
+        if (barDrag.what != what || barDrag.key != key) {
+            barDrag.what = what;
+            barDrag.key = key;
+            barDrag.since = now;
+            barDrag.times = 0;
+        }
+        barDrag.seen = now;
+        if (on || !barDrag.files) return DROPEFFECT_NONE;
+        return allowed & DROPEFFECT_LINK ? DROPEFFECT_LINK : allowed & DROPEFFECT_COPY;
+    }
+    void Left() {
+        if (auto* s = (Surface*)GetWindowLongPtrW(bar, GWLP_USERDATA)) s->in.inside = false;
+        if (barDrag.bar == bar) EndBarDrag();
+    }
+    HRESULT STDMETHODCALLTYPE DragEnter(IDataObject* data, DWORD, POINTL at, DWORD* effect) override {
+        if (!data || !effect) return E_INVALIDARG;
+        auto files = Files();
+        const bool any = data->QueryGetData(&files) == S_OK;
+        barDrag = {bar, any};
+        *effect = Over(at, *effect);
+        POINT pt{at.x, at.y};
+        if (ghost) ghost->DragEnter(bar, data, &pt, *effect);
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE DragOver(DWORD, POINTL at, DWORD* effect) override {
+        if (!effect) return E_INVALIDARG;
+        barDrag.bar = bar;
+        *effect = Over(at, *effect);
+        POINT pt{at.x, at.y};
+        if (ghost) ghost->DragOver(&pt, *effect);
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE DragLeave() override {
+        if (ghost) ghost->DragLeave();
+        Left();
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE Drop(IDataObject* data, DWORD, POINTL at, DWORD* effect) override {
+        if (!data || !effect) return E_INVALIDARG;
+        *effect = Over(at, *effect);
+        POINT pt{at.x, at.y};
+        if (ghost) ghost->Drop(data, &pt, *effect);
+        Left();
+        auto files = Files();
+        STGMEDIUM got{};
+        if (*effect == DROPEFFECT_NONE || FAILED(data->GetData(&files, &got))) { *effect = DROPEFFECT_NONE; return S_OK; }
+        // Pinning may take a while, so it waits for its turn as WM_DROPFILES, which also frees the copy.
+        HANDLE copy = OleDuplicateData(got.hGlobal, CF_HDROP, GMEM_MOVEABLE);
+        ReleaseStgMedium(&got);
+        if (copy && !PostMessageW(bar, WM_DROPFILES, (WPARAM)copy, 0)) GlobalFree(copy);
+        return S_OK;
+    }
+};
+bool TakeDrags(HWND bar) {
+    auto* drop = new BarDrop(bar);
+    const bool ok = SUCCEEDED(RegisterDragDrop(bar, drop));
+    drop->Release();
+    return ok;
+}
+void StepBarDrag() {
+    auto& d = barDrag;
+    if (!d.bar) return;
+    const double now = NowMs();
+    if (now - d.seen > 3000 && GetAsyncKeyState(VK_LBUTTON) >= 0 && GetAsyncKeyState(VK_RBUTTON) >= 0) {  // its program has ended meanwhile
+        if (auto* s = (Surface*)GetWindowLongPtrW(d.bar, GWLP_USERDATA)) s->in.inside = false;
+        return EndBarDrag();
+    }
+    if (d.what == DragNothing || now - d.since < (d.times ? kDragNext : kDragHold)) return;
+    d.since = now;
+    d.times++;
+    if (d.what == DragDesktop) { if (d.times == 1) ShowDesktop(); return; }
+    PollForeground();
+    PollPins();
+    PollMiniTasks();
+    const std::vector<HWND>* windows = nullptr;
+    bool front = false;
+    if (auto* t = d.what == DragTask ? MiniById(d.key) : nullptr) { windows = &t->windows; front = t->front; }
+    if (auto* p = d.what == DragPin ? PinByKey(d.key) : nullptr) { windows = &p->windows; front = p->front; }
+    if (!windows || windows->empty()) return;
+    // As with clicks, but nothing is minimized: to the front, and held longer to the next window of the app.
+    if (!front || IsIconic(windows->front())) AltActivate(windows->front());
+    else if (d.times > 1 && windows->size() > 1) AltActivate(windows->back());
+}
 // Where the previous window stands: where it is on the screen; one behind the other, where the last switch came from.
 int AltSideOf(HWND now, HWND before) {
     RECT a{}, b{};
@@ -23007,6 +24393,7 @@ const std::vector<CPage>& Pages() {
                 {L"barStyle", CT::Chips, L"Shape", nullptr, {{L"hug",L"Hug"}, {L"float",L"Float"}, {L"rect",L"Rect"}, {L"simplePills",L"Pills"}, {L"pills",L"Pills (Modern)"}, {L"transparent",L"Transparent"}, {L"floatGlass",L"Float (Glass)"}, {L"rectGlass",L"Rect (Glass)"}, {L"pillsGlass",L"Pills (Glass)"}}},
                 {L"panelLink", CT::Switch, L"Panels match the bar", ic::swap_horiz},
                 {L"panelStyle", CT::Chips, L"Shape of the panels", nullptr, {{L"float",L"Float"}, {L"rect",L"Rect"}, {L"simplePills",L"Pills"}, {L"pills",L"Pills (Modern)"}, {L"transparent",L"Transparent"}, {L"floatGlass",L"Float (Glass)"}, {L"rectGlass",L"Rect (Glass)"}, {L"pillsGlass",L"Pills (Glass)"}}},
+                {L"glassPointer", CT::Chips, L"What follows the pointer", nullptr, {{L"off", L"Off"}, {L"light", L"Glow"}, {L"lens", L"Drop of glass"}}},
                 {L"barHeight", CT::Spin, L"Height", ic::open_with, {}, 28, 64, 2},
                 {L"barScale", CT::Chips, L"Size of its content", nullptr, {{L"pct100",L"100%"},{L"pct90",L"90%"},{L"pct80",L"80%"},{L"pct70",L"70%"}}},
             }},
@@ -23014,13 +24401,17 @@ const std::vector<CPage>& Pages() {
                 {L"hideTaskbar", CT::Switch, L"Hide Windows' own taskbar", ic::picture_in_picture},
                 {L"trayPanel", CT::Switch, L"How the tray opens", ic::apps, {{L"0",L"Slide out"},{L"1",L"Open as a panel"}}},
                 {L"tray:icons", CT::Custom, L"Tray icons", ic::apps},
+                {L"desktopStrip", CT::Chips, L"Show desktop strip", nullptr, {{L"off",L"Off"},{L"left",L"Left"},{L"right",L"Right"}}},
             }},
             {L"", nullptr, {
                 {L"bar:order", CT::Custom, L"Parts and buttons of the bar", ic::swap_horiz},
             }, 1},
+            {L"Pinned apps", ic::keep, {
+                {L"bar:pins", CT::Custom, L"Pin apps and files to the bar", ic::keep},
+            }, 1},
             {L"Open apps and workspaces", ic::apps, {
                 {L"openApps", CT::Chips, L"The open apps show", nullptr, {{L"minimized", L"Minimized windows"}, {L"all", L"All windows"}}},
-                {L"minimizedOn", CT::Chips, L"Minimized apps on", nullptr, {{L"every", L"Every display"}, {L"own", L"The display where the window was"}}},
+                {L"minimizedOn", CT::Chips, L"Open apps on", nullptr, {{L"every", L"Every display"}, {L"own", L"The display where the window was"}}},
                 {L"workspaceStyle", CT::Chips, L"How workspaces look", nullptr, {{L"icons", L"App icons"}, {L"numbers", L"Numbers"}, {L"roman", L"Roman"}, {L"dots", L"Dots"}}},
             }, 1},
             {L"Clock", ic::schedule, {
@@ -23058,6 +24449,7 @@ const std::vector<CPage>& Pages() {
                 {L"showTheme", CT::Switch, L"Dark / light", ic::light_mode},
                 {L"showKeys", CT::Switch, L"Shortcut list", ic::keyboard},
                 {L"showLanguage", CT::Switch, L"Input language", ic::language},
+                {L"showDesktop", CT::Switch, L"Show desktop", ic::desktop_windows},
                 {L"showRandomTheme", CT::Switch, L"Change colors", ic::palette},
             }, kBySearch},
         }, L"The strip at the edge of the screen and what is on it."},
@@ -23334,6 +24726,8 @@ std::wstring CurrentValue(const wchar_t* key) {
     if (k == L"panelScale") return L"pct"+i(C.panelScale);
 
     if (k == L"screenCorners") return b(C.screenCorners);
+    if (k == L"glassPointer") return C.glassPointer;
+    if (k == L"desktopStrip") return C.desktopStrip;
     if (k == L"hideTaskbar") return b(C.hideTaskbar);
     if (k == L"showLeftSection") return b(C.showLeft);
     if (k == L"floatingTaskbar") return b(C.floatingTaskbar);
@@ -23349,6 +24743,7 @@ std::wstring CurrentValue(const wchar_t* key) {
     if (k == L"showRandomTheme") return b(C.showRandom);
     if (k == L"showKeys") return b(C.showKeys);
     if (k == L"showLanguage") return b(C.showLanguage);
+    if (k == L"showDesktop") return b(C.showDesktop);
     if (k == L"keysShortcut") return C.sheetKey;
     if (k == L"clipboardShortcut") return C.clipKey;
     if (k == L"fileSearch") return b(C.fileSearch);
@@ -23788,12 +25183,16 @@ int ShortcutCount() {
     return n;
 }
 
-struct AppKeyPage {
-    std::vector<AppKey> list;
-    bool loaded = false, picking = false, shown = false;
+struct AppPicker {  // the list of installed apps under a button
+    bool picking = false, shown = false;
     std::wstring search;
     float scroll = 0;
+};
+struct AppKeyPage : AppPicker {
+    std::vector<AppKey> list;
+    bool loaded = false;
 } AK;
+AppPicker PK;  // for the pinned apps
 // Every shortcut is set the same way: click its field, press the keys. id: the setting's name, or "app:<row>".
 struct KeyRecorder {
     std::wstring id, note, pending;  // pending: keys that belong to something else, waiting for an answer
@@ -23969,19 +25368,83 @@ ComPtr<ID2D1Bitmap> AppKeyIcon(const std::wstring& app) {
     if (auto it = g_iconCache.find(key); it != g_iconCache.end()) return it->second;
     return g_iconCache[key] = ShellItemIcon(L"shell:AppsFolder\\" + app, 64);
 }
+void AppKeySign(const std::wstring& app, float cx, float cy) {
+    if (auto bmp = AppKeyIcon(app)) Image(bmp.Get(), R(cx - 13, cy - 13, 26, 26), 0, 1, false);
+    else Icon(ic::apps, cx, cy, 22, T.subtext);
+}
+// The button and, while it is open, the list. Moves y below it. Returns the app that was taken.
+const AppEntry* DrawAppPicker(AppPicker& P, float x, float& y, float w) {
+    P.shown = true;
+    D2D1_RECT_F add = R(x, y + 4, 150, 38);
+    if (Button(add, 19, P.picking ? T.layer2 : T.primary, P.picking ? T.onLayer2 : T.onPrimary)) {
+        P.picking = !P.picking;
+        if (P.picking) {  // read again: something may have been installed since
+            g_apps.clear();
+            g_appsRead++;
+            LoadApps();
+        }
+        P.search.clear();
+        P.scroll = 0;
+        StopRecording();
+        CommitEdit();
+        g_frameWanted = true;
+    }
+    Icon(P.picking ? ic::close : ic::add, add.left + 22, add.top + 19, 19, P.picking ? T.onLayer2 : T.onPrimary);
+    Text(P.picking ? L"Cancel" : L"Choose an app", R(add.left + 38, add.top, 108, 38), 14, P.picking ? T.onLayer2 : T.onPrimary, 600);
+    y += 52;
+    if (P.picking) {
+        const float rowH = 42, listH = rowH * 7 + 12;
+        D2D1_RECT_F field = R(x, y, w, 42);
+        Fill(field, 21, T.layer2);
+        Stroke(field, 21, T.primary, 1.5f);
+        Icon(ic::search, x + 24, y + 21, 20, T.subtext);
+        std::wstring before = P.search;
+        int done = SS.editKey.empty() ? EditInput(P.search, g_cur->in) : 0;
+        if (P.search != before) P.scroll = 0;
+        if (done == 27) { P.picking = false; SS.escUsed = true; }
+        EditDraw(P.search, R(x + 46, y, w - 66, 42), 14, T.onLayer2, true, L"Search installed apps", T.outline, 500);
+        Clicked(field);
+        y += 50;
+        std::wstring want = Lower(Trim(P.search));
+        std::vector<const AppEntry*> hits;
+        for (auto& a : g_apps) if (want.empty() || a.lower.find(want) != std::wstring::npos) hits.push_back(&a);
+        D2D1_RECT_F box = R(x, y, w, listH);
+        Fill(box, 16, T.layer2);
+        float most = std::max(0.f, hits.size() * rowH - rowH * 7);
+        if (float wheel = WheelIn(box)) P.scroll -= wheel * rowH * 2;
+        P.scroll = std::clamp(P.scroll, 0.f, most);
+        float at = Animate(Key("appkey-scroll", &P == &PK), P.scroll, 160, kEmphDecel);
+        if (hits.empty()) Text(L"No app with that name", box, 14, T.subtext, 500, 1);
+        G.dc->PushAxisAlignedClip(R(x, y + 6, w, rowH * 7), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+        const AppEntry* chosen = done == 13 && !hits.empty() ? hits[0] : nullptr;
+        for (int i = std::max(0, int(at / rowH)); i < (int)hits.size() && i * rowH - at < rowH * 7; i++) {
+            D2D1_RECT_F row = R(x + 6, y + 6 + i * rowH - at, w - 12, rowH - 2);
+            D2D1_RECT_F hit = {row.left, std::max(row.top, box.top + 6), row.right, std::min(row.bottom, box.bottom - 6)};
+            if (Hover(hit)) {
+                g_cur->hand = true;
+                Fill(row, 12, T.onLayer2.alpha(.08f));
+            }
+            if (Clicked(hit)) chosen = hits[i];
+            AppKeySign(hits[i]->parsing, row.left + 22, row.top + (rowH - 2) / 2);
+            Text(hits[i]->name, R(row.left + 46, row.top, row.right - row.left - 58, rowH - 2), 14, T.onLayer2, 500);
+        }
+        G.dc->PopAxisAlignedClip();
+        ScrollThumb(R(x, y + 8, w - 10, rowH * 7 - 4), at, most);
+        y += listH + 10;
+        if (chosen) P.picking = false;
+        return chosen;
+    }
+    return nullptr;
+}
 float DrawAppKeysRow(float x, float y, float w) {
     AK.shown = true;
     LoadAppKeyPage();
     float y0 = y;
-    auto icon = [](const std::wstring& app, float cx, float cy) {
-        if (auto bmp = AppKeyIcon(app)) Image(bmp.Get(), R(cx - 13, cy - 13, 26, 26), 0, 1, false);
-        else Icon(ic::apps, cx, cy, 22, T.subtext);
-    };
     int gone = -1;
     for (int i = 0; i < (int)AK.list.size(); i++) {
         auto& k = AK.list[i];
         float cy = y + 22;
-        icon(k.app, x + 24, cy);
+        AppKeySign(k.app, x + 24, cy);
         Text(k.name, R(x + 48, y, w * .5f - 56, 44), 15, T.onLayer1);
         D2D1_RECT_F field = R(x + w * .5f, y + 4, w * .5f - 46, 36), del = R(x + w - 40, y + 4, 36, 36);
         const std::wstring id = L"app:" + std::to_wstring(i);
@@ -24002,69 +25465,48 @@ float DrawAppKeysRow(float x, float y, float w) {
         Text(L"Open any app with its own keys, for example Win+B for the browser.", R(x + 12, y, w - 24, 30), 14, T.subtext);
         y += 34;
     }
-    D2D1_RECT_F add = R(x, y + 4, 150, 38);
-    if (Button(add, 19, AK.picking ? T.layer2 : T.primary, AK.picking ? T.onLayer2 : T.onPrimary)) {
-        AK.picking = !AK.picking;
-        if (AK.picking) {  // read again: something may have been installed since
-            g_apps.clear();
-            g_appsRead++;
-            LoadApps();
-        }
-        AK.search.clear();
-        AK.scroll = 0;
-        StopRecording();
-        CommitEdit();
+    if (const AppEntry* chosen = DrawAppPicker(AK, x, y, w)) {
+        AK.list.push_back({L"", chosen->parsing, chosen->name});
+        SaveAppKeys(AK.list);
+        StartRecording(L"app:" + std::to_wstring(AK.list.size() - 1));  // the keys next
         g_frameWanted = true;
     }
-    Icon(AK.picking ? ic::close : ic::add, add.left + 22, add.top + 19, 19, AK.picking ? T.onLayer2 : T.onPrimary);
-    Text(AK.picking ? L"Cancel" : L"Choose an app", R(add.left + 38, add.top, 108, 38), 14, AK.picking ? T.onLayer2 : T.onPrimary, 600);
-    y += 52;
-    if (AK.picking) {
-        const float rowH = 42, listH = rowH * 7 + 12;
-        D2D1_RECT_F field = R(x, y, w, 42);
-        Fill(field, 21, T.layer2);
-        Stroke(field, 21, T.primary, 1.5f);
-        Icon(ic::search, x + 24, y + 21, 20, T.subtext);
-        std::wstring before = AK.search;
-        int done = SS.editKey.empty() ? EditInput(AK.search, g_cur->in) : 0;
-        if (AK.search != before) AK.scroll = 0;
-        if (done == 27) { AK.picking = false; SS.escUsed = true; }
-        EditDraw(AK.search, R(x + 46, y, w - 66, 42), 14, T.onLayer2, true, L"Search installed apps", T.outline, 500);
-        Clicked(field);
-        y += 50;
-        std::wstring want = Lower(Trim(AK.search));
-        std::vector<const AppEntry*> hits;
-        for (auto& a : g_apps) if (want.empty() || a.lower.find(want) != std::wstring::npos) hits.push_back(&a);
-        D2D1_RECT_F box = R(x, y, w, listH);
-        Fill(box, 16, T.layer2);
-        float most = std::max(0.f, hits.size() * rowH - rowH * 7);
-        if (float wheel = WheelIn(box)) AK.scroll -= wheel * rowH * 2;
-        AK.scroll = std::clamp(AK.scroll, 0.f, most);
-        float at = Animate(Key("appkey-scroll"), AK.scroll, 160, kEmphDecel);
-        if (hits.empty()) Text(L"No app with that name", box, 14, T.subtext, 500, 1);
-        G.dc->PushAxisAlignedClip(R(x, y + 6, w, rowH * 7), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
-        const AppEntry* chosen = done == 13 && !hits.empty() ? hits[0] : nullptr;
-        for (int i = std::max(0, int(at / rowH)); i < (int)hits.size() && i * rowH - at < rowH * 7; i++) {
-            D2D1_RECT_F row = R(x + 6, y + 6 + i * rowH - at, w - 12, rowH - 2);
-            D2D1_RECT_F hit = {row.left, std::max(row.top, box.top + 6), row.right, std::min(row.bottom, box.bottom - 6)};
-            if (Hover(hit)) {
-                g_cur->hand = true;
-                Fill(row, 12, T.onLayer2.alpha(.08f));
-            }
-            if (Clicked(hit)) chosen = hits[i];
-            icon(hits[i]->parsing, row.left + 22, row.top + (rowH - 2) / 2);
-            Text(hits[i]->name, R(row.left + 46, row.top, row.right - row.left - 58, rowH - 2), 14, T.onLayer2, 500);
-        }
-        G.dc->PopAxisAlignedClip();
-        ScrollThumb(R(x, y + 8, w - 10, rowH * 7 - 4), at, most);
-        y += listH + 10;
-        if (chosen) {
-            AK.list.push_back({L"", chosen->parsing, chosen->name});
-            AK.picking = false;
-            SaveAppKeys(AK.list);
-            StartRecording(L"app:" + std::to_wstring(AK.list.size() - 1));  // the keys next
-            g_frameWanted = true;
-        }
+    return y - y0;
+}
+// ---- the apps pinned to the bar: their order, and more of them
+float DrawPinnedApps(float x, float y, float w) {
+    const float y0 = y;
+    const std::wstring hint = Tr(L"Click opens an app or brings it to the front, a right click shows more. You can also drop a file or shortcut on the bar, or right-click an app in the search.");
+    const float hh = TextH(hint, 13, 450, w - 8);
+    Text(hint, R(x + 4, y, w - 8, hh + 2), 13, T.subtext, 450, 0, true);
+    y += hh + 10;
+    g_settingsRedraw = [] { if (g_settings) g_settings->dirty = true; };
+    int gone = -1, from = -1, to = -1;
+    const int count = (int)pins.size();
+    for (int i = 0; i < count; i++) {
+        DrawPinIcon(pins[i], x + 24, y + 22, 26);
+        Text(pins[i].name, R(x + 48, y, w - 172, 44), 15, T.onLayer1);
+        const D2D1_RECT_F up = R(x + w - 116, y + 4, 36, 36), down = R(x + w - 78, y + 4, 36, 36), del = R(x + w - 40, y + 4, 36, 36);
+        if (i && Button(up, 18, Col{0, 0, 0, 0}, T.onLayer1)) { from = i; to = i - 1; }
+        if (i + 1 < count && Button(down, 18, Col{0, 0, 0, 0}, T.onLayer1)) { from = i; to = i + 1; }
+        if (Button(del, 18, Col{0, 0, 0, 0}, T.onLayer1)) gone = i;
+        Icon(ic::expand_less, up.left + 18, up.top + 18, 20, T.subtext.alpha(i ? 1.f : .3f));
+        Icon(ic::expand_more, down.left + 18, down.top + 18, 20, T.subtext.alpha(i + 1 < count ? 1.f : .3f));
+        Icon(ic::close, del.left + 18, del.top + 18, 18, T.subtext);
+        y += 48;
+    }
+    if (gone >= 0) Unpin(gone);
+    else if (from >= 0) { std::swap(pins[from], pins[to]); PinsChanged(); }
+    if (!PK.picking) {
+        const std::wstring word = Tr(L"Choose a file");
+        const D2D1_RECT_F file = R(x + 158, y + 4, TextW(word, 14, 600) + 56, 38);
+        if (Button(file, 19, T.secondaryContainer, T.onSecondaryContainer)) PostMessageW(g_msgWnd, WM_PIN_FILE, 0, 0);
+        Icon(ic::open_in_new, file.left + 22, file.top + 19, 18, T.onSecondaryContainer);
+        Text(word, R(file.left + 38, file.top, file.right - file.left - 42, 38), 14, T.onSecondaryContainer, 600);
+    }
+    if (const AppEntry* chosen = DrawAppPicker(PK, x, y, w)) {
+        PinApp(chosen->parsing, chosen->name);
+        g_frameWanted = true;
     }
     return y - y0;
 }
@@ -24236,7 +25678,8 @@ const PartInfo& PartOf(int id) {
         {L"Resources",ic::memory,L"showResources",L"hoverResources",1},{L"Music",ic::music_note,L"showMedia",L"hoverMedia",1},
         {L"Workspaces",ic::grid_view,nullptr,nullptr,1},{L"Clock & timer",ic::schedule,nullptr,L"hoverClock",1},
         {L"Quick buttons",ic::widgets,nullptr,nullptr,1},{L"Battery",ic::bolt,L"showBattery",L"hoverBattery",1},
-        {L"Tray",ic::chevron_left,nullptr,nullptr,2},{L"Status icons",ic::notifications,nullptr,nullptr,2}};
+        {L"Tray",ic::chevron_left,nullptr,nullptr,2},{L"Status icons",ic::notifications,nullptr,nullptr,2},
+        {L"Pinned apps",ic::keep,nullptr,nullptr,0}};
     return parts[id];
 }
 unsigned ShownTools(bool simple);
@@ -25192,7 +26635,7 @@ bool ImportProfile(const std::string& bytes,bool commit){
         std::wstring k(entry.Key()),v(entry.Value().GetString());
         if(k==L"format"||k==L"folderArtwork"||k==L"explorerMode"||k==L"skipAgy"||k==L"windowButtons"||k==L"workspaceBadge"||k==L"workspaceBackAndForth"||k.starts_with(L"badge"))continue;  // all but the first are older settings
         if(k==L"barOrder"){
-            if(EncodeOrder(DecodeOrder(v))!=v)return false;
+            if(BarOrder o;!ReadOrder(v,o))return false;
             local[L"barOrderV1"]=v;
         }else if(k==L"simpleBar"){
             if(BarOrder o;!DecodeParts(v,o))return false;
@@ -25685,6 +27128,8 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"iconStyle", L"simge ikon icon ionicons phosphor fluent material yuvarlak rounded dolu filled"},
         {L"fontFamily", L"yazı tipi font"},
         {L"screenCorners", L"köşe yuvarlak ekran rounded corners"},
+        {L"glassPointer", L"cam damla büyüteç lens ışık imleç fare parlama liquid glass glow pointer hover"},
+        {L"desktopStrip", L"masaüstü göster şerit çubuk köşe küçült show desktop peek minimize strip corner"},
         {L"panelScale", L"boyut ölçek scale büyüklük"},
         {L"popupScale", L"boyut ölçek açılır pencere scale"},
         {L"sidebarWidth", L"genişlik bildirim paneli sidebar width"},
@@ -25736,6 +27181,8 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"showTheme", L"koyu açık tema düğme button"},
         {L"showKeys", L"kısayol listesi düğme button"},
         {L"showLanguage", L"klavye giriş dili düğme button keyboard ime"},
+        {L"showDesktop", L"masaüstü göster pencere küçült düğme button minimize win+d"},
+        {L"bar:pins", L"sabitle iğnele uygulama dosya görev çubuğu pin taskbar shortcut kısayol"},
         {L"showRandomTheme", L"rastgele tema renk düğme button random"},
         {L"themeButton", L"rastgele sıralı tema renk random order"},
         {L"bar:order", L"çubuk sıra düzen yer layout order"},
@@ -25871,6 +27318,7 @@ bool ItemUseful(const CItem& it) {
     if (k == L"focusedOpacity" || k == L"unfocusedOpacity" || k == L"opaqueApps" || k == L"transparentBlur" || k == L"glassNote") return C.transparentMode;
     if (k == L"panelStyle") return !C.panelLink;
     if (k == L"openApps") return C.floatingTaskbar && AnyBar(BTasks);
+    if (k == L"glassPointer") return IsGlass(C.barLook) || IsGlass(C.panelLook);
     if (k == L"minimizedOn") return C.floatingTaskbar && AnyBar(BTasks) && g_mons.size() > 1;
     if (k == L"wallpaperAll") return C.wallpaper != L"off" && g_mons.size() > 1;
     if (k == L"runPosition") return C.runPanel;
@@ -26882,6 +28330,7 @@ float DrawItem(const CItem& it, float cx, float y, float cw, D2D1_RECT_F panel) 
     if (key == L"ws:editor") return WorkspaceEditor(cx, y, cw, panel);
     if (key == L"ws:apps") return DrawAppHomes(cx, y, cw);
     if (key == L"bar:order") return DrawBarEditor(cx, y, cw, panel);
+    if (key == L"bar:pins") return DrawPinnedApps(cx, y, cw);
     if (key == L"backup") return ProfileEditor(cx, y, cw);
     if (key == L"about") return AboutPage(cx, y, cw);
     if (key == L"explorer:sample") { ExplorerSample(cx, y, cw, FolderChoice(C.palette, C.folderIcons)); return 158; }
@@ -27028,7 +28477,7 @@ void DrawSettings(Surface& s) {
     // left: search, simple or advanced, pages
     const float railX = 16;
     float ry = 70;
-    if (SS.editKey.empty() && !AK.picking && KR.id.empty()) {
+    if (SS.editKey.empty() && !AK.picking && !PK.picking && KR.id.empty()) {
         if (std::erase(s.in.keys, VK_TAB) && !SS.groups.empty()) {
             auto here = std::find(SS.groups.begin(), SS.groups.end(), SS.tiles);
             const bool back = GetKeyState(VK_SHIFT) < 0;
@@ -27042,7 +28491,7 @@ void DrawSettings(Surface& s) {
     }
     if (s.in.click || std::find(SS.groups.begin(), SS.groups.end(), SS.tiles) == SS.groups.end()) SS.tiles.clear();
     SS.groups.clear();
-    const bool typing = SS.editKey.empty() && !AK.picking && KR.id.empty() && SS.tiles.empty();  // letters go to the search unless a field has them
+    const bool typing = SS.editKey.empty() && !AK.picking && !PK.picking && KR.id.empty() && SS.tiles.empty();  // letters go to the search unless a field has them
     {
         std::wstring before = SS.search;
         if (typing) {
@@ -27125,7 +28574,7 @@ void DrawSettings(Surface& s) {
     const float scrolled = Animate(Key("set-scroll"), SS.scroll, 220, kEmphDecel);
     SS.toCome = SS.scroll - scrolled;
     float y0 = panel.top + 20 - scrolled, y = y0;
-    AK.shown = KR.shown = false;
+    AK.shown = PK.shown = KR.shown = false;
     if (searching) y += DrawSearchResults(cx, y, cw, panel);
     else {
         Text(page.name, R(cx, y - 2, cw, 34), 24, T.onLayer1, 650);
@@ -27176,6 +28625,7 @@ void DrawSettings(Surface& s) {
     }
     G.dc->PopAxisAlignedClip();
     if (!AK.shown) AK.picking = false;
+    if (!PK.shown) PK.picking = false;
     if (!KR.id.empty() && !KR.shown) StopRecording();  // another page or section is shown
     float contentH = y - y0 + 20, viewH = panel.bottom - panel.top;
     if (float wh = WheelIn(panel)) SS.scroll -= wh * 80;
@@ -27256,7 +28706,7 @@ bool AnyDirty() {
 
 void UiMain() {
     SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    OleInitialize(nullptr);  // the bars take what is dragged over them
     LoadConfig();
     // Two switches until r49: the open apps showed up also with the other one off.
     if (wchar_t once[4]{}; !Wh_GetStringValue(L"leftPart", once, 4) || !once[0]) {
@@ -27269,7 +28719,7 @@ void UiMain() {
 #if !defined(WP_TEST) && !defined(WP_STANDALONE)
         Wh_Log(L"Graphics init failed");
 #endif
-        CoUninitialize();
+        OleUninitialize();
         return;
     }
     wchar_t dm[8]{};
@@ -27312,9 +28762,11 @@ void UiMain() {
     BuildSurfaces();
     PollTiling();
     DetectAiApps();
-    PollMiniTasks();
     if (!trayPins.empty()) PollTray();
     PollForeground();
+    LoadPins();
+    PollPins();
+    PollMiniTasks();
     PlaceSurfaces();
     {
         int shown = 0;
@@ -27367,6 +28819,7 @@ void UiMain() {
     double next = NowMs();
     while (true) {
         if(C.autoHide)PlaceSurfaces();
+        StepBarDrag();
         StepPopups();
         g_frameWanted = false;
         if (const bool open = S.sidebarOpen || S.popKind != PopKind::None; g_panelOpen.exchange(open) != open && open && g_workEvent) SetEvent(g_workEvent);
@@ -27376,7 +28829,7 @@ void UiMain() {
         DWORD count = 1, timeout = INFINITE;
         if (anim) {
             double period = 1000.0 / std::max(30, FrameHz());
-            next = std::max(next + period, NowMs() + 1);
+            next = std::max(next + period, NowMs());
             if (next > NowMs() + period * 2) next = NowMs() + period;
             LARGE_INTEGER due;
             due.QuadPart = -std::max<LONGLONG>(1, LONGLONG((next - NowMs()) * 10000));
@@ -27387,6 +28840,7 @@ void UiMain() {
             // An unpinned hover panel must notice the pointer leaving without waiting for a timer.
             if (S.popKind != PopKind::None && !S.popPinned) timeout = 30;
             else if (S.hoverKind != PopKind::None) timeout = 40;
+            if (barDrag.bar) timeout = std::min<DWORD>(timeout, 40);
         }
         if (count == 1) for (auto& s : g_surfaces)
             if (s->shown && s->wakeAt) timeout = std::min<DWORD>(timeout, DWORD(std::clamp(s->wakeAt - NowMs(), 1., 1000.)));
@@ -27466,12 +28920,14 @@ void UiMain() {
     logoShape.Reset();logoJoin.Reset();
     if(wc.hIcon)DestroyIcon(wc.hIcon);
     UnregisterClassW(L"PebbleShellMsg", inst);
+    DropGlass();
+    G.layouts.clear();
     G.formats.clear();
     if (G.loader && G.dw) G.dw->UnregisterFontFileLoader(G.loader.Get());
     G = Gfx{};
     if (g_workEvent) CloseHandle(g_workEvent);
     g_workEvent = nullptr;
-    CoUninitialize();
+    OleUninitialize();
 }
 
 DWORD WINAPI UiThread(LPVOID) {
@@ -33894,7 +35350,7 @@ ID2D1Bitmap* IconById(const std::wstring& id) {
             Com<IWICBitmap> source;
             Com<IWICFormatConverter> converted;
             ID2D1Bitmap* result=nullptr;
-            if (SUCCEEDED(g_wic->CreateBitmapFromHBITMAP(image,nullptr,WICBitmapUsePremultipliedAlpha,source.put())) &&
+            if (SUCCEEDED(g_wic->CreateBitmapFromHBITMAP(image,nullptr,AlphaKind(g_wic,image),source.put())) &&
                 SUCCEEDED(g_wic->CreateFormatConverter(converted.put())) &&
                 SUCCEEDED(converted->Initialize(source.p,GUID_WICPixelFormat32bppPBGRA,WICBitmapDitherTypeNone,
                                                  nullptr,0,WICBitmapPaletteTypeCustom)))
@@ -41073,14 +42529,45 @@ Node* Rebuild(const Shape& s, const std::vector<Node*>& there) {
     for (Node* c : in) c->parent = split;
     return split;
 }
+Shape Pruned(const Shape& s, const std::vector<Node*>& there) {
+    if (s.h) return std::any_of(there.begin(), there.end(), [&](Node* n) { return n->hwnd == s.h; }) ? s : Shape{};
+    Shape out{nullptr, s.axis, s.pair, s.size, {}};
+    for (auto& c : s.in) {
+        Shape p = Pruned(c, there);
+        if (!p.h && p.in.empty()) continue;
+        if (!p.h && p.axis == s.axis && !p.pair && !s.pair) out.in.insert(out.in.end(), p.in.begin(), p.in.end());
+        else out.in.push_back(std::move(p));
+    }
+    return out.in.size() == 1 ? out.in[0] : out;
+}
+bool Alike(const Shape& a, const Shape& b) {
+    return a.h == b.h && a.in.size() == b.in.size() && (a.h || a.in.size() < 2 || a.axis == b.axis) &&
+           std::equal(a.in.begin(), a.in.end(), b.in.begin(), Alike);
+}
+// Nothing has been moved since then: what is still tiled lies as it did.
+bool StillSo(const OldPlace& was, Workspace* ws) {
+    if (was.ws != ws->name || was.layout != ws->layout) return false;
+    std::vector<Node*> there;
+    CollectLeaves(ws->root, there);
+    const Shape then = Pruned(was.all, there);
+    // A grid changes the order by itself when one leaves, so only which windows there are counts.
+    if (ws->layout == Layout::Grid) return (then.h ? 1 : then.in.size()) == there.size();
+    return Alike(then, Pruned(ShapeOf(ws->root), there));
+}
+void NotePlace(Node* n) {  // before it leaves the tiles
+    if (!n->parent) return;
+    // One after the other goes away, as when the desktop is shown: they share the picture of the time when all were there.
+    std::function<bool(const Shape&)> holds = [&](const Shape& s) { return s.h == n->hwnd || std::any_of(s.in.begin(), s.in.end(), holds); };
+    for (Node* o : g_wins)
+        if (o != n && o->ws == n->ws && o->cameOut && !o->parent && holds(o->cameOut->all) && StillSo(*o->cameOut, n->ws)) { n->cameOut = o->cameOut; return; }
+    n->cameOut = std::make_shared<OldPlace>(n->ws->name, n->ws->layout, n->ws->pairFirst, ShapeOf(n->ws->root));
+}
 bool GoBack(Node* n) {
     auto was = std::exchange(n->cameOut, nullptr);
     Workspace* ws = n->ws;
-    if (!was || was->ws != ws->name || was->layout != ws->layout) return false;
+    if (!was || !StillSo(*was, ws)) return false;
     std::vector<Node*> there;
     CollectLeaves(ws->root, there);
-    std::function<bool(const Shape&, HWND)> holds = [&](const Shape& s, HWND h) { return s.h == h || std::any_of(s.in.begin(), s.in.end(), [&](auto& c) { return holds(c, h); }); };
-    for (Node* t : there) if (!holds(was->all, t->hwnd)) return false;  // a window has come since
     there.push_back(n);
     DeleteSplits(ws->root);
     ws->root->children.clear();
@@ -41108,7 +42595,7 @@ void SetState(Node* n, State s, bool centered, bool asked, bool nativeRestore) {
         }
         return;
     }
-    if (old == State::Tiling && s == State::Fullscreen && n->parent) n->cameOut = std::make_shared<OldPlace>(ws->name, ws->layout, ws->pairFirst, ShapeOf(ws->root));
+    if (old == State::Tiling && (s == State::Fullscreen || s == State::Minimized)) NotePlace(n);
     DetachTiling(n);
     if (old == State::Fullscreen) n->maximized = false;
     if (s != State::Fullscreen && s != State::Minimized) n->wide = n->wideAfter = false;
@@ -42481,6 +43968,7 @@ void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj,
             if (!n || n->hiddenByWm || n->state == State::Minimized) break;
             Workspace* ws = n->ws;
             bool top = !ws->focus.empty() && ws->focus[0] == n;
+            NotePlace(n);
             DetachTiling(n);
             n->prevState = n->state;
             n->state = State::Minimized;
