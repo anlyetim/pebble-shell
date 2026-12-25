@@ -19650,9 +19650,162 @@ struct OvWindow { HWND hwnd; RECT rc; HTHUMBNAIL thumb = nullptr; ComPtr<ID2D1Bi
 struct OvWs { int idx, id; bool shown; std::vector<OvWindow> wins; };
 std::vector<OvWs> g_ov;
 
-struct AppEntry { std::wstring name, parsing, lower; };
+// An app by its short name: the first letters of its words ("lol", "gtav", "cs2"), of all but the last one ("vscode"), or one
+// of the names below. All of it is made ready when the apps are read; typing only compares.
+struct AppWords {
+    std::vector<std::wstring> words;  // folded
+    std::wstring letters;             // the first letter of each, numbers whole
+    size_t core = 0;                  // how many of these without a year at the end
+};
+struct AppEntry {
+    std::wstring name, parsing, lower;
+    std::wstring folded, joined;      // joined: letters and digits only
+    std::vector<AppWords> shorts;
+    std::vector<const wchar_t*> known;
+};
 std::vector<AppEntry> g_apps;
+unsigned g_appsRead = 0;  // counts, so that what was found in an earlier list is not used again
 bool g_appsLoaded = false;
+
+// Short names no rule finds. Behind each what to look for: the first one that is installed counts, the others stand in for it
+// (Teamfight Tactics is played in League's client, and both start from Riot's). Nothing is shown that is not installed.
+struct KnownShort { const wchar_t* names; const wchar_t* apps; };
+constexpr KnownShort kKnownShorts[] = {
+    {L"lol", L"league of legends|riot client"}, {L"tft", L"teamfight tactics|league of legends|riot client"}, {L"val|valo", L"valorant|riot client"},
+    {L"cs|csgo|cs2|cs16", L"counter strike"}, {L"wow", L"world of warcraft"}, {L"gta|gta5|gtav|gta4|gta6", L"grand theft auto"}, {L"rdr|rdr2", L"red dead redemption"},
+    {L"pubg", L"playerunknowns battlegrounds|playerunknown s battlegrounds|battlegrounds"}, {L"ow|ow2", L"overwatch"}, {L"mc", L"minecraft"}, {L"r6|r6s", L"rainbow six"},
+    {L"rl", L"rocket league"}, {L"cod", L"call of duty"}, {L"wz", L"warzone"}, {L"bf", L"battlefield"}, {L"fn", L"fortnite"}, {L"hs", L"hearthstone"},
+    {L"ff14|ffxiv", L"final fantasy xiv"}, {L"sc2", L"starcraft ii|starcraft 2"}, {L"d4", L"diablo iv|diablo 4"}, {L"bg3", L"baldur s gate 3|baldurs gate 3"},
+    {L"hsr", L"star rail"}, {L"egs", L"epic games"}, {L"wpe", L"wallpaper engine"},
+    {L"ps", L"photoshop"}, {L"ai", L"illustrator"}, {L"ae", L"after effects"}, {L"pr|ppro", L"premiere"}, {L"id", L"indesign"}, {L"lr", L"lightroom"}, {L"au", L"audition"},
+    {L"ame", L"media encoder"}, {L"c4d", L"cinema 4d"}, {L"ue|ue4|ue5", L"unreal engine|unreal editor"},
+    {L"vscode", L"visual studio code"}, {L"vs", L"visual studio"}, {L"npp", L"notepad++"}, {L"np", L"notepad"}, {L"wt", L"windows terminal|terminal"}, {L"pwsh|ps1", L"powershell"},
+    {L"cmd", L"command prompt"}, {L"regedit", L"registry editor"}, {L"taskmgr", L"task manager"}, {L"mspaint", L"paint"}, {L"msedge", L"microsoft edge|edge"}, {L"vbox", L"virtualbox"},
+    {L"xl|xls|xlsx", L"excel"}, {L"doc|docx|winword", L"word"}, {L"ppt|pptx", L"powerpoint"}, {L"wa", L"whatsapp"}, {L"tg", L"telegram"}, {L"dc", L"discord"}, {L"ff", L"firefox"},
+    {L"yt", L"youtube"}, {L"ig|insta", L"instagram"}, {L"fb", L"facebook"}, {L"vlc", L"vlc|videolan"}, {L"obs", L"obs studio|open broadcaster software"},
+};
+std::wstring Folded(std::wstring s);
+template <class Each>
+void EachPart(const wchar_t* list, Each each) {  // of "a|b"
+    for (const wchar_t* a = list; *a;) {
+        const wchar_t* b = a;
+        while (*b && *b != L'|') b++;
+        each(std::wstring(a, b));
+        a = *b ? b + 1 : b;
+    }
+}
+bool OfWord(wchar_t c) { return iswalnum(c) || c == L'+'; }
+std::wstring Spaced(const std::wstring& text) {  // its words with one space around each, whatever stood between them
+    std::wstring t = L" ";
+    for (auto c : text) if (OfWord(c)) t += c; else if (t.back() != L' ') t += L' ';
+    return t.back() == L' ' ? t : t + L" ";
+}
+void ReadyApp(AppEntry& a) {
+    static const std::set<std::wstring> small = {L"of", L"the", L"and", L"a", L"an", L"to", L"for", L"in", L"on", L"de", L"la", L"le", L"el", L"des", L"du", L"et", L"der", L"die", L"das", L"und", L"ve", L"ile", L"di", L"e", L"y", L"s"};
+    static const std::set<std::wstring> maker = {L"adobe", L"microsoft", L"google", L"autodesk", L"jetbrains", L"maxon", L"the"};
+    a.folded = Folded(a.name);
+    a.joined.clear();
+    for (auto c : a.folded) if (iswalnum(c)) a.joined += c;
+    a.shorts.clear();
+    a.known.clear();
+    const std::wstring name = a.name.substr(0, a.name.find(L'(', 1));  // "(64-bit)" is no part of it
+    for (int apart = 0; apart < 2; apart++) {  // "WhatsApp" as one word, then as two
+        std::vector<std::wstring> all;
+        std::wstring word;
+        auto end = [&] {
+            if (auto w = Folded(word); !w.empty()) all.push_back(w);
+            word.clear();
+        };
+        for (size_t i = 0; i < name.size(); i++) {
+            const wchar_t c = name[i];
+            if (!iswalnum(c)) { end(); continue; }
+            if (!word.empty()) {
+                const wchar_t before = word.back();
+                const bool number = iswdigit(c) != 0, was = iswdigit(before) != 0;
+                if (number != was) end();
+                else if (apart && iswupper(c) && (!iswupper(before) || (i + 1 < name.size() && iswlower(name[i + 1])))) end();
+            }
+            word += c;
+        }
+        end();
+        for (int without = 0; without < 4; without++) {  // 1: the small words, 2: who makes it
+            AppWords v;
+            for (size_t i = 0; i < all.size(); i++)
+                if (!((without & 1) && i && small.contains(all[i])) && !((without & 2) && !i && maker.contains(all[i]))) v.words.push_back(all[i]);
+            if (v.words.size() < 2) continue;
+            for (auto& w : v.words) {
+                const bool number = iswdigit(w[0]) != 0;
+                if (!number || w.size() < 4 || &w != &v.words.back()) v.core = v.letters.size() + (number ? w.size() : 1);
+                v.letters += number ? w : w.substr(0, 1);
+            }
+            if (std::none_of(a.shorts.begin(), a.shorts.end(), [&](auto& o) { return o.words == v.words; })) a.shorts.push_back(std::move(v));
+        }
+    }
+}
+void ReadyApps(std::vector<AppEntry>& apps) {
+    std::vector<std::wstring> names, leads;
+    for (auto& a : apps) {
+        ReadyApp(a);
+        names.push_back(Spaced(a.folded));
+        leads.push_back(Spaced(Folded(a.parsing)));
+    }
+    for (auto& k : kKnownShorts) {
+        bool found = false;
+        EachPart(k.apps, [&](const std::wstring& phrase) {
+            const std::wstring want = L" " + phrase + L" ";
+            auto look = [&](const std::vector<std::wstring>& texts) {
+                if (!found) for (size_t i = 0; i < apps.size(); i++) if (texts[i].find(want) != std::wstring::npos) { apps[i].known.push_back(k.names); found = true; }
+                return found;
+            };
+            // a shortcut with another name, or one in another script: where it leads
+            if (!look(names) && phrase.size() >= 8) look(leads);
+        });
+    }
+    g_appsRead++;
+}
+// How well an app fits, 0 the best, -1 not at all. A name that was really typed stays in front of a short one; only letters
+// from the middle of a word ("ps" in "Steps") come after a short name that fits exactly.
+int AppFits(const AppEntry& a, const std::wstring& typed, const std::wstring& q) {  // typed: folded; q: its letters and digits, empty: no short names
+    int best = -1;
+    auto fits = [&](int rank) { if (best < 0 || rank < best) best = rank; };
+    for (size_t at = a.folded.find(typed); at != std::wstring::npos; at = a.folded.find(typed, at + 1)) {
+        fits(!at ? 0 : !iswalnum(a.folded[at - 1]) ? 1 : 3);
+        if (best < 2) return best;
+    }
+    if (q.size() < 2) return best;
+    for (auto names : a.known) EachPart(names, [&](const std::wstring& n) { if (n == q) fits(2); else if (q.size() > 2 && n.starts_with(q)) fits(4); });
+    for (auto& v : a.shorts) {
+        if (q == v.letters || (q.size() == v.core && v.letters.starts_with(q))) fits(2);
+        else if (v.letters.starts_with(q)) fits(4);
+        // first letters, then more of the next word: "vscode", "gdrive"
+        std::wstring_view rest = q;
+        for (size_t k = 0; k + 1 < v.words.size() && !rest.empty(); k++) {
+            const bool number = iswdigit(v.words[k][0]) != 0;
+            const std::wstring_view first = number ? std::wstring_view(v.words[k]) : std::wstring_view(v.words[k]).substr(0, 1);
+            if (!rest.starts_with(first)) break;
+            rest.remove_prefix(first.size());
+            if (rest.size() >= (k ? 2u : 3u) && v.words[k + 1].starts_with(rest)) fits(rest.size() == v.words[k + 1].size() ? 2 : 4);
+        }
+    }
+    if (q.size() > 2) if (size_t at = a.joined.find(q); at != std::wstring::npos) fits(at ? 4 : 1);  // "counterstrike"
+    return best;
+}
+std::vector<const AppEntry*> FindApps(const std::vector<AppEntry>& apps, const std::wstring& query) {
+    const std::wstring typed = Folded(Trim(query));
+    std::wstring q;
+    for (auto c : typed) {
+        if (iswalnum(c)) q += c;
+        else if (!wcschr(L" -&'.", c)) { q.clear(); break; }  // a path, an address or a calculation
+    }
+    std::vector<const AppEntry*> by[5], out;
+    if (typed.empty()) {  // only spaces: all of them
+        for (auto& a : apps) out.push_back(&a);
+        return out;
+    }
+    for (auto& a : apps) if (int rank = AppFits(a, typed, q); rank >= 0) by[rank].push_back(&a);
+    for (auto& some : by) out.insert(out.end(), some.begin(), some.end());
+    return out;
+}
 
 struct OverviewState {
     std::wstring query;
@@ -19852,13 +20005,14 @@ void LoadApps() {
         LPWSTR name = nullptr, parsing = nullptr;
         if (SUCCEEDED(it->GetDisplayName(SIGDN_NORMALDISPLAY, &name)) && SUCCEEDED(it->GetDisplayName(SIGDN_PARENTRELATIVEPARSING, &parsing))) {
             std::wstring n = name;
-            if (Lower(n).find(L"uninstall") == std::wstring::npos) g_apps.push_back({n, parsing, Lower(n)});
+            if (Lower(n).find(L"uninstall") == std::wstring::npos) g_apps.push_back({.name = n, .parsing = parsing, .lower = Lower(n)});
         }
         CoTaskMemFree(name);
         CoTaskMemFree(parsing);
         it.Reset();
     }
     std::sort(g_apps.begin(), g_apps.end(), [](const AppEntry& a, const AppEntry& b) { return a.lower < b.lower; });
+    ReadyApps(g_apps);
 }
 
 ComPtr<ID2D1Bitmap> PanelAppIcon(const NoteGroup& group) {
@@ -21881,15 +22035,15 @@ void DrawOverview(Surface& s) {
         std::vector<Res> res;
         std::wstring calc;
         if (Calculate(OV.query, calc)) res.push_back({ic::calculate, calc, L"Copy result", [calc] { CopyText(calc); }});
-        std::wstring q = Lower(Trim(OV.query));
         const int base = (int)res.size();
-        std::vector<const AppEntry*> starts, contains;
-        for (auto& a : g_apps) {
-            size_t f = a.lower.find(q);
-            if (f == 0) starts.push_back(&a);
-            else if (f != std::wstring::npos) contains.push_back(&a);
+        static std::vector<const AppEntry*> starts;  // looked up again when something was typed, not in every frame
+        static std::wstring startsFor;
+        static unsigned startsOf = 0;
+        if (startsFor != OV.query || startsOf != g_appsRead) {
+            starts = FindApps(g_apps, OV.query);
+            startsFor = OV.query;
+            startsOf = g_appsRead;
         }
-        starts.insert(starts.end(), contains.begin(), contains.end());
         for (size_t i = 0; i < starts.size(); i++) {
             const AppEntry* a = starts[i];
             res.push_back({ic::apps,a->name,L"Application",[a]{LaunchApp(*a);}});
@@ -23063,6 +23217,7 @@ float DrawAppKeysRow(float x, float y, float w) {
         AK.picking = !AK.picking;
         if (AK.picking) {  // read again: something may have been installed since
             g_apps.clear();
+            g_appsRead++;
             LoadApps();
         }
         AK.search.clear();
