@@ -6981,7 +6981,7 @@ ComPtr<IDWriteTextLayout> Layout(const std::wstring& s, float size, int weight, 
     G.dw->CreateTextLayout(s.c_str(), (UINT32)s.size(), f, std::max(1.f, maxW), std::max(1.f, maxH), &l);
     if (!l) return l;
     if (TicksBy(s)) {
-        static const ComPtr<IDWriteTypography> even = [] {
+        [[clang::no_destroy]] static const ComPtr<IDWriteTypography> even = [] {
             ComPtr<IDWriteTypography> t;
             if (SUCCEEDED(G.dw->CreateTypography(&t))) t->AddFontFeature({DWRITE_FONT_FEATURE_TAG_TABULAR_FIGURES, 1});
             return t;
