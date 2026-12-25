@@ -61,7 +61,7 @@ static void Clock(const std::wstring& what, HANDLE p) {
 static void Reach(const std::wstring& what, HANDLE p) {
     if (what != L"reach") return;
     Cmd(100, 18); LRESULT n = Cmd(100, 69); auto left = File(L"unreached.txt"); if (!left.empty()) printf("      only by the search: %s\n", left.c_str());
-    Say(left.empty(), "every part, preview and button the search knows is in the bar's layout as well"); Say(n == 2, "\"Minimized apps on\" is on a page, in Simple and in Advanced");
+    Say(left.empty(), "every part, preview and button the search knows is in the bar's layout as well"); Say(LOWORD(n) == 2 && HIWORD(n) == 2, "\"Minimized apps on\" and \"The open apps show\" are on a page, in Simple and in Advanced");
     for (int advanced = 0; advanced < 2; advanced++) { Page("Bar 1 700"); Cmd(101); KeepShots(advanced ? L"advanced" : L"simple"); Cmd(100, 63); }
     Set("floatingTaskbar = 0\n"); Sleep(400); Page("Bar 1 700"); Cmd(101); KeepShots(L"without-open-apps"); Set("floatingTaskbar = 1\nlanguage = tr\ntheme = light\n"); Sleep(400); Page("Bar 1 700"); Cmd(101); KeepShots(L"turkish");
     Say(WaitForSingleObject(p, 0) == WAIT_TIMEOUT, "the shell goes on");

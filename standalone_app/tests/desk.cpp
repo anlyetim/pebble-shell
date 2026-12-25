@@ -84,6 +84,7 @@ static void Drop(HWND t, HWND w, int ws) { Ask(t, WM_APP + 175, (WPARAM)w, ws); 
 #include "panel.h"
 #include "wall.h"
 #include "choices.h"
+#include "circles.h"
 int wmain(int argc, wchar_t** argv) {
     if (argc == 3 && !wcscmp(argv[1], L"--window")) return Window(_wtoi(argv[2]));
     if (argc > 2 && !wcscmp(argv[1], L"--stand")) { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); return Stand(argc, argv); }
@@ -109,7 +110,7 @@ int wmain(int argc, wchar_t** argv) {
     Start(self, L"--tray"); Until([] { return FindWindowW(L"Shell_TrayWnd", nullptr) != nullptr; });
     for (int i = 1; i <= 4; i++) Start(self, L"--window " + std::to_wstring(i));
     Say(Until([] { return Seen() == 4; }), "four sample windows");
-    if (what == L"wallpaper" || what == L"picture") WallBefore();
+    if (what == L"wallpaper" || what == L"picture" || what == L"circle") WallBefore();
     if (what == L"fresh") InstallFirst();
     DWORD pid = 0; HWND t = nullptr; HANDLE p = Shell(&pid, &t);
     if (failed && WaitForSingleObject(p, 0) == WAIT_OBJECT_0) { DWORD code = 0; GetExitCodeProcess(p, &code); if (code <= 1) { puts("BUSY: another copy of the test app is running"); return 99; } }
@@ -122,11 +123,11 @@ int wmain(int argc, wchar_t** argv) {
         printf("      notification access %lld (1 allowed, 2 not)\n", (long long)Cmd(100, 21));
     }
     if (what == L"windows" || what == L"crash" || what == L"nextstart") {
-        auto s = Samples(); LRESULT n = Ask(t, WM_APP + 170, 0, 0); int managed = 0; for (int i = 0; i < n; i++) managed += (int)Ask(t, WM_APP + 170, 4, i);
+        auto s = Samples(); LRESULT n = Ask(t, WM_APP + 170, 0, 0); int managed = 0; for (int i = 0; i < n; i++) managed += (int)Cmd(103, i);
         printf("      %lld workspaces, %d windows managed\n", (long long)n, managed); Say(managed == 4, "the window manager manages all four");
         std::vector<RECT> r(4); for (int i = 0; i < 4; i++) GetWindowRect(s[i], &r[i]); printf("      places:"); for (auto& x : r) printf(" [%ld,%ld %ldx%ld]", x.left, x.top, x.right - x.left, x.bottom - x.top); puts("");
-        int from = 0; for (int i = 0; i < n; i++) if (Ask(t, WM_APP + 170, 4, i) > 0) { from = i; break; }
-        int to = -1; for (int i = 0; i < n; i++) if (Ask(t, WM_APP + 170, 3, i) != 1) { to = i; break; }
+        int from = 0; for (int i = 0; i < n; i++) if (Cmd(103, i) > 0) { from = i; break; }
+        int to = -1; for (int i = 0; i < n; i++) if (Cmd(104, i) != 1) { to = i; break; }
         Drop(t, s[0], to); Drop(t, s[1], to); Say(Until([] { return Seen() == 2; }, 5000), "two windows moved to a hidden workspace are hidden");
         SwitchTo(t, to); Sleep(800); Say(IsWindowVisible(s[0]) && IsWindowVisible(s[1]), "they show up when that workspace opens"); SwitchTo(t, from); Sleep(800); printf("      visible after going back: %d\n", Seen());
         ShowWindow(s[3], SW_SHOWMINNOACTIVE);
@@ -136,7 +137,7 @@ int wmain(int argc, wchar_t** argv) {
         else if (what == L"crash") { ULONGLONG at = GetTickCount64(); PostMessageW(Msg(), WM_APP + 390, 100, 17); WaitForSingleObject(p, 20000); Until([] { return Seen() == 4; }, 10000); printf("      windows back %llu ms after the crash\n", GetTickCount64() - at); Say(!File(L"crash.txt").empty(), "the crash is noted"); printf("      %s", File(L"crash.txt").c_str()); }
         else { TerminateProcess(g, 1); TerminateProcess(p, 1); WaitForSingleObject(p, 5000); Sleep(500); Say(Seen() < 4, "shell and guard both killed: windows stay hidden for now"); p = Shell(&pid, &t); }
         DWORD code = 0; GetExitCodeProcess(p, &code); printf("      exit code %lx, %d were hidden\n", code, hidden);
-        if (what == L"nextstart") { int m2 = 0; Sleep(2000); LRESULT n2 = Ask(t, WM_APP + 170, 0, 0); for (int i = 0; i < n2; i++) m2 += (int)Ask(t, WM_APP + 170, 4, i); Say(m2 == 4, "the next start finds all four windows again"); Start(exe, L"--exit"); WaitForSingleObject(p, 20000); }
+        if (what == L"nextstart") { int m2 = 0; Sleep(2000); LRESULT n2 = Ask(t, WM_APP + 170, 0, 0); for (int i = 0; i < n2; i++) m2 += (int)Cmd(103, i); Say(m2 == 4, "the next start finds all four windows again"); Start(exe, L"--exit"); WaitForSingleObject(p, 20000); }
         Say(Until([] { return Seen() == 4; }, 5000), "all four windows are visible at the end"); bool text = true; for (HWND h : Samples()) { wchar_t b[50]{}; HWND e = GetWindow(h, GW_CHILD); SendMessageTimeoutW(e, WM_GETTEXT, 50, (LPARAM)b, 0, 1000, nullptr); text &= !wcsncmp(b, L"unsaved", 7); } Say(text, "their typed text is still there"); Say(IsWindowVisible(OthersTray(pid)), "the taskbar is back");
         Sleep(700); auto gm = File((L"gamma-" + std::to_wstring(m.right) + L".bin").c_str()); bool plain = gm.size() == 1536; for (int i = 0; plain && i < 768; i++) plain = ((WORD*)gm.data())[i] == WORD((i % 256) * 257); Say(plain, "gamma is the original again"); printf("      work area at the end: %s\n", File(area1.c_str()).c_str()); Say(File(area1.c_str()) == native && area != native, "work area given back"); Say(File(L"state.dat").find("appRunning\t1") == std::string::npos, "marked as ended well"); if (g) Say(WaitForSingleObject(g, 3000) == WAIT_OBJECT_0, "the guard is gone too");
     }
@@ -161,6 +162,8 @@ int wmain(int argc, wchar_t** argv) {
     Clock(what, p);
     Reach(what, p);
     Picture(what, p);
+    Circle(what, p, pid, t, g);
+    Buttons(what, p);
     if (what == L"stress") {
         auto s = Samples(); LRESULT n = Ask(t, WM_APP + 170, 0, 0); Cmd(100, 4); Cmd(100, 18); Cmd(100, 4); Drop(t, s[0], 1); Drop(t, s[1], 2); srand(argc > 4 ? _wtoi(argv[4]) : 1); ULONGLONG end = GetTickCount64() + 45000; int steps = 0; std::string last;
         while (GetTickCount64() < end && WaitForSingleObject(p, 0) == WAIT_TIMEOUT) { int k = rand() % 14; last += " " + std::to_string(k); steps++; if (k < 9) { static const int panels[] = {1, 2, 3, 4, 5, 6, 7, 11, 9}; Cmd(100, panels[k]); if (k == 8) { Sleep(150); Cmd(100, 10); } } else SwitchTo(t, rand() % (int)n); Sleep(rand() % 5 * 40); }

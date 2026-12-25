@@ -49,6 +49,11 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
         g_dump = false;
         return g_dumped;
     }
+    if (what == 103 || what == 104) {  // of one workspace: how many windows, whether it is shown
+        PollTiling();
+        if (v < 0 || v >= (LPARAM)g_tiling.ws.size()) return -1;
+        return what == 103 ? LRESULT(g_tiling.ws[v].wins.size()) : g_tiling.ws[v].shown;
+    }
     if (what == CmdPanel) switch (v) {
         case 1: ToggleOverview(0); return 1;
         case 2: ToggleSidebar(0); return 1;
@@ -208,12 +213,29 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
                 for (int i = 0; i < BCount; i++) for (auto k : {PartOf(i).key, PartOf(i).hover}) there |= k && !wcscmp(k, it.key);
                 if (!there) s += Utf8(it.key) + " ";
             }
-            int shown = 0;
-            for (bool advanced : {false, true}) for (auto& page : SettingsPages(advanced)) for (auto& sec : page.sections) if (sec.tab != kBySearch) for (auto& it : sec.items) shown += !wcscmp(it.key, L"minimizedOn");
+            int shown = 0, open = 0;
+            for (bool advanced : {false, true}) for (auto& page : SettingsPages(advanced)) for (auto& sec : page.sections) if (sec.tab != kBySearch) for (auto& it : sec.items) { shown += !wcscmp(it.key, L"minimizedOn"); open += !wcscmp(it.key, L"openApps"); }
             TestWorld::Put(TestWorld::File(L"unreached.txt"), s.data(), s.size());
-            return shown;
+            return MAKELONG(shown, open);
         }
         case 70: { auto s = Utf8(C.wallpaper + L"|" + C.wallpaperPicture); TestWorld::Put(TestWorld::File(L"wallpaper.txt"), s.data(), s.size()); return 1; }
+        case 71:  // the test's stand-in for the desktop, for the circles
+            PebbleWall::g_stage = [] { return FindWindowW(L"PebbleTestDesk", nullptr); };
+            return FindWindowW(L"PebbleTestDesk", nullptr) != nullptr;
+        case 72: return !g_ms.empty() && g_ms[0].bar ? (LRESULT)g_ms[0].bar->hwnd : 0;
+        case 73: { PollMiniTasks(); int n = 0; for (auto& t : miniTasks) n += !t.leaving; return n; }
+        case 74: {  // the pointer stays at the upper edge of the first display: after how many ms a hidden bar comes
+            if (g_ms.empty() || !g_ms[0].bar) return -1;
+            const RECT& m = g_mons[0].rc;
+            double at = NowMs() + 5000;
+            for (int i = 0; i < 80; i++) PlaceAt({(m.left + m.right) / 2, m.top + 300}, at += 16);
+            if (g_ms[0].bar->reveal > 0) return -2;
+            for (int i = 0; i < 80; i++) { PlaceAt({(m.left + m.right) / 2, m.top}, at += 16); if (g_ms[0].bar->reveal > 0) return i * 16; }
+            return -3;
+        }
+        case 75: { PollTiling(); size_t n = 0; for (auto& w : g_tiling.ws) n += w.wins.size(); return MAKELONG(g_tiling.ws.size(), n); }
+        case 76: return CoveredOn(0) ? (LRESULT)CoveredOn(0)->h : 0;
+        case 77: return g_ms.empty() || !g_ms[0].bar ? 0 : LRESULT(g_ms[0].bar->S() * 1000);
         case 68: {  // how much the width of a clock with seconds changes, in each font of the shell
             std::string s;
             const auto was = G.family;
