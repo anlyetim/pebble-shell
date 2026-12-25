@@ -13435,6 +13435,16 @@ void OnWindowButton(int what,HWND h){
     else if(what==WinSize) ForceForeground(h);
     for(auto& c:g_covered) c.second.looked=-1e9;
 }
+#ifdef WP_TEST
+bool testHeld=false;
+#endif
+bool MouseHeld(){
+#ifdef WP_TEST
+    return testHeld;
+#else
+    return ((GetAsyncKeyState(VK_LBUTTON)|GetAsyncKeyState(VK_RBUTTON))&0x8000)!=0;
+#endif
+}
 void PlaceAt(POINT cursor,double now){
     int edge=Dock();
     std::map<HMONITOR,std::pair<int,int>> insets;
@@ -13462,6 +13472,15 @@ void PlaceAt(POINT cursor,double now){
                 touched=vert?cursor.y>=at.bottom:cursor.x<at.left;
             }
         } else g_covered.erase((int)i);
+        if(C.autoHide && b->reveal<=0){
+            // Not while something is dragged: a window goes to the edge to be maximized or snapped there. And over the title bar of a
+            // window the pointer has to stay for a moment, else the tabs of a browser could hardly be clicked.
+            static std::map<int,double> since;
+            const Covered* c=CoveredOn((int)i);
+            if(!touched || MouseHeld()) since.erase((int)i);
+            else since.try_emplace((int)i,now);
+            if(touched) touched=since.contains((int)i) && now-since[(int)i]>=(c?150:0);
+        }
         if(touched){
             b->hoverTime=now+310;
             b->zone=along<cuts[1]?0:along<cuts[2]?1:2;
