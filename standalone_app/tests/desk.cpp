@@ -169,6 +169,7 @@ int wmain(int argc, wchar_t** argv) {
     Short(what, p);
     Clock(what, p);
     Reach(what, p);
+    Defaults(what, p);
     Picture(what, p);
     Circle(what, p, pid, t, g);
     Buttons(what, p);
