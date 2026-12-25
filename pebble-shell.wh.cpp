@@ -39566,7 +39566,11 @@ bool TakePicture(HWND host,HWND source,BYTE seen,const RECT& crop,ComPtr<IDCompo
     tell.rcSource={crop.left,crop.top,crop.left+tell.rcDestination.right,crop.top+tell.rcDestination.bottom};
     tell.opacity=std::max<BYTE>(1,seen);
     tell.fVisible=TRUE;
-    return SUCCEEDED(PictureMaker()(host,source,2,&tell,glideGpu.desk.Get(),(void**)picture.ReleaseAndGetAddressOf(),&thumb)) && picture;
+    auto make=[&] { return SUCCEEDED(PictureMaker()(host,source,2,&tell,glideGpu.desk.Get(),(void**)picture.ReleaseAndGetAddressOf(),&thumb)) && picture; };
+    if (make()) return true;
+    if (!frozen) return false;
+    tell.dwFlags&=~0x100000;  // a Windows that does not know that
+    return make();
 }
 void AddPlate(Glide& g,GlidePiece& p,int px,DWORD rgb) {
     auto* c=glideGpu.comp.Get();
@@ -42841,6 +42845,8 @@ bool DragKeyEvent(const KBDLLHOOKSTRUCT& k, bool down) {
     if (!hkDrag && GrabAt(pt, which == 1, true) == Grab::Begun) keyDrag = true;
     return true;
 }
+bool WideWindow(HWND h);
+constexpr UINT WM_WIDE_BACK = WM_APP + 94;  // wp: a window that is maximized between the gaps
 LRESULT CALLBACK KbProc(int code, WPARAM wp, LPARAM lp) {
     if (code == HC_ACTION) {
         auto* k = reinterpret_cast<KBDLLHOOKSTRUCT*>(lp);
@@ -42863,6 +42869,17 @@ LRESULT CALLBACK KbProc(int code, WPARAM wp, LPARAM lp) {
                         std::lock_guard<std::mutex> l(g_keyLock);
                         for (auto& c : g_keyTable)
                             if (c.vk == vk && c.mods == mods && (!g_paused || c.pause)) { e = c; found = true; break; }
+                    }
+                    // Windows' own keys for it know nothing of a window that is maximized between the gaps: down would minimize it,
+                    // up would maximize it once more, which takes it back.
+                    if (!found && mods == KM_WIN && (vk == VK_UP || vk == VK_DOWN) && !g_paused) if (HWND front = GetForegroundWindow(); WideWindow(front)) {
+                        if (held == keyHeld.end()) {
+                            keyHeld.push_back({vk, k->time});
+                            if (vk == VK_DOWN) PostMessageW(g_hwnd, WM_WIDE_BACK, (WPARAM)front, 0);
+                        } else held->second = k->time;
+                        NoteWinUse();
+                        SendMaskKey();
+                        return 1;
                     }
                     if (found) {
                         // Auto-repeat follows within a few hundred ms; a press after a longer gap is a new press
@@ -43540,9 +43557,13 @@ void StopDrag(bool restore) {
 // The mouse hook runs on its own thread (with the keyboard hook's, see KbThread): a low-level mouse hook holds back
 // every pointer move until it returns, so on the window manager's thread any busy moment (a slide sampling the
 // screen) stuttered the whole pointer. The hook decides only from a copy of the window list and posts the work.
-struct NodeSnap { HWND hwnd; bool floating, tiling, soleTile, utility, eligible, fixedFloat, elevated, shown; };
+struct NodeSnap { HWND hwnd; bool floating, tiling, soleTile, utility, eligible, fixedFloat, elevated, shown, wide; };
 std::mutex g_snapLock;
 std::vector<NodeSnap> g_snap;
+bool WideWindow(HWND h) {
+    std::lock_guard<std::mutex> l(g_snapLock);
+    return std::any_of(g_snap.begin(), g_snap.end(), [h](auto& s) { return s.hwnd == h && s.wide; });
+}
 std::atomic<bool> hkDrag{false}, hkResize{false}, skipSoloRelease{false};
 std::atomic<bool> keyDrag{false};  // that drag is held by a key, not by a button
 constexpr UINT WM_DRAG_BEGIN = WM_APP + 87, WM_DRAG_END = WM_APP + 88, WM_CORNER_CLICK = WM_APP + 89, WM_WHEEL_WS = WM_APP + 90, WM_POINTER_MOVED = WM_APP + 91, WM_PRESSED = WM_APP + 92, WM_PRESSED_AGAIN = WM_APP + 93;
@@ -43588,7 +43609,7 @@ void RebuildSnapshot() {
         s.push_back({n->hwnd, floating, tiling,
                      tiling && n->parent == n->ws->root && n->parent->children.size() == 1, n->utilityDrag,
                      !n->hiddenByWm && IsDisplayed(n->ws) && (floating || tiling || n->maximized || n->wide),
-                     n->fixedSize && floating, n->elevated, !n->hiddenByWm && IsDisplayed(n->ws)});
+                     n->fixedSize && floating, n->elevated, !n->hiddenByWm && IsDisplayed(n->ws), n->wide && n->state == State::Fullscreen});
     }
     // Asked with every message, also for each move of the pointer: whether the window in front fills the display only now and then.
     static HWND front = nullptr;
@@ -44095,6 +44116,9 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         }
         case WM_PRESSED: Pressed({(short)LOWORD(lp), (short)HIWORD(lp)}); return 0;
         case WM_PRESSED_AGAIN: PressedAgain(); return 0;
+        case WM_WIDE_BACK:
+            if (Node* n = FindNode((HWND)wp); n && n->wide && n->state == State::Fullscreen) SetState(n, RestoreFromFullscreen(n));
+            return 0;
         case WM_POINTER_MOVED:
             pointerMoved = false;
             if (!drag.hwnd) FfcTick();
