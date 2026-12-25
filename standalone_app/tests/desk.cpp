@@ -158,6 +158,7 @@ int wmain(int argc, wchar_t** argv) {
     Language(what, p, pid, t);
     Wallpaper(what, p, pid, t, g);
     Short(what, p);
+    Clock(what, p);
     if (what == L"stress") {
         auto s = Samples(); LRESULT n = Ask(t, WM_APP + 170, 0, 0); Cmd(100, 4); Cmd(100, 18); Cmd(100, 4); Drop(t, s[0], 1); Drop(t, s[1], 2); srand(argc > 4 ? _wtoi(argv[4]) : 1); ULONGLONG end = GetTickCount64() + 45000; int steps = 0; std::string last;
         while (GetTickCount64() < end && WaitForSingleObject(p, 0) == WAIT_TIMEOUT) { int k = rand() % 14; last += " " + std::to_string(k); steps++; if (k < 9) { static const int panels[] = {1, 2, 3, 4, 5, 6, 7, 11, 9}; Cmd(100, panels[k]); if (k == 8) { Sleep(150); Cmd(100, 10); } } else SwitchTo(t, rand() % (int)n); Sleep(rand() % 5 * 40); }

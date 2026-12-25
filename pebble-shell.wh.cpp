@@ -3326,6 +3326,23 @@ Mountains|Berge|Montagnes|Dağlar|群山|山|산|Montañas|Montagne|Горы|प
 Sea|Meer|Mer|Deniz|大海|海|바다|Mar|Mare|Море|समुद्र|Mar
 Waves|Wellen|Vagues|Dalgalar|波浪|波|물결|Olas|Onde|Волны|लहरें|Ondas
 Your own picture|Eigenes Bild|Votre image|Kendi resmin|你的图片|自分の画像|내 그림|Tu imagen|La tua immagine|Своя картинка|आपकी तस्वीर|Sua imagem
+Hour|Stunde|Heure|Saat|时|時|시|Hora|Ora|Часы|घंटा|Hora
+Minute|Minute|Minute|Dakika|分|分|분|Minuto|Minuto|Минуты|मिनट|Minuto
+Second|Sekunde|Seconde|Saniye|秒|秒|초|Segundo|Secondo|Секунды|सेकंड|Segundo
+Weekday|Wochentag|Jour de semaine|Haftanın günü|星期|曜日|요일|Día de la semana|Giorno della settimana|День недели|सप्ताह का दिन|Dia da semana
+Day|Tag|Jour|Gün|日|日|일|Día|Giorno|День|दिन|Dia
+Month|Monat|Mois|Ay|月|月|월|Mes|Mese|Месяц|महीना|Mês
+Year|Jahr|Année|Yıl|年|年|년|Año|Anno|Год|वर्ष|Ano
+24 hours|24 Stunden|24 heures|24 saat|24 小时制|24 時間|24시간|24 horas|24 ore|24 часа|24 घंटे|24 horas
+12 hours|12 Stunden|12 heures|12 saat|12 小时制|12 時間|12시간|12 horas|12 ore|12 часов|12 घंटे|12 horas
+Number|Zahl|Chiffre|Sayı|数字|数字|숫자|Número|Numero|Число|अंक|Número
+Short name|Kurzer Name|Nom court|Kısa ad|简称|短い名前|짧은 이름|Nombre corto|Nome breve|Кратко|छोटा नाम|Nome curto
+Full name|Voller Name|Nom complet|Tam ad|全称|正式な名前|전체 이름|Nombre completo|Nome intero|Полностью|पूरा नाम|Nome completo
+Day first|Tag zuerst|Jour d'abord|Önce gün|日在前|日が先|일 먼저|Primero el día|Prima il giorno|Сначала день|पहले दिन|Dia primeiro
+Month first|Monat zuerst|Mois d'abord|Önce ay|月在前|月が先|월 먼저|Primero el mes|Prima il mese|Сначала месяц|पहले महीना|Mês primeiro
+Your own: %ls|Eigenes: %ls|Le vôtre : %ls|Kendi biçimin: %ls|自定义：%ls|自分の形式: %ls|직접 입력: %ls|Tu formato: %ls|Il tuo: %ls|Свой: %ls|आपका अपना: %ls|Seu formato: %ls
+Not shown|Nicht angezeigt|Masquée|Gösterilmiyor|不显示|表示しない|표시 안 함|No se muestra|Non mostrata|Не показана|नहीं दिखता|Não exibida
+A bar at the left or right edge always shows hour and minute.|Eine Leiste links oder rechts zeigt immer Stunde und Minute.|Une barre à gauche ou à droite montre toujours l'heure et les minutes.|Soldaki ya da sağdaki çubuk her zaman saat ve dakikayı gösterir.|位于左侧或右侧的栏始终显示时和分。|左右の端のバーには常に時と分が表示されます。|왼쪽이나 오른쪽 바에는 항상 시와 분이 표시됩니다.|Una barra a la izquierda o a la derecha siempre muestra hora y minuto.|Una barra a sinistra o a destra mostra sempre ore e minuti.|Панель слева или справа всегда показывает часы и минуты.|बाएँ या दाएँ किनारे की बार हमेशा घंटा और मिनट दिखाती है।|Uma barra à esquerda ou à direita sempre mostra hora e minuto.
 Choose another picture|Anderes Bild wählen|Choisir une autre image|Başka resim seç|选择其他图片|別の画像を選ぶ|다른 그림 선택|Elegir otra imagen|Scegli un'altra immagine|Выбрать другую картинку|दूसरी तस्वीर चुनें|Escolher outra imagem
 Pictures|Bilder|Images|Resimler|图片|画像|그림|Imágenes|Immagini|Картинки|तस्वीरें|Imagens
 This picture can't be opened|Dieses Bild lässt sich nicht öffnen|Impossible d'ouvrir cette image|Bu resim açılamıyor|无法打开此图片|この画像を開けません|이 그림을 열 수 없습니다|No se puede abrir esta imagen|Impossibile aprire l'immagine|Не удаётся открыть картинку|यह तस्वीर नहीं खुलती|Não foi possível abrir esta imagem
@@ -4012,6 +4029,12 @@ std::wstring FormatTime(const std::wstring& pat, const SYSTEMTIME& t) {
     static const wchar_t* mn[] = {L"January", L"February", L"March", L"April", L"May", L"June", L"July",
                                   L"August", L"September", L"October", L"November", L"December"};
     std::wstring o;
+    bool withDay = false;
+    for (size_t i = pat.find(L'd'); i != std::wstring::npos; i = pat.find(L'd', i)) {
+        const size_t n = std::min(pat.find_first_not_of(L'd', i), pat.size()) - i;
+        withDay |= n < 3;
+        i += n;
+    }
     for (size_t i = 0; i < pat.size();) {
         wchar_t c = pat[i];
         size_t n = 1;
@@ -4032,7 +4055,8 @@ std::wstring FormatTime(const std::wstring& pat, const SYSTEMTIME& t) {
                 else num(t.wDay, n);
                 break;
             case L'M':
-                if (n >= 3 && g_lang) o += LocaleText((n >= 4 ? LOCALE_SMONTHNAME1 : LOCALE_SABBREVMONTHNAME1) + t.wMonth - 1);
+                // "25 декабря": beside a day some languages have another form
+                if (n >= 3 && g_lang) o += LocaleText(((n >= 4 ? LOCALE_SMONTHNAME1 : LOCALE_SABBREVMONTHNAME1) + t.wMonth - 1) | (n >= 4 && withDay ? LOCALE_RETURN_GENITIVE_NAMES : 0));
                 else if (n >= 4) o += mn[t.wMonth - 1];
                 else if (n == 3) o += std::wstring(mn[t.wMonth - 1]).substr(0, 3);
                 else num(t.wMonth, n);
@@ -6942,12 +6966,27 @@ IDWriteTextFormat* Format(float size, int weight, bool icon = false, bool fill =
 D2D1_RECT_F R(float x, float y, float w, float h) { return {x, y, x + w, y + h}; }
 bool In(const D2D1_RECT_F& r, float x, float y) { return x >= r.left && x < r.right && y >= r.top && y < r.bottom; }
 
+// A clock with seconds, like 9:41:07: its digits get the same width, or everything beside it would move each second.
+bool TicksBy(const std::wstring& s) {
+    if (s.size() < 7 || s.size() > 12) return false;
+    const size_t a = iswdigit(s[1]) ? 2 : 1;
+    auto two = [&](size_t i) { return i + 2 < s.size() && (s[i] == L':' || s[i] == L'.') && iswdigit(s[i + 1]) && iswdigit(s[i + 2]); };
+    return iswdigit(s[0]) && two(a) && two(a + 3);
+}
 ComPtr<IDWriteTextLayout> Layout(const std::wstring& s, float size, int weight, float maxW, float maxH, bool wrap = false) {
     ComPtr<IDWriteTextLayout> l;
     auto* f = Format(size, weight);
     if (!f) return l;
     G.dw->CreateTextLayout(s.c_str(), (UINT32)s.size(), f, std::max(1.f, maxW), std::max(1.f, maxH), &l);
     if (!l) return l;
+    if (TicksBy(s)) {
+        static const ComPtr<IDWriteTypography> even = [] {
+            ComPtr<IDWriteTypography> t;
+            if (SUCCEEDED(G.dw->CreateTypography(&t))) t->AddFontFeature({DWRITE_FONT_FEATURE_TAG_TABULAR_FIGURES, 1});
+            return t;
+        }();
+        if (even) l->SetTypography(even.Get(), {0, (UINT32)s.size()});
+    }
     if (wrap) {
         l->SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP);
     }
@@ -14973,7 +15012,16 @@ LRESULT CALLBACK SurfaceProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
 void OnDeactivated(Kind k);
 void LoadTodos();
 
-constexpr UINT_PTR TIMER_FAST = 1, TIMER_SLOW = 2, TIMER_REBUILD = 3;
+constexpr UINT_PTR TIMER_FAST = 1, TIMER_SLOW = 2, TIMER_REBUILD = 3, TIMER_SECOND = 47;
+bool SecondsShown() {  // by the clock of a bar; one at the side has only hour and minute
+    if (Vertical() || !AnyBar(BClock)) return false;
+    bool quoted = false;
+    for (auto c : C.timeFormat) {
+        if (c == L'\'') quoted = !quoted;
+        else if (c == L's' && !quoted) return true;
+    }
+    return false;
+}
 
 void OnPanelReplyResult(LPARAM result);
 void OnCardAnswered(const std::wstring& data);
@@ -15514,6 +15562,13 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 GetLocalTime(&t);
                 S.now = t;
                 DirtyBars();
+                if (SecondsShown()) SetTimer(h, TIMER_SECOND, 1003 - t.wMilliseconds, nullptr);
+            } else if (wp == TIMER_SECOND) {  // right after the second changed: the timer above comes a little later each time and would skip one
+                GetLocalTime(&S.now);
+                if (SecondsShown()) {
+                    SetTimer(h, TIMER_SECOND, 1003 - S.now.wMilliseconds, nullptr);
+                    for (auto& m : g_ms) if (m.bar) m.bar->dirty = true;
+                } else KillTimer(h, TIMER_SECOND);
             } else if (wp == 40 || wp == 46) {  // clipboard history: read again, paste (TIMER_CLIP_*)
                 OnClipTimer(wp);
             } else if (wp == TIMER_REBUILD) {
@@ -23706,7 +23761,7 @@ struct TileGrid {
     int cols, hovered = -1;
     float height;
     template <class Draw>
-    int Show(const wchar_t* key, int count, int chosen, float x, float y, float w, float least, int most, float tall, const D2D1_RECT_F& panel, Draw draw) {
+    int Show(const wchar_t* key, int count, int chosen, float x, float y, float w, float least, int most, float tall, const D2D1_RECT_F& panel, Draw draw, unsigned on = 0) {  // on: with chosen -1, those that are turned on
         constexpr float gap = 8;
         cols = std::clamp(int((w + gap) / (least + gap)), 1, most);
         const float wide = (w + gap) / cols - gap;
@@ -23733,7 +23788,7 @@ struct TileGrid {
         }
         for (int i = 0; i < count; i++) {
             const auto r = R(x + (wide + gap) * float(i % cols), y + (tall + gap) * float(i / cols), wide, tall);
-            const bool sel = i == chosen;
+            const bool sel = i == chosen || (on >> i & 1);
             const Col fg = sel ? T.onPrimaryContainer : T.onLayer2;
             bool over = false;
             if (Button(r, 14, sel ? T.primaryContainer : T.layer2, fg, &over)) taken = i;
@@ -23784,6 +23839,135 @@ float DrawFontRow(const CItem& it, float x, float y, float w, const D2D1_RECT_F&
     CItem other = it;
     other.label = L"Another installed font";
     return used + DrawTextRow(other, x, y + used, w);
+}
+// The clock and the date of the bar, put together by clicking. They are still kept as patterns (HH:mm). One that somebody
+// typed and that the choices cannot make stays until something is chosen.
+struct ClockLook {
+    unsigned parts = 0;       // of the time: 1 hour, 2 minute, 4 second; of the date: 1 weekday, 2 day, 4 month, 8 year
+    bool twelve = false;
+    int month = 0;            // number, short name, full name
+    bool monthFirst = false;
+};
+std::wstring TimePattern(const ClockLook& l) {
+    std::wstring p = l.parts & 1 ? l.twelve ? L"h" : L"HH" : L"";
+    if (l.parts & 2) p += p.empty() ? L"mm" : L":mm";
+    if (l.parts & 4) p += p.empty() ? L"ss" : L":ss";
+    return l.parts & 1 && l.twelve ? p + L" tt" : p;
+}
+std::wstring DatePattern(const ClockLook& l) {
+    static constexpr const wchar_t* months[] = {L"MM", L"MMM", L"MMMM"};
+    const bool day = l.parts & 2, month = l.parts & 4, year = l.parts & 8, name = month && l.month;
+    const std::wstring d = day ? name ? L"d" : L"dd" : L"", m = month ? months[l.month] : L"", between = name ? L" " : L"/";
+    std::wstring p = day && month ? l.monthFirst ? m + between + d : d + between + m : d + m;
+    if (year) p += (p.empty() ? L"" : name ? day && l.monthFirst ? L", " : L" " : month ? L"/" : L", ") + std::wstring(L"yyyy");
+    if (l.parts & 1) p = p.empty() ? L"ddd" : L"ddd, " + p;
+    return p.empty() ? L"''" : p;  // nothing: an empty setting would be the usual date again
+}
+ClockLook LookOf(const std::wstring& pattern, bool date, const ClockLook& kept) {  // kept: what the pattern does not tell
+    ClockLook l = kept;
+    l.parts = 0;
+    size_t day = std::wstring::npos, month = day;
+    bool hour = false, half = false;
+    for (size_t i = 0; i < pattern.size();) {
+        const wchar_t c = pattern[i];
+        if (c == L'\'') { i = std::min(pattern.find(L'\'', i + 1), pattern.size() - 1) + 1; continue; }
+        size_t n = 1;
+        while (i + n < pattern.size() && pattern[i + n] == c) n++;
+        if (!date) {
+            if (c == L'H' || c == L'h') { l.parts |= 1; hour = true; half |= c == L'h'; }
+            if (c == L'm') l.parts |= 2;
+            if (c == L's') l.parts |= 4;
+        } else {
+            if (c == L'd') { l.parts |= n > 2 ? 1 : 2; if (n < 3) day = i; }
+            if (c == L'M') { l.parts |= 4; month = i; l.month = n > 3 ? 2 : n > 2 ? 1 : 0; }
+            if (c == L'y') l.parts |= 8;
+        }
+        i += n;
+    }
+    if (hour) l.twelve = half;
+    if (day != std::wstring::npos && month != std::wstring::npos) l.monthFirst = month < day;
+    return l;
+}
+// Tiles with an example of the moment on each.
+float DrawClockChoice(const CItem& it, float x, float y, float w, const D2D1_RECT_F& panel) {
+    const float y0 = y;
+    const bool date = std::wstring_view(it.key) == L"dateFormat";
+    static ClockLook keptOf[2];  // 12 hours and the like come back with the part they belong to
+    auto& kept = keptOf[date];
+    const std::wstring now = CurrentValue(it.key);
+    const ClockLook look = LookOf(now, date, kept);
+    kept = look;
+    auto pattern = [&](const ClockLook& l) { return date ? DatePattern(l) : TimePattern(l); };
+    const bool own = pattern(look) != now;
+    SYSTEMTIME t;
+    GetLocalTime(&t);
+    WakeIn(1005 - t.wMilliseconds);
+    std::wstring want;
+    auto choose = [&](const ClockLook& l) { want = pattern(l); kept = l; };
+    // what the bar shows
+    const std::wstring shows = FormatTime(now, t);
+    auto sample = R(x, y, w, 46);
+    Fill(sample, 14, T.layer0);
+    Text(it.label, R(x + 16, y, 110, 46), 14, T.subtext, 500);
+    if (Trim(shows).empty()) Text(L"Not shown", R(x + 126, y, w - 142, 46), 14, T.outline, 450, 2);
+    else Text(shows, R(x + 126, y, w - 142, 46), 18, T.onLayer1, 600, 2);
+    y += 52;
+    if (own) {
+        const std::wstring says = Fmt(L"Your own: %ls", now.c_str());
+        auto r = R(x, y, std::min(w, TextW(says, 13, 550) + 44), 32);
+        Fill(r, 16, T.primaryContainer);
+        Icon(ic::check, r.left + 18, y + 16, 15, T.onPrimaryContainer);
+        Text(says, R(r.left + 32, y, r.right - r.left - 40, 32), 13, T.onPrimaryContainer, 550);
+        y += 40;
+    }
+    struct Tile { const wchar_t* name; std::wstring example; };
+    auto tiles = [&](const wchar_t* key, const std::vector<Tile>& all, int chosen, unsigned on, int most) {
+        TileGrid grid;
+        const int taken = grid.Show(key, (int)all.size(), chosen, x, y, w, 118, most, 56, panel, [&](int i, const D2D1_RECT_F& r, Col fg) {
+            Text(all[i].example, R(r.left + 8, r.top + 7, r.right - r.left - 16, 24), 16, fg, 600, 1);
+            Text(all[i].name, R(r.left + 8, r.top + 30, r.right - r.left - 16, 20), 12, fg.alpha(.8f), 500, 1);
+        }, on);
+        y += grid.height;
+        return taken;
+    };
+    auto like = [&](auto change) { ClockLook l = look; change(l); return FormatTime(pattern(l), t); };
+    auto turn = [&](int i) {  // one part on or off
+        ClockLook l = look;
+        l.parts ^= 1u << i;
+        if (l.parts || date) choose(l);  // some of the time stays; the clock itself is taken off the bar in its layout
+    };
+    auto part = [&](const wchar_t* p) { return FormatTime(p, t); };
+    if (!date) {
+        if (int i = tiles(L"timeFormat", {{L"Hour", part(look.twelve ? L"h" : L"HH")}, {L"Minute", part(L"mm")}, {L"Second", part(L"ss")}}, -1, look.parts, 3); i >= 0) turn(i);
+        if (look.parts & 1)
+            if (int i = tiles(L"timeFormat:hours", {{L"24 hours", like([](auto& l) { l.twelve = false; })}, {L"12 hours", like([](auto& l) { l.twelve = true; })}}, own ? -1 : look.twelve, 0, 2); i >= 0) {
+                ClockLook l = look;
+                l.twelve = i == 1;
+                choose(l);
+            }
+        if (Vertical()) {
+            static const CItem note{L"clockNote", CT::Note, L"A bar at the left or right edge always shows hour and minute.", nullptr};
+            y += 4 + DrawNoteRow(note, x, y + 4, w);
+        }
+    } else {
+        static constexpr const wchar_t* months[] = {L"MM", L"MMM", L"MMMM"};
+        const bool name = look.month > 0 && (look.parts & 4);
+        if (int i = tiles(L"dateFormat", {{L"Weekday", part(L"ddd")}, {L"Day", part(name ? L"d" : L"dd")}, {L"Month", part(months[look.month])}, {L"Year", part(L"yyyy")}}, -1, look.parts, 4); i >= 0) turn(i);
+        if (look.parts & 4)
+            if (int i = tiles(L"dateFormat:month", {{L"Number", part(L"MM")}, {L"Short name", part(L"MMM")}, {L"Full name", part(L"MMMM")}}, own ? -1 : look.month, 0, 3); i >= 0) {
+                ClockLook l = look;
+                l.month = i;
+                choose(l);
+            }
+        if ((look.parts & 6) == 6)
+            if (int i = tiles(L"dateFormat:order", {{L"Day first", like([](auto& l) { l.parts = 6; l.monthFirst = false; })}, {L"Month first", like([](auto& l) { l.parts = 6; l.monthFirst = true; })}}, own ? -1 : look.monthFirst, 0, 2); i >= 0) {
+                ClockLook l = look;
+                l.monthFirst = i == 1;
+                choose(l);
+            }
+    }
+    if (!want.empty() && want != now) Change(it, want);
+    return y - y0 + 14;
 }
 // Every program on its own: a launcher can be arranged while the game it starts is left alone.
 float DrawGameApps(float x,float y,float w) {
@@ -24789,8 +24973,8 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"showMedia", L"müzik medya media"},
         {L"showBattery", L"pil batarya"},
         {L"workspaceStyle", L"çalışma alanı numara roma simge workspace"},
-        {L"timeFormat", L"saat clock format"},
-        {L"dateFormat", L"tarih takvim date format"},
+        {L"timeFormat", L"saat dakika saniye clock hour minute second format 24 12 am pm"},
+        {L"dateFormat", L"tarih takvim gün ay yıl date day month year weekday format"},
         {L"hoverTasks", L"önizleme preview hover taskbar"},
         {L"hoverMedia", L"önizleme müzik hover"},
         {L"hoverClock", L"önizleme saat takvim hover"},
@@ -25892,6 +26076,7 @@ float DrawItem(const CItem& it, float cx, float y, float cw, D2D1_RECT_F panel) 
         return h + 62;
     }
     if (key == L"fontFamily") return DrawFontRow(it, cx, y, cw, panel);
+    if (key == L"timeFormat" || key == L"dateFormat") return DrawClockChoice(it, cx, y, cw, panel);
     if (key == L"iconStyle") return DrawIconPacks(it, cx, y, cw, panel);
     if (key == L"wallpaper") return DrawWallpapers(it, cx, y, cw, panel);
     if (key == L"showLeftSection") {  // open apps, or the search button with the title: the button changes between them
