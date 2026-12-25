@@ -128,6 +128,42 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
         case 56: return (LRESULT)g_osdPixel[0];
         case 57: return (LRESULT)g_osdPixel[1];
         case 58: return g_input.label.size() < 2 ? 0 : MAKELONG(MAKEWORD(g_input.label[0], g_input.label[1]), (g_input.several ? 1 : 0) | (g_input.kana ? 2 : 0));
+        case 60: {  // apps.txt ("name|where it leads") instead of the installed ones, asked.txt: what is typed; answers.txt: what is found, the best first
+            std::string text, out;
+            std::vector<AppEntry> apps;
+            auto lines = [](const std::string& t, auto each) { for (size_t a = 0, b; a < t.size(); a = b + 1) { b = std::min(t.find('\n', a), t.size()); if (b > a) each(Wide(std::string_view(t).substr(a, b - a))); } };
+            if (!ReadAll(TestWorld::File(L"apps.txt"), text)) return 0;
+            lines(text, [&](std::wstring l) { size_t p = std::min(l.find(L'|'), l.size()); auto n = l.substr(0, p); apps.push_back({.name = n, .parsing = l.substr(std::min(p + 1, l.size())), .lower = Lower(n)}); });
+            LARGE_INTEGER f, a, b;
+            QueryPerformanceFrequency(&f);
+            QueryPerformanceCounter(&a);
+            ReadyApps(apps);
+            QueryPerformanceCounter(&b);
+            out = Utf8(Fmt(L"ready %.2f ms\n", (b.QuadPart - a.QuadPart) * 1000. / f.QuadPart));
+            double most = 0;
+            text.clear();
+            ReadAll(TestWorld::File(L"asked.txt"), text);
+            lines(text, [&](std::wstring l) {
+                QueryPerformanceCounter(&a);
+                auto found = FindApps(apps, l);
+                QueryPerformanceCounter(&b);
+                most = std::max(most, (b.QuadPart - a.QuadPart) * 1000. / f.QuadPart);
+                out += Utf8(l) + ":";
+                for (auto x : found) out += " " + Utf8(x->name) + ";";
+                out += "\n";
+            });
+            out += Utf8(Fmt(L"slowest %.3f ms\n", most));
+            TestWorld::Put(TestWorld::File(L"answers.txt"), out.data(), out.size());
+            return LRESULT(apps.size());
+        }
+        case 61: {  // the search with the words of asked.txt in it
+            std::string s;
+            ReadAll(TestWorld::File(L"asked.txt"), s);
+            if (!S.overviewOpen) ToggleOverview(0);
+            OV.query = Trim(Wide(s));
+            if (g_overview) g_overview->dirty = true;
+            return S.overviewOpen;
+        }
         default: if (v >= 200) { SS.page = int(v - 200); if (g_settings) g_settings->dirty = true; return 1; }
     }
     return 0;
