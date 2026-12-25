@@ -3344,6 +3344,7 @@ Your own: %ls|Eigenes: %ls|Le vôtre : %ls|Kendi biçimin: %ls|自定义：%ls|�
 Not shown|Nicht angezeigt|Masquée|Gösterilmiyor|不显示|表示しない|표시 안 함|No se muestra|Non mostrata|Не показана|नहीं दिखता|Não exibida
 A bar at the left or right edge always shows hour and minute.|Eine Leiste links oder rechts zeigt immer Stunde und Minute.|Une barre à gauche ou à droite montre toujours l'heure et les minutes.|Soldaki ya da sağdaki çubuk her zaman saat ve dakikayı gösterir.|位于左侧或右侧的栏始终显示时和分。|左右の端のバーには常に時と分が表示されます。|왼쪽이나 오른쪽 바에는 항상 시와 분이 표시됩니다.|Una barra a la izquierda o a la derecha siempre muestra hora y minuto.|Una barra a sinistra o a destra mostra sempre ore e minuti.|Панель слева или справа всегда показывает часы и минуты.|बाएँ या दाएँ किनारे की बार हमेशा घंटा और मिनट दिखाती है।|Uma barra à esquerda ou à direita sempre mostra hora e minuto.
 Choose another picture|Anderes Bild wählen|Choisir une autre image|Başka resim seç|选择其他图片|別の画像を選ぶ|다른 그림 선택|Elegir otra imagen|Scegli un'altra immagine|Выбрать другую картинку|दूसरी तस्वीर चुनें|Escolher outra imagem
+Remove picture|Bild entfernen|Retirer l'image|Resmi kaldır|移除图片|画像を外す|그림 제거|Quitar la imagen|Rimuovi immagine|Убрать картинку|तस्वीर हटाएँ|Remover imagem
 Pictures|Bilder|Images|Resimler|图片|画像|그림|Imágenes|Immagini|Картинки|तस्वीरें|Imagens
 This picture can't be opened|Dieses Bild lässt sich nicht öffnen|Impossible d'ouvrir cette image|Bu resim açılamıyor|无法打开此图片|この画像を開けません|이 그림을 열 수 없습니다|No se puede abrir esta imagen|Impossibile aprire l'immagine|Не удаётся открыть картинку|यह तस्वीर नहीं खुलती|Não foi possível abrir esta imagem
 Turn Windows Spotlight on again in Windows' settings|Schalte Windows-Blickpunkt in den Windows-Einstellungen wieder ein|Réactivez Windows à la une dans les paramètres de Windows|Windows Öne Çıkanlar'ı Windows ayarlarından yeniden aç|请在 Windows 设置中重新开启 Windows 聚焦|Windows の設定で Windows スポットライトをもう一度オンにしてください|Windows 설정에서 Windows 추천을 다시 켜세요|Vuelve a activar Contenido destacado de Windows en su configuración|Riattiva Contenuti in evidenza di Windows nelle impostazioni|Снова включите «Windows: интересное» в параметрах Windows|Windows सेटिंग्स में Windows स्पॉटलाइट फिर चालू करें|Ative de novo o Destaques do Windows nas configurações
@@ -25998,6 +25999,12 @@ ID2D1Bitmap* WallShot(int look, int w, int h) {
     }
     return b.Get();
 }
+// The shell forgets the picture, the file stays. If it was on, the wallpaper goes off and the one before comes back.
+void ForgetPicture() {
+    SetOverride(L"wallpaperPicture", L"", false);
+    if (C.wallpaper == L"picture") SetOverride(L"wallpaper", L"off", false);
+    ApplyConfigChange();
+}
 float DrawWallpapers(const CItem& it, float x, float y, float w, const D2D1_RECT_F& panel) {
     constexpr int designs = int(PebbleWall::Look::Count), count = designs + 2;  // off first, the user's own picture last
     auto id = [](int i) -> const wchar_t* { return !i ? L"off" : i <= designs ? PebbleWall::kLooks[i - 1].id : L"picture"; };
@@ -26006,6 +26013,11 @@ float DrawWallpapers(const CItem& it, float x, float y, float w, const D2D1_RECT
     TileGrid grid;
     const int cols = std::clamp(int((w + 8) / 158), 1, 3);
     const float wide = (w + 8) / cols - 8, high = std::round((wide - 12) * 9 / 16);
+    // the small button on the user's own picture; Delete does the same with the keyboard on that tile
+    const bool mine = !C.wallpaperPicture.empty();
+    const auto cross = R(x + (wide + 8) * float((count - 1) % cols) + 12, y + (high + 46) * float((count - 1) / cols) + 12, 28, 28);
+    bool forget = mine && Clicked(cross);
+    if (mine && SS.tiles == it.key && (SS.tile < 0 ? chosen : SS.tile) == count - 1 && std::erase(g_cur->in.keys, VK_DELETE)) forget = true;
     const int taken = grid.Show(it.key, count, chosen, x, y, w, 150, 3, high + 38, panel, [&](int i, const D2D1_RECT_F& r, Col fg) {
         const auto box = R(r.left + 6, r.top + 6, r.right - r.left - 12, high);
         const float k = g_cur->S();
@@ -26017,6 +26029,11 @@ float DrawWallpapers(const CItem& it, float x, float y, float w, const D2D1_RECT
         }
         Text(!i ? L"Off" : i <= designs ? PebbleWall::kLooks[i - 1].name : L"Your own picture", R(r.left + 6, box.bottom, r.right - r.left - 12, 30), 13, fg, i == chosen ? 600 : 500, 1);
     });
+    if (mine) {
+        const bool over = Hover(cross);
+        Circle(cross.left + 14, cross.top + 14, 14, over ? T.primary : T.layer0.alpha(.85f));
+        Icon(ic::delete_, cross.left + 14, cross.top + 14, 17, over ? T.onPrimary : T.onLayer0);
+    }
     y += grid.height + 4;
     if (taken == count - 1 && C.wallpaperPicture.empty()) PostMessageW(g_msgWnd, PebbleWall::kSays, PebbleWall::SaysPicked, 0);
     else if (taken >= 0) Change(it, id(taken));
@@ -26027,7 +26044,13 @@ float DrawWallpapers(const CItem& it, float x, float y, float w, const D2D1_RECT
         if (Button(b, 18, T.secondaryContainer, T.onSecondaryContainer)) PostMessageW(g_msgWnd, PebbleWall::kSays, PebbleWall::SaysPicked, 0);
         Text(word, b, 14, T.onSecondaryContainer, 550, 1);
         used += 48;
+        const std::wstring away = Tr(L"Remove picture");
+        auto a = R(b.right + 8, y, TextW(away, 14, 550) + 32, 36);
+        if (a.right > x + w) { a = R(x, y + 44, a.right - a.left, 36); used += 44; }
+        if (Button(a, 18, T.layer2, T.onLayer2)) forget = true;
+        Text(away, a, 14, T.onLayer2, 550, 1);
     }
+    if (forget) ForgetPicture();
     return used + 6;
 }
 void ChooseWallpaper() {
