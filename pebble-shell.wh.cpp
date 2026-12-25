@@ -498,6 +498,17 @@ Licensed under GPL-3.0.
   $options:tr:
   - every: Her ekranda
   - own: Pencerenin bulunduğu ekranda
+- openApps: minimized
+  $name: The open apps show
+  $name:tr: Açık uygulamalarda görünenler
+  $description: All windows take the place of a taskbar. A click brings one to the front, and minimizes it if it is there already.
+  $description:tr: Tüm pencereler seçilirse görev çubuğunun yerini tutar. Tıklayınca pencere öne gelir, zaten öndeyse küçülür.
+  $options:
+  - minimized: Minimized windows
+  - all: All windows
+  $options:tr:
+  - minimized: Küçültülen pencereler
+  - all: Tüm pencereler
 - floatingTaskbar: true
   $name: That part shows the open apps (off - search button and title)
   $name:tr: O bölüm açık uygulamaları göstersin (kapalı - arama ve başlık)
@@ -3345,6 +3356,9 @@ This picture can't be opened|Dieses Bild lässt sich nicht öffnen|Impossible d'
 Turn Windows Spotlight on again in Windows' settings|Schalte Windows-Blickpunkt in den Windows-Einstellungen wieder ein|Réactivez Windows à la une dans les paramètres de Windows|Windows Öne Çıkanlar'ı Windows ayarlarından yeniden aç|请在 Windows 设置中重新开启 Windows 聚焦|Windows の設定で Windows スポットライトをもう一度オンにしてください|Windows 설정에서 Windows 추천을 다시 켜세요|Vuelve a activar Contenido destacado de Windows en su configuración|Riattiva Contenuti in evidenza di Windows nelle impostazioni|Снова включите «Windows: интересное» в параметрах Windows|Windows सेटिंग्स में Windows स्पॉटलाइट फिर चालू करें|Ative de novo o Destaques do Windows nas configurações
 You chose another wallpaper in Windows, so Pebble's is off|Du hast in Windows ein anderes Hintergrundbild gewählt, das von Pebble ist aus|Vous avez choisi un autre fond dans Windows, celui de Pebble est désactivé|Windows'ta başka bir duvar kâğıdı seçtin, Pebble'ınki kapandı|你在 Windows 中选择了其他壁纸，Pebble 的已关闭|Windows で別の壁紙を選んだため、Pebble の壁紙をオフにしました|Windows에서 다른 배경을 선택해 Pebble 배경을 껐습니다|Elegiste otro fondo en Windows; el de Pebble está desactivado|Hai scelto un altro sfondo in Windows, quello di Pebble è disattivato|В Windows выбраны другие обои, обои Pebble выключены|आपने Windows में दूसरा वॉलपेपर चुना, इसलिए Pebble का बंद है|Você escolheu outro papel de parede no Windows; o do Pebble foi desativado
 Window buttons where the bar covers them|Fensterknöpfe, wo die Leiste sie verdeckt|Boutons de fenêtre là où la barre les cache|Çubuk örtünce pencere düğmeleri|栏遮住窗口按钮时在栏上显示|バーで隠れるウィンドウのボタンをバーに表示|바가 가리는 창 단추를 바에 표시|Botones de ventana donde la barra los tapa|Pulsanti della finestra dove la barra li copre|Кнопки окна там, где их закрывает панель|जहाँ बार ढके, वहाँ विंडो के बटन|Botões da janela onde a barra os cobre
+The open apps show|Offene Apps zeigen|Les applis ouvertes montrent|Açık uygulamalarda görünenler|打开的应用显示|開いているアプリに表示|열린 앱에 표시|Las apps abiertas muestran|Le app aperte mostrano|В открытых приложениях|खुले ऐप में दिखें|Os apps abertos mostram
+Minimized windows|Minimierte Fenster|Fenêtres réduites|Küçültülen pencereler|最小化的窗口|最小化したウィンドウ|최소화한 창|Ventanas minimizadas|Finestre ridotte a icona|Свёрнутые окна|छोटी की गई विंडो|Janelas minimizadas
+All windows|Alle Fenster|Toutes les fenêtres|Tüm pencereler|所有窗口|すべてのウィンドウ|모든 창|Todas las ventanas|Tutte le finestre|Все окна|सभी विंडो|Todas as janelas
 Minimized apps on|Minimierte Apps auf|Applis réduites sur|Küçültülen uygulamalar|最小化的应用显示在|最小化したアプリの表示先|최소화한 앱 표시 위치|Apps minimizadas en|App ridotte a icona su|Свёрнутые приложения|छोटे किए ऐप कहाँ दिखें|Apps minimizados em
 Every display|Jeder Bildschirm|Chaque écran|Her ekranda|所有显示器|すべてのディスプレイ|모든 디스플레이|Todas las pantallas|Tutti gli schermi|На каждом экране|हर डिस्प्ले|Todas as telas
 The display where the window was|Bildschirm, auf dem das Fenster war|L'écran où était la fenêtre|Pencerenin bulunduğu ekranda|窗口所在的显示器|ウィンドウがあったディスプレイ|창이 있던 디스플레이|La pantalla donde estaba la ventana|Lo schermo dov'era la finestra|На экране, где было окно|जिस डिस्प्ले पर विंडो थी|A tela onde a janela estava
@@ -7472,6 +7486,7 @@ struct Config {
     std::wstring mainMonitor = L"system", secondaryBar = L"full";
     bool showLeft = true, overviewBlur = true;
     bool floatingTaskbar = true;
+    bool openAll = false;       // the open apps: every window, not only the minimized ones
     bool windowButtons = true;  // of a window that lies under the bar
     bool minimizedOwn = false;  // the icon of a minimized window only on the bar of its display
     bool explorerEnabled=true,explorerMotion=true;
@@ -7640,6 +7655,7 @@ void LoadConfig() {
     c.popupScale = IntSetting(L"popupScale", 100, 50, 150);
     c.showLeft = BoolSetting(L"showLeftSection", true);
     c.floatingTaskbar = BoolSetting(L"floatingTaskbar", true);
+    c.openAll = Setting(L"openApps", L"minimized") == L"all";
     c.minimizedOwn = Setting(L"minimizedOn", L"every") == L"own";
     c.showAi = BoolSetting(L"showAiUsage", true);
     c.overviewBlur = BoolSetting(L"overviewBlur", true);
@@ -11790,6 +11806,7 @@ struct MiniTask {
     std::wstring app, title;
     ComPtr<ID2D1Bitmap> icon;
     double leaving{};
+    bool small=true;  // minimized
     HMONITOR home{};  // the display its window was on, asked again each time
 };
 std::vector<MiniTask> miniTasks;
@@ -11825,8 +11842,11 @@ bool MiniEnabled() {
     return AnyBar(BTasks) && C.floatingTaskbar;
 }
 bool MiniCandidate(HWND h) {
-    if (!IsIconic(h) || !IsWindowVisible(h) || IsOurWindow(h) || GetWindow(h,GW_OWNER) ||
-        (GetWindowLongPtrW(h,GWL_EXSTYLE) & WS_EX_TOOLWINDOW) || h == GetShellWindow()) return false;
+    if ((!C.openAll && !IsIconic(h)) || !IsWindowVisible(h) || IsOurWindow(h) || h == GetShellWindow()) return false;
+    const auto ex=GetWindowLongPtrW(h,GWL_EXSTYLE);
+    // As the taskbar chooses them: a window that belongs to another one only when it asks for a button.
+    if ((ex & WS_EX_TOOLWINDOW) || (GetWindow(h,GW_OWNER) && !(C.openAll && (ex & WS_EX_APPWINDOW)))) return false;
+    if (C.openAll && !IsIconic(h) && (((ex & WS_EX_NOACTIVATE) && !(ex & WS_EX_APPWINDOW)) || !GetWindowTextLengthW(h))) return false;
     DWORD cloaked{};
     return SUCCEEDED(DwmGetWindowAttribute(h,DWMWA_CLOAKED,&cloaked,sizeof(cloaked))) && !cloaked;
 }
@@ -11881,7 +11901,7 @@ bool PollMiniTasks() {
         if (!t.leaving) { t.leaving=now; changed=true; }
         if (enabled && now-t.leaving < 190) return false;
         for (int m=0;m<(int)g_mons.size();++m)
-            for (auto key: {"mini-in","mini-x","mini-hot"}) g_anims.erase(Key(key,t.id,m));
+            for (auto key: {"mini-in","mini-x","mini-hot","mini-open","mini-front"}) g_anims.erase(Key(key,t.id,m));
         changed=true;
         return true;
     });
@@ -11891,6 +11911,7 @@ bool PollMiniTasks() {
         auto it=std::find_if(miniTasks.begin(),miniTasks.end(),[&](auto& t){return t.hwnd==h && t.pid==pid;});
         if (it!=miniTasks.end()) {
             if (it->title!=title) { it->title=title; changed=true; }
+            if (const bool small=IsIconic(h); it->small!=small) { it->small=small; changed=true; }
             if (HMONITOR home=own?MiniHome(h,it->home,silent):nullptr; it->home!=home) {
                 const int before=MiniMon(it->home),now=MiniMon(home);
                 it->home=home;
@@ -11904,6 +11925,7 @@ bool PollMiniTasks() {
         }
         MiniTask task{h,pid,++miniNext,AppName(ProcessPath(RealWindow(h))),title,WindowIcon(h)};
         if (task.app.empty()) task.app=L"Application";
+        task.small=IsIconic(h);
         if (own) task.home=MiniHome(h,nullptr,silent);
         for (int m=0;m<(int)g_mons.size();++m) SnapAnim(Key("mini-in",task.id,m),0);
         miniTasks.push_back(std::move(task));
@@ -11946,6 +11968,11 @@ void RunMiniAction() {
     auto* t=MiniById(req.id);
     if (!t || !MiniEnabled() || MiniOwner(t->hwnd)!=t->pid) return;
     HWND h=t->hwnd;
+    if (req.action==MiniAction::Restore && !IsIconic(h)) {  // on the taskbar a click does the same
+        if (GetForegroundWindow()==h) ShowWindowAsync(h,SW_MINIMIZE);
+        else ForceForeground(h);
+        return;
+    }
     if (req.action==MiniAction::Restore || req.action==MiniAction::Maximize) {
         bool floating=g_tiling.wnd && (UINT_PTR)GetPropW(g_tiling.wnd,L"WP.Mode")==2;
         int cmd=req.action==MiniAction::Maximize?SW_MAXIMIZE:(floating?FloatRestoreCommand(h):SW_RESTORE);
@@ -12018,7 +12045,14 @@ void DrawMiniStrip(Surface& s,float x,float cy,int slots,unsigned& hot,D2D1_RECT
         float glow=Animate(Key("mini-hot",t.id,s.mon),hover||selected?1.f:0.f,140);
         if (hover) { s.hand=true; hot=t.id; anchor=hit; }
         Fill(R(cx-15,cy-15,30,30),15,T.primary.alpha(.18f*glow*a));
-        DrawMiniIcon(t,cx,cy+7*(1-a),(21+2*glow)*(.55f+.45f*a),a);
+        float seen=1;
+        if (C.openAll) {  // which one is in front, which are open, and the minimized ones paler
+            const bool front=!t.small && S.activeWnd==t.hwnd;
+            seen=Animate(Key("mini-open",t.id,s.mon),t.small?.5f:1.f,200);
+            const float wide=Animate(Key("mini-front",t.id,s.mon),front?14.f:t.small?0.f:5.f,220,kEmphDecel);
+            if (wide>.5f) Fill(R(cx-wide/2,cy+13,wide,2.5f),1.25f,(front?T.primary:T.subtext).alpha(a));
+        }
+        DrawMiniIcon(t,cx,cy-(C.openAll?1.5f:0.f)+7*(1-a),(21+2*glow-(C.openAll?1:0))*(.55f+.45f*a),a*seen);
         if (t.leaving) continue;
         if (Clicked(hit)) RequestMini(t.id,MiniAction::Restore);
         if (RightClicked(hit)) {
@@ -22900,6 +22934,7 @@ const std::vector<CPage>& Pages() {
             // kBySearch: chosen in the layout above, and found by the search as switches.
             {L"Shown on the bar", ic::widgets, {
                 {L"showLeftSection", CT::Switch, L"Open apps", ic::apps},
+                {L"openApps", CT::Chips, L"The open apps show", nullptr, {{L"minimized", L"Minimized windows"}, {L"all", L"All windows"}}},
                 {L"minimizedOn", CT::Chips, L"Minimized apps on", nullptr, {{L"every", L"Every display"}, {L"own", L"The display where the window was"}}},
                 {L"showResources", CT::Switch, L"CPU, memory and swap", ic::memory},
                 {L"showMedia", CT::Switch, L"Music", ic::music_note},
@@ -23209,6 +23244,7 @@ std::wstring CurrentValue(const wchar_t* key) {
     if (k == L"hideTaskbar") return b(C.hideTaskbar);
     if (k == L"showLeftSection") return b(C.showLeft);
     if (k == L"floatingTaskbar") return b(C.floatingTaskbar);
+    if (k == L"openApps") return C.openAll ? L"all" : L"minimized";
     if (k == L"minimizedOn") return C.minimizedOwn ? L"own" : L"every";
     if (k == L"showAiUsage") return b(C.showAi);
     if (k == L"overviewBlur") return b(C.overviewBlur);
@@ -23315,7 +23351,7 @@ const std::vector<CPage>& SimplePages() {
             L"explorerEnabled",L"folderIcons",L"classicMenu",L"explorerMotion",L"copyWindow",L"taskManager",L"terminalTheme",L"terminalNote",
             L"transparentMode",L"focusedOpacity",L"unfocusedOpacity",L"transparentBlur",L"dimInactive",L"glassNote",L"runPanel",L"runPosition",L"trayPanel",L"explorerDialogs",L"quietApps",
             L"palette", L"theme", L"wallpaper", L"wallpaperAll", L"wallpaperNote", L"themeButton", L"iconStyle", L"nightLightKelvin", L"windowMode", L"hideTaskbar", L"mainMonitor",
-            L"showLeftSection", L"minimizedOn", L"floatingTaskbar", L"showAiUsage", L"showResources", L"showMedia",
+            L"showLeftSection", L"openApps", L"minimizedOn", L"floatingTaskbar", L"showAiUsage", L"showResources", L"showMedia",
             L"showScreenshot", L"showPicker", L"showClipboard", L"showCalculator", L"showTerminal",
             L"terminal", L"showMic", L"showVolume", L"showTheme", L"showRandomTheme", L"showKeys", L"showLanguage", L"keysShortcut", L"showBattery",
             L"hoverMedia", L"hoverClock", L"hoverResources", L"hoverBattery", L"hoverAi", L"hoverTasks",
@@ -25395,6 +25431,7 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"language", L"dil lisan language sprache langue idioma lingua язык 语言 言語 언어 भाषा"},
         {L"palette", L"renk tema scheme color"},
         {L"wallpaper", L"duvar kağıdı kâğıdı arka plan masaüstü resim background desktop picture wallpaper"},
+        {L"openApps", L"açık uygulamalar pencere görev çubuğu liste hepsi tüm taskbar window list running all"},
         {L"minimizedOn", L"küçültülmüş simge durumu ekran uygulama simgesi minimized apps monitor taskbar"},
         {L"wallpaperAll", L"duvar kağıdı kâğıdı ekran wallpaper monitor"},
         {L"theme", L"koyu açık karanlık aydınlık dark light mode tema"},
@@ -25587,6 +25624,7 @@ bool ItemUseful(const CItem& it) {
 #endif
     if (k == L"focusedOpacity" || k == L"unfocusedOpacity" || k == L"opaqueApps" || k == L"transparentBlur" || k == L"glassNote") return C.transparentMode;
     if (k == L"panelStyle") return !C.panelLink;
+    if (k == L"openApps") return C.floatingTaskbar && AnyBar(BTasks);
     if (k == L"minimizedOn") return C.floatingTaskbar && AnyBar(BTasks) && g_mons.size() > 1;
     if (k == L"wallpaperAll") return C.wallpaper != L"off" && g_mons.size() > 1;
     if (k == L"runPosition") return C.runPanel;
