@@ -35441,6 +35441,7 @@ constexpr DWORD kBorderAttr = 34;  // DWMWA_BORDER_COLOR
 constexpr COLORREF kColorDefault = 0xFFFFFFFF;
 constexpr UINT WM_APP_BINDING = WM_APP + 1;
 constexpr UINT WM_APP_RELOAD = WM_APP + 2;
+ULONGLONG stirred = 0;  // when a window last changed or the window manager was last told something
 constexpr UINT_PTR TIMER_SWEEP = 1, TIMER_FFC = 2, TIMER_FOCUSCHECK = 3,
                    TIMER_RELAYOUT = 4, TIMER_MONITORS = 5;
 
@@ -39116,6 +39117,7 @@ void AnswerOwed() {
 }
 void DropGlides();
 void RenewLayers() {
+    stirred=GetTickCount64();
     DropVeils();
     deskPicture.Forget();
     glideGpu={};  // first: dropping the pictures draws the borders and layers anew
@@ -41994,7 +41996,6 @@ void MaximizedInstead(Node* n) {
 }
 HWND DraggedWindow();
 bool PassingWindow(HWND h);
-ULONGLONG stirred = 0;  // when a window last changed
 void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj,
                            LONG idChild, DWORD, DWORD) {
     if (!h || idObj != OBJID_WINDOW || idChild != CHILDID_SELF) return;
@@ -43676,6 +43677,7 @@ bool CoversBar(Workspace* ws) {
     return false;
 }
 LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+    if (msg != WM_TIMER && !(msg == WM_APP+170 && (wp == 0 || wp == 15)) && msg != WM_APP+178) stirred = GetTickCount64();  // the bar's questions do not count
     switch (msg) {
         case WM_APP+86: CaptureClose((HWND)wp); return 0;
         case WM_DRAG_BEGIN: OnDragBegin((HWND)wp, {(short)LOWORD(lp), (short)HIWORD(lp)}, hkResize); return 0;
@@ -43886,10 +43888,10 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                     }
                     break;
                 case TIMER_BADGE: {
-                    // Nobody has touched anything and no window has changed for a while: once a second is enough.
+                    // Nobody has touched anything and no window has changed for ten seconds: once a second is enough.
                     static int skipped=0;
                     LASTINPUTINFO last{sizeof(last)};
-                    if (GetTickCount64()-stirred>1500 && GetLastInputInfo(&last) && GetTickCount()-last.dwTime>1500 && !movingFrames && glides.empty() && ++skipped%5) break;
+                    if (GetTickCount64()-stirred>10000 && GetLastInputInfo(&last) && GetTickCount()-last.dwTime>10000 && !movingFrames && glides.empty() && ++skipped%5) break;
                     if (dotsHeight && GetTickCount64() > dotsUntil) {
                         dotsHeight = 0;
                         SetTimer(h, TIMER_MONITORS, 80, nullptr);
