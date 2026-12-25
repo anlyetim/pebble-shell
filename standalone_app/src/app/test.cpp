@@ -147,7 +147,60 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
         }
         return MAKELONG(out, int(most));
     }
-    if (what == 113) { SS.page = 0; SS.tab = 0; SS.scroll = float(v); if (!SS.open) OpenSettings(); SS.welcome = false; g_settings->dirty = true; return 1; }
+    if (what == 113) { SS.page = int(v / 100000); SS.tab = 0; SS.scroll = float(v % 100000); if (!SS.open) OpenSettings(); SS.welcome = false; g_settings->dirty = true; return 1; }
+    if (what == 117) {  // something dragged over the bar, as OLE tells it. v / 100000: 1 a file comes (its path in pin.txt), 2 something else comes, 3 moves, 4 leaves, 5 is dropped; the rest: where along the bar
+        const HWND bar = g_ms[0].bar->hwnd;
+        auto* target = (IDropTarget*)GetPropW(bar, L"OleDropTargetInterface");
+        static ComPtr<IDataObject> data;
+        if (!target) return -1;
+        const float unit = g_ms[0].bar->S();
+        POINT at{Vertical() ? 20 : v % 100000, Vertical() ? v % 100000 : 20};
+        at = {LONG(at.x * unit), LONG(at.y * unit)};
+        ClientToScreen(bar, &at);
+        DWORD effect = DROPEFFECT_COPY | DROPEFFECT_MOVE | DROPEFFECT_LINK;
+        const int step = int(v / 100000);
+        if (step == 1) {
+            std::string f;
+            ComPtr<IShellItem> item;
+            data.Reset();
+            if (!ReadAll(TestWorld::File(L"pin.txt"), f) || FAILED(SHCreateItemFromParsingName(Wide(f).c_str(), nullptr, IID_PPV_ARGS(&item))) || FAILED(item->BindToHandler(nullptr, BHID_DataObject, IID_PPV_ARGS(&data)))) return -2;
+        }
+        if (step == 2 && FAILED(SHCreateDataObject(nullptr, 0, nullptr, nullptr, IID_PPV_ARGS(data.ReleaseAndGetAddressOf())))) return -2;
+        if (step <= 2) target->DragEnter(data.Get(), MK_LBUTTON, {at.x, at.y}, &effect);
+        if (step == 3) target->DragOver(MK_LBUTTON, {at.x, at.y}, &effect);
+        if (step == 4) { target->DragLeave(); effect = 0; }
+        if (step == 5) target->Drop(data.Get(), 0, {at.x, at.y}, &effect);
+        return effect;
+    }
+    if (what == 118) return barDrag.bar ? 1 + barDrag.what : 0;
+    if (what == 119) return LRESULT(Vertical() ? g_ms[0].bar->H() : g_ms[0].bar->W());
+    if (what == 120) {  // the icons of the installed apps: how many there are, and how many add light where they are clear (listed in icons.txt)
+        if (!g_appsLoaded) LoadApps();
+        int all = 0, bad = 0, small = 0;
+        std::wstring list;
+        for (auto& a : g_apps) {
+            auto icon = ShellItemIcon(L"shell:AppsFolder\\" + a.parsing);
+            if (!icon) continue;
+            const auto size = icon->GetPixelSize();
+            ComPtr<ID2D1Bitmap1> copy;
+            D2D1_MAPPED_RECT m{};
+            if (FAILED(G.dc->CreateBitmap(size, nullptr, 0, D2D1::BitmapProperties1(D2D1_BITMAP_OPTIONS_CPU_READ | D2D1_BITMAP_OPTIONS_CANNOT_DRAW, icon->GetPixelFormat()), &copy)) ||
+                FAILED(copy->CopyFromBitmap(nullptr, icon.Get(), nullptr)) || FAILED(copy->Map(D2D1_MAP_OPTIONS_READ, &m))) continue;
+            all++;
+            int wrong = 0, l = 9999, r = -1, t = 9999, b = -1;
+            for (UINT y = 0; y < size.height; y++) for (UINT x = 0; x < size.width; x++) { const BYTE* p = m.bits + y * m.pitch + x * 4; wrong += std::max({p[0], p[1], p[2]}) > p[3]; if (p[3] > 16) { l = std::min(l, int(x)); r = std::max(r, int(x)); t = std::min(t, int(y)); b = std::max(b, int(y)); } }
+            copy->Unmap();
+            if (a.parsing.find(L'!') != std::wstring::npos) {  // packaged: it fills its place
+                const int full = std::max(r - l + 1, b - t + 1) * 100 / int(size.width);
+                if (full < 85) list += a.name + Fmt(L" fills only %d%%\n", full);
+                small += full < 85;
+            }
+            if (wrong) { bad++; list += a.name + Fmt(L" %d\n", wrong); }
+        }
+        auto s = Utf8(list);
+        TestWorld::Put(TestWorld::File(L"icons.txt"), s.data(), s.size());
+        return MAKELONG(MAKEWORD(std::min(bad, 255), std::min(small, 255)), all);
+    }
     if (what == 111) return g_frameWanted || AnyDirty();
     if (what == CmdPanel) switch (v) {
         case 1: ToggleOverview(0); return 1;
@@ -251,7 +304,7 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
         case 67: if (!g_appsLoaded) LoadApps(); PK.picking = !PK.picking; if (g_settings) g_settings->dirty = true; return LRESULT(g_apps.size());
         case 68: return LRESULT(S.popKind) | (S.popPinned ? 256 : 0);
         case 70: { const int n = (int)pins.size(); Unpin(n - 1); return n - (int)pins.size(); }
-        case 69: { int n = 0; if (!g_appsLoaded) LoadApps(); for (auto& a : g_apps) if (a.parsing == L"Chrome" || a.parsing == L"Microsoft.Windows.Explorer" || a.parsing == L"com.squirrel.Discord.Discord") n += PinApp(a.parsing, a.name); return n; }
+        case 69: { int n = 0; if (!g_appsLoaded) LoadApps(); for (auto& a : g_apps) if (a.parsing == L"Chrome" || a.parsing == L"Microsoft.Windows.Explorer" || a.parsing == L"com.squirrel.Discord.Discord" || a.parsing.starts_with(L"windows.immersivecontrolpanel_") || a.parsing.starts_with(L"Microsoft.WindowsTerminal_")) n += PinApp(a.parsing, a.name); return n; }
         default: if (v >= 1000) {  // the pointer on the bar, or (from 100000) y * 1000 + x on the panel under it; there is none on a hidden desktop
             Surface* s = v >= 100000 ? g_popup : g_ms[0].bar;
             const LRESULT to = v >= 100000 ? v - 100000 : v - 1000;
