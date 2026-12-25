@@ -109,7 +109,7 @@ int wmain(int argc, wchar_t** argv) {
     Start(self, L"--tray"); Until([] { return FindWindowW(L"Shell_TrayWnd", nullptr) != nullptr; });
     for (int i = 1; i <= 4; i++) Start(self, L"--window " + std::to_wstring(i));
     Say(Until([] { return Seen() == 4; }), "four sample windows");
-    if (what == L"wallpaper") WallBefore();
+    if (what == L"wallpaper" || what == L"picture") WallBefore();
     if (what == L"fresh") InstallFirst();
     DWORD pid = 0; HWND t = nullptr; HANDLE p = Shell(&pid, &t);
     if (failed && WaitForSingleObject(p, 0) == WAIT_OBJECT_0) { DWORD code = 0; GetExitCodeProcess(p, &code); if (code <= 1) { puts("BUSY: another copy of the test app is running"); return 99; } }
@@ -159,6 +159,8 @@ int wmain(int argc, wchar_t** argv) {
     Wallpaper(what, p, pid, t, g);
     Short(what, p);
     Clock(what, p);
+    Reach(what, p);
+    Picture(what, p);
     if (what == L"stress") {
         auto s = Samples(); LRESULT n = Ask(t, WM_APP + 170, 0, 0); Cmd(100, 4); Cmd(100, 18); Cmd(100, 4); Drop(t, s[0], 1); Drop(t, s[1], 2); srand(argc > 4 ? _wtoi(argv[4]) : 1); ULONGLONG end = GetTickCount64() + 45000; int steps = 0; std::string last;
         while (GetTickCount64() < end && WaitForSingleObject(p, 0) == WAIT_TIMEOUT) { int k = rand() % 14; last += " " + std::to_string(k); steps++; if (k < 9) { static const int panels[] = {1, 2, 3, 4, 5, 6, 7, 11, 9}; Cmd(100, panels[k]); if (k == 8) { Sleep(150); Cmd(100, 10); } } else SwitchTo(t, rand() % (int)n); Sleep(rand() % 5 * 40); }

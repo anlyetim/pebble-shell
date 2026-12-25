@@ -57,3 +57,26 @@ static void Clock(const std::wstring& what, HANDLE p) {
     Set("barEdge = top\ntimeFormat = h:mm:ss tt\ndateFormat = dddd, d MMMM\nlanguage = ru\ntheme = light\n"); Sleep(1500); Page("Bar 1 2000"); Cmd(101); KeepShots(L"russian"); Set("language = de\ntimeFormat = HH:mm:ss\ndateFormat = ddd, d MMM yyyy\n"); Sleep(600); Cmd(101); KeepShots(L"german"); Cmd(100, 67); Sleep(700); Cmd(101); KeepShots(L"narrow"); Cmd(100, 68); { auto wide = File(L"widths.txt"); bool same = true; int fonts = 0; for (size_t i = 0, e; (e = wide.find('\n', i)) != wide.npos; i = e + 1) { double a = 0, b = 1; sscanf(wide.c_str() + wide.find(": ", i) + 2, "%lf to %lf", &a, &b); same &= fabs(a - b) < .1; fonts++; } if (!same) printf("%s", wide.c_str()); Say(same && fonts == 5, "the clock keeps its width from second to second, in every font"); }
     Say(WaitForSingleObject(p, 0) == WAIT_TIMEOUT, "the shell goes on"); printf("%s", File(L"crash.txt").c_str());
 }
+// Scenario "reach": no setting can be found by the search alone.
+static void Reach(const std::wstring& what, HANDLE p) {
+    if (what != L"reach") return;
+    Cmd(100, 18); LRESULT n = Cmd(100, 69); auto left = File(L"unreached.txt"); if (!left.empty()) printf("      only by the search: %s\n", left.c_str());
+    Say(left.empty(), "every part, preview and button the search knows is in the bar's layout as well"); Say(n == 2, "\"Minimized apps on\" is on a page, in Simple and in Advanced");
+    for (int advanced = 0; advanced < 2; advanced++) { Page("Bar 1 700"); Cmd(101); KeepShots(advanced ? L"advanced" : L"simple"); Cmd(100, 63); }
+    Set("floatingTaskbar = 0\n"); Sleep(400); Page("Bar 1 700"); Cmd(101); KeepShots(L"without-open-apps"); Set("floatingTaskbar = 1\nlanguage = tr\ntheme = light\n"); Sleep(400); Page("Bar 1 700"); Cmd(101); KeepShots(L"turkish");
+    Say(WaitForSingleObject(p, 0) == WAIT_TIMEOUT, "the shell goes on");
+}
+// Scenario "picture": the user's own wallpaper is taken away again.
+static void Picture(const std::wstring& what, HANDLE p) {
+    if (what != L"picture") return;
+    Cmd(100, 18); Page("Wallpaper 0"); Cmd(101); WIN32_FIND_DATAW f; HANDLE d = FindFirstFileW((dir + L"\\shot-8-*.png").c_str(), &f); if (d == INVALID_HANDLE_VALUE) { Say(false, "a picture to use"); return; } FindClose(d); CopyFileW((dir + L"\\" + f.cFileName).c_str(), (dir + L"\\own.png").c_str(), FALSE); KeepShots(L"without");
+    const auto file = File(L"own.png"); auto now = [] { Cmd(100, 70); return File(L"wallpaper.txt"); };
+    auto put = [&](const char* wall) { Set("wallpaperPicture = " + WallPath(L"own.png") + "\nwallpaper = " + wall + "\n"); return Until(OursShown, 30000); };
+    Say(put("picture"), "the user's own picture is on both displays"); HWND h = Page("Wallpaper 0 200"); Sleep(3000); Cmd(101); KeepShots(L"with"); Set("theme = light\n"); Sleep(4000); Cmd(101); KeepShots(L"light"); Cmd(100, 67); Page("Wallpaper 0 2000"); Sleep(4000); Cmd(101); KeepShots(L"narrow"); Cmd(100, 4); Sleep(500); h = Page("Wallpaper 0 200"); Sleep(500);
+    Mouse(h, 708, 708, 435); Sleep(800); Say(now() == "off|", "the small button on its tile: no picture any more, and off"); Say(Until(WallBack, 15000), "the wallpaper from before is back"); Say(File(L"own.png") == file, "the file is untouched"); Cmd(101); KeepShots(L"removed");
+    Say(put("picture"), "(on again)"); Page("Wallpaper 0 200"); Sleep(500); Mouse(h, 480, 480, 584); Sleep(800); Say(now() == "off|" && Until(WallBack, 15000), "the button beside \"Choose another picture\""); if (now() != "off|") { Cmd(101); KeepShots(L"missed"); }
+    Say(put("picture"), "(on again)"); Page("Wallpaper 0 200"); Sleep(300); if (Tiles(h, "wallpaper")) Key(h, VK_END); Key(h, VK_DELETE); Sleep(800); Say(now() == "off|" && Until(WallBack, 15000), "Delete on the tile");
+    Say(put("sea"), "(a design is on, the picture only chosen)"); auto shown = File(L"wall-1.txt"); Page("Wallpaper 0 200"); Sleep(500); Tiles(h, "wallpaper"); Key(h, VK_DELETE); Sleep(300); Say(now().starts_with("sea|C") || now().find("own.png") != std::string::npos, "Delete on another tile does nothing"); Page("Wallpaper 0 200"); Sleep(500);
+    Mouse(h, 708, 708, 435); Sleep(1500); Say(now() == "sea|" && File(L"wall-1.txt") == shown, "removing the picture leaves the design on"); Say(File(L"own.png") == file, "the file is still untouched"); Say(!Has(L"world.log", "wallpaper refused"), "nobody asked Windows itself");
+    Say(WaitForSingleObject(p, 0) == WAIT_TIMEOUT, "the shell goes on"); printf("%s", File(L"crash.txt").c_str());
+}

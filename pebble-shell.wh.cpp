@@ -22297,6 +22297,9 @@ const std::vector<CPage>& Pages() {
             {L"", nullptr, {
                 {L"bar:order", CT::Custom, L"Parts and buttons of the bar", ic::swap_horiz},
             }, 1},
+            {L"Open apps", ic::apps, {
+                {L"minimizedOn", CT::Chips, L"Minimized apps on", nullptr, {{L"every", L"Every display"}, {L"own", L"The display where the window was"}}},
+            }, 1},
             {L"Workspaces", ic::grid_view, {
                 {L"workspaceStyle", CT::Chips, L"How workspaces look", nullptr, {{L"icons", L"App icons"}, {L"numbers", L"Numbers"}, {L"roman", L"Roman"}, {L"dots", L"Dots"}}},
             }, 1},
@@ -22311,7 +22314,6 @@ const std::vector<CPage>& Pages() {
             // kBySearch: chosen in the layout above, and found by the search as switches.
             {L"Shown on the bar", ic::widgets, {
                 {L"showLeftSection", CT::Switch, L"Open apps", ic::apps},
-                {L"minimizedOn", CT::Chips, L"Minimized apps on", nullptr, {{L"every", L"Every display"}, {L"own", L"The display where the window was"}}},
                 {L"showResources", CT::Switch, L"CPU, memory and swap", ic::memory},
                 {L"showMedia", CT::Switch, L"Music", ic::music_note},
                 {L"showBattery", CT::Switch, L"Battery", ic::battery_full},
