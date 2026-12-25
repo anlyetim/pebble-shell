@@ -40,7 +40,7 @@
 /*
 # Pebble Shell
 
-**Version: v1.0.1r4**
+**Version: v1.0.1r5**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -116,6 +116,11 @@ bar and follow its layout and scale, independent of the Windows taskbar.
 - Open Bar to dock the shell on any edge. Auto-hide can reveal one section
   or the whole bar. Choose overlay or move windows. Native maximized and
   full-screen windows keep their Windows placement.
+- Where the bar lies over the buttons of a window, it shows minimize, restore and
+  close itself, in the same corner. A double click on an empty place of the bar
+  restores the window. A program that runs as administrator keeps its own
+  buttons: a hidden bar does not come up there.
+- Bar > The open apps show: the minimized windows only, or all windows like a taskbar.
 - Bar and panels come in several shapes, three of them glass. **Panels match the bar**
   in Bar > How it looks gives the notification center and the small panels the shape
   of the bar; turned off, they are chosen by themselves. Glass turns solid with the
@@ -171,6 +176,8 @@ its provider. Turn off AI usage indicators in Settings to stop these checks.
 - Wallpapers (off by default) are written to %LOCALAPPDATA%\Pebble Shell\Wallpapers and
   set through Windows. The one you had is put back when they are turned off or the mod
   is removed or disabled. Only Windows Spotlight has to be turned on again by yourself.
+  The Paint design keeps its shape without color there as well (up to 13 MB for each size
+  of display), so that a new color takes a moment instead of seconds.
 - Night light temporarily adjusts the display gamma ramps. Turn it off
   to restore the calibration captured before the adjustment.
 - Do not disturb mutes "System sounds" in the volume mixer while it is on, and
@@ -7501,7 +7508,7 @@ struct Config {
     std::wstring swipes[6];  // three fingers sideways, up, down, then four
 } C;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0.1r4";
+constexpr wchar_t kRelease[] = L"v1.0.1r5";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
