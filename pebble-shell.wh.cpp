@@ -7185,10 +7185,50 @@ ComPtr<ID2D1Bitmap> BitmapFromHicon(HICON ic) {
     return BitmapFromWic(w.Get());
 }
 
-// HBITMAP from IShellItemImageFactory carries premultiplied-ish 32bpp alpha.
-ComPtr<ID2D1Bitmap> BitmapFromHbitmap(HBITMAP hb) {
+// The shell does not say how the pictures it gives carry their alpha. Most icons come with plain colors, and what is clear in
+// those of many packaged apps is white: taken for premultiplied, that white was added to the background as a square.
+// A color above its alpha is only possible in a plain one. Without any alpha the picture is opaque.
+WICBitmapAlphaChannelOption AlphaKind(IWICImagingFactory* wic, HBITMAP hb) {
+    ComPtr<IWICBitmap> look;
+    WICPixelFormatGUID format{};
+    UINT w = 0, h = 0;
+    if (FAILED(wic->CreateBitmapFromHBITMAP(hb, nullptr, WICBitmapUseAlpha, &look)) || FAILED(look->GetPixelFormat(&format)) ||
+        format != GUID_WICPixelFormat32bppBGRA || FAILED(look->GetSize(&w, &h)) || !w || !h) return WICBitmapUsePremultipliedAlpha;
+    std::vector<BYTE> px(size_t(w) * h * 4);
+    if (FAILED(look->CopyPixels(nullptr, w * 4, UINT(px.size()), px.data()))) return WICBitmapUsePremultipliedAlpha;
+    bool plain = false, any = false;
+    for (size_t i = 0; i < px.size(); i += 4) {
+        any |= px[i + 3] != 0;
+        plain |= std::max({px[i], px[i + 1], px[i + 2]}) > px[i + 3];
+    }
+    return !any ? WICBitmapIgnoreAlpha : plain ? WICBitmapUseAlpha : WICBitmapUsePremultipliedAlpha;
+}
+// The square around what is seen of a picture. The logo of a packaged app is made for a tile, with a wide clear margin: beside
+// the icons of other apps, which fill their place, it looked a third smaller.
+WICRect SeenSquare(IWICBitmap* look) {
+    UINT w = 0, h = 0;
+    look->GetSize(&w, &h);
+    const WICRect all{0, 0, INT(w), INT(h)};
+    std::vector<BYTE> px(size_t(w) * h * 4);
+    WICPixelFormatGUID format{};
+    if (!w || w != h || FAILED(look->GetPixelFormat(&format)) || (format != GUID_WICPixelFormat32bppBGRA && format != GUID_WICPixelFormat32bppPBGRA) ||
+        FAILED(look->CopyPixels(nullptr, w * 4, UINT(px.size()), px.data()))) return all;
+    const int n = int(w);
+    int l = n, t = n, r = -1, b = -1;
+    for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) if (px[(size_t(y) * n + x) * 4 + 3] > 16) {
+        l = std::min(l, x); r = std::max(r, x);
+        t = std::min(t, y); b = std::max(b, y);
+    }
+    const int side = std::max({r - l + 1, b - t + 1, n / 2});  // a very small sign stays small
+    if (r < 0 || side * 10 > n * 9) return all;
+    return {std::clamp((l + r + 1 - side) / 2, 0, n - side), std::clamp((t + b + 1 - side) / 2, 0, n - side), side, side};
+}
+ComPtr<ID2D1Bitmap> BitmapFromHbitmap(HBITMAP hb, bool fill = false) {
     ComPtr<IWICBitmap> w;
-    if (!hb || FAILED(G.wic->CreateBitmapFromHBITMAP(hb, nullptr, WICBitmapUsePremultipliedAlpha, &w))) return {};
+    if (!hb || FAILED(G.wic->CreateBitmapFromHBITMAP(hb, nullptr, AlphaKind(G.wic.Get(), hb), &w))) return {};
+    ComPtr<IWICBitmapClipper> part;
+    if (fill && SUCCEEDED(G.wic->CreateBitmapClipper(&part)))
+        if (const WICRect seen = SeenSquare(w.Get()); SUCCEEDED(part->Initialize(w.Get(), &seen))) return BitmapFromWic(part.Get());
     return BitmapFromWic(w.Get());
 }
 
@@ -9372,7 +9412,7 @@ ComPtr<ID2D1Bitmap> ShellItemIcon(const std::wstring& parsing, int size = 64) {
         bool packaged = !_wcsnicmp(parsing.c_str(), L"shell:AppsFolder", 16);
         SIIGBF flags = packaged ? SIIGBF_RESIZETOFIT : SIIGBF(SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK);
         if (SUCCEEDED(f->GetImage({size, size}, flags, &hb)) && hb) {
-            bmp = BitmapFromHbitmap(hb);
+            bmp = BitmapFromHbitmap(hb, packaged);
             DeleteObject(hb);
         }
     }
@@ -34135,7 +34175,7 @@ ID2D1Bitmap* IconById(const std::wstring& id) {
             Com<IWICBitmap> source;
             Com<IWICFormatConverter> converted;
             ID2D1Bitmap* result=nullptr;
-            if (SUCCEEDED(g_wic->CreateBitmapFromHBITMAP(image,nullptr,WICBitmapUsePremultipliedAlpha,source.put())) &&
+            if (SUCCEEDED(g_wic->CreateBitmapFromHBITMAP(image,nullptr,AlphaKind(g_wic,image),source.put())) &&
                 SUCCEEDED(g_wic->CreateFormatConverter(converted.put())) &&
                 SUCCEEDED(converted->Initialize(source.p,GUID_WICPixelFormat32bppPBGRA,WICBitmapDitherTypeNone,
                                                  nullptr,0,WICBitmapPaletteTypeCustom)))
