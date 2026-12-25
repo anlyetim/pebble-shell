@@ -19,18 +19,20 @@
 Everything the [Windhawk mod](../README.md) has:
 
 - The bar, on any edge and in nine shapes, three of them glass, with other programs' tray icons; you drag its parts and buttons where you want them
+- Where the bar covers the buttons of a window, it shows minimize, restore and close itself; it can list every open window, like a taskbar
+- Clock and date put together by clicking: seconds, 12 or 24 hours, weekday, year and more
 - Notification center and small panels in the shape of the bar, or in one of their own
 - Tiling or floating windows with smooth motion, thin or thick borders, workspaces and Alt+Tab
 - Transparent windows, with a blur behind them if you like, and darker windows without the focus
 - Hold Win+X or Win+Z to move or resize the window under the pointer; Win+V opens the clipboard history
 - Win + mouse wheel, and three- and four-finger touchpad swipes, for workspaces and panels
-- Search, Run, emoji and clipboard panels
+- Search that knows apps by their short names too (lol, vscode, ps), Run, emoji and clipboard panels
 - Side panel with quick settings, calendar, tasks and timers, and Pebble's own notification cards
 - File Explorer, older windows, message boxes, Open and Save, right-click menus that slide open, Windows' Settings app and Task Manager in Pebble's colors, and Terminal, PowerShell and cmd too if you turn that on
 - Music, system load, session screen, a sign for Caps, Num and Scroll Lock, a button for the input language, nine color schemes, four included fonts, four icon packs and 12 languages
 - Wallpapers of its own in the colors of the theme, or a picture of yours (off at first)
 
-This is **v1.0.1r4**, the same version as [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) in this repository.
+This is **v1.0.1r5**, the same version as [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) in this repository.
 
 ## App or mod?
 
@@ -68,9 +70,9 @@ Coming from the mod? Export your settings there under **Settings > Backup** and 
 - **Settings > System apps > Theme Terminal, PowerShell and cmd** is off at first. It changes Terminal's settings file, the colors of the old console window and PowerShell's start file. All of it is put back when you turn it off, and when Pebble Shell closes, crashes or is removed.
 - Glass turns solid with the battery saver, over a remote connection and without Windows' transparency effects. Glass and blur were not tried with two displays, and not with the real Wallpaper Engine in the app.
 - League of Legends is meant to be left alone, but this was not tried with the real game.
-- The wallpaper stays when Pebble Shell closes. The one you had comes back when you turn Pebble's off, after a crash and when you remove Pebble Shell. The pictures are in `%LOCALAPPDATA%\PebbleShell\Wallpapers`. This was not tried on a real desktop with the app.
+- The wallpaper stays when Pebble Shell closes. The one you had comes back when you turn Pebble's off, after a crash and when you remove Pebble Shell. The pictures are in `%LOCALAPPDATA%\PebbleShell\Wallpapers`; the Paint design keeps up to 13 MB there for each size of display while Pebble's wallpaper is on. This was not tried on a real desktop with the app.
 - Windows' taskbar is hidden by default; its tray icons are in the bar.
-- Windows that run as administrator cannot be moved or hidden, and shortcuts do not work while one is in front.
+- Windows that run as administrator cannot be moved or hidden, and shortcuts do not work while one is in front. Such a window keeps its own buttons: a hidden bar does not come up over them.
 - Settings are kept in `%LOCALAPPDATA%\PebbleShell`. There is no telemetry.
 
 ## Looking for updates
@@ -88,7 +90,7 @@ The files are not signed, and the app loads code into other programs, so SmartSc
 (Get-FileHash .\PebbleShellAppSetup.exe).Hash
 ```
 
-SHA-256: `ed3776f889a93635c6bb8241efef9a2f923cdedf204c47e608758faa5c1c23e1`
+SHA-256: `d038d709daf9d74b6ad04c73ec55e1b4fc7d16478b8c9d30adb6c067ec466dc3`
 
 ## Build it yourself
 
