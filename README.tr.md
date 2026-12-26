@@ -37,6 +37,7 @@ Temayı değiştir: çubuk, paneller ve duvar kâğıdı uyuyor
 | **Arama**<br>Uygulama, dosya, hesaplama ve komut<br>tek kutudan. | **Bildirim merkezi**<br>Uygulamaya göre gruplanan mesajlar, hızlı ayarlar,<br>takvim, yapılacaklar ve zamanlayıcılar. |
 | **Her yerde aynı tema**<br>On renk teması, koyu ve açık. Biri KATANA:<br>kan kırmızısıyla siyah ya da beyaz, Pebble da ninja.<br>Dosya Gezgini, menüler ve sistem uygulamaları da uyar. | **12 dil**<br>Windows'un dilini kullanır,<br>istersen başkasını seçersin. |
 | **Duvar kâğıtları**<br>Temanın renklerinde on tasarım<br>ya da kendi resmin. | **Simgeler ve yazı tipleri**<br>Çoğu çizgili ya da dolu yedi simge paketi ve beş yazı tipi,<br>görerek seçilir. |
+| **Dock**<br>Sabitlenmiş ve açık uygulamalar alt kenarda,<br>çubuğun yanında. Sen açana kadar kapalı. | **Hazır görünümler**<br>Mac gibi, Windows gibi ya da Hyprland gibi:<br>tek tıkla kur, tek tıkla geri dön. |
 | **Kendi renklerin**<br>Tema yap, adını ver, kaydet ve küçük bir<br>metin dosyası olarak başkalarına ver. | **Duvar kâğıdından renk**<br>Wallpaper Engine'den, kendi resminden<br>ya da Windows'un duvar kâğıdından. |
 
 <br>

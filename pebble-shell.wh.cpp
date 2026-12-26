@@ -2,7 +2,7 @@
 // @id              pebble-shell
 // @name            Pebble Shell
 // @description     Customize your Windows desktop with a top bar, floating or tiled windows, workspaces, app search, media controls and a notification center.
-// @version         1.0.1
+// @version         1.0.2
 // @author          moksha
 // @github          https://github.com/anlyetim
 // @license         GPL-3.0
@@ -40,7 +40,7 @@
 /*
 # Pebble Shell
 
-**Version: v1.0.1r9**
+**Version: v1.0.2**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -75,6 +75,7 @@ bar and follow its layout and scale, independent of the Windows taskbar.
   - **Win + left or right drag**: move or resize the window under the pointer. Other keys can be chosen in Shortcuts > Mouse
   - **Win+X**, **Win+Z** held down: move or resize the window under the pointer, without a mouse button
   - **Win + mouse wheel**: the next or previous workspace of that display
+  - **Win+Y**: shows and hides the scratchpad, **Win+Shift+Y** sends the window in front there
   - **Win+V**: the clipboard history, while the shell keeps one (its button under Bar turns it on or off)
 - While a program running as administrator is in front, Windows passes no keys to the shell, so none of its shortcuts work there.
 - Settings > Touchpad turns on swipes with three and four fingers on precision touchpads (off by default).
@@ -118,6 +119,12 @@ bar and follow its layout and scale, independent of the Windows taskbar.
   again and it goes back to its place. Fullscreen windows of programs are left as they are.
 - A hidden bar does not come up over the buttons of a window, nor while a mouse button is held.
 - Bar > The open apps show: the minimized windows only, or every open app like a taskbar.
+- A dock can hold the pinned and open apps at the bottom edge while the bar is at another one (Bar > Dock, off by default).
+  It hides under windows or they leave it room. It cannot be used together with Windows' own taskbar.
+- Appearance > Ready looks sets the shell up like a Mac, like Windows or like Hyprland with one click. **Back to how it was**
+  takes back everything the look has set.
+- Notifications > Shown by gives notifications back to Windows: no cards, no list, and the shell does not read them.
+- A right click on the volume slider lists the output devices and the volume of each app.
 - Apps, files and shortcuts can be pinned to the bar: in Bar > Layout > Pinned apps, by dropping them on it, or
   with a right click on an app in the search. Copies of dropped shortcuts are kept in the shell's own folder and go when
   they are unpinned. Something dragged over an open app brings its window to the front.
@@ -178,8 +185,9 @@ its provider. Turn off AI usage indicators in Settings to stop these checks.
 - Wallpapers (off by default) are written to %LOCALAPPDATA%\Pebble Shell\Wallpapers and
   set through Windows. The one you had is put back when they are turned off or the mod
   is removed or disabled. Only Windows Spotlight has to be turned on again by yourself.
-  The Paint design keeps its shape without color there as well (up to 13 MB for each size
-  of display), so that a new color takes a moment instead of seconds.
+  While wallpapers are on, the other designs are made ahead there in quiet moments, at most 40 MB.
+  The Paint design keeps its shape without color as well (about 18 MB for each 4K display, three
+  sizes at most), so that a new color takes a moment instead of seconds.
 - Night light temporarily adjusts the display gamma ramps. Turn it off
   to restore the calibration captured before the adjustment.
 - Do not disturb mutes "System sounds" in the volume mixer while it is on, and
@@ -9250,7 +9258,7 @@ struct Config {
 // The scheme the shell wears: the chosen one, or with "wallpaper" beside one of Pebble's drawings the one from before.
 [[clang::no_destroy]] std::wstring g_wearing;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0.1r9";
+constexpr wchar_t kRelease[] = L"v1.0.2";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -27834,7 +27842,7 @@ void ApplyConfigChange() {
     SyncGestures();
     g_darkNow = C.theme != L"light";
     SyncClipListener(C.showClipboard);
-    PublishDnd();  // dndSilence, notifications
+    PublishDnd();  // dndSilence
     ReadPanelKeys();
     RefreshTheme();
     if (S.nightLight) ApplyNightLight(true);
