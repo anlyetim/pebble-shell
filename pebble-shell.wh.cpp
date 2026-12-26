@@ -40,7 +40,7 @@
 /*
 # Pebble Shell
 
-**Version: v1.0.1r8**
+**Version: v1.0.1r9**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -255,6 +255,7 @@ Licensed under GPL-3.0.
   - crimson: Crimson
   - monochrome: Monochrome
   - amoled: AMOLED
+  - katana: KATANA
 - theme: dark
   $name: Theme
   $name:tr: Tema
@@ -4317,6 +4318,56 @@ Scheme MakeScheme(Col seed, const std::wstring& variant, bool dark, bool transpa
 }
 #endif
 
+#if PEBBLE_SHELL
+double Luma(Col c) { return .2126 * SrgbToLinear(c.r) + .7152 * SrgbToLinear(c.g) + .0722 * SrgbToLinear(c.b); }
+double Contrast(Col a, Col b) { const double x = Luma(a), y = Luma(b); return (std::max(x, y) + .05) / (std::min(x, y) + .05); }
+// The color itself if it can be read on that ground, else the nearest lighter or darker one that can.
+Col Readable(Col c, Col on, double least) {
+    if (Contrast(c, on) >= least) return c;
+    const Lch k = ToLch(c);
+    const bool up = Luma(on) < .18;
+    for (double t = k.l; t >= 0 && t <= 100; t += up ? 1 : -1)
+        if (const Col n = Tone(k.h, k.c, t); Contrast(n, on) >= least) return n;
+    return up ? Col{1, 1, 1, 1} : Col{0, 0, 0, 1};
+}
+Col InkOn(Col c) { return Contrast({1, 1, 1, 1}, c) >= 4.3 ? Col{1, 1, 1, 1} : Col{0, 0, 0, 1}; }
+// Four colors somebody has chosen; everything else follows from them, always readable.
+struct Side { Col main, second, back, text; };
+Scheme SchemeOf(const Side& s, double least = 4.5) {  // least: contrast of the main color, which is written with as well
+    const bool dark = Luma(s.back) < .18;
+    Scheme k = MakeScheme(s.main, L"tonalSpot", dark, false);
+    const Col back = s.back, text = Readable(s.text, back, 8);
+    auto step = [&](float x) { return Mix(text, back, x); };
+    k.background = k.surface = k.surfaceLowest = k.layer0 = back;
+    k.surfaceLow = k.layer1 = step(dark ? .055f : .035f);
+    k.surfaceContainer = k.layer2 = step(dark ? .09f : .065f);
+    k.surfaceHigh = k.layer3 = step(dark ? .135f : .10f);
+    k.surfaceHighest = k.layer4 = step(dark ? .18f : .14f);
+    k.onBackground = k.onSurface = k.onLayer0 = k.onLayer2 = text;
+    k.onSurfaceVariant = k.onLayer1 = Readable(step(.82f), k.layer4, 5.5);
+    k.outline = k.subtext = Readable(step(.60f), k.layer2, 4.6);
+    k.outlineVariant = step(.24f);
+    k.layer0Border = step(.12f);
+    k.onLayer1Inactive = Mix(k.onLayer1, k.layer1, .55f);
+    k.inverseSurface = text;
+    k.inverseOnSurface = Readable(back, text, 7);
+    auto part = [&](Col c, float much, Col& a, Col& on, Col& cont, Col& onCont) {
+        a = Readable(c, k.layer2, least);
+        on = InkOn(a);
+        cont = Mix(c, back, much);
+        onCont = Readable(Mix(text, a, .75f), cont, 5.5);
+    };
+    part(s.main, dark ? .42f : .24f, k.primary, k.onPrimary, k.primaryContainer, k.onPrimaryContainer);
+    part(s.second, dark ? .36f : .20f, k.secondary, k.onSecondary, k.secondaryContainer, k.onSecondaryContainer);
+    part(Mix(s.second, text, .6f), dark ? .28f : .18f, k.tertiary, k.onTertiary, k.tertiaryContainer, k.onTertiaryContainer);
+    return k;
+}
+// KATANA: black or white, and blood.
+Side KatanaSide(bool dark) {
+    return dark ? Side{Hex(L"#d0102a"), Hex(L"#8c1423"), Hex(L"#000000"), Hex(L"#f4ecec")} : Side{Hex(L"#b00c22"), Hex(L"#c4555f"), Hex(L"#ffffff"), Hex(L"#1b0f10")};
+}
+#endif
+
 Scheme T;  // current theme
 
 // Most frequent chromatic color of the wallpaper, sampled small.
@@ -7685,7 +7736,7 @@ struct Config {
     std::wstring swipes[6];  // three fingers sideways, up, down, then four
 } C;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0.1r8";
+constexpr wchar_t kRelease[] = L"v1.0.1r9";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -7864,15 +7915,22 @@ void LoadConfig() {
     G.formats.clear();
 }
 
-// Nine fixed schemes: seven tonal palettes from a seed, monochrome and AMOLED.
+// Ten fixed schemes: seven tonal palettes from a seed, monochrome, AMOLED and KATANA.
 // Nothing is read from Windows, so changing the scheme never touches explorer.
 struct Preset { const wchar_t* id; const wchar_t* seed; };
 constexpr Preset kPresets[] = {
     {L"orchid", L"#8f6fc1"}, {L"ocean", L"#3b78c4"}, {L"forest", L"#4f8a4a"}, {L"sunset", L"#d9793b"},
     {L"rose", L"#c95a86"},   {L"teal", L"#2a9d8f"},  {L"crimson", L"#c0392b"},
 };
+constexpr const wchar_t* kSchemes[] = {L"orchid", L"ocean", L"forest", L"sunset", L"rose", L"teal", L"crimson", L"monochrome", L"amoled", L"katana"};
 
 bool g_darkNow = true;  // Theme setting, flipped at runtime by the bar button
+// What the wallpapers have to know besides the colors: 1 the ground is black, 2 KATANA with its ninja and its cut.
+enum { MarkBlack = 1, MarkKatana = 2 };
+unsigned WallMarks() {
+    if (C.palette == L"katana") return MarkKatana | (T.dark ? MarkBlack : 0);
+    return C.palette == L"amoled" ? MarkBlack : 0;
+}
 
 void ApplyTheme() {
     bool dark = g_darkNow;
@@ -7892,6 +7950,10 @@ void ApplyTheme() {
         T.layer0Border = Hex(L"#1e1e22");
         T.secondaryContainer = Hex(L"#26232e");
         T.onLayer1Inactive = Mix(T.onLayer1, T.layer1, 0.55f);
+        return;
+    }
+    if (C.palette == L"katana") {
+        T = SchemeOf(KatanaSide(dark), 3.7);
         return;
     }
     const wchar_t* seed = kPresets[0].seed;
@@ -9095,8 +9157,16 @@ constexpr const char* folderResources[]={
     "haHb2ooj39+dPZa+bOrgmcumD1X9gW+U8A9glPBrRgm/ZiuVDIBzqfCq8hoAwef2nN0x35u5JD/40K58/52Xnhx9Aj1kR6+m4/8DBt+eNNQsYeAAAAAA"
     "SUVORK5CYII=",
 };
+constexpr int kTinted=0x1000000;
 int FolderChoice(std::wstring_view palette,bool themed){
     if(!themed)return -1;
+#if PEBBLE_SHELL
+    if(palette==L"katana"){
+        auto byte=[](float x){return int(std::clamp(x,0.f,1.f)*255+.5f);};
+        const Col c=SchemeOf(KatanaSide(T.dark), 3.7).primary;
+        return kTinted|byte(c.r)<<16|byte(c.g)<<8|byte(c.b);
+    }
+#endif
     constexpr std::wstring_view names[]={L"amoled",L"crimson",L"forest",L"monochrome",L"ocean",L"orchid",L"rose",L"sunset",L"teal"};
     for(int i=0;i<int(ARRAYSIZE(names));i++)if(palette==names[i])return i;
     return 4;
@@ -9104,6 +9174,8 @@ int FolderChoice(std::wstring_view palette,bool themed){
 // The icon centered in a transparent boxW x boxH, scaled without changing its shape. Premultiplied top-down DIB.
 // fill leaves a margin around it (Windows draws its own large folders at about nine tenths of the slot).
 HBITMAP FolderBitmap(int index,int boxW,int boxH,double fill=1){
+    const int tint=index>=kTinted?index&0xffffff:-1;
+    if(tint>=0)index=3;
     if(index<0||index>=int(ARRAYSIZE(folderResources))||boxW<1||boxH<1)return nullptr;
     static ULONG_PTR token=[]{ULONG_PTR t=0;Gdiplus::GdiplusStartupInput in;Gdiplus::GdiplusStartup(&t,&in,nullptr);return t;}();
     if(!token)return nullptr;
@@ -9130,6 +9202,15 @@ HBITMAP FolderBitmap(int index,int boxW,int boxH,double fill=1){
                 Gdiplus::ImageAttributes edge;edge.SetWrapMode(Gdiplus::WrapModeTileFlipXY);
                 g.DrawImage(&source,Gdiplus::Rect((boxW-w)/2,(boxH-h)/2,w,h),0,0,int(sw),int(sh),Gdiplus::UnitPixel,&edge);
                 g.Flush(Gdiplus::FlushIntentionSync);
+                // Its middle gray becomes the color, what is darker a darker one and what is lighter a lighter one.
+                if(tint>=0)for(BYTE *p=static_cast<BYTE*>(bits),*end=p+size_t(boxW)*boxH*4;p<end;p+=4){
+                    if(!p[3])continue;
+                    const float v=p[1]/float(p[3])/.66f;
+                    for(int c=0;c<3;c++){
+                        const float k=float(tint>>(c*8)&255)/255,lit=v<=1?k*(.35f+.65f*v):k+(1-k)*std::min(1.f,(v-1)*.55f);
+                        p[c]=BYTE(std::clamp(lit,0.f,1.f)*p[3]+.5f);
+                    }
+                }
             }
         }
     }
@@ -12934,6 +13015,78 @@ void DrawAiPanel(D2D1_RECT_F box) {
 }
 #endif
 
+// Pebble as a ninja, for KATANA: the head of the logo under a hood, a slit with two narrow eyes, and the knot of its band. In the
+// logo's own coordinates; drawn with the transform that is set.
+namespace PebbleNinja {
+constexpr float kX = 276, kSpan = 412;  // the middle and the side of the square it fills, from its height as in the logo
+inline void Fill(ID2D1DeviceContext* dc, ID2D1Factory* f, ID2D1Brush* ink, bool small, ID2D1StrokeStyle* round, bool line = false) {
+    using P = D2D1_POINT_2F;
+    auto shape = [&](auto draw) {
+        ComPtr<ID2D1PathGeometry> g;
+        ComPtr<ID2D1GeometrySink> s;
+        if (FAILED(f->CreatePathGeometry(&g)) || FAILED(g->Open(&s))) return g;
+        s->SetFillMode(D2D1_FILL_MODE_ALTERNATE);
+        draw(s.Get());
+        s->Close();
+        return g;
+    };
+    auto head = [](ID2D1GeometrySink* s) {
+        s->BeginFigure({96, 278}, D2D1_FIGURE_BEGIN_FILLED);
+        const D2D1_BEZIER_SEGMENT b[] = {
+            {{96, 202}, {108, 134}, {134, 124}}, {{156, 116}, {184, 152}, {200, 176}}, {{234, 166}, {278, 166}, {312, 176}}, {{328, 152}, {356, 116}, {378, 124}},
+            {{404, 134}, {416, 202}, {416, 278}}, {{416, 352}, {348, 394}, {256, 394}}, {{164, 394}, {96, 352}, {96, 278}}};
+        s->AddBeziers(b, ARRAYSIZE(b));
+        s->EndFigure(D2D1_FIGURE_END_CLOSED);
+    };
+    const float up = small ? 18.f : 0.f, eye = small ? 36.f : 26.f;
+    auto slit = [&](ID2D1GeometrySink* s) {  // lower in the middle, that is what makes it look determined
+        s->BeginFigure({136, 246 - up}, D2D1_FIGURE_BEGIN_FILLED);
+        const D2D1_BEZIER_SEGMENT b[] = {
+            {{176, 240 - up}, {220, 264 - up}, {256, 264 - up}}, {{292, 264 - up}, {336, 240 - up}, {376, 246 - up}}, {{398, 250 - up}, {398, 306}, {372, 312}},
+            {{336, 322}, {176, 322}, {140, 312}}, {{114, 306}, {114, 250 - up}, {136, 246 - up}}};
+        s->AddBeziers(b, ARRAYSIZE(b));
+        s->EndFigure(D2D1_FIGURE_END_CLOSED);
+    };
+    auto eyes = [&](ID2D1GeometrySink* s) {
+        for (const float side : {-1.f, 1.f}) {
+            auto at = [&](float x, float y) { return P{256 + side * x, y}; };
+            const float y = small ? 266.f : 272.f, low = small ? 276.f : 288.f, r = eye * (small ? 1.02f : 1.12f);
+            s->BeginFigure(at(58 + eye, y), D2D1_FIGURE_BEGIN_FILLED);
+            s->AddLine(at(58 - eye, low));
+            s->AddArc({at(58 + eye, y), {r, r}, 0, side < 0 ? D2D1_SWEEP_DIRECTION_COUNTER_CLOCKWISE : D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL});
+            s->EndFigure(D2D1_FIGURE_END_CLOSED);
+        }
+    };
+    auto band = [&](ID2D1GeometrySink* s) {  // where the band lies over the hood
+        s->BeginFigure({112, 206}, D2D1_FIGURE_BEGIN_FILLED);
+        s->AddBezier({{166, 222}, {346, 222}, {400, 206}});
+        s->AddLine({402, 214});
+        s->AddBezier({{346, 231}, {166, 231}, {110, 214}});
+        s->EndFigure(D2D1_FIGURE_END_CLOSED);
+    };
+    auto tails = [](ID2D1GeometrySink* s) {
+        s->BeginFigure({404, 226}, D2D1_FIGURE_BEGIN_FILLED);
+        const D2D1_BEZIER_SEGMENT a[] = {{{426, 214}, {446, 176}, {484, 172}}, {{474, 190}, {478, 200}, {474, 212}}, {{452, 214}, {438, 240}, {412, 250}}};
+        s->AddBeziers(a, ARRAYSIZE(a));
+        s->EndFigure(D2D1_FIGURE_END_CLOSED);
+        s->BeginFigure({410, 244}, D2D1_FIGURE_BEGIN_FILLED);
+        const D2D1_BEZIER_SEGMENT b[] = {{{436, 244}, {458, 236}, {490, 254}}, {{476, 262}, {472, 272}, {464, 286}}, {{446, 270}, {430, 270}, {411, 268}}};
+        s->AddBeziers(b, ARRAYSIZE(b));
+        s->EndFigure(D2D1_FIGURE_END_CLOSED);
+    };
+    const auto knot = shape(tails);
+    if (line) {
+        dc->DrawGeometry(shape(head).Get(), ink, 26, round);
+        dc->DrawGeometry(shape(slit).Get(), ink, 13, round);
+        dc->FillGeometry(shape(eyes).Get(), ink);
+        dc->FillGeometry(knot.Get(), ink);
+        return;
+    }
+    dc->FillGeometry(shape([&](ID2D1GeometrySink* s) { head(s); slit(s); eyes(s); if (!small) band(s); }).Get(), ink);
+    dc->FillGeometry(knot.Get(), ink);
+    dc->DrawGeometry(knot.Get(), ink, small ? 12.f : 5.f, round);
+}
+}  // namespace PebbleNinja
 // The logo: the outline of a cat's head with two eyes, in a 512-unit square. Points of the outline: a start, then three
 // for every curve.
 constexpr float logoLine[][2]={{96,278},{96,202},{108,134},{134,124},{156,116},{184,152},{200,176},{234,166},{278,166},{312,176},
@@ -12993,6 +13146,16 @@ void Logo(float x,float y,float size,Col c){
         G.factory->CreateStrokeStyle(D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_ROUND,D2D1_CAP_STYLE_ROUND,D2D1_CAP_STYLE_ROUND,D2D1_LINE_JOIN_ROUND),nullptr,0,&logoJoin);
     }
     Upright upright(x,y);  // also on a bar at the side
+    if(C.palette==L"katana"){
+        const float n=size/PebbleNinja::kSpan;
+        D2D1_MATRIX_3X2_F old;
+        G.dc->GetTransform(&old);
+        G.dc->SetTransform(D2D1::Matrix3x2F::Translation(-PebbleNinja::kX,-logoY)*D2D1::Matrix3x2F::Scale(n,n)*D2D1::Matrix3x2F::Translation(x,y)*old);
+        G.brush->SetColor({c.r,c.g,c.b,c.a});
+        PebbleNinja::Fill(G.dc.Get(),G.factory.Get(),G.brush.Get(),size<44,logoJoin.Get());
+        G.dc->SetTransform(old);
+        return;
+    }
     const float k=size/logoSpan;
     // Small, the line and the eyes keep a readable thickness.
     const float line=std::max(logoWidth,1.9f/k),eye=std::max(logoEye,1.45f/k);
@@ -17200,9 +17363,9 @@ struct Stop { float at; Col c; };
 
 class Painter {
 public:
-    // black: the AMOLED scheme. paints: kept from one wallpaper to the next, if there is something to keep them.
-    Painter(ID2D1DeviceContext* dc, const Scheme& t, bool black, float w, float h, Paints* paints = nullptr)
-        : dc(dc), paints(paints), quick(paints && paints->quick), dark(t.dark), black(black), W(w), H(h), u(std::min(w, h) / 1080.f) {
+    // marks: see WallMarks. paints: kept from one wallpaper to the next, if there is something to keep them.
+    Painter(ID2D1DeviceContext* dc, const Scheme& t, unsigned marks, float w, float h, Paints* paints = nullptr)
+        : dc(dc), paints(paints), quick(paints && paints->quick), dark(t.dark), black(marks & MarkBlack), katana(marks & MarkKatana), blood(t.primary), W(w), H(h), u(std::min(w, h) / 1080.f) {
         dc->GetFactory(&f);
         dc->CreateSolidColorBrush({1, 1, 1, 1}, &solid);
         const Lch k = ToLch(t.primary);
@@ -17234,14 +17397,16 @@ private:
     Paints* paints;
     ComPtr<ID2D1Factory> f;
     ComPtr<ID2D1SolidColorBrush> solid;
-    bool quick, dark, black;
+    bool quick, dark, black, katana;
+    Col blood;  // the scheme's own color, for KATANA
     float W, H, u;  // u: 1 on a display 1080 high
     double hue, chroma;
 
     // A tone (0 black, 100 white) of the scheme's hue. c: share of its chroma, turn: degrees to a neighbouring hue.
     Col P(double tone, double c = 1, double turn = 0) const {
         // Beside orange lies olive, which looks like mud in the dark: there the neighbours are pink and gold instead.
-        if (hue > 45 && hue < 115) turn = turn > 0 ? -turn * 1.15 : -turn * .45;
+        if (katana) turn *= .12;  // nothing but red
+        else if (hue > 45 && hue < 115) turn = turn > 0 ? -turn * 1.15 : -turn * .45;
         double h = std::fmod(hue + turn + 720, 360);
         return Tone(h, chroma * c, std::clamp(tone, 0., 100.));
     }
@@ -17325,13 +17490,17 @@ private:
 
     // ================================================================ the wallpapers
 
-    Col Flat() const { return black ? Col{0, 0, 0, 1} : D(15, 86, .75); }
+    Col Flat() const { return black ? Col{0, 0, 0, 1} : katana ? Col{1, 1, 1, 1} : D(15, 86, .75); }
 
     // Only the logo on one plain color. 0: its line, 1: filled, 2: filled on the strong color of the scheme.
     void Icon(int kind) {
-        const Col ground = kind == 2 ? D(76, 48, 1.15) : Flat(), ink = kind == 2 ? D(16, 96, .7) : D(82, 42, 1.1);
+        const Col ground = kind == 2 ? katana ? blood : D(76, 48, 1.15) : Flat(), ink = katana ? kind == 2 ? dark ? Col{0, 0, 0, 1} : Col{1, 1, 1, 1} : blood : kind == 2 ? D(16, 96, .7) : D(82, 42, 1.1);
         Whole(ground);
         const P2 c{W / 2, H / 2};
+        if (katana) {
+            AtLogo({c.x - (PebbleNinja::kX - 256) * 1.1f * u, c.y}, 352 * u, 0, [&] { PebbleNinja::Fill(dc, f.Get(), Ink(ink), false, Round(), !kind); });
+            return;
+        }
         if (!kind) { Logo(c, 330 * u, Ink(ink)); return; }
         AtLogo(c, 360 * u, 0, [&] { dc->FillGeometry(Head(), Ink(ink)); Eyes(Ink(ground), 20); });
     }
@@ -17341,7 +17510,7 @@ private:
         Paints* p = paints ? paints : (own = std::make_unique<Paints>()).get();
         const float wide = PaintWide(W, H);
         const Relief& r = p->Of(wide);
-        const Col c = dark ? P(90, .42) : P(62, 1.25);
+        const Col c = katana ? blood : dark ? P(90, .42) : P(62, 1.25);
         const float paint[] = {float(SrgbToLinear(c.r)), float(SrgbToLinear(c.g)), float(SrgbToLinear(c.b))};
         constexpr int steps = 1 << 14;  // up to 6, more light than there is
         std::vector<uint16_t> tone(steps), px(size_t(r.w) * r.h * 4);
@@ -17358,10 +17527,50 @@ private:
         if (FAILED(dc->CreateBitmap({UINT32(r.w), UINT32(r.h)}, px.data(), r.w * 8, &bp, &b))) return;
         const Relief sharp = p->Blank(wide);
         const float k = r.unit / sharp.unit, x = std::round((W - sharp.w) / 2) + 2 - 2 * k, y = std::round((H - sharp.h) / 2 + H * .015f) + 2 - 2 * k;
-        dc->DrawBitmap(b.Get(), D2D1::RectF(x, y, x + r.w * k, y + r.h * k), 1, r.w == sharp.w ? D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR : D2D1_INTERPOLATION_MODE_CUBIC);
+        auto put = [&](float dx, float dy) {
+            dc->DrawBitmap(b.Get(), D2D1::RectF(x + dx, y + dy, x + dx + r.w * k, y + dy + r.h * k), 1, r.w == sharp.w ? D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR : D2D1_INTERPOLATION_MODE_CUBIC);
+        };
+        if (!katana) { put(0, 0); return; }
+        // One clean cut from lower left to upper right. What is above it has slid along the blade, what is below it the other way.
+        constexpr float turn = -9;
+        const P2 mid{W / 2, y + r.h * k * .47f};
+        const float co = std::cos(turn * .01745329f), si = std::sin(turn * .01745329f), slid = wide * .026f, open = wide * .0055f, far_ = W + H;
+        for (const float side : {-1.f, 1.f}) {
+            ComPtr<ID2D1RectangleGeometry> half;
+            ComPtr<ID2D1TransformedGeometry> at;
+            const auto way = D2D1::Matrix3x2F::Rotation(turn) * D2D1::Matrix3x2F::Translation(mid.x, mid.y);
+            if (FAILED(f->CreateRectangleGeometry(side < 0 ? D2D1::RectF(-far_, -far_, far_, -open) : D2D1::RectF(-far_, open, far_, far_), &half)) ||
+                FAILED(f->CreateTransformedGeometry(half.Get(), way, &at))) return;
+            dc->PushLayer(D2D1::LayerParameters1(D2D1::InfiniteRect(), at.Get()), nullptr);
+            put(std::round(-side * slid * co), std::round(-side * slid * si));
+            dc->PopLayer();
+        }
+        // The way of the blade: thin, and gone at both ends.
+        D2D1::Matrix3x2F was;
+        dc->GetTransform(&was);
+        dc->SetTransform(D2D1::Matrix3x2F::Rotation(turn) * D2D1::Matrix3x2F::Translation(mid.x, mid.y) * was);
+        const float reach = std::min(wide * .66f, W * .49f), thin = std::max(.75f, open * .42f);
+        ComPtr<ID2D1PathGeometry> blade;
+        ComPtr<ID2D1GeometrySink> s;
+        f->CreatePathGeometry(&blade);
+        blade->Open(&s);
+        s->BeginFigure({-reach, 0}, D2D1_FIGURE_BEGIN_FILLED);
+        s->AddQuadraticBezier({{reach * .2f, -thin * 2}, {reach, 0}});
+        s->AddQuadraticBezier({{reach * .2f, thin}, {-reach, 0}});
+        s->EndFigure(D2D1_FIGURE_END_CLOSED);
+        s->Close();
+        const Col edge = dark ? Col{1, .93f, .93f, 1} : Col{.12f, .02f, .03f, 1};
+        dc->FillGeometry(blade.Get(), Linear({-reach, 0}, {reach, 0}, {{0, edge.alpha(0)}, {.22f, edge.alpha(.55f)}, {.72f, edge.alpha(.95f)}, {1, edge.alpha(0)}}).Get());
+        dc->SetTransform(was);
     }
     // ---- landscapes: a sky, a pale sun and ground in layers, the nearest the darkest
     void Sky(P2 sun, float r) {
+        if (katana) {  // a red sun, in the night and in the white
+            Whole(Flat());
+            Glow(sun, 760 * u, blood, dark ? .34f : .20f);
+            dc->FillEllipse({sun, r, r}, Ink(blood));
+            return;
+        }
         if (black) Whole(Col{0, 0, 0, 1});
         else Whole(Linear({0, 0}, {0, H}, {{0, D(9, 93, .8, -18)}, {.62f, D(24, 85, 1.0, 8)}, {1, D(32, 80, 1.1, 30)}}).Get());
         Glow(sun, 760 * u, D(62, 99, 1.2, 40), dark ? .40f : .85f);
@@ -17575,7 +17784,8 @@ struct Desk {
 
 struct Order {
     std::wstring look = L"off", picture;  // look: of kLooks, "picture" or "off"
-    bool all = true, black = false, circle = false;
+    bool all = true, circle = false;
+    unsigned marks = 0;  // see WallMarks
     RECT main{};
     Scheme colors{};
     bool On() const { return look != L"off"; }
@@ -17691,7 +17901,7 @@ struct Easel {
     }
     static constexpr D2D1_BITMAP_PROPERTIES1 kFine{{DXGI_FORMAT_R16G16B16A16_FLOAT, D2D1_ALPHA_MODE_PREMULTIPLIED}, 96, 96, D2D1_BITMAP_OPTIONS_TARGET, nullptr};
     // Drawn in 16 bits; it stays on the graphics card.
-    ComPtr<ID2D1Bitmap1> Paint(Look look, const Scheme& t, bool black, int w, int h, ComPtr<ID3D11Texture2D>* texture = nullptr) {
+    ComPtr<ID2D1Bitmap1> Paint(Look look, const Scheme& t, unsigned marks, int w, int h, ComPtr<ID3D11Texture2D>* texture = nullptr) {
         ComPtr<ID2D1Bitmap1> target;
         ComPtr<ID3D11Texture2D> tex;
         ComPtr<IDXGISurface> surface;
@@ -17699,7 +17909,7 @@ struct Easel {
         if (!Open() || FAILED(d3->CreateTexture2D(&d, nullptr, &tex)) || FAILED(tex.As(&surface)) || FAILED(dc->CreateBitmapFromDxgiSurface(surface.Get(), &kFine, &target))) return {};
         dc->SetTarget(target.Get());
         dc->BeginDraw();
-        { Painter(dc.Get(), t, black, float(w), float(h), paints).Draw(look); }
+        { Painter(dc.Get(), t, marks, float(w), float(h), paints).Draw(look); }
         const HRESULT hr = dc->EndDraw();
         dc->SetTarget(nullptr);
         if (texture) *texture = tex;
@@ -17725,9 +17935,9 @@ struct Easel {
         }
         return true;
     }
-    bool Draw(Look look, const Scheme& t, bool black, int w, int h, std::vector<uint32_t>& px) {
+    bool Draw(Look look, const Scheme& t, unsigned marks, int w, int h, std::vector<uint32_t>& px) {
         ComPtr<ID3D11Texture2D> tex;
-        if (!Paint(look, t, black, w, h, &tex)) return false;
+        if (!Paint(look, t, marks, w, h, &tex)) return false;
         px.resize(size_t(w) * h);
         return Read(tex.Get(), w, h, [&](const uint32_t* lines, int y, int n) { memcpy(px.data() + size_t(y) * w, lines, size_t(w) * n * 4); return true; });
     }
@@ -18193,7 +18403,7 @@ struct Job {
         std::wstring k = o.look + Fmt(L"|%dx%d|", RW(s.at), RH(s.at));
         if (o.look != L"picture") {
             const auto c = o.colors.primary;
-            return k + Fmt(L"%02x%02x%02x|%d%d|%d", int(std::lround(c.r * 255)), int(std::lround(c.g * 255)), int(std::lround(c.b * 255)), int(o.colors.dark), int(o.black), kDrawing);
+            return k + Fmt(L"%02x%02x%02x|%d%d|%d", int(std::lround(c.r * 255)), int(std::lround(c.g * 255)), int(std::lround(c.b * 255)), int(o.colors.dark), int(o.marks), kDrawing);
         }
         WIN32_FILE_ATTRIBUTE_DATA a{};
         GetFileAttributesExW(o.picture.c_str(), GetFileExInfoStandard, &a);
@@ -18370,7 +18580,7 @@ struct Session {
             if (!picture) {
                 paints.soft = look >= 0 && Painter::Slow(Look(look));  // smaller and without the finest steps, for the first moment
                 const int less = paints.soft && std::min(on->w, on->h) > 1200 ? 2 : 1;
-                if (look >= 0) picture = easel.Paint(Look(look), o.colors, o.black, on->w / less, on->h / less);
+                if (look >= 0) picture = easel.Paint(Look(look), o.colors, o.marks, on->w / less, on->h / less);
                 else if (auto* px = Mine(o, key, on->w, on->h)) {
                     const D2D1_BITMAP_PROPERTIES1 bp{{DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED}, 96, 96, D2D1_BITMAP_OPTIONS_NONE, nullptr};
                     easel.dc->CreateBitmap({UINT32(on->w), UINT32(on->h)}, px->data(), UINT32(on->w) * 4, &bp, &picture);
@@ -18402,7 +18612,7 @@ struct Session {
             bool ok = false;
             if (look >= 0) {
                 ComPtr<ID3D11Texture2D> tex;
-                ok = easel.Paint(Look(look), o.colors, o.black, p.w, p.h, &tex) && press.Open(one.file, p.w, p.h) && easel.Read(tex.Get(), p.w, p.h, lines);
+                ok = easel.Paint(Look(look), o.colors, o.marks, p.w, p.h, &tex) && press.Open(one.file, p.w, p.h) && easel.Read(tex.Get(), p.w, p.h, lines);
             } else if (auto* px = Mine(o, p.key, p.w, p.h); !px) Say(SaysNoPicture);
             else if (press.Open(one.file, p.w, p.h)) {
                 ok = true;
@@ -18423,7 +18633,7 @@ struct Session {
             if (s.layers.empty() || !s.layers.back().soft || s.layers.back().key != Job::Key(o, s.on)) continue;
             const auto look = Look(Which(o));
             if (look == Look::Word && !paints.Finish(Painter::PaintWide(float(s.w), float(s.h)), Stale)) return false;
-            auto picture = easel.Paint(look, o.colors, o.black, s.w, s.h);
+            auto picture = easel.Paint(look, o.colors, o.marks, s.w, s.h);
             if (Stale()) return false;
             if (picture) easel.Onto(s.layers.back().picture.Get(), picture.Get(), s.w, s.h);
             circles->comp->Commit();
@@ -18806,11 +19016,11 @@ void AskWallpaper(bool look) {
     o.look = C.wallpaper;
     o.picture = C.wallpaperPicture;
     o.all = C.wallpaperAll;
-    o.black = C.palette == L"amoled";
+    o.marks = WallMarks();
     o.colors = T;
     for (int i = int(g_mons.size()) - 1; i >= 0; i--) if (!i || IsMainMon(i)) { o.main = g_mons[i].rc; if (IsMainMon(i)) break; }
     const Col c = T.primary;
-    const std::wstring now = !o.On() ? o.look : o.look + L"|" + o.picture + Fmt(L"|%d %ld %ld|%d%d|%.3f %.3f %.3f", int(o.all), o.all ? 0 : o.main.left, o.all ? 0 : o.main.top, int(T.dark), int(o.black), c.r, c.g, c.b);
+    const std::wstring now = !o.On() ? o.look : o.look + L"|" + o.picture + Fmt(L"|%d %ld %ld|%d%d|%.3f %.3f %.3f", int(o.all), o.all ? 0 : o.main.left, o.all ? 0 : o.main.top, int(T.dark), int(o.marks), c.r, c.g, c.b);
     if (now == last && !look) return;
     if (!o.On() && !PebbleWall::Memory::Load().Any()) { last = now; return; }
     BOOL moves = TRUE;
@@ -19995,7 +20205,7 @@ void OptionsTick(unsigned heartbeat) {
 
 // Another color scheme than the one in use, never the same twice in a row.
 void ChangePalette() {
-    static const wchar_t* all[] = {L"orchid", L"ocean", L"forest", L"sunset", L"rose", L"teal", L"crimson", L"monochrome", L"amoled"};
+    constexpr auto& all = kSchemes;
     if (C.themeButton == L"inOrder") {
         size_t i = 0;
         while (i < std::size(all) && C.palette != all[i]) i++;
@@ -24474,7 +24684,7 @@ const std::vector<CPage>& Pages() {
     static const std::vector<CPage> pages = {
         {L"Appearance", ic::palette, {
             {L"Colors", ic::palette, {
-                {L"palette", CT::Chips, L"Color scheme", nullptr, {{L"orchid", L"Orchid"}, {L"ocean", L"Ocean"}, {L"forest", L"Forest"}, {L"sunset", L"Sunset"}, {L"rose", L"Rose"}, {L"teal", L"Teal"}, {L"crimson", L"Crimson"}, {L"monochrome", L"Monochrome"}, {L"amoled", L"AMOLED"}}},
+                {L"palette", CT::Chips, L"Color scheme", nullptr, {{L"orchid", L"Orchid"}, {L"ocean", L"Ocean"}, {L"forest", L"Forest"}, {L"sunset", L"Sunset"}, {L"rose", L"Rose"}, {L"teal", L"Teal"}, {L"crimson", L"Crimson"}, {L"monochrome", L"Monochrome"}, {L"amoled", L"AMOLED"}, {L"katana", L"KATANA"}}},
                 {L"theme", CT::Chips, L"Dark or light", nullptr, {{L"dark", L"Dark"}, {L"light", L"Light"}}},
                 {L"opt:theme", CT::Custom, L"Dark theme by the clock", ic::dark_mode},
             }},
@@ -26910,6 +27120,7 @@ float ProfileEditor(float x,float y,float w){
 Col SchemeColor(const std::wstring& id){
     if(id==L"monochrome")return Hex(L"#9a9a9a");
     if(id==L"amoled")return Hex(L"#000000");
+    if(id==L"katana")return KatanaSide(true).main;
     static std::map<std::wstring,Col> known;
     auto it=known.find(id);
     if(it!=known.end())return it->second;
@@ -28289,19 +28500,19 @@ void DropWallShots() {
     for (auto& px : g_madeShots.px) std::vector<uint32_t>().swap(px);
 }
 ID2D1Bitmap* WallShot(int look, int w, int h) {
-    const bool black = C.palette == L"amoled";
-    const auto key = Fmt(L"%dx%d|%.3f %.3f %.3f|%d%d|", w, h, T.primary.r, T.primary.g, T.primary.b, int(T.dark), int(black)) + C.wallpaperPicture;
+    const unsigned marks = WallMarks();
+    const auto key = Fmt(L"%dx%d|%.3f %.3f %.3f|%d%d|", w, h, T.primary.r, T.primary.g, T.primary.b, int(T.dark), int(marks)) + C.wallpaperPicture;
     if (g_wallShots.key != key) {
         DropWallShots();
         g_wallShots.key = key;
         { std::lock_guard g(g_madeShots.lock); g_madeShots.key = key; }
-        Work([key, w, h, black, colors = T, own = C.wallpaperPicture] {
+        Work([key, w, h, marks, colors = T, own = C.wallpaperPicture] {
             PebbleWall::Easel easel;
             for (int i = 0; i < kWallShots; i++) {
                 while (PebbleWall::g_drawing && !g_exiting) Sleep(4);
                 { std::lock_guard g(g_madeShots.lock); if (g_madeShots.key != key || g_exiting) return; }
                 std::vector<uint32_t> px;
-                if (i + 1 < kWallShots) easel.Draw(PebbleWall::Look(i), colors, black, w, h, px);
+                if (i + 1 < kWallShots) easel.Draw(PebbleWall::Look(i), colors, marks, w, h, px);
                 else PebbleWall::Fill(own, w, h, px);
                 { std::lock_guard g(g_madeShots.lock); if (g_madeShots.key == key) g_madeShots.px[i] = std::move(px); }
                 if (g_msgWnd) PostMessageW(g_msgWnd, PebbleWall::kSays, PebbleWall::SaysShot, 0);
