@@ -25,7 +25,7 @@ Change the theme: bar, panels and wallpaper follow
 | | |
 | :---: | :---: |
 | <img src="preview/motion-notifications.webp" alt="Notification center: open, read, clear"><br>Notification center: open, read, clear | <img src="preview/motion-shapes.webp" alt="Nine shapes for the bar and the panels"><br>Nine shapes for the bar and the panels |
-| <img src="preview/motion-icons.webp" alt="Four icon packs, line or filled"><br>Four icon packs, line or filled | <img src="preview/motion-panels.webp" alt="Music, clock, calculator and indicators"><br>Music, clock, calculator and indicators |
+| <img src="preview/motion-icons.webp" alt="Icon packs, line or filled"><br>Icon packs, line or filled | <img src="preview/motion-panels.webp" alt="Music, clock, calculator and indicators"><br>Music, clock, calculator and indicators |
 
 <br>
 
@@ -35,8 +35,9 @@ Change the theme: bar, panels and wallpaper follow
 | :---: | :---: |
 | **Bar**<br>On any edge, in nine shapes, three of them glass. Music, system load,<br>tray icons, clock and buttons. | **Windows**<br>Tiling or floating, workspaces, and Alt+Tab<br>in several looks, including a panorama. |
 | **Search**<br>Apps, files, calculations and commands<br>from one box. | **Notification center**<br>Messages grouped by app, quick settings,<br>calendar, tasks and timers. |
-| **One theme everywhere**<br>Nine color schemes, dark and light. File Explorer, menus,<br>Task Manager, Settings and older windows follow. | **12 languages**<br>The shell follows the language of Windows,<br>or uses the one you pick. |
-| **Wallpapers**<br>Ten designs in the colors of your theme,<br>or a picture of your own. | **Icons and fonts**<br>Four icon packs, line or filled, and four fonts,<br>chosen by looking at them. |
+| **One theme everywhere**<br>Ten color schemes, dark and light, among them KATANA:<br>black or white with blood red, and Pebble as a ninja.<br>File Explorer, menus and system apps follow. | **12 languages**<br>The shell follows the language of Windows,<br>or uses the one you pick. |
+| **Wallpapers**<br>Ten designs in the colors of your theme,<br>or a picture of your own. | **Icons and fonts**<br>Seven icon packs, most of them line or filled, and five fonts,<br>chosen by looking at them. |
+| **Your own colors**<br>Make a scheme, name it, save it, and give it<br>to others as a small text file. | **Colors from the wallpaper**<br>From Wallpaper Engine, your own picture,<br>or the wallpaper of Windows. |
 
 <br>
 

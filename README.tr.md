@@ -25,7 +25,7 @@ Temayı değiştir: çubuk, paneller ve duvar kâğıdı uyuyor
 | | |
 | :---: | :---: |
 | <img src="preview/motion-notifications.webp" alt="Bildirim merkezi: aç, oku, temizle"><br>Bildirim merkezi: aç, oku, temizle | <img src="preview/motion-shapes.webp" alt="Çubuk ve paneller için dokuz biçim"><br>Çubuk ve paneller için dokuz biçim |
-| <img src="preview/motion-icons.webp" alt="Çizgili ya da dolu dört simge paketi"><br>Çizgili ya da dolu dört simge paketi | <img src="preview/motion-panels.webp" alt="Müzik, saat, hesap makinesi ve göstergeler"><br>Müzik, saat, hesap makinesi ve göstergeler |
+| <img src="preview/motion-icons.webp" alt="Çizgili ya da dolu simge paketleri"><br>Çizgili ya da dolu simge paketleri | <img src="preview/motion-panels.webp" alt="Müzik, saat, hesap makinesi ve göstergeler"><br>Müzik, saat, hesap makinesi ve göstergeler |
 
 <br>
 
@@ -35,8 +35,9 @@ Temayı değiştir: çubuk, paneller ve duvar kâğıdı uyuyor
 | :---: | :---: |
 | **Çubuk**<br>Ekranın istediğin kenarında, üçü camdan dokuz biçimde.<br>Müzik, sistem yükü, tepsi simgeleri, saat ve düğmeler. | **Pencereler**<br>Döşemeli ya da serbest düzen, çalışma alanları,<br>panorama dahil birkaç Alt+Tab görünümü. |
 | **Arama**<br>Uygulama, dosya, hesaplama ve komut<br>tek kutudan. | **Bildirim merkezi**<br>Uygulamaya göre gruplanan mesajlar, hızlı ayarlar,<br>takvim, yapılacaklar ve zamanlayıcılar. |
-| **Her yerde aynı tema**<br>Dokuz renk, koyu ve açık. Dosya Gezgini, menüler,<br>Görev Yöneticisi, Ayarlar ve eski pencereler de uyar. | **12 dil**<br>Windows'un dilini kullanır,<br>istersen başkasını seçersin. |
-| **Duvar kâğıtları**<br>Temanın renklerinde on tasarım<br>ya da kendi resmin. | **Simgeler ve yazı tipleri**<br>Çizgili ya da dolu dört simge paketi ve dört yazı tipi,<br>görerek seçilir. |
+| **Her yerde aynı tema**<br>On renk teması, koyu ve açık. Biri KATANA:<br>kan kırmızısıyla siyah ya da beyaz, Pebble da ninja.<br>Dosya Gezgini, menüler ve sistem uygulamaları da uyar. | **12 dil**<br>Windows'un dilini kullanır,<br>istersen başkasını seçersin. |
+| **Duvar kâğıtları**<br>Temanın renklerinde on tasarım<br>ya da kendi resmin. | **Simgeler ve yazı tipleri**<br>Çoğu çizgili ya da dolu yedi simge paketi ve beş yazı tipi,<br>görerek seçilir. |
+| **Kendi renklerin**<br>Tema yap, adını ver, kaydet ve küçük bir<br>metin dosyası olarak başkalarına ver. | **Duvar kâğıdından renk**<br>Wallpaper Engine'den, kendi resminden<br>ya da Windows'un duvar kâğıdından. |
 
 <br>
 

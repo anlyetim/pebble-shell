@@ -4128,6 +4128,7 @@ Sharp|Kantig|Anguleux|Keskin|锐利|シャープ|각진|Anguloso|Spigoloso|Ос�
 Sharp, filled|Kantig, gefüllt|Anguleux, pleins|Keskin, dolu|锐利，填充|シャープ（塗り）|각진, 채움|Anguloso, llenos|Spigoloso, piene|Острые, с заливкой|नुकीले, भरे|Angular, preenchidos
 Tabler, filled|Tabler, gefüllt|Tabler, pleines|Tabler, dolu|Tabler，填充|Tabler（塗り）|Tabler, 채움|Tabler, llenos|Tabler, piene|Tabler, с заливкой|Tabler, भरे|Tabler, preenchidos
 Pixel|Pixel|Pixel|Piksel|像素|ピクセル|픽셀|Píxel|Pixel|Пиксельные|पिक्सेल|Pixel
+Profile applied, but not all color schemes fit|Profil angewendet, aber nicht alle Farbschemas passten|Profil appliqué, mais toutes les palettes n'ont pas tenu|Profil uygulandı ama renk temalarının hepsi sığmadı|配置已应用，但并非所有配色都放得下|プロファイルを適用しました。一部の配色は入りませんでした|프로필을 적용했지만 일부 색 구성은 들어가지 않았습니다|Perfil aplicado, pero no cupieron todas las paletas|Profilo applicato, ma non tutte le tavolozze ci stavano|Профиль применён, но не все цветовые схемы поместились|प्रोफ़ाइल लागू हुई, पर सभी रंग योजनाएँ नहीं समाईं|Perfil aplicado, mas nem todas as paletas couberam
 Continue without choosing|Weiter ohne Auswahl|Continuer sans choisir|Seçmeden devam et|不选择，继续|選ばずに続ける|선택하지 않고 계속|Continuar sin elegir|Continua senza scegliere|Продолжить без выбора|बिना चुने जारी रखें|Continuar sem escolher)TR";
 const wchar_t* Tr(const wchar_t* english) {
     int lang = g_lang;
@@ -20675,33 +20676,30 @@ WallSeed Of(const std::vector<uint32_t>& px, const WallSeed& now) {
     w.color = Tone(Wrap((best + .5 + turn / sum) * 360 / bins), 46, 55);
     return w;
 }
-struct Ask { HWND desk; bool paints; std::wstring picture; RECT main; WallSeed now; };
+struct Ask { HWND desk; bool paints, first; std::wstring picture; RECT main; WallSeed now; };
 std::mutex lock;
 WallSeed came;          // from the worker
 int cameHow = 0;        // 0 nothing could be seen, 1 a color, 2 later, a game is in front
 std::atomic<bool> busy{false};
 constexpr int kW = 192, kH = 108;
-// A small picture of what the desktop's window shows on the main display.
-bool Shown(HWND desk, const RECT& main, std::vector<uint32_t>& small) {
-    RECT r{}, in{};
+// Every so many dots of a part of what a window shows.
+bool Print(HWND h, int w, int height, const RECT& part, std::vector<uint32_t>& small) {
     DWORD_PTR answer{};
-    if (!GetWindowRect(desk, &r) || !IntersectRect(&in, &r, &main)) return false;
-    const int w = r.right - r.left, h = r.bottom - r.top;
-    if (w > 16384 || h > 16384 || !SendMessageTimeoutW(desk, WM_NULL, 0, 0, SMTO_ABORTIFHUNG, 500, &answer)) return false;
+    if (w < 1 || height < 1 || w > 16384 || height > 16384 || !SendMessageTimeoutW(h, WM_NULL, 0, 0, SMTO_ABORTIFHUNG, 500, &answer)) return false;
     HDC screen = GetDC(nullptr), dc = CreateCompatibleDC(screen);
     BITMAPINFO info{};
-    info.bmiHeader = {sizeof(BITMAPINFOHEADER), w, -h, 1, 32, BI_RGB};
+    info.bmiHeader = {sizeof(BITMAPINFOHEADER), w, -height, 1, 32, BI_RGB};
     uint32_t* px = nullptr;
     bool ok = false;
     if (HBITMAP bmp = CreateDIBSection(dc, &info, DIB_RGB_COLORS, (void**)&px, nullptr, 0)) {
         auto old = SelectObject(dc, bmp);
-        ok = PrintWindow(desk, dc, 2) != FALSE;
+        ok = PrintWindow(h, dc, 2) != FALSE;
         GdiFlush();
         if (ok) {
             small.resize(kW * kH);
-            const int iw = in.right - in.left, ih = in.bottom - in.top;
+            const int pw = part.right - part.left, ph = part.bottom - part.top;
             for (int y = 0; y < kH; y++) for (int x = 0; x < kW; x++)
-                small[y * kW + x] = px[size_t(in.top - r.top + (y * 2 + 1) * ih / (2 * kH)) * w + in.left - r.left + (x * 2 + 1) * iw / (2 * kW)];
+                small[y * kW + x] = px[size_t(part.top + (y * 2 + 1) * ph / (2 * kH)) * w + part.left + (x * 2 + 1) * pw / (2 * kW)];
             ok = std::any_of(small.begin(), small.end(), [](uint32_t c) { return c & 0xffffff; });  // all black: it was not there yet
         }
         SelectObject(dc, old);
@@ -20711,6 +20709,36 @@ bool Shown(HWND desk, const RECT& main, std::vector<uint32_t>& small) {
     ReleaseDC(nullptr, screen);
     return ok;
 }
+// A small picture of what the desktop's window shows on the main display. Windows makes it small on the graphics card, for a window
+// far beside the displays that is there for a moment: to print the desktop in its full size stops every display for three
+// frames. That is only done for the first look, if this way shows nothing.
+bool Shown(HWND desk, const RECT& main, bool first, std::vector<uint32_t>& small) {
+    RECT r{}, in{};
+    if (!GetWindowRect(desk, &r) || !IntersectRect(&in, &r, &main)) return false;
+    OffsetRect(&in, -r.left, -r.top);
+    bool ok = false;
+    if (HWND h = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT | WS_EX_LAYERED, L"Static", L"", WS_POPUP | WS_DISABLED, -32000, -32000, kW, kH, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr)) {
+        HTHUMBNAIL thumb = nullptr;
+        SetLayeredWindowAttributes(h, 0, 255, LWA_ALPHA);
+        ShowWindow(h, SW_SHOWNOACTIVATE);
+        if (SUCCEEDED(DwmRegisterThumbnail(h, desk, &thumb))) {
+            DWM_THUMBNAIL_PROPERTIES p{};
+            p.dwFlags = DWM_TNP_RECTDESTINATION | DWM_TNP_RECTSOURCE | DWM_TNP_VISIBLE | DWM_TNP_OPACITY;
+            p.rcDestination = {0, 0, kW, kH};
+            p.rcSource = in;
+            p.fVisible = TRUE;
+            p.opacity = 255;
+            if (SUCCEEDED(DwmUpdateThumbnailProperties(thumb, &p))) {
+                for (const auto end = GetTickCount64() + 120; GetTickCount64() < end; Sleep(10))
+                    for (MSG m; PeekMessageW(&m, h, 0, 0, PM_REMOVE);) DispatchMessageW(&m);
+                ok = Print(h, kW, kH, {0, 0, kW, kH}, small);
+            }
+            DwmUnregisterThumbnail(thumb);
+        }
+        DestroyWindow(h);
+    }
+    return ok || (first && Print(desk, r.right - r.left, r.bottom - r.top, in, small));
+}
 void Look(Ask a) {
     int how = 0;
     WallSeed got;
@@ -20718,7 +20746,7 @@ void Look(Ask a) {
     std::unique_ptr<PebbleWall::Desk> d(PebbleWall::g_makeDesk ? PebbleWall::g_makeDesk() : nullptr);
     if (d && a.paints) {
         if (d->Busy()) how = 2;
-        else if (Shown(a.desk, a.main, px)) how = 1;
+        else if (Shown(a.desk, a.main, a.first, px)) how = 1;
     } else if (!a.picture.empty()) how = PebbleWall::Fill(a.picture, kW, kH, px);
     else if (d) {
         const auto all = d->Displays();
@@ -20783,7 +20811,7 @@ void Watch() {
     }
     if (!W.next || now < W.next || busy.exchange(true)) return;
     W.next = 0;
-    Work([a = Ask{who.desk, paints, own ? C.wallpaperPicture : L"", main, W.keep ? g_wallSeed : WallSeed{}}] { Look(a); });
+    Work([a = Ask{who.desk, paints, W.fresh && !W.failed, own ? C.wallpaperPicture : L"", main, W.keep ? g_wallSeed : WallSeed{}}] { Look(a); });
 }
 void Came() {
     WallSeed got;
@@ -29099,7 +29127,9 @@ std::string ExportProfile(){
     }
     return winrt::to_string(root.Stringify());
 }
+int profileLeftOut=0;  // color schemes of the last profile for which there was no room
 bool ImportProfile(const std::string& bytes,bool commit){
+    profileLeftOut=0;
     if(bytes.empty()||bytes.size()>262144 || !MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,bytes.data(),int(bytes.size()),nullptr,0))return false;
     using namespace winrt::Windows::Data::Json;
     auto obj=JsonObject::Parse(winrt::to_hstring(bytes));
@@ -29127,7 +29157,7 @@ bool ImportProfile(const std::string& bytes,bool commit){
                     if(OwnThemesText({same})==OwnThemesText({t}))id=o.id;
                 }
                 if(!id){
-                    if(themes.size()>=kOwnMost)return false;
+                    if(themes.size()>=kOwnMost){profileLeftOut++;continue;}
                     OwnTheme add=t;
                     id=add.id=last+1;
                     themes.push_back(add);
@@ -29276,7 +29306,8 @@ void TransferProfile(bool save){
                 }
             }
         }
-        ShowMessage(ok?(save?L"Profile exported":L"Profile applied"):L"Could not transfer profile");
+        const bool some=ok && !save && profileLeftOut>0;
+        ShowMessage(some?L"Profile applied, but not all color schemes fit":ok?(save?L"Profile exported":L"Profile applied"):L"Could not transfer profile");
     }catch(...){ShowMessage(L"Could not read or write this profile");}
 }
 float ProfileEditor(float x,float y,float w){
@@ -29428,12 +29459,14 @@ float DrawStartLooks(float x, float y, float w, const D2D1_RECT_F& panel) {
     const int cols = std::clamp(int((w + 8) / 168), 1, 3);
     const float wide = (w + 8) / cols - 8, picture = std::round((wide - 12) * .56f);
     for (auto& l : all) tall = std::max(tall, TextH(l.says, 12, 450, wide - 20));
-    const int taken = grid.Show(L"look:cards", int(all.size()), chosen, x, y, w, 160, 3, picture + 44 + tall, panel, [&](int i, const D2D1_RECT_F& r, Col fg) {
+    // The one that is on goes in as a mark: a click on it takes it away again.
+    const int taken = grid.Show(L"look:cards", int(all.size()), -1, x, y, w, 160, 3, picture + 44 + tall, panel, [&](int i, const D2D1_RECT_F& r, Col fg) {
         LookPicture(i, R(r.left + 6, r.top + 6, wide - 12, picture));
         Text(all[i].name, R(r.left + 8, r.top + picture + 10, wide - 16, 22), 14, fg, 600, 1);
         Text(all[i].says, R(r.left + 10, r.top + picture + 32, wide - 20, tall + 4), 12, fg.alpha(.8f), 450, 1, true);
-    });
-    if (taken >= 0) UseLook(all[taken]);
+    }, chosen < 0 ? 0 : 1u << chosen);
+    if (taken >= 0 && taken == chosen) UndoLook();
+    else if (taken >= 0) UseLook(all[taken]);
     return grid.height;
 }
 void DrawFirstStep(float W, float H) {
