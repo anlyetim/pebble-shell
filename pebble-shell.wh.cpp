@@ -1129,6 +1129,16 @@ Licensed under GPL-3.0.
   $name:tr: Basılı tutulunca imlecin altındaki pencereyi boyutlandıran tuşlar
   $description: Works like Win + right mouse button. Empty gives the keys back to Windows.
   $description:tr: Win + sağ tuş gibi çalışır. Boş bırakılırsa tuşlar Windows'a geri döner.
+- scratchKey: "Win+Y"
+  $name: Shortcut that shows and hides the scratchpad
+  $name:tr: Scratchpad'i gösterip gizleyen kısayol
+  $description: The scratchpad holds one window that comes over whatever you are doing and goes away again. Empty gives the keys back to Windows.
+  $description:tr: Scratchpad, ne yapıyor olursan ol üstüne gelen ve yine kaybolan tek bir pencere tutar. Boş bırakılırsa tuşlar Windows'a geri döner.
+- scratchSendKey: "Win+Shift+Y"
+  $name: Shortcut that sends the window in front to the scratchpad
+  $name:tr: Öndeki pencereyi Scratchpad'e gönderen kısayol
+  $description: Empty gives the keys back to Windows.
+  $description:tr: Boş bırakılırsa tuşlar Windows'a geri döner.
 - innerGap: 10
   $name: Gap between windows (px)
   $name:tr: İç boşluk (px)
@@ -3812,6 +3822,8 @@ Next layout|Nächste Anordnung|Disposition suivante|Sonraki düzen|下一个布�
 Layouts|Anordnungen|Dispositions|Düzenler|布局|レイアウト|레이아웃|Distribuciones|Disposizioni|Раскладки|लेआउट|Layouts
 Master and stack|Haupt und Stapel|Principale et pile|Ana pencere ve yığın|主窗口与堆叠|メインとスタック|주 창과 스택|Principal y pila|Principale e pila|Главное и стопка|मुख्य और स्टैक|Principal e pilha
 Split direction|Teilungsrichtung|Sens de division|Bölme yönü|分割方向|分割の向き|분할 방향|Dirección de división|Direzione di divisione|Направление деления|विभाजन दिशा|Direção da divisão
+Drop here for the scratchpad|Hier in die Ablage legen|Déposer ici pour cacher|Gizli pencere yapmak için buraya bırak|拖到这里放入暂存窗口|ここに放してスクラッチパッドへ|여기에 놓으면 스크래치패드로|Suelta aquí para ocultarla|Rilascia qui per nasconderla|Отпустите здесь, чтобы скрыть|स्क्रैचपैड के लिए यहाँ छोड़ें|Solte aqui para ocultar
+It holds one window that comes over everything and goes away again. Send it to a workspace and it is an ordinary window there.|Sie hält ein Fenster, das über alles kommt und wieder verschwindet. Auf einen Arbeitsbereich geschickt, ist es dort ein normales Fenster.|Elle garde une fenêtre qui vient au-dessus de tout, puis disparaît. Envoyée vers un espace, elle y redevient une fenêtre normale.|Her şeyin üstüne gelip yine kaybolan tek bir pencere tutar. Bir çalışma alanına gönderince orada normal bir pencere olur.|它保存一个窗口，可随时显示在最前面并再次隐藏。发送到工作区后，它就是那里的普通窗口。|何の上にも現れてまた隠れるウィンドウを1つ保持します。ワークスペースへ送ると、そこで普通のウィンドウになります。|무엇이든 위에 나타났다가 다시 사라지는 창 하나를 보관합니다. 작업 공간으로 보내면 그곳에서 일반 창이 됩니다.|Guarda una ventana que aparece encima de todo y vuelve a desaparecer. Enviada a un espacio, allí es una ventana normal.|Tiene una finestra che compare sopra tutto e poi sparisce. Inviata a uno spazio, lì è una finestra normale.|Хранит одно окно, которое появляется поверх всего и снова исчезает. Отправленное на рабочий стол, оно там обычное окно.|इसमें एक विंडो रहती है जो सबके ऊपर आती है और फिर छिप जाती है। किसी वर्कस्पेस पर भेजने पर वह वहाँ सामान्य विंडो बन जाती है।|Guarda uma janela que aparece por cima de tudo e volta a sumir. Enviada a uma área, lá ela é uma janela normal.
 Send to scratchpad|In die Ablage|Cacher la fenêtre|Gizli pencereye gönder|发送到暂存窗口|スクラッチパッドへ送る|스크래치패드로 보내기|Enviar a la oculta|Invia alla nascosta|Скрыть окно|स्क्रैचपैड में भेजें|Enviar para a oculta
 Show / hide scratchpad|Ablage ein-/ausblenden|Afficher / masquer la fenêtre cachée|Gizli pencereyi göster / gizle|显示 / 隐藏暂存窗口|スクラッチパッドの表示切り替え|스크래치패드 표시 / 숨기기|Mostrar / ocultar la oculta|Mostra / nascondi la nascosta|Показать / спрятать|स्क्रैचपैड दिखाएँ / छिपाएँ|Mostrar / ocultar a oculta
 Restore from scratchpad|Aus der Ablage holen|Restaurer la fenêtre cachée|Gizli pencereden geri al|从暂存窗口还原|スクラッチパッドから戻す|스크래치패드에서 복원|Recuperar la oculta|Ripristina la nascosta|Вернуть скрытое окно|स्क्रैचपैड से वापस लाएँ|Restaurar a oculta
@@ -20331,6 +20343,13 @@ struct Session {
         }
         const int look = Which(o);
         std::vector<std::pair<SIZE, ComPtr<ID2D1Bitmap1>>> drawn;
+        auto notBegun = [&] {  // takes back what lies ready on some displays, else the next circle would open it too
+            for (auto& s : circles->screens) if (!s.layers.empty() && !s.layers.back().full) {
+                s.root->RemoveVisual(s.layers.back().visual.Get());
+                s.layers.pop_back();
+            }
+            return false;
+        };
         auto of = [&](const std::vector<uint32_t>& px, int w, int h) {
             ComPtr<ID2D1Bitmap1> b;
             const D2D1_BITMAP_PROPERTIES1 bp{{DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED}, 96, 96, D2D1_BITMAP_OPTIONS_NONE, nullptr};
@@ -20351,20 +20370,14 @@ struct Session {
                     picture = of(px, on->w, on->h);
                     if (std::none_of(made.begin(), made.end(), [&](auto& f) { return f.key == key; })) made.push_back({key, file, Holes(px, on->w, on->h)});
                 } else if (look >= 0) {
-                    if (look == int(Look::Word) && !paints.Finish(Painter::PaintWide(float(on->w), float(on->h)), Stale, true)) return false;
+                    if (look == int(Look::Word) && !paints.Finish(Painter::PaintWide(float(on->w), float(on->h)), Stale, true)) return notBegun();
                     picture = easel.Paint(Look(look), o.colors, o.marks, on->w, on->h);
                 } else if (auto* own = Mine(o, key, on->w, on->h)) picture = of(*own, on->w, on->h);
                 if (!picture) continue;
             }
             if (circles->Add(*on, easel, picture.Get(), key)) drawn.push_back({{on->w, on->h}, picture});
         }
-        if (Stale() && !drawn.empty()) {  // it took a while and another one is wanted now: this one need not begin
-            for (auto& s : circles->screens) if (!s.layers.empty() && !s.layers.back().full) {
-                s.root->RemoveVisual(s.layers.back().visual.Get());
-                s.layers.pop_back();
-            }
-            return false;
-        }
+        if (Stale() && !drawn.empty()) return notBegun();  // it took a while and another one is wanted now
         circles->Go();
         g_begun = NowMs();
         return true;
@@ -23749,6 +23762,8 @@ ComPtr<ID2D1Bitmap> g_overviewShot;
 struct OvWindow { HWND hwnd; RECT rc; HTHUMBNAIL thumb = nullptr; ComPtr<ID2D1Bitmap> preview; };
 struct OvWs { int idx, id; bool shown; std::vector<OvWindow> wins; };
 std::vector<OvWs> g_ov;
+constexpr int kPadRoom = 0xFFFF, kPadShow = 0xFFFE;  // instead of a workspace: the scratchpad
+struct OvPad { HWND hwnd = nullptr; SIZE size{}; ComPtr<ID2D1Bitmap> preview; } g_ovPad;
 
 // An app by its short name: the first letters of its words ("lol", "gtav", "cs2"), of all but the last one ("vscode"), or one
 // of the names below. All of it is made ready when the apps are read; typing only compares.
@@ -24588,11 +24603,23 @@ void LoadOverviewList(std::vector<OvWs>& list, HWND host, int mon) {
         }
     list.clear();
     PollTiling();
+    if (&list == &g_ov) {  // the window on the scratchpad stands there and not among those of a workspace
+        HWND h = g_tiling.ok ? (HWND)Ask(16, 0) : nullptr;
+        if (h == (HWND)-1) h = nullptr;
+        if (h != g_ovPad.hwnd) g_ovPad = {h};
+        if (h) {
+            const LRESULT size = Ask(17, 0);
+            g_ovPad.size = {LOWORD(size), HIWORD(size)};
+            if (auto b = TilingPreview(kPadRoom, 0, h)) g_ovPad.preview = b;
+            else if (auto it = kept.find(h); !g_ovPad.preview && it != kept.end()) g_ovPad.preview = it->second;
+        }
+    }
     for (auto& w : g_tiling.ws) {
         if (w.mon != mon) continue;
         OvWs o{w.idx, w.id, w.shown, {}};
         for (int j = 0; j < (int)w.wins.size(); j++) {
             HWND h = w.wins[j];
+            if (h == g_ovPad.hwnd) continue;
             LRESULT pos = Ask(8, w.idx, j), size = Ask(9, w.idx, j);
             RECT rc{(short)LOWORD(pos), (short)HIWORD(pos), 0, 0};
             rc.right = rc.left + LOWORD(size);
@@ -24685,6 +24712,7 @@ struct OvDrag {
     bool live = false;    // has a DWM thumbnail
     double refresh[2]{};
     double twinUntil = 0;
+    LONG padFrom = 0;     // below this line it is dropped on the scratchpad
 } OD;
 struct OvTile { RECT rc; int ws; bool twin, shown; };
 std::vector<OvTile> g_ovTiles;
@@ -24723,7 +24751,9 @@ void OpenTwin(int mon) {
 }
 void EndOverviewDrag() {
     double a = OD.refresh[0], b = OD.refresh[1], c = OD.twinUntil;
+    const LONG d = OD.padFrom;
     OD = {};
+    OD.padFrom = d;
     OD.refresh[0] = a;
     OD.refresh[1] = b;
     OD.twinUntil = c;
@@ -24770,6 +24800,7 @@ void OverviewDragInput(Surface& s) {
             if (PtInRect(&t.rc, p)) OD.target = t.ws;
             if (t.twin && t.shown) fallback = t.ws;  // anywhere else on the other display: what it shows now
         }
+        if (mon == s.mon && OD.target < 0 && OD.padFrom && p.y >= OD.padFrom) OD.target = kPadRoom;  // the empty place below
         if (OD.target < 0) OD.target = fallback;
         if (OD.target == OD.from) OD.target = -1;
         if (in.click) {
@@ -24801,6 +24832,20 @@ void DrawWorkspaces(Surface& s, std::vector<OvWs>& list, float t, float top) {
     int cols = std::min(5, n), rows = (n + cols - 1) / cols;
     float tw = std::min((W - 120) / cols - 8, 340.f), th = tw * mh / mw;
     float gw = cols * (tw + 8) + 16, gh = rows * (th + 8) + 16;
+    // The scratchpad below: only there with a window on it, or to drop one on it.
+    const float padTop = top + gh + 16, padHigh = std::min(th + 48, s.H() - padTop - 16);
+    const bool padHere = !twin && padHigh > 90, padFull = g_ovPad.hwnd != nullptr;
+    const float padWide = std::min(gw, tw * padHigh / (th + 48) + 32);
+    const D2D1_RECT_F padAt = R((W - padWide) / 2, padTop, padWide, padHigh);
+    const float inW = padWide - 24, inH = padHigh - 46;
+    float cw = inW, ch = inH;
+    if (g_ovPad.size.cx > 0 && g_ovPad.size.cy > 0) {
+        const float k = std::min(inW / g_ovPad.size.cx, inH / g_ovPad.size.cy);
+        cw = g_ovPad.size.cx * k;
+        ch = g_ovPad.size.cy * k;
+    }
+    const D2D1_RECT_F padCard = R(padAt.left + (padWide - cw) / 2, padAt.top + 34 + (inH - ch) / 2, cw, ch);
+    if (!twin) OD.padFrom = padHere ? s.rc.top + LONG((top + gh) * s.S()) : 0;
     D2D1_RECT_F panel = R((W - gw) / 2, top, gw, gh);
     Fill(panel, 23, T.layer0);
     Stroke(panel, 23, T.layer0Border);
@@ -24835,6 +24880,14 @@ void DrawWorkspaces(Surface& s, std::vector<OvWs>& list, float t, float top) {
                     break;
                 }
             }
+        if (in.down && !OD.armed && t > .9f && padHere && padFull && In(padCard, in.px, in.py)) {
+            OD.armed = true;
+            OD.hwnd = g_ovPad.hwnd;
+            OD.from = kPadRoom;
+            OD.grab = {LONG((in.px - padCard.left) * sc), LONG((in.py - padCard.top) * sc)};
+            OD.size = {LONG(cw * sc), LONG(ch * sc)};
+            OD.preview = g_ovPad.preview;
+        }
         OverviewDragInput(s);
     }
     POINT p = OverviewPointer(twin && g_overview ? *g_overview : s);
@@ -24884,6 +24937,29 @@ void DrawWorkspaces(Surface& s, std::vector<OvWs>& list, float t, float top) {
         if (target) Stroke(tile, 8, T.primary, 3);
         else if (w.shown || hov) Stroke(tile, 8, w.shown ? T.primary : T.outline, 2);
         if (!twin && Clicked(tile)) { FocusWorkspace(w.idx); CloseOverview(); return; }
+    }
+    const float show = padHere ? Animate(Key("ov-pad"), padFull || OD.moving ? 1.f : 0.f, 220, kEmphDecel) : 0;
+    if (show > .01f) {
+        const bool target = OD.moving && OD.target == kPadRoom, held = padFull && !(OD.moving && OD.hwnd == g_ovPad.hwnd), hov = !OD.moving && padFull && Hover(padAt);
+        if (hov) s.hand = true;
+        Fill(padAt, 23, (target ? Mix(T.primary, T.layer0, .25f) : T.layer0).alpha(show));
+        static ComPtr<ID2D1StrokeStyle> dashes;
+        if (!dashes) {
+            const float gaps[] = {5, 4};
+            auto how = D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_LINE_JOIN_ROUND, 10, D2D1_DASH_STYLE_CUSTOM);
+            G.factory->CreateStrokeStyle(how, gaps, 2, &dashes);
+        }
+        G.brush->SetColor((target || hov ? T.primary : T.outline).alpha(show).d2d());
+        G.dc->DrawRoundedRectangle({{padAt.left + 1, padAt.top + 1, padAt.right - 1, padAt.bottom - 1}, 22, 22}, G.brush.Get(), 2, dashes.Get());
+        const wchar_t* says = OD.moving && !held && OD.hwnd != g_ovPad.hwnd ? L"Drop here for the scratchpad" : L"Scratchpad";
+        Text(says, R(padAt.left + 16, padAt.top + 6, padWide - 32, 26), 13, T.onLayer0.alpha(show), 600, 1);
+        if (held) card(g_ovPad.hwnd, padCard, g_ovPad.preview.Get());
+        else if (padFull) Stroke(padCard, 6, T.outline.alpha(.6f), 1.5f);
+        if (padFull && !OD.moving && Clicked(padAt)) {
+            SendToWorkspace(g_ovPad.hwnd, kPadShow, s.mon);
+            CloseOverview();
+            return;
+        }
     }
     if (OD.moving) {
         card(OD.hwnd, ghost, OD.preview.Get());
@@ -26928,6 +27004,9 @@ const std::vector<CPage>& Pages() {
                 {L"keys:layouts", CT::Keys, L"Layout shortcuts", nullptr},
             }, 0, true},
             {L"Scratchpad", ic::widgets, {
+                {L"scratchKey", CT::Key, L"Show / hide scratchpad", ic::widgets},
+                {L"scratchSendKey", CT::Key, L"Send to scratchpad", ic::open_in_new},
+                {L"scratchNote", CT::Note, L"It holds one window that comes over everything and goes away again. Send it to a workspace and it is an ordinary window there.", nullptr},
                 {L"keys:scratchpad", CT::Keys, L"Scratchpad shortcuts", nullptr},
             }, 0, true},
             {L"Tiling", ic::tune, {
@@ -27590,6 +27669,8 @@ std::vector<KeyUse> KeyUses(const std::wstring& combo, const std::wstring& excep
     if (C.showClipboard) add(C.clipKey, L"clipboardShortcut", L"Clipboard history");
     add(Trim(TileValue(L"moveKey")), L"moveKey", L"Move a window");
     add(Trim(TileValue(L"resizeKey")), L"resizeKey", L"Resize a window");
+    add(Trim(TileValue(L"scratchKey")), L"scratchKey", L"Show / hide scratchpad");
+    add(Trim(TileValue(L"scratchSendKey")), L"scratchSendKey", L"Send to scratchpad");
     if (C.runPanel) add(L"Win+R", L"", L"Run panel");
     if (C.emojiPanel) add(L"Win+Period", L"", L"Emoji panel");
     for (int i = 0, n = ShortcutCount(); i < n; i++) {
@@ -29817,6 +29898,10 @@ std::vector<SheetCard> SheetCards() {
     for (auto& g : KeyGroups()) {
         auto title = titles.find(g.id);
         SheetCard card{title == titles.end() ? g.id : title->second.first, title == titles.end() ? ic::keyboard : title->second.second, {}};
+        if (std::wstring_view(g.id) == L"scratchpad") {
+            add(card, L"Show / hide scratchpad", DragKeys(L"scratchKey"));
+            add(card, L"Send to scratchpad", DragKeys(L"scratchSendKey"));
+        }
         for (auto& a : g.actions) {
             const std::wstring_view id = a.id;
             const bool digits = id == L"focus-workspace" || id == L"move-to-workspace" || id == L"send-to-workspace";
@@ -30120,6 +30205,8 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"mouseResize", L"fare boyutlandır win ctrl alt shift tuş mouse"},
         {L"moveKey", L"kısayol tuş pencere taşı sürükle win+x drag"},
         {L"resizeKey", L"kısayol tuş pencere boyutlandır win+z"},
+        {L"scratchKey", L"kısayol tuş gizli pencere scratchpad göster win+y"},
+        {L"scratchSendKey", L"kısayol tuş gizli pencere scratchpad gönder"},
         {L"clipboardShortcut", L"kısayol tuş pano geçmiş kopyala win+v"},
         {L"runPanel", L"çalıştır run win+r"},
         {L"emojiPanel", L"emoji sembol simge panel win+."},
@@ -40313,6 +40400,8 @@ struct ScratchSlot {
     double share{};
     size_t index{};
     bool after{},hasRect{};
+    std::wstring on;  // the display it was last shown on
+    bool placed{};    // it was shown before: size and place are its own now, in the window's floatRect
 } pad;
 std::vector<HWND> g_ignored;
 std::atomic<ULONGLONG> lastMove{0};   // of the pointer
@@ -40337,6 +40426,7 @@ void FocusNode(Node* n);
 void FocusWsContent(Workspace* ws);
 void ShowWsOn(Workspace* ws, Monitor* m, bool animate=false);
 void MoveNodeToWs(Node* n, Workspace* dst, Dir edge, bool keepPos);
+void ShowScratch(Node* n, Monitor* m);
 void ExecCommandString(const std::wstring& s, Node* subj);
 void Unmanage(HWND h);
 void SetState(Node* n, State s, bool centered = false, bool asked = false, bool nativeRestore = false);
@@ -40750,6 +40840,12 @@ void LoadSettings() {
             auto keys = ParseCombos(GetStr(i ? L"resizeKey" : L"moveKey"));
             if (!keys.empty() && std::none_of(taken.begin(), taken.end(), [&](auto& c) { return same(c, keys.front()); })) s.dragKeys[i] = keys.front();
             if (s.dragKeys[i].vk) taken.push_back(s.dragKeys[i]);
+        }
+        for (auto [name, action] : {std::pair(L"scratchKey", L"scratch-toggle"), std::pair(L"scratchSendKey", L"scratch-send")}) {
+            auto keys = ParseCombos(GetStr(name));
+            if (keys.empty() || std::any_of(taken.begin(), taken.end(), [&](auto& c) { return same(c, keys.front()); })) continue;
+            s.bindings.push_back({keys.front(), action, L""});
+            taken.push_back(keys.front());
         }
     }
     for (int i = 0; i < 1000; i++) {
@@ -41260,6 +41356,8 @@ void PlaceNow(HWND h, const RECT& r,bool intermediate=false) {
         if (!sent) ShowWindowAsync(h, SW_SHOWNOACTIVATE);
         if (node) node->unzoomed=GetTickCount64();
         if (g_hwnd) SetTimer(g_hwnd, TIMER_RELAYOUT, 150, nullptr);  // and once more when it is back
+    } else if (IsIconic(h)) {  // and while it is minimized: it would come back a few pixels smaller each time
+        if (node && node->hasEdge) frame={r.left+node->edge.left,r.top+node->edge.top,r.right+node->edge.right,r.bottom+node->edge.bottom};
     } else if (node) {
         node->edge={frame.left-r.left,frame.top-r.top,frame.right-r.right,frame.bottom-r.bottom};
         node->hasEdge=true;
@@ -42698,6 +42796,11 @@ void LetGo(Workspace* ws) {
 }
 void FocusNode(Node* n) {
     if (!n) return;
+    if (n->ws == &parking) {  // chosen somewhere else, from the switcher for example
+        Workspace* cur = FocusedWs();
+        ShowScratch(n, cur ? cur->mon : nullptr);
+        return;
+    }
     if (n->ws != switching.ws) switching.ws = nullptr;  // asked for, so not Windows' own pick
     if (!IsDisplayed(n->ws)) {
         Workspace* cur = FocusedWs();
@@ -45569,6 +45672,7 @@ void SetState(Node* n, State s, bool centered, bool asked, bool nativeRestore) {
         }
         return;
     }
+    if (s == State::Tiling && n->hwnd == pad.hwnd) pad = {};  // among the tiles it is an ordinary window again
     if (old == State::Tiling && (s == State::Fullscreen || s == State::Minimized)) NotePlace(n);
     DetachTiling(n);
     if (old == State::Fullscreen) n->maximized = false;
@@ -46186,6 +46290,11 @@ void ApplyWindowMode() {
     std::vector<Node*> nodes(g_wins.begin(), g_wins.end());
     for (Node* n : nodes) {
         if (!NodeAlive(n)) continue;
+        if (n->hwnd == pad.hwnd) {  // stays what it is; only what it goes back to changes
+            if (pad.state == State::Tiling || pad.state == State::Floating)
+                pad.state = S.floatAll || n->fixedSize || n->centerOnOpen || n->utilityDrag ? State::Floating : State::Tiling;
+            continue;
+        }
         bool keepsFloating = n->fixedSize || n->centerOnOpen || n->utilityDrag;
         if (n->state == State::Minimized) {
             if (S.floatAll && n->wide) {
@@ -46270,25 +46379,36 @@ void ShellExec(const std::wstring& rest) {
     ShellOpenQuietly(file.c_str(), params.empty() ? nullptr : params.c_str());
 }
 
-// The parking workspace never participates in monitor selection or normal focus.
-void ParkScratch(Node* n) {
+// The scratchpad holds one window. While it is hidden it is on a workspace of its own, which never takes part in the choice of a
+// display or in the normal focus. Shown, it floats on the workspace that is on screen.
+void ParkScratch(Node* n, bool picture = true, bool wasBig = false) {
     Workspace* src=n->ws;
     if (src==&parking) return;
     bool displayed=IsDisplayed(src);
     n->animStart=0;
     n->checkCenterAt=0;
-    n->preview.reset();
+    if (displayed || !picture) n->preview.reset();
+    if (picture && displayed && n->state!=State::Minimized) {
+        HDC screen=GetDC(nullptr);
+        n->preview=Snapshot(n,src->mon->work,screen);
+        if (screen) ReleaseDC(nullptr,screen);
+    }
+    const bool own=pad.placed && !wasBig;  // else it has the place of a tile, or is only just getting its own back
+    const RECT rect=n->floatRect;
+    const bool has=n->hasFloatRect;
+    if (src->mon) pad.on=src->mon->device;
     DetachTiling(n);
     RemoveFocus(n);
     n->state=State::Floating;
     n->maximized=n->wide=n->wideAfter=false;
     n->ws=&parking;
     HideNode(n);
+    if (!own) { n->floatRect=rect; n->hasFloatRect=has; }
     if(displayed) {
         MotionScope motion;
         LayoutWs(src);
         ScheduleFocusCheck(src);
-    }
+    } else if (!HasWindows(src)) src->mon=nullptr;
     UpdateBorders();
 }
 
@@ -46349,57 +46469,124 @@ void RestoreScratch() {
     UpdateBorders();
 }
 
+// A maximized, fullscreen or minimized window first gets its normal size back. True: it had another.
+bool NormalSize(Node* n) {
+    const bool other=IsZoomed(n->hwnd) || IsIconic(n->hwnd) || n->state==State::Fullscreen || n->state==State::Minimized;
+    if (IsZoomed(n->hwnd)) ShowWindowAsync(n->hwnd,SW_SHOWNOACTIVATE);
+    if (n->state==State::Fullscreen) SetState(n,RestoreFromFullscreen(n));
+    else if (n->state==State::Minimized) SetState(n,RestoreFromMinimized(n));
+    return other;
+}
+
+void ShowScratch(Node* n, Monitor* m) {
+    if (!m || !m->active) {
+        for (auto& x:g_mons) if (x->active) { m=x.get(); break; }
+        if (!m || !m->active) return;
+    }
+    if (n->ws!=&parking) { const bool big=NormalSize(n); ParkScratch(n,false,big); }
+    Monitor* before=nullptr;
+    for (auto& x:g_mons) if (x->device==pad.on) before=x.get();
+    n->preview.reset();
+    n->ws=m->active;
+    n->state=State::Floating;
+    if (!pad.placed || !n->hasFloatRect) CenterFloat(n,m,true);
+    else {  // as it was left, on another display at the same place there
+        TranslateFloat(n,before,m);
+        const RECT wa=m->work;
+        const int w=n->fixedSize?RW(n->floatRect):std::min<int>(RW(n->floatRect),RW(wa)), h=n->fixedSize?RH(n->floatRect):std::min<int>(RH(n->floatRect),RH(wa));
+        const int x=std::clamp<int>(n->floatRect.left,wa.left,std::max<int>(wa.left,wa.right-w)), y=std::clamp<int>(n->floatRect.top,wa.top,std::max<int>(wa.top,wa.bottom-h));
+        n->floatRect={x,y,x+w,y+h};
+    }
+    pad.placed=true;
+    pad.on=m->device;
+    MoveWin(n->hwnd,n->floatRect);
+    ShowNode(n);
+    if(IsIconic(n->hwnd)) PebbleWindow::Restore(n->hwnd);
+    RaiseWin(n->hwnd);
+    FocusNode(n);
+}
+
+// It goes to a workspace: an ordinary window there, tiled if it was that before, and the scratchpad is empty.
+void LeaveScratch(Node* n) {
+    if (n->hwnd!=pad.hwnd) return;
+    const bool tiled=pad.state==State::Tiling && !S.floatAll;
+    pad={};
+    if (n->ws!=&parking) NormalSize(n);
+    if (!tiled) return;
+    DetachTiling(n);
+    n->prevState=State::Floating;
+    n->state=State::Tiling;
+}
+void LeaveScratchTo(Node* n, Workspace* dst) {
+    const bool here=n->ws==dst;
+    Monitor* before=nullptr;
+    for (auto& x:g_mons) if (x->device==pad.on) before=x.get();
+    LeaveScratch(n);
+    if (!dst->mon) {
+        Workspace* cur=FocusedWs();
+        dst->mon=dst->bind>=0 && dst->bind<int(g_mons.size())?g_mons[dst->bind].get():cur?cur->mon:g_mons.empty()?nullptr:g_mons[0].get();
+        if (!dst->mon) return;
+    }
+    if (!here && n->ws==&parking && n->state==State::Floating) TranslateFloat(n,before,dst->mon);
+    if (!here) { MoveNodeToWs(n,dst,Dir::None,false); return; }
+    if (n->state==State::Tiling) { InsertTiling(dst,n); Normalize(dst->root); }
+    MotionScope motion;
+    LayoutWs(dst);
+    UpdateBorders();
+}
+
+void SendToScratch(Node* n, bool picture) {
+    if(!n || !NodeAlive(n) || n->utilityDrag || (n->hwnd!=pad.hwnd && n->hiddenByWm && n->ws==&parking) ||
+       (NativeFullscreen(n->hwnd) && n->state!=State::Fullscreen && !IsZoomed(n->hwnd))) return;
+    if(n->ws==&parking) return;
+    const bool big=NormalSize(n);
+    if(n->state!=State::Tiling && n->state!=State::Floating) return;
+    if(n->hwnd!=pad.hwnd) {
+        if(FindNode(pad.hwnd)) RestoreScratch();
+        pad={};
+        pad.hwnd=n->hwnd;
+        pad.home=n->ws->name;
+        pad.layout=n->ws->layout;
+        pad.state=n->state;
+        pad.previous=n->prevState;
+        pad.rect=n->state==State::Floating && !n->hiddenByWm?VisibleRect(n->hwnd):n->floatRect;
+        pad.hasRect=n->hasFloatRect || n->state==State::Floating;
+        if(auto* p=n->parent) {
+            pad.index=IndexOf(p,n);
+            pad.share=n->size;
+            pad.axis=p->axis;
+            pad.after=pad.index>0;
+            if(p->children.size()>1)
+                pad.neighbor=p->children[pad.after?pad.index-1:1]->hwnd;
+        }
+    }
+    ParkScratch(n,picture,big);
+}
+
 void ScratchCommand(const std::wstring& cmd,Node* active) {
     if(g_msHwnd) return;
     StopDrag(true);
     EndSlide();
     TickMotion(true);
     if(cmd==L"scratch-restore") { RestoreScratch(); return; }
+    if(cmd==L"scratch-send") { SendToScratch(active,true); return; }
     Node* n=FindNode(pad.hwnd);
-    if(cmd==L"scratch-send") {
-        if(!active || !NodeAlive(active) || active->hiddenByWm || active->utilityDrag ||
-           active->maximized || IsZoomed(active->hwnd) || NativeFullscreen(active->hwnd) ||
-           (active->state!=State::Tiling && active->state!=State::Floating)) return;
-        if(n!=active) {
-            if(n) RestoreScratch();
-            if(pad.hwnd || !NodeAlive(active)) return;
-            pad.hwnd=active->hwnd;
-            pad.home=active->ws->name;
-            pad.layout=active->ws->layout;
-            pad.state=active->state;
-            pad.previous=active->prevState;
-            pad.rect=active->state==State::Floating?VisibleRect(active->hwnd):active->floatRect;
-            pad.hasRect=active->hasFloatRect || active->state==State::Floating;
-            if(auto* p=active->parent) {
-                pad.index=IndexOf(p,active);
-                pad.share=active->size;
-                pad.axis=p->axis;
-                pad.after=pad.index>0;
-                if(p->children.size()>1)
-                    pad.neighbor=p->children[pad.after?pad.index-1:1]->hwnd;
-            }
-        }
-        ParkScratch(active);
-        return;
-    }
     if(!n) return;
     POINT pt{};
     if(!GetCursorPos(&pt)) return;
     Monitor* m=MonFromPt(pt);
     if(!m || !m->active) return;
     if(n->ws==m->active && !n->hiddenByWm && !IsIconic(n->hwnd)) {
-        ParkScratch(n);
+        const bool big=NormalSize(n);
+        ParkScratch(n,true,big);
         return;
     }
-    if(n->ws!=&parking) ParkScratch(n);
-    n->ws=m->active;
-    n->state=State::Floating;
-    CenterFloat(n,m,true);
-    MoveWin(n->hwnd,n->floatRect);
-    ShowNode(n);
-    if(IsIconic(n->hwnd)) PebbleWindow::Restore(n->hwnd);
-    RaiseWin(n->hwnd);
-    FocusNode(n);
+    if(n->ws==m->active && !n->hiddenByWm) {  // it is only minimized
+        NormalSize(n);
+        FocusNode(n);
+        return;
+    }
+    ShowScratch(n,m);
 }
 
 void ExecOne(const std::wstring& raw, Node* subj) {
@@ -46451,6 +46638,12 @@ void ExecOne(const std::wstring& raw, Node* subj) {
                 dst = WsRelative(n->ws, 1, false);
             else if (Has(t, L"--prev-workspace"))
                 dst = WsRelative(n->ws, -1, false);
+            if (dst && n->hwnd == pad.hwnd) {
+                Workspace* src = n->ws;
+                LeaveScratchTo(n, dst);
+                if (IsDisplayed(src) && !IsDisplayed(dst)) FocusWsContent(src);
+                return;
+            }
             if (!dst || dst == n->ws) return;
             bool wasFocused = !subj && n == FocusedNode();
             Workspace* src = n->ws;
@@ -46892,6 +47085,8 @@ void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj,
         if(parked && parked->ws==&parking) {
             if((ev==EVENT_OBJECT_SHOW || ev==EVENT_OBJECT_UNCLOAKED) && IsWindowVisible(h))
                 ParkWindow(h, parked->state == State::Minimized);
+            // Its program or Windows brought it to the front: somebody wants to see it.
+            if(ev==EVENT_SYSTEM_FOREGROUND && !g_paused && GetForegroundWindow()==h && GetTickCount()-parked->visTick>400) FocusNode(parked);
             return;
         }
     }
@@ -47081,7 +47276,7 @@ void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj,
             } else if (n->centerOnOpen && n->state==State::Floating && !z && !IsIconic(h)) {
                 n->floatRect=VisibleRect(h);
                 n->hasFloatRect=true;
-            } else if (S.floatAll && n->state==State::Floating && !z && h!=g_msHwnd) {
+            } else if ((S.floatAll || (h==pad.hwnd && pad.placed)) && n->state==State::Floating && !z && h!=g_msHwnd) {
                 RememberNormalFloat(n);
             }
             // Many programs open maximized, slow ones only after seconds. That is no wish of the user's, unless a button or
@@ -48674,16 +48869,30 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_APP+175: {  // dropped on another workspace in the overview: window, workspace, display + 1
             Node* n=FindNode((HWND)wp);
             size_t to=LOWORD(lp), on=HIWORD(lp);
-            if (!n || g_paused || g_exited || n->ws==&parking || to>=g_wss.size()) return 0;
+            if (!n || g_paused || g_exited) return 0;
+            if (to==0xFFFF) {  // on the scratchpad; the panel lies over everything, so there is no picture of it
+                StopDrag(true);
+                EndSlide();
+                TickMotion(true);
+                SendToScratch(n,false);
+                return 0;
+            }
+            if (to==0xFFFE) {  // the scratchpad was clicked
+                if (n->hwnd==pad.hwnd) ShowScratch(n,on && on<=g_mons.size()?g_mons[on-1].get():nullptr);
+                return 0;
+            }
+            if (to>=g_wss.size()) return 0;
             Workspace* dst=g_wss[to].get();
-            if (dst==n->ws) return 0;
+            const bool fromPad=n->hwnd==pad.hwnd;
+            if (dst==n->ws && !fromPad) return 0;
             if (!dst->mon && on && on<=g_mons.size()) dst->mon=g_mons[on-1].get();
             // A maximized window would stay on the display it is maximized on.
-            if (dst->mon!=n->ws->mon && IsZoomed(n->hwnd)) {
+            if (!fromPad && dst->mon!=n->ws->mon && IsZoomed(n->hwnd)) {
                 ShowWindowAsync(n->hwnd,SW_SHOWNOACTIVATE);
                 if (n->state==State::Fullscreen) SetState(n,RestoreFromFullscreen(n));
             }
-            MoveNodeToWs(n,dst,Dir::None,false);
+            if (fromPad) LeaveScratchTo(n,dst);
+            else MoveNodeToWs(n,dst,Dir::None,false);
             return 0;
         }
         case WM_APP+170: {
@@ -48725,11 +48934,14 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 PebbleRooms::Tell(std::move(all));
                 return 1;
             }
-            if(i>=g_wss.size())return -1;
-            auto* ws=g_wss[i].get();
+            Node* held=wp==16||wp==17||(wp==10&&i==0xFFFF)?FindNode(pad.hwnd):nullptr;
+            if(wp==16)return (LRESULT)(held?held->hwnd:nullptr);  // the window on the scratchpad
+            if(wp==17)return held&&held->hasFloatRect?MAKELONG(RW(held->floatRect),RH(held->floatRect)):0;
+            if(i>=g_wss.size()&&!held)return -1;
+            auto* ws=held?nullptr:g_wss[i].get();
             if(wp==5){CmdFocusWorkspace(ws);return 1;}
-            if(j>=ws->focus.size())return 0;
-            Node* n=ws->focus[j];
+            if(!held && j>=ws->focus.size())return 0;
+            Node* n=held?held:ws->focus[j];
             if(wp==7)return (LRESULT)n->hwnd;
             RECT rc=n->state==State::Floating?n->floatRect:n->rect;
             if(n->preview)rc=n->preview->rect;
