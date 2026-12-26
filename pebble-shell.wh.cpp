@@ -4035,7 +4035,7 @@ Game|Spiel|Jeu|Oyun|游戏|ゲーム|게임|Juego|Gioco|Игра|गेम|Jogo
 chosen by you|von dir gewählt|choisi par vous|sen seçtin|由你选择|あなたが選択|직접 선택함|elegido por ti|scelto da te|выбрано вами|आपने चुना|escolhido por você
 found by itself|selbst erkannt|détecté tout seul|kendiliğinden bulundu|自动识别|自動で検出|자동으로 찾음|detectado solo|trovato da solo|найдено само|अपने आप मिला|detectado sozinho
 Open an app or a game and it shows up here. Each program counts on its own: a launcher can be arranged while its game is left alone.|Öffne eine App oder ein Spiel, dann erscheint es hier. Jedes Programm zählt für sich: Ein Launcher kann angeordnet werden, während sein Spiel in Ruhe gelassen wird.|Ouvrez une appli ou un jeu et il apparaît ici. Chaque programme compte séparément : un lanceur peut être agencé sans que son jeu soit touché.|Bir uygulama ya da oyun aç, burada görünür. Her program ayrı sayılır: oyunun istemcisi dizilirken oyunun kendisine dokunulmaz.|打开应用或游戏后会显示在这里。每个程序单独计算：启动器可以排列，而游戏本身不受影响。|アプリやゲームを開くとここに出ます。プログラムごとに数えるので、ランチャーは並べてもゲーム自体には触れません。|앱이나 게임을 열면 여기에 나타납니다. 프로그램마다 따로 봅니다. 런처는 정렬해도 게임은 건드리지 않습니다.|Abre una app o un juego y aparecerá aquí. Cada programa cuenta por separado: el lanzador se puede organizar sin tocar su juego.|Apri un'app o un gioco e comparirà qui. Ogni programma conta da sé: un launcher può essere disposto senza toccare il suo gioco.|Откройте приложение или игру, и они появятся здесь. Каждая программа считается отдельно: лаунчер можно расставлять, не трогая саму игру.|कोई ऐप या गेम खोलें, वह यहाँ दिखेगा। हर प्रोग्राम अलग गिना जाता है: लॉन्चर सजाया जा सकता है जबकि गेम को न छेड़ा जाए।|Abra um app ou jogo e ele aparece aqui. Cada programa conta à parte: o launcher pode ser organizado sem mexer no jogo.
-Fonts: Google Sans, Inter, Nunito, JetBrains Mono, Zen Antique (SIL Open Font License 1.1).|Schriften: Google Sans, Inter, Nunito, JetBrains Mono, Zen Antique (SIL Open Font License 1.1).|Polices : Google Sans, Inter, Nunito, JetBrains Mono, Zen Antique (SIL Open Font License 1.1).|Yazı tipleri: Google Sans, Inter, Nunito, JetBrains Mono, Zen Antique (SIL Open Font License 1.1).|字体：Google Sans、Inter、Nunito、JetBrains Mono、Zen Antique（SIL Open Font License 1.1）。|フォント: Google Sans、Inter、Nunito、JetBrains Mono、Zen Antique (SIL Open Font License 1.1)。|글꼴: Google Sans, Inter, Nunito, JetBrains Mono, Zen Antique (SIL Open Font License 1.1).|Fuentes: Google Sans, Inter, Nunito, JetBrains Mono, Zen Antique (SIL Open Font License 1.1).|Font: Google Sans, Inter, Nunito, JetBrains Mono, Zen Antique (SIL Open Font License 1.1).|Шрифты: Google Sans, Inter, Nunito, JetBrains Mono, Zen Antique (SIL Open Font License 1.1).|फ़ॉन्ट: Google Sans, Inter, Nunito, JetBrains Mono, Zen Antique (SIL Open Font License 1.1).|Fontes: Google Sans, Inter, Nunito, JetBrains Mono, Zen Antique (SIL Open Font License 1.1).
+Fonts: Google Sans, Inter, Nunito, JetBrains Mono (SIL Open Font License 1.1).|Schriften: Google Sans, Inter, Nunito, JetBrains Mono (SIL Open Font License 1.1).|Polices : Google Sans, Inter, Nunito, JetBrains Mono (SIL Open Font License 1.1).|Yazı tipleri: Google Sans, Inter, Nunito, JetBrains Mono (SIL Open Font License 1.1).|字体：Google Sans、Inter、Nunito、JetBrains Mono（SIL Open Font License 1.1）。|フォント: Google Sans、Inter、Nunito、JetBrains Mono (SIL Open Font License 1.1)。|글꼴: Google Sans, Inter, Nunito, JetBrains Mono (SIL Open Font License 1.1).|Fuentes: Google Sans, Inter, Nunito, JetBrains Mono (SIL Open Font License 1.1).|Font: Google Sans, Inter, Nunito, JetBrains Mono (SIL Open Font License 1.1).|Шрифты: Google Sans, Inter, Nunito, JetBrains Mono (SIL Open Font License 1.1).|फ़ॉन्ट: Google Sans, Inter, Nunito, JetBrains Mono (SIL Open Font License 1.1).|Fontes: Google Sans, Inter, Nunito, JetBrains Mono (SIL Open Font License 1.1).
 Touchpad|Touchpad|Pavé tactile|Touchpad|触摸板|タッチパッド|터치패드|Panel táctil|Touchpad|Тачпад|टचपैड|Touchpad
 Swipes with three and four fingers.|Wischen mit drei und vier Fingern.|Glissements à trois et quatre doigts.|Üç ve dört parmakla kaydırma.|三指和四指滑动。|3 本指と 4 本指のスワイプ。|세 손가락과 네 손가락 밀기.|Deslizar con tres y cuatro dedos.|Scorrimenti con tre e quattro dita.|Жесты тремя и четырьмя пальцами.|तीन और चार उँगलियों से स्वाइप।|Deslizar com três e quatro dedos.
 Touchpad gestures|Touchpad-Gesten|Gestes du pavé tactile|Touchpad hareketleri|触摸板手势|タッチパッドのジェスチャ|터치패드 제스처|Gestos del panel táctil|Gesti del touchpad|Жесты тачпада|टचपैड जेस्चर|Gestos do touchpad
@@ -13883,6 +13883,7 @@ bool PinHas(HWND h,int mon) {
 bool IsOurWindow(HWND);
 struct WindowApp { DWORD pid; ULONGLONG at; std::wstring app, exe; };  // which app a window belongs to: AppUserModelID and program, lower case
 const WindowApp& AppOfWindow(HWND h);
+void ForgetWindowApps();
 std::vector<HWND> OpenWindows();  // the one used last first
 void AltActivate(HWND h);
 bool PinWindow(HWND h);
@@ -13993,6 +13994,7 @@ bool PollMiniTasks() {
         if (it==found.end()) found.push_back({group,{h},home});
         else it->windows.push_back(h);
     }
+    if (!C.openAll) ForgetWindowApps();
     double now = NowMs();
     std::erase_if(miniTasks,[&](MiniTask& t) {
         if (std::any_of(found.begin(),found.end(),[&](auto& f){return f.group==t.group;})) {
@@ -18228,7 +18230,8 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_LOCK_KEY: ShowLockKey((int)wp, lp != 0); return 0;
         case WM_INPUT: OnRawInput((HRAWINPUT)lp); break;  // Windows cleans up in DefWindowProc
         case WM_INPUT_DEVICE_CHANGE: touchpads.clear(); swipe = {}; SyncGestures(); return 0;
-        case WM_APP+368: if (wp > 1) TransferTheme(wp == 3, int(lp)); else TransferProfile(wp != 0); return 0;
+        case WM_APP+368: TransferProfile(wp!=0); return 0;
+        case WM_APP+371: TransferTheme(wp != 0, int(lp)); return 0;
         case WM_SAVE_PREFERENCES:
             if (wp) Wh_SetStringValue(L"welcomeSeen", L"2");
             else Wh_SetStringValue(L"advancedSettings", lp ? L"1" : L"0");
@@ -20541,7 +20544,11 @@ WallSeed Of(const std::vector<uint32_t>& px, const WallSeed& now) {
     WallSeed w{.known = !px.empty()};
     // Few colored dots, such as the icons of a gray drawing, are no color; what was gray needs some more to be one.
     if (colored < px.size() * (now.known && now.gray ? .07 : .045)) { w.gray = true; return w; }
-    auto near_ = [&](int at) { double sum = 0; for (int i = -3; i <= 3; i++) sum += much[(at + i + bins) % bins] * (1 - std::abs(i) * .18); return sum; };
+    auto near_ = [&](int at) {
+        double sum = 0;
+        for (int i = -3; i <= 3; i++) sum += much[(at + i + bins) % bins] * (1 - std::abs(i) * .18);
+        return sum;
+    };
     int best = 0;
     for (int i = 1; i < bins; i++) if (near_(i) > near_(best)) best = i;
     if (now.known && !now.gray)
@@ -25482,6 +25489,9 @@ const WindowApp& AppOfWindow(HWND h) {
     }
     return w;
 }
+void ForgetWindowApps() {  // those of windows that are gone
+    if (windowApps.size() > 64) std::erase_if(windowApps, [](auto& w) { return !IsWindow(w.first); });
+}
 PinnedApp* PinOfWindow(HWND h) {
     const auto& w = AppOfWindow(h);
     if (!w.app.empty()) for (auto& p : pins) if (p.app == w.app) return &p;
@@ -28237,7 +28247,7 @@ float DrawSchemes(const CItem& it, float x, float y, float w, const D2D1_RECT_F&
             Circle(cx, cy, 14, SchemeColor(all[i].id));
             Ring(cx, cy, 14, 1, T.outlineVariant, T.outlineVariant, 1);
         }
-        const float room = r.right - r.left - 8, size = std::clamp(13 * (room - 1) / std::max(1.f, TextW(all[i].name, 13, 600)), 10.f, 13.f);
+        const float room = r.right - r.left - 8, size = std::clamp(13 * (room - 1) / std::max(1.f, TextW(all[i].name, 13, 600)), 9.f, 13.f);
         Text(all[i].name, R(r.left + 4, r.top + 47, room, 20), size, fg, i == chosen ? 600 : 500, TextW(all[i].name, size, 600) > room ? 0 : 1);
     });
     if (taken == plus) { EditTheme(nullptr); SS.tiles.clear(); }
@@ -28257,13 +28267,13 @@ float DrawSchemes(const CItem& it, float x, float y, float w, const D2D1_RECT_F&
     if (auto* own = FindOwnTheme(C.palette)) {
         const int id = own->id;
         if (row.Show(ic::edit, L"Change")) EditTheme(own);
-        if (row.Show(ic::open_in_new, L"Export")) PostMessageW(g_msgWnd, WM_APP + 368, 3, id);
+        if (row.Show(ic::open_in_new, L"Export")) PostMessageW(g_msgWnd, WM_APP + 371, 1, id);
         if (TE.sure == id ? row.Show(ic::delete_, L"Yes, delete it", false, true) : row.Show(ic::delete_, L"Delete")) {
             if (TE.sure == id) { TE.sure = 0; DeleteTheme(id); } else TE.sure = id;
             g_frameWanted = true;
         }
     }
-    if (row.Show(ic::content_paste, L"Import")) PostMessageW(g_msgWnd, WM_APP + 368, 2, 0);
+    if (row.Show(ic::content_paste, L"Import")) PostMessageW(g_msgWnd, WM_APP + 371, 0, 0);
     if (C.palette == L"katana" && (C.font != L"Zen Antique" || CurrentValue(L"iconStyle") != L"sharp"))
         if (row.Show(ic::auto_awesome, L"Font and icons for KATANA")) {  // only when it is asked for
             SetOverride(L"fontFamily", L"Zen Antique", false);
@@ -29179,7 +29189,10 @@ Col SchemeColor(const std::wstring& id){
     return known[id]=MakeScheme(Hex(seed),L"tonalSpot",true,false).primary;
 }
 // ---- three ways to begin: like a Mac, like Windows, like Hyprland. Each only sets what the settings have anyway.
-struct StartLook { const wchar_t* id; const wchar_t* name; const wchar_t* says; const wchar_t* order; std::vector<std::pair<const wchar_t*, const wchar_t*>> set; };
+struct StartLook {
+    const wchar_t *id, *name, *says, *order;
+    std::vector<std::pair<const wchar_t*, const wchar_t*>> set;
+};
 const std::vector<StartLook>& StartLooks() {
     // order: the parts of the bar as in EncodeOrder, a part at the end of the text after "-" is not shown
     static const std::vector<StartLook> all = {
@@ -30648,8 +30661,9 @@ float AboutPage(float x, float y, float w) {
     Text(std::wstring(kRelease) + L"  ·  " + Tr(L"Windhawk tool mod"), R(x + 70, y + 44, w - 70, 22), 15, T.subtext);
     std::wstring about = std::wstring(Tr(L"A Windows port of end-4's illogical impulse shell, drawn inside Windhawk.")) + L"\n\n" +
         Tr(L"Changes made here are kept by the mod. If the same setting is later changed in Windhawk, Windhawk's value is used again.") +
-        L"\n\n" + Tr(L"Icons: Material Symbols (Apache License 2.0).") + L"\n" + Tr(L"Fonts: Google Sans, Inter, Nunito, JetBrains Mono, Zen Antique (SIL Open Font License 1.1).");
-    about += L"\nIonicons © 2015 Ionic, Phosphor Icons © 2020-2021 Phosphor Icons, Fluent System Icons © 2020 Microsoft Corporation, Tabler Icons © 2020-2026 Paweł Kuna, Pixelarticons © 2019 Gerrit Halfmann (MIT License).";
+        L"\n\n" + Tr(L"Icons: Material Symbols (Apache License 2.0).") + L"\n" + Tr(L"Fonts: Google Sans, Inter, Nunito, JetBrains Mono (SIL Open Font License 1.1).");
+    about += L"\nIonicons © 2015 Ionic, Phosphor Icons © 2020-2021 Phosphor Icons, Fluent System Icons © 2020 Microsoft Corporation (MIT License).";
+    about += L"\nTabler Icons © 2020-2026 Paweł Kuna, Pixelarticons © 2019 Gerrit Halfmann (MIT License). Zen Antique © 2021 The Zen Antique Project Authors (SIL Open Font License 1.1).";
     float h = TextH(about, 15, 450, w);
     Text(about, R(x, y + 100, w, h + 4), 15, T.onLayer1, 450, 0, true);
     float at = y + 100 + h + 22;
