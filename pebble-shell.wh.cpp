@@ -2749,15 +2749,16 @@ inline bool Allowed() {
     return yes;
 }
 // The desktop or a display, one eighth of its size and blurred. BLUR BEGIN
-inline std::vector<uint32_t> Blurred(const uint32_t* px,int w,int h,int& W,int& H) {
-    constexpr int n=8;
+// quarter: the picture has a quarter of the size already.
+inline std::vector<uint32_t> Blurred(const uint32_t* px,int w,int h,int& W,int& H,bool quarter=false) {
+    const int n=quarter?2:8,every=quarter?1:2;
     W=(w+n-1)/n;
     H=(h+n-1)/n;
     std::vector<uint32_t> out(size_t(W)*H);
     std::vector<float> now(size_t(W)*H*3),next(now.size());
     for (int y=0;y<H;y++) for (int x=0;x<W;x++) {
         int sum[3]{},count=0;
-        for (int v=y*n;v<std::min(h,y*n+n);v+=2) for (int u=x*n;u<std::min(w,x*n+n);u+=2) {
+        for (int v=y*n;v<std::min(h,y*n+n);v+=every) for (int u=x*n;u<std::min(w,x*n+n);u+=every) {
             const uint32_t c=px[size_t(v)*w+u];
             for (int s=0;s<3;s++) sum[s]+=c>>(s*8)&255;
             count++;
@@ -2790,13 +2791,15 @@ inline std::vector<uint32_t> Blurred(const uint32_t* px,int w,int h,int& W,int& 
     return out;
 }
 // BLUR END
+// One light pass over a picture.
+inline std::vector<uint32_t> Light(const std::vector<uint32_t>& small, int W, int H);
 // A quarter of the size, one light pass over it.
 inline std::vector<uint32_t> Quarter(const uint32_t* px, int w, int h, int& W, int& H) {
     constexpr int n = 4;
     W = (w + n - 1) / n;
     H = (h + n - 1) / n;
     // Two sums at once in one number: the display is looked at while somebody waits for a panel.
-    std::vector<uint32_t> small(size_t(W) * H), out(small.size());
+    std::vector<uint32_t> small(size_t(W) * H);
     for (int y = 0; y < H; y++) {
         const uint32_t *a = px + size_t(std::min(h - 1, y * n + 1)) * w, *b = px + size_t(std::min(h - 1, y * n + 3)) * w;
         for (int x = 0; x < W; x++) {
@@ -2806,6 +2809,10 @@ inline std::vector<uint32_t> Quarter(const uint32_t* px, int w, int h, int& W, i
             small[size_t(y) * W + x] = (rb >> 2 & 0xff00ff) | (g >> 2 & 0xff00);
         }
     }
+    return Light(small, W, H);
+}
+inline std::vector<uint32_t> Light(const std::vector<uint32_t>& small, int W, int H) {
+    std::vector<uint32_t> out(small.size());
     for (int y = 0; y < H; y++) {
         const uint32_t* rows[3] = {&small[size_t(std::max(0, y - 1)) * W], &small[size_t(y) * W], &small[size_t(std::min(H - 1, y + 1)) * W]};
         for (int x = 0; x < W; x++) {
@@ -2859,6 +2866,92 @@ inline Painter FindPainter() {
     for (HWND h=nullptr;(h=FindWindowExW(nullptr,h,L"WorkerW",nullptr));)
         if (IsWindowVisible(h) && GetWindowThreadProcessId(h,&pid) && pid==shell) if (const size_t sign=PaintedIn(h)) return {h,sign};
     return p;
+}
+// What a window shows, by asking Windows to print it. In the full size of the desktop this stops every display for three frames.
+inline bool Print(HWND h, int w, int height, std::vector<uint32_t>& px) {
+    DWORD_PTR answer{};
+    if (w < 1 || height < 1 || w > 16384 || height > 16384 || !SendMessageTimeoutW(h, WM_NULL, 0, 0, SMTO_ABORTIFHUNG, 500, &answer)) return false;
+    HDC screen = GetDC(nullptr), dc = CreateCompatibleDC(screen);
+    BITMAPINFO info{};
+    info.bmiHeader = {sizeof(BITMAPINFOHEADER), w, -height, 1, 32, BI_RGB};
+    uint32_t* bits = nullptr;
+    bool ok = false;
+    if (HBITMAP bmp = CreateDIBSection(dc, &info, DIB_RGB_COLORS, (void**)&bits, nullptr, 0)) {
+        auto old = SelectObject(dc, bmp);
+        ok = PrintWindow(h, dc, 2) != FALSE;
+        GdiFlush();
+        if (ok) px.assign(bits, bits + size_t(w) * height);
+        SelectObject(dc, old);
+        DeleteObject(bmp);
+    }
+    DeleteDC(dc);
+    ReleaseDC(nullptr, screen);
+    return ok;
+}
+// A part of what the desktop's window shows (from its own corner), made smaller by Windows on the graphics card. It goes by way of
+// a window far beside the displays that is there for some frames only: nobody sees it, it never has the focus and is no program's
+// window for Alt+Tab or the window manager. Costs a tenth of printing the desktop itself.
+inline bool Glimpse(HWND source, const RECT& part, int w, int h, std::vector<uint32_t>& px) {
+    if (w < 1 || h < 1) return false;
+    // Its ground is a color of its own: where Windows makes no such picture (a remote or a hidden desktop) only that is seen.
+    // Nothing of the class lies in this module, so it may stay when the module goes.
+    constexpr COLORREF kNothing = RGB(255, 0, 254);
+    constexpr wchar_t kClass[] = L"PebbleGlimpse";
+    static const ATOM known = [&] {
+        WNDCLASSW c{};
+        c.lpfnWndProc = DefWindowProcW;
+        c.hInstance = GetModuleHandleW(nullptr);
+        c.hbrBackground = CreateSolidBrush(kNothing);
+        c.lpszClassName = kClass;
+        const ATOM a = RegisterClassW(&c);
+        if (!a) DeleteObject(c.hbrBackground);  // there from the time before an update
+        return a;
+    }();
+    (void)known;
+    HWND own = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT | WS_EX_LAYERED, kClass, L"", WS_POPUP | WS_DISABLED, -32000, -32000, w, h, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+    if (!own) return false;
+    const BOOL still = TRUE;
+    DwmSetWindowAttribute(own, DWMWA_TRANSITIONS_FORCEDISABLED, &still, sizeof(still));
+    SetLayeredWindowAttributes(own, 0, 255, LWA_ALPHA);
+    ShowWindow(own, SW_SHOWNOACTIVATE);
+    UpdateWindow(own);
+    HTHUMBNAIL thumb = nullptr;
+    bool ok = false;
+    if (SUCCEEDED(DwmRegisterThumbnail(own, source, &thumb))) {
+        DWM_THUMBNAIL_PROPERTIES p{};
+        p.dwFlags = DWM_TNP_RECTDESTINATION | DWM_TNP_RECTSOURCE | DWM_TNP_VISIBLE | DWM_TNP_OPACITY;
+        p.rcDestination = {0, 0, w, h};
+        p.rcSource = part;
+        p.fVisible = TRUE;
+        p.opacity = 255;
+        if (SUCCEEDED(DwmUpdateThumbnailProperties(thumb, &p)))
+            for (int i = 0; i < 6 && !ok; i++) {
+                for (int k = 0; k < (i ? 2 : 3); k++) { DwmFlush(); Sleep(1); }
+                if (!Print(own, w, h, px)) continue;
+                auto all = [&](uint32_t c) { return std::all_of(px.begin(), px.end(), [&](uint32_t v) { return (v & 0xffffff) == c; }); };
+                ok = !all(0xff00fe) && (i > 2 || !all(0));  // a black desktop is one too, but not at the first look
+            }
+        DwmUnregisterThumbnail(thumb);
+    }
+    DestroyWindow(own);
+    // Along its edge the picture is mixed with what is below it: there the dots beside it are taken.
+    if (ok && w > 2 && h > 2) {
+        for (int y = 0; y < h; y++) {
+            uint32_t* row = &px[size_t(y) * w];
+            row[0] = row[1];
+            row[w - 1] = row[w - 2];
+        }
+        memcpy(&px[0], &px[w], size_t(w) * 4);
+        memcpy(&px[size_t(h - 1) * w], &px[size_t(h - 2) * w], size_t(w) * 4);
+    }
+    return ok;
+}
+// The same but for a little noise.
+inline bool Alike(const std::vector<uint32_t>& a, const std::vector<uint32_t>& b) {
+    if (a.size() != b.size()) return false;
+    for (size_t i = 0; i < a.size(); i++)
+        if (a[i] != b[i]) for (int s = 0; s < 24; s += 8) if (std::abs(int(a[i] >> s & 255) - int(b[i] >> s & 255)) > 2) return false;
+    return true;
 }
 inline void Tell(Picture&& p) {
     { std::lock_guard g(lock); desk = std::move(p); version++; }
@@ -20682,62 +20775,19 @@ WallSeed came;          // from the worker
 int cameHow = 0;        // 0 nothing could be seen, 1 a color, 2 later, a game is in front
 std::atomic<bool> busy{false};
 constexpr int kW = 192, kH = 108;
-// Every so many dots of a part of what a window shows.
-bool Print(HWND h, int w, int height, const RECT& part, std::vector<uint32_t>& small) {
-    DWORD_PTR answer{};
-    if (w < 1 || height < 1 || w > 16384 || height > 16384 || !SendMessageTimeoutW(h, WM_NULL, 0, 0, SMTO_ABORTIFHUNG, 500, &answer)) return false;
-    HDC screen = GetDC(nullptr), dc = CreateCompatibleDC(screen);
-    BITMAPINFO info{};
-    info.bmiHeader = {sizeof(BITMAPINFOHEADER), w, -height, 1, 32, BI_RGB};
-    uint32_t* px = nullptr;
-    bool ok = false;
-    if (HBITMAP bmp = CreateDIBSection(dc, &info, DIB_RGB_COLORS, (void**)&px, nullptr, 0)) {
-        auto old = SelectObject(dc, bmp);
-        ok = PrintWindow(h, dc, 2) != FALSE;
-        GdiFlush();
-        if (ok) {
-            small.resize(kW * kH);
-            const int pw = part.right - part.left, ph = part.bottom - part.top;
-            for (int y = 0; y < kH; y++) for (int x = 0; x < kW; x++)
-                small[y * kW + x] = px[size_t(part.top + (y * 2 + 1) * ph / (2 * kH)) * w + part.left + (x * 2 + 1) * pw / (2 * kW)];
-            ok = std::any_of(small.begin(), small.end(), [](uint32_t c) { return c & 0xffffff; });  // all black: it was not there yet
-        }
-        SelectObject(dc, old);
-        DeleteObject(bmp);
-    }
-    DeleteDC(dc);
-    ReleaseDC(nullptr, screen);
-    return ok;
-}
-// A small picture of what the desktop's window shows on the main display. Windows makes it small on the graphics card, for a window
-// far beside the displays that is there for a moment: to print the desktop in its full size stops every display for three
-// frames. That is only done for the first look, if this way shows nothing.
+// A small picture of what the desktop's window shows on the main display.
 bool Shown(HWND desk, const RECT& main, bool first, std::vector<uint32_t>& small) {
     RECT r{}, in{};
     if (!GetWindowRect(desk, &r) || !IntersectRect(&in, &r, &main)) return false;
     OffsetRect(&in, -r.left, -r.top);
-    bool ok = false;
-    if (HWND h = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT | WS_EX_LAYERED, L"Static", L"", WS_POPUP | WS_DISABLED, -32000, -32000, kW, kH, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr)) {
-        HTHUMBNAIL thumb = nullptr;
-        SetLayeredWindowAttributes(h, 0, 255, LWA_ALPHA);
-        ShowWindow(h, SW_SHOWNOACTIVATE);
-        if (SUCCEEDED(DwmRegisterThumbnail(h, desk, &thumb))) {
-            DWM_THUMBNAIL_PROPERTIES p{};
-            p.dwFlags = DWM_TNP_RECTDESTINATION | DWM_TNP_RECTSOURCE | DWM_TNP_VISIBLE | DWM_TNP_OPACITY;
-            p.rcDestination = {0, 0, kW, kH};
-            p.rcSource = in;
-            p.fVisible = TRUE;
-            p.opacity = 255;
-            if (SUCCEEDED(DwmUpdateThumbnailProperties(thumb, &p))) {
-                for (const auto end = GetTickCount64() + 120; GetTickCount64() < end; Sleep(10))
-                    for (MSG m; PeekMessageW(&m, h, 0, 0, PM_REMOVE);) DispatchMessageW(&m);
-                ok = Print(h, kW, kH, {0, 0, kW, kH}, small);
-            }
-            DwmUnregisterThumbnail(thumb);
-        }
-        DestroyWindow(h);
-    }
-    return ok || (first && Print(desk, r.right - r.left, r.bottom - r.top, in, small));
+    if (PebbleBehind::Glimpse(desk, in, kW, kH, small)) return true;
+    std::vector<uint32_t> all;
+    const int w = r.right - r.left, pw = in.right - in.left, ph = in.bottom - in.top;
+    if (!first || !PebbleBehind::Print(desk, w, r.bottom - r.top, all)) return false;
+    small.resize(kW * kH);
+    for (int y = 0; y < kH; y++) for (int x = 0; x < kW; x++)
+        small[y * kW + x] = all[size_t(in.top + (y * 2 + 1) * ph / (2 * kH)) * w + in.left + (x * 2 + 1) * pw / (2 * kW)];
+    return true;
 }
 void Look(Ask a) {
     int how = 0;
@@ -43216,7 +43266,7 @@ struct DeskPicture {
     std::vector<uint32_t> fresh;  // from the thread, not on the display yet
     int w=0,h=0;
     RECT at{};
-    std::atomic<bool> busy{false},moves{false};
+    std::atomic<bool> busy{false},moves{false},whole{false};  // whole: if the small way fails, the whole desktop may be printed
     std::vector<uint32_t> last;   // the thread's
     std::vector<uint32_t> clear;  // the larger one, for glass
     int cw=0,ch=0;
@@ -43227,6 +43277,7 @@ struct DeskPicture {
     ULONGLONG taken=0,looked=0;
     size_t painted=0;            // see Painter
     int another=0;               // see PebbleBehind::another
+    HWND toldTo=nullptr;         // the shell's window that has got the picture for glass
     int again=0;                 // times it is to be taken once more: whoever paints may be late
     std::vector<uint32_t> shown,from,to;  // from one picture to the next without a jump
     double fadeFrom=0;
@@ -43239,39 +43290,30 @@ struct DeskPicture {
         auto& me=*(DeskPicture*)p;
         const HWND h=me.desk;
         RECT r{};
-        DWORD_PTR answer{};
-        if (GetWindowRect(h,&r) && RW(r)>0 && RH(r)>0 && RW(r)<=16384 && RH(r)<=16384 && SendMessageTimeoutW(h,WM_NULL,0,0,SMTO_ABORTIFHUNG,500,&answer)) {
-            HDC screen=GetDC(nullptr),dc=screen?CreateCompatibleDC(screen):nullptr;
-            BITMAPINFO info{};
-            info.bmiHeader={sizeof(BITMAPINFOHEADER),RW(r),-RH(r),1,32,BI_RGB};
-            uint32_t* px=nullptr;
-            HBITMAP bmp=dc?CreateDIBSection(dc,&info,DIB_RGB_COLORS,(void**)&px,nullptr,0):nullptr;
-            if (bmp) {
-                auto old=SelectObject(dc,bmp);
-                const bool ok=PrintWindow(h,dc,2)!=FALSE;
-                GdiFlush();
-                SelectObject(dc,old);
-                if (ok) {
-                    int w=0,k=0;
-                    auto small=Blurred(px,RW(r),RH(r),w,k);
-                    me.moves=small!=me.last;
-                    me.last=small;
-                    int cw=0,ch=0;
-                    std::vector<uint32_t> clear;
-                    if (PebbleBehind::asks.load()) clear=PebbleBehind::Quarter(px,RW(r),RH(r),cw,ch);
-                    std::lock_guard g(me.lock);
-                    me.clear=std::move(clear);
-                    me.cw=cw;
-                    me.ch=ch;
-                    me.fresh=std::move(small);
-                    me.w=w;
-                    me.h=k;
-                    me.at=r;
-                }
-                DeleteObject(bmp);
+        if (GetWindowRect(h,&r) && RW(r)>0 && RH(r)>0 && RW(r)<=16384 && RH(r)<=16384) {
+            // A quarter of the size is what glass needs, and enough for the blur. Dots beside the edge are cut off by Windows.
+            int cw=(RW(r)+3)/4,ch=(RH(r)+3)/4,w=0,k=0;
+            const bool glass=PebbleBehind::asks.load()!=nullptr;
+            std::vector<uint32_t> px,small,clear;
+            if (PebbleBehind::Glimpse(h,{0,0,RW(r),RH(r)},cw,ch,px)) {
+                small=Blurred(px.data(),cw,ch,w,k,true);
+                if (glass) clear=PebbleBehind::Light(px,cw,ch);
+            } else if (me.whole && PebbleBehind::Print(h,RW(r),RH(r),px)) {
+                small=Blurred(px.data(),RW(r),RH(r),w,k);
+                if (glass) clear=PebbleBehind::Quarter(px.data(),RW(r),RH(r),cw,ch);
             }
-            if (dc) DeleteDC(dc);
-            if (screen) ReleaseDC(nullptr,screen);
+            if (!small.empty()) {
+                me.moves=!PebbleBehind::Alike(small,me.last);
+                me.last=small;
+                std::lock_guard g(me.lock);
+                me.clear=std::move(clear);
+                me.cw=me.clear.empty()?0:cw;
+                me.ch=me.clear.empty()?0:ch;
+                me.fresh=std::move(small);
+                me.w=w;
+                me.h=k;
+                me.at=r;
+            }
         }
         me.busy=false;
         return 0;
@@ -43302,6 +43344,7 @@ struct DeskPicture {
             // Every time costs the display a few frames, so not more often than it is worth.
             const ULONGLONG wait=!surface || again?3000u:who.sign?(moves?kMovingMs:kPaintedMs):600000u;
             if (h && (other || !taken || now-taken>wait) && (!surface || Calm(now,other || again))) {
+                whole=other || !surface || again;  // not when it is only looked at now and then
                 if (again && !other) again--;
                 painted=who.sign;
                 Close(INFINITE);  // it has ended
@@ -43332,7 +43375,11 @@ struct DeskPicture {
             }
         }
         if (!px.empty() && surface && size.cx==W && size.cy==H && shown.size()==px.size() && EqualRect(&r,&area) && !S.noMotion) {
-            if (px==shown) { fadeFrom=0; return; }
+            if (PebbleBehind::Alike(px,shown)) {
+                fadeFrom=0;
+                if (const HWND asks=PebbleBehind::asks; asks && asks!=toldTo) Share(true);  // the bar has only just become glass
+                return;
+            }
             from=shown;
             to=std::move(px);
             fadeFrom=FrameNow();
@@ -43374,7 +43421,10 @@ struct DeskPicture {
     // For the bar when it is made of glass. While one picture goes over to the next every third step will do.
     void Share(bool now) {
         static int step=0;
-        if (!PebbleBehind::asks.load() || shown.empty() || (!now && fadeFrom && ++step%3)) return;
+        const HWND asks=PebbleBehind::asks;
+        if (!asks) toldTo=nullptr;
+        if (!asks || shown.empty() || (!now && fadeFrom && ++step%3)) return;
+        toldTo=asks;
         PebbleBehind::Picture p;
         p.soft=shown;
         p.w=size.cx;
