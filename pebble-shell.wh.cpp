@@ -19896,13 +19896,17 @@ struct Circles {
         wc.hInstance = own;
         wc.lpszClassName = kName;
         RegisterClassW(&wc);
+        // Where the icons are beside the stage (24H2 and later), the circle goes between the two and not into the stage: what Windows
+        // draws there while it changes the wallpaper can lie above everything that is inside, and it still has the old one in it.
+        const HWND desk = GetAncestor(p->stage, GA_PARENT), icons = desk && desk != GetDesktopWindow() ? FindWindowExW(desk, nullptr, L"SHELLDLL_DefView", nullptr) : nullptr;
+        const HWND in = icons ? desk : p->stage;
         for (auto& r : p->at) {
             POINT to{r.left, r.top};
-            MapWindowPoints(nullptr, p->stage, &to, 1);
+            MapWindowPoints(nullptr, in, &to, 1);
             // Transparent for the painting of others: else Explorer would leave out what is below, and there the old wallpaper would come
             // to light again when the window goes. Without a picture nothing of it is seen.
-            HWND h = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_NOPARENTNOTIFY | WS_EX_NOREDIRECTIONBITMAP | WS_EX_TRANSPARENT, kName, L"", WS_CHILD, to.x, to.y, RW(r), RH(r), p->stage, nullptr, own, nullptr);
-            if (h) ShowWindow(h, SW_SHOWNOACTIVATE);
+            HWND h = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_NOPARENTNOTIFY | WS_EX_NOREDIRECTIONBITMAP | WS_EX_TRANSPARENT, kName, L"", WS_CHILD, to.x, to.y, RW(r), RH(r), in, nullptr, own, nullptr);
+            if (h) SetWindowPos(h, icons ? icons : HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
             p->windows.push_back(h);
         }
         SetEvent(p->opened);
