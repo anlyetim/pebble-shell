@@ -49,7 +49,7 @@ Pebble draws its own wallpapers. They take the colors of your theme and are made
 | <img src="preview/wallpaper-settings.webp" alt="Settings: ten designs or your own picture (Waves, Ocean)"><br>Settings: ten designs or your own picture (Waves, Ocean) | <img src="preview/wallpaper-dunes-orchid.webp" alt="Dunes, Orchid"><br>Dunes, Orchid |
 | <img src="preview/wallpaper-mountains-rose-light.webp" alt="Mountains, Rose light"><br>Mountains, Rose light | <img src="preview/wallpaper-paint-teal.webp" alt="Paint, Teal"><br>Paint, Teal |
 
-They are off until you choose one in **Settings > Wallpaper**. Turn them off, and the wallpaper you had comes back. Wallpaper Engine and similar programs come first.
+They are off until you choose one in **Settings > Wallpaper**. Turn them off, and the wallpaper you had comes back. Wallpaper Engine and similar programs come first.<br>Without the shell: [48 of them as 8K pictures](wallpapers) for 16:9, 21:9, 32:9 and upright displays.
 
 <br>
 
