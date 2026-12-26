@@ -3221,6 +3221,13 @@ void SetOverride(const wchar_t* name, const std::wstring& value, bool isInt) {
     SaveOverrides();
 }
 
+void DropOverride(const wchar_t* name) {
+    std::lock_guard lock(overrideLock);
+    LoadOverrides();
+    tileCache.erase(name);
+    if (g_overrides.erase(name)) SaveOverrides();
+}
+
 // "10". Up to v1.0.1r5 it was "pct10", or "off".
 int DimOf(const std::wstring& s) {
     const size_t at = s.find_first_of(L"0123456789");
@@ -4238,6 +4245,9 @@ A dock at the bottom, windows where you put them|Ein Dock unten, Fenster bleiben
 A taskbar at the bottom, windows where you put them|Eine Taskleiste unten, Fenster bleiben, wo du sie hinstellst|Une barre des tâches en bas, les fenêtres où vous les mettez|Altta görev çubuğu, pencereler bıraktığın yerde|底部是任务栏，窗口留在你放的位置|下にタスクバー、ウィンドウは置いた場所に|아래에 작업 표시줄, 창은 놓은 자리에|Una barra de tareas abajo, las ventanas donde las pongas|Una barra delle applicazioni in basso, finestre dove le metti|Панель задач внизу, окна там, где вы их оставили|नीचे टास्कबार, विंडो जहाँ आप रखें|Uma barra de tarefas embaixo, janelas onde você as põe
 Like Hyprland|Wie Hyprland|Comme Hyprland|Hyprland gibi|像 Hyprland|Hyprland のように|Hyprland처럼|Como Hyprland|Come Hyprland|Как Hyprland|Hyprland जैसा|Como o Hyprland
 Windows side by side, a bar of pills at the top|Fenster nebeneinander, oben eine Leiste aus Pillen|Fenêtres côte à côte, une barre de pastilles en haut|Pencereler yan yana, üstte parçalı bir çubuk|窗口并排，顶部是胶囊栏|ウィンドウを並べ、上にピル型のバー|창을 나란히, 위에는 알약 모양 바|Ventanas lado a lado, una barra de píldoras arriba|Finestre affiancate, una barra di pillole in alto|Окна рядом, сверху панель из капсул|विंडो साथ-साथ, ऊपर गोलियों वाला बार|Janelas lado a lado, uma barra de pílulas em cima
+Ready looks|Fertige Looks|Styles prêts à l'emploi|Hazır görünümler|预设外观|用意された見た目|준비된 모습|Aspectos listos|Aspetti pronti|Готовые виды|तैयार रूप|Visuais prontos
+One click sets the bar, the windows and what belongs to them. Each part can be changed afterwards.|Ein Klick stellt Leiste, Fenster und Zubehör ein. Danach lässt sich alles einzeln ändern.|Un clic règle la barre, les fenêtres et ce qui va avec. Tout peut être modifié ensuite.|Tek tık çubuğu, pencereleri ve bunlara ait ayarları kurar. Sonra her parçasını değiştirebilirsin.|单击一次即可设置任务栏、窗口及相关内容。之后每个部分都可以更改。|1回のクリックでバーやウィンドウなどをまとめて設定します。後からそれぞれ変更できます。|한 번 클릭하면 바와 창, 관련 항목이 설정됩니다. 이후 각 부분을 바꿀 수 있습니다.|Un clic ajusta la barra, las ventanas y lo que les corresponde. Después se puede cambiar cada parte.|Un clic imposta la barra, le finestre e ciò che ne fa parte. Poi puoi cambiare ogni parte.|Один щелчок настраивает панель, окна и всё, что к ним относится. Потом можно изменить любую часть.|एक क्लिक से बार, विंडो और उनसे जुड़ी चीज़ें सेट हो जाती हैं। बाद में हर हिस्सा बदला जा सकता है।|Um clique define a barra, as janelas e o que faz parte delas. Depois dá para mudar cada parte.
+It takes back everything the look has set. What you changed besides stays.|Das nimmt alles zurück, was der Look eingestellt hat. Was du sonst geändert hast, bleibt.|Cela annule tout ce que le style a réglé. Vos autres changements restent.|Görünümün kurduğu her şeyi geri alır. Bunun dışında değiştirdiklerin kalır.|会撤销该外观设置的所有内容。您另外更改的内容会保留。|この見た目が設定したものをすべて元に戻します。それ以外の変更は残ります。|이 모습이 설정한 것을 모두 되돌립니다. 그 밖에 바꾼 것은 유지됩니다.|Deshace todo lo que ajustó el aspecto. Lo demás que cambiaste se queda.|Annulla tutto ciò che l'aspetto ha impostato. Il resto che hai cambiato rimane.|Отменяет всё, что настроил этот вид. Остальные ваши изменения останутся.|इस रूप ने जो भी सेट किया, वह सब वापस हो जाता है। बाकी जो आपने बदला, वह रहता है।|Desfaz tudo o que o visual definiu. O que mais você mudou fica.
 Back to how it was|Zurück zum vorigen Zustand|Revenir à l'état d'avant|Önceki hâline döndür|恢复原样|元に戻す|이전으로 되돌리기|Volver a como estaba|Torna a com'era|Вернуть как было|पहले जैसा करें|Voltar a como era
 How should it feel? You can change every part of it later.|Wie soll es sich anfühlen? Du kannst später alles ändern.|Quelle ambiance ? Tout peut être changé plus tard.|Nasıl hissettirsin? Hepsini sonra değiştirebilirsin.|想要怎样的感觉？之后都可以更改。|どんな使い心地にしますか？後で変更できます。|어떤 느낌이 좋을까요? 나중에 모두 바꿀 수 있습니다.|¿Cómo quieres que se sienta? Podrás cambiarlo todo después.|Che aspetto deve avere? Potrai cambiare tutto dopo.|Каким он должен быть? Всё можно изменить позже.|कैसा लगे? बाद में सब बदल सकते हैं।|Como deve ser? Você pode mudar tudo depois.
 Continue|Weiter|Continuer|Devam et|继续|続ける|계속|Continuar|Continua|Продолжить|जारी रखें|Continuar
@@ -27044,6 +27054,9 @@ const std::vector<CPage>& Pages() {
                 {L"theme", CT::Chips, L"Dark or light", nullptr, {{L"dark", L"Dark"}, {L"light", L"Light"}}},
                 {L"opt:theme", CT::Custom, L"Dark theme by the clock", ic::dark_mode},
             }},
+            {L"Ready looks", ic::dashboard, {
+                {L"looks", CT::Custom, L"Like a Mac, Windows or Hyprland", ic::dashboard},
+            }},
             {L"Font and icons", ic::edit, {
                 {L"iconStyle", CT::Chips, L"Icons", nullptr, {{L"rounded", L"Rounded"}, {L"roundedFilled", L"Rounded, filled"}, {L"ionicons", L"Ionicons"}, {L"ioniconsFilled", L"Ionicons, filled"}, {L"phosphor", L"Phosphor"}, {L"phosphorFilled", L"Phosphor, filled"}, {L"fluent", L"Fluent"}, {L"fluentFilled", L"Fluent, filled"}, {L"sharp", L"Sharp"}, {L"sharpFilled", L"Sharp, filled"}, {L"tabler", L"Tabler"}, {L"tablerFilled", L"Tabler, filled"}, {L"pixel", L"Pixel"}}},
                 {L"fontFamily", CT::Text, L"Font", nullptr},
@@ -27527,7 +27540,7 @@ const std::vector<CPage>& SimplePages() {
     static const auto pages = [] {
         auto few = Pages();
         static const std::set<std::wstring_view> keep = {
-            L"palette", L"theme", L"iconStyle", L"language", L"wallpaper", L"barEdge", L"autoHideBar", L"barStyle", L"bar:order", L"timeFormat", L"dateFormat",
+            L"palette", L"theme", L"looks", L"iconStyle", L"language", L"wallpaper", L"barEdge", L"autoHideBar", L"barStyle", L"bar:order", L"timeFormat", L"dateFormat",
             L"windowMode", L"innerGap", L"outerGap", L"focusBorders", L"replaceStart", L"splitSearch", L"winKeyOpens", L"notificationCorner", L"about", L"backup"
         };
         for (auto& page : few) {
@@ -27639,7 +27652,6 @@ void CommitEdit() {
 int layoutDrag=-1;
 void FinishWelcome() {
     SS.welcome = false;
-    Wh_DeleteValue(L"lookUndo");  // from here on the settings change it
     PostMessageW(g_msgWnd, WM_SAVE_PREFERENCES, 1, 0);
 }
 void LeaveAppKeys();
@@ -29858,6 +29870,7 @@ void TransferProfile(bool save){
                     Tr(L"Apply this profile to Pebble Shell? Included settings will replace your current preferences."),
                     Tr(L"Import settings"),MB_ICONQUESTION|MB_YESNO|MB_DEFBUTTON2)!=IDYES)return;
                     ok=ImportProfile(bytes,true);
+                    if(ok)Wh_DeleteValue(L"lookUndo");  // all of it is new now: a way back from an earlier look would undo half of that
                 }
             }
         }
@@ -29889,7 +29902,7 @@ Col SchemeColor(const std::wstring& id){
     for(auto& p:kPresets)if(id==p.id)seed=p.seed;
     return known[id]=MakeScheme(Hex(seed),L"tonalSpot",true,false).primary;
 }
-// ---- three ways to begin, only on the first start: like a Mac, like Windows, like Hyprland. Each only sets what the settings have anyway.
+// ---- three ways to begin, on the first start and in Settings > Appearance: like a Mac, like Windows, like Hyprland. Each only sets what the settings have anyway.
 struct StartLook {
     const wchar_t *id, *name, *says, *order;
     std::vector<std::pair<const wchar_t*, const wchar_t*>> set;
@@ -29927,9 +29940,11 @@ void SetByKey(const std::wstring& key, const std::wstring& value) {
     const CItem* it = FindItem(key);
     SetOverride(key.c_str(), value, it ? StoredAsNumber(*it) : true);
 }
-constexpr wchar_t kLookUndo[] = L"lookUndo";  // how it was without any of them, while the first start is on the screen
+// How it was before the first of them, one line for each thing they have changed. It stays until the way back is taken, also over a
+// restart. Whatever else is changed meanwhile is not in it and stays when somebody goes back.
+constexpr wchar_t kLookUndo[] = L"lookUndo";
 std::wstring LookUndo() {
-    wchar_t buf[2048]{};
+    wchar_t buf[4096]{};
     return Wh_GetStringValue(kLookUndo, buf, ARRAYSIZE(buf)) ? buf : L"";
 }
 void UndoLook();
@@ -29942,7 +29957,9 @@ void UseLook(const StartLook& l) {
     std::vector<std::pair<std::wstring, std::wstring>> change;
     for (auto& [key, value] : l.set)
         if (const std::wstring was = CurrentValue(key); was != value) {
-            undo += std::wstring(L"\n") + key + L"=" + was;
+            const CItem* it = FindItem(key);
+            std::wstring own;  // without a value of its own it gets none back, only the one from Windhawk counts again
+            undo += (OverrideFor(key, it ? StoredAsNumber(*it) : true, own) ? L"\n" : L"\n~") + std::wstring(key) + L"=" + was;
             change.push_back({key, value});
         }
     Wh_SetStringValue(kLookUndo, undo.c_str());
@@ -29962,7 +29979,10 @@ void UndoLook() {
         const std::wstring part = undo.substr(at, end - at);
         if (line == 0) ReadOrder(part, barOrder);
         else if (line == 1) BitsOf(part, int(BCount), barHidden);
-        else if (const size_t is = part.find(L'='); is != part.npos) SetByKey(part.substr(0, is), part.substr(is + 1));
+        else if (const size_t is = part.find(L'='); is != part.npos) {
+            if (part[0] == L'~') DropOverride(part.substr(1, is - 1).c_str());
+            else SetByKey(part.substr(0, is), part.substr(is + 1));
+        }
     }
     Wh_DeleteValue(kLookUndo);
     BarChanged();
@@ -30023,6 +30043,22 @@ float DrawStartLooks(float x, float y, float w, const D2D1_RECT_F& panel) {
     if (taken >= 0 && taken == chosen) UndoLook();
     else if (taken >= 0) UseLook(all[taken]);
     return grid.height;
+}
+float DrawLookChoice(float x, float y, float w, const D2D1_RECT_F& panel) {  // in the settings
+    const float start = y;
+    Text(L"One click sets the bar, the windows and what belongs to them. Each part can be changed afterwards.", R(x, y, w, 40), 13, T.subtext, 450, 0, true);
+    y += 44;
+    y += DrawStartLooks(x, y, w, panel) + 12;
+    if (!LookUndo().empty()) {
+        const float wide = std::min(w, TextW(L"Back to how it was", 14, 600) + 48);
+        const auto back = R(x, y, wide, 40);
+        if (Button(back, 20, T.primary, T.onPrimary)) { UndoLook(); g_frameWanted = true; }
+        Text(L"Back to how it was", back, 14, T.onPrimary, 600, 1);
+        y += 46;
+        Text(L"It takes back everything the look has set. What you changed besides stays.", R(x, y, w, 36), 12, T.subtext, 450, 0, true);
+        y += 38;
+    }
+    return y - start;
 }
 void DrawFirstStep(float W, float H) {
     const bool roomy = H >= 560;
@@ -30400,6 +30436,7 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"transparentBlur", L"bulanık blur saydam şeffaf transparan arka plan"},
         {L"dimInactive", L"karart karartma dim koyu odak aktif inactive"},
         {L"opt:theme", L"koyu tema saat plan schedule otomatik"},
+        {L"looks", L"mac windows hyprland görünüm hazır geri dön look dock"},
         {L"barEdge", L"çubuk konum yer üst alt sol sağ position topbar"},
         {L"autoHideBar", L"çubuk gizle otomatik auto hide"},
         {L"revealParts", L"çubuk gizle bölüm reveal"},
@@ -31593,6 +31630,7 @@ float DrawItem(const CItem& it, float cx, float y, float cw, D2D1_RECT_F panel) 
     }
     if (key == L"ws:editor") return WorkspaceEditor(cx, y, cw, panel);
     if (key == L"ws:apps") return DrawAppHomes(cx, y, cw);
+    if (key == L"looks") return DrawLookChoice(cx, y, cw, panel);
     if (key == L"bar:order") return DrawBarEditor(cx, y, cw, panel);
     if (key == L"bar:pins") return DrawPinnedApps(cx, y, cw);
     if (key == L"backup") return ProfileEditor(cx, y, cw);
