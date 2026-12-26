@@ -4072,8 +4072,6 @@ Run window and emoji panel|Ausführen-Fenster und Emoji-Panel|Fenêtre Exécuter
 Keep awake and focus timer|Wachhalten und Fokus-Timer|Veille et minuteur|Uyanık tutma ve odak zamanlayıcısı|保持唤醒和专注计时器|スリープ防止と集中タイマー|절전 방지와 집중 타이머|Mantener activo y temporizador|Resta attivo e timer|Без сна и таймер|जगाए रखना और फ़ोकस टाइमर|Manter ativo e temporizador
 Show desktop|Desktop anzeigen|Afficher le bureau|Masaüstünü göster|显示桌面|デスクトップを表示|바탕 화면 보기|Mostrar escritorio|Mostra desktop|Показать рабочий стол|डेस्कटॉप दिखाएँ|Mostrar área de trabalho
 Show or hide|Zeigen, verbergen|Afficher, masquer|Göster, gizle|显示或隐藏|表示・非表示|표시, 숨기기|Mostrar, ocultar|Mostra, nascondi|Показать, скрыть|दिखाएँ, छिपाएँ|Mostrar, ocultar
-Bar and windows in one go|Leiste und Fenster auf einmal|Barre et fenêtres d'un coup|Çubuk ve pencereler tek seferde|一次设好栏和窗口|バーとウィンドウをまとめて|바와 창을 한 번에|Barra y ventanas de una vez|Barra e finestre in un colpo|Панель и окна сразу|बार और विंडो एक साथ|Barra e janelas de uma vez
-Like a Mac, Windows or Hyprland|Wie ein Mac, Windows oder Hyprland|Comme un Mac, Windows ou Hyprland|Mac, Windows ya da Hyprland gibi|像 Mac、Windows 或 Hyprland|Mac、Windows、Hyprland のように|Mac, Windows, Hyprland처럼|Como un Mac, Windows o Hyprland|Come un Mac, Windows o Hyprland|Как Mac, Windows или Hyprland|Mac, Windows या Hyprland जैसा|Como um Mac, Windows ou Hyprland
 My colors|Meine Farben|Mes couleurs|Renklerim|我的颜色|マイカラー|내 색상|Mis colores|I miei colori|Мои цвета|मेरे रंग|Minhas cores
 There is no room for another one|Für ein weiteres ist kein Platz|Il n'y a plus de place|Yeni bir tane için yer yok|没有空间再添加了|これ以上追加できません|더 추가할 수 없습니다|No hay sitio para otro|Non c'è posto per un altro|Больше нет места|और के लिए जगह नहीं है|Não há espaço para mais um
 This is how it looks|So sieht es aus|Voici le résultat|Böyle görünür|看起来是这样|こう見えます|이렇게 보입니다|Así se ve|Ecco come appare|Так это выглядит|ऐसा दिखता है|É assim que fica
@@ -26357,9 +26355,6 @@ const std::vector<CPage>& Pages() {
                 {L"theme", CT::Chips, L"Dark or light", nullptr, {{L"dark", L"Dark"}, {L"light", L"Light"}}},
                 {L"opt:theme", CT::Custom, L"Dark theme by the clock", ic::dark_mode},
             }},
-            {L"Bar and windows in one go", ic::dashboard, {
-                {L"look:cards", CT::Custom, L"Like a Mac, Windows or Hyprland", ic::dashboard},
-            }},
             {L"Font and icons", ic::edit, {
                 {L"iconStyle", CT::Chips, L"Icons", nullptr, {{L"rounded", L"Rounded"}, {L"roundedFilled", L"Rounded, filled"}, {L"ionicons", L"Ionicons"}, {L"ioniconsFilled", L"Ionicons, filled"}, {L"phosphor", L"Phosphor"}, {L"phosphorFilled", L"Phosphor, filled"}, {L"fluent", L"Fluent"}, {L"fluentFilled", L"Fluent, filled"}, {L"sharp", L"Sharp"}, {L"sharpFilled", L"Sharp, filled"}, {L"tabler", L"Tabler"}, {L"tablerFilled", L"Tabler, filled"}, {L"pixel", L"Pixel"}}},
                 {L"fontFamily", CT::Text, L"Font", nullptr},
@@ -26835,7 +26830,7 @@ const std::vector<CPage>& SimplePages() {
     static const auto pages = [] {
         auto few = Pages();
         static const std::set<std::wstring_view> keep = {
-            L"palette", L"theme", L"look:cards", L"iconStyle", L"language", L"wallpaper", L"barEdge", L"autoHideBar", L"barStyle", L"bar:order", L"timeFormat", L"dateFormat",
+            L"palette", L"theme", L"iconStyle", L"language", L"wallpaper", L"barEdge", L"autoHideBar", L"barStyle", L"bar:order", L"timeFormat", L"dateFormat",
             L"windowMode", L"innerGap", L"outerGap", L"focusBorders", L"replaceStart", L"splitSearch", L"winKeyOpens", L"notificationCorner", L"about", L"backup"
         };
         for (auto& page : few) {
@@ -26945,6 +26940,7 @@ void CommitEdit() {
 int layoutDrag=-1;
 void FinishWelcome() {
     SS.welcome = false;
+    Wh_DeleteValue(L"lookUndo");  // from here on the settings change it
     PostMessageW(g_msgWnd, WM_SAVE_PREFERENCES, 1, 0);
 }
 void LeaveAppKeys();
@@ -29188,7 +29184,7 @@ Col SchemeColor(const std::wstring& id){
     for(auto& p:kPresets)if(id==p.id)seed=p.seed;
     return known[id]=MakeScheme(Hex(seed),L"tonalSpot",true,false).primary;
 }
-// ---- three ways to begin: like a Mac, like Windows, like Hyprland. Each only sets what the settings have anyway.
+// ---- three ways to begin, only on the first start: like a Mac, like Windows, like Hyprland. Each only sets what the settings have anyway.
 struct StartLook {
     const wchar_t *id, *name, *says, *order;
     std::vector<std::pair<const wchar_t*, const wchar_t*>> set;
@@ -29226,15 +29222,17 @@ void SetByKey(const std::wstring& key, const std::wstring& value) {
     const CItem* it = FindItem(key);
     SetOverride(key.c_str(), value, it ? StoredAsNumber(*it) : true);
 }
-constexpr wchar_t kLookUndo[] = L"lookUndo";
+constexpr wchar_t kLookUndo[] = L"lookUndo";  // how it was without any of them, while the first start is on the screen
 std::wstring LookUndo() {
     wchar_t buf[2048]{};
     return Wh_GetStringValue(kLookUndo, buf, ARRAYSIZE(buf)) ? buf : L"";
 }
+void UndoLook();
 void UseLook(const StartLook& l) {
     BarOrder order;
     unsigned hidden = 0;
     if (!LookOrder(l, order, hidden) || LookIsOn(l)) return;
+    UndoLook();  // from one to the next nothing of the first stays
     std::wstring undo = EncodeOrder(barOrder) + L"\n" + BitText(barHidden);
     std::vector<std::pair<std::wstring, std::wstring>> change;
     for (auto& [key, value] : l.set)
@@ -29249,9 +29247,10 @@ void UseLook(const StartLook& l) {
     BarChanged();
     ApplyConfigChange();
 }
-// Everything the last look has changed is as it was before it.
+// Everything the look has changed is as it was without it.
 void UndoLook() {
     const std::wstring undo = LookUndo();
+    if (undo.empty()) return;
     int line = 0;
     for (size_t at = 0, end; at < undo.size(); at = end + 1, line++) {
         end = std::min(undo.find(L'\n', at), undo.size());
@@ -29318,18 +29317,6 @@ float DrawStartLooks(float x, float y, float w, const D2D1_RECT_F& panel) {
     if (taken >= 0) UseLook(all[taken]);
     return grid.height;
 }
-float DrawLookSetting(float x, float y, float w, const D2D1_RECT_F& panel) {
-    float h = DrawStartLooks(x, y, w, panel) + 4;
-    static ULONGLONG asked = 0;  // whether there is a way back, looked up now and then only
-    static bool back = false;
-    if (const auto now = GetTickCount64(); now - asked > 500) { asked = now; back = !LookUndo().empty(); }
-    if (back) {
-        ButtonRow row{x, y + h, w};
-        if (row.Show(ic::restart_alt, L"Back to how it was")) { UndoLook(); asked = 0; }
-        h += 44;
-    }
-    return h + 6;
-}
 void DrawFirstStep(float W, float H) {
     const bool roomy = H >= 560;
     const float w = std::min(660.f, W - 48), x = (W - w) / 2;
@@ -29341,7 +29328,12 @@ void DrawFirstStep(float W, float H) {
     y += 38;
     y += DrawStartLooks(x, y, w, R(0, 0, W, H)) + 18;
     const bool one = std::any_of(StartLooks().begin(), StartLooks().end(), LookIsOn);
-    const auto next = R(x + w / 2 - 150, y, 300, 46);
+    const auto next = one ? R(x + w / 2 + 5, y, 270, 46) : R(x + w / 2 - 150, y, 300, 46);
+    if (one) {
+        const auto back = R(x + w / 2 - 275, y, 270, 46);
+        if (Button(back, 23, T.secondaryContainer, T.onSecondaryContainer)) { UndoLook(); g_frameWanted = true; }
+        Text(L"Back to how it was", back, 15, T.onSecondaryContainer, 600, 1);
+    }
     if (Button(next, 23, one ? T.primary : T.secondaryContainer, one ? T.onPrimary : T.onSecondaryContainer)) { SS.firstStep = false; g_frameWanted = true; }
     Text(one ? L"Continue" : L"Continue without choosing", next, 15, one ? T.onPrimary : T.onSecondaryContainer, 600, 1);
 }
@@ -29675,7 +29667,6 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
     static const std::map<std::wstring_view, const wchar_t*> words = {
         {L"language", L"dil lisan language sprache langue idioma lingua язык 语言 言語 언어 भाषा"},
         {L"palette", L"renk tema scheme color katana kırmızı siyah red black kendi own create new yeni import export içe dışa aktar duvar kağıdı wallpaper engine"},
-        {L"look:cards", L"mac macos dock windows görev çubuğu hyprland görünüm başlangıç look preset style taskbar"},
         {L"wallpaper", L"duvar kağıdı kâğıdı arka plan masaüstü resim background desktop picture wallpaper"},
         {L"openApps", L"açık uygulamalar pencere görev çubuğu liste hepsi tüm taskbar window list running all"},
         {L"minimizedOn", L"küçültülmüş simge durumu ekran uygulama simgesi minimized apps monitor taskbar"},
@@ -30852,7 +30843,6 @@ float DrawItem(const CItem& it, float cx, float y, float cw, D2D1_RECT_F panel) 
         return h + 62;
     }
     if (key == L"palette") return DrawSchemes(it, cx, y, cw, panel);
-    if (key == L"look:cards") return DrawLookSetting(cx, y, cw, panel);
     if (key == L"fontFamily") return DrawFontRow(it, cx, y, cw, panel);
     if (key == L"timeFormat" || key == L"dateFormat") return DrawClockChoice(it, cx, y, cw, panel);
     if (key == L"iconStyle") return DrawIconPacks(it, cx, y, cw, panel);
