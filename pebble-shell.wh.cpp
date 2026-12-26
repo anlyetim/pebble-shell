@@ -47138,8 +47138,24 @@ void ExecCommandString(const std::wstring& s, Node* subj) {
 bool shellHideTray=false;
 struct Area { RECT rc{}, native{}, ours{}; };
 std::map<std::wstring,Area> areas;  // displays whose work area is ours for now
-int areaTries=0;
-ULONGLONG areaSince=0;
+struct AreaTries { int count=0; ULONGLONG since=0; };
+std::map<std::wstring,AreaTries> areaTries;  // for each display: a quarrel about one does not stop the others
+// The strip a hidden taskbar still keeps goes back to the windows, at whichever edge it is. Its size and that of the strip need not be
+// the same to the pixel: other scales and programs that change the taskbar make them differ. More than the taskbar takes is left
+// alone, that belongs to another program's bar.
+void GiveBack(RECT& work, const RECT& rc, const RECT& tray) {
+    if (IsRectEmpty(&tray)) return;
+    const int wide=RW(tray), high=RH(tray);
+    auto take=[](LONG& edge, LONG end, int size) {  // from where the work area ends to the end of the display
+        const int strip=std::abs(end-edge), most=size+std::max(4,size/6);
+        if (strip) edge=strip<=most?end:edge<end?edge+size:edge-size;
+    };
+    if (wide>=high) {
+        if (std::abs(tray.bottom-rc.bottom)<=std::abs(tray.top-rc.top)) { if (tray.bottom>=rc.bottom-4 && tray.top<rc.bottom+4) take(work.bottom,rc.bottom,high); }
+        else if (tray.top<=rc.top+4 && tray.bottom>rc.top-4) take(work.top,rc.top,high);
+    } else if (std::abs(tray.right-rc.right)<=std::abs(tray.left-rc.left)) { if (tray.right>=rc.right-4 && tray.left<rc.right+4) take(work.right,rc.right,wide); }
+    else if (tray.left<=rc.left+4 && tray.right>rc.left-4) take(work.left,rc.left,wide);
+}
 BOOL CALLBACK EnumMonProc(HMONITOR hm, HDC, LPRECT, LPARAM lp) {
     auto* out = reinterpret_cast<std::vector<Monitor>*>(lp);
     MONITORINFOEXW mi{};
@@ -47166,8 +47182,7 @@ BOOL CALLBACK EnumMonProc(HMONITOR hm, HDC, LPRECT, LPARAM lp) {
                 RECT r{};
                 if(IsWindowVisible(tray) || !GetWindowRect(tray,&r) ||
                     MonitorFromWindow(tray,MONITOR_DEFAULTTONULL)!=hm)continue;
-                if(r.top==m.work.bottom && r.bottom>=m.rc.bottom)m.work.bottom=m.rc.bottom;
-                if(r.bottom==m.work.top && r.top<=m.rc.top)m.work.top=m.rc.top;
+                GiveBack(m.work,m.rc,r);
             }
         }
         std::lock_guard lock(::insetLock);
@@ -47228,10 +47243,14 @@ void SyncAreas() {
         MONITORINFO mi{sizeof(mi)};
         if (IsRectEmpty(&want) || !GetMonitorInfoW(m->h,&mi) || EqualRect(&mi.rcWork,&want)) continue;
         // Something else may want its own area too: do not argue forever.
-        if (GetTickCount64()-areaSince>60000) { areaSince=GetTickCount64(); areaTries=0; }
+        auto& tries=areaTries[m->device];
+        if (GetTickCount64()-tries.since>60000) tries={0,GetTickCount64()};
         auto it=areas.find(m->device);
         const bool ours=it!=areas.end() && EqualRect(&mi.rcWork,&it->second.ours);  // only the bar moved
-        if (!ours && ++areaTries>12) continue;
+        if (!ours && ++tries.count>12) {  // for now. Later once more: Windows sets its own again after a restart of Explorer, for one
+            if (g_hwnd) SetTimer(g_hwnd,TIMER_MONITORS,DWORD(std::max<LONGLONG>(1000,LONGLONG(tries.since)+61000-LONGLONG(GetTickCount64()))),nullptr);
+            continue;
+        }
         Area next{mi.rcMonitor,it==areas.end()?mi.rcWork:it->second.native,want};
         areas[m->device]=next;
         SaveAreas();  // before the change: it can always be undone
