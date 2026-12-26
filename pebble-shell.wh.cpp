@@ -4338,11 +4338,14 @@ Scheme SchemeOf(const Side& s, double least = 4.5) {  // least: contrast of the 
     Scheme k = MakeScheme(s.main, L"tonalSpot", dark, false);
     const Col back = s.back, text = Readable(s.text, back, 8);
     auto step = [&](float x) { return Mix(text, back, x); };
+    // On a ground of middle brightness what lies on it goes away from the text, else nothing could be read on it.
+    const Col away = Contrast(text, back) < 11 ? dark ? Col{0, 0, 0, 1} : Col{1, 1, 1, 1} : text;
+    auto layer = [&](float x) { return Mix(away, back, x); };
     k.background = k.surface = k.surfaceLowest = k.layer0 = back;
-    k.surfaceLow = k.layer1 = step(dark ? .055f : .035f);
-    k.surfaceContainer = k.layer2 = step(dark ? .09f : .065f);
-    k.surfaceHigh = k.layer3 = step(dark ? .135f : .10f);
-    k.surfaceHighest = k.layer4 = step(dark ? .18f : .14f);
+    k.surfaceLow = k.layer1 = layer(dark ? .055f : .035f);
+    k.surfaceContainer = k.layer2 = layer(dark ? .09f : .065f);
+    k.surfaceHigh = k.layer3 = layer(dark ? .135f : .10f);
+    k.surfaceHighest = k.layer4 = layer(dark ? .18f : .14f);
     k.onBackground = k.onSurface = k.onLayer0 = k.onLayer2 = text;
     k.onSurfaceVariant = k.onLayer1 = Readable(step(.82f), k.layer4, 5.5);
     k.outline = k.subtext = Readable(step(.60f), k.layer2, 4.6);
@@ -7770,6 +7773,138 @@ int ScalePreset(const wchar_t* name) {
     return 100;
 }
 
+// ---- color schemes people have made themselves. "own:3" is the one with the number 3; an older version that does not know it
+// shows its first scheme instead.
+struct OwnTheme { int id = 0; std::wstring name; Side dark, light; };
+constexpr size_t kOwnMost = 24, kOwnName = 24;
+[[clang::no_destroy]] std::vector<OwnTheme> g_ownThemes;
+std::wstring HexOf(Col c) {
+    auto byte = [](float x) { return int(std::clamp(x, 0.f, 1.f) * 255 + .5f); };
+    return Fmt(L"#%02X%02X%02X", byte(c.r), byte(c.g), byte(c.b));
+}
+bool ReadHex(std::wstring_view s, Col& c) {
+    if (s.size() != 7 || s[0] != L'#' || s.find_first_not_of(L"0123456789abcdefABCDEF", 1) != s.npos) return false;
+    c = Hex(std::wstring(s));
+    return true;
+}
+// A name for a button: one line, no signs that cannot be seen or that turn the direction of what follows.
+std::wstring ThemeName(const std::wstring& from) {
+    std::wstring s;
+    for (wchar_t c : from)
+        if (c >= 32 && !(c >= 0x7f && c < 0xa0) && !(c >= 0x200b && c <= 0x200f) && !(c >= 0x2028 && c <= 0x202e) && !(c >= 0x2060 && c <= 0x206f) && c != 0xfeff && c < 0xfff0) s += c;
+    s = Trim(s);
+    if (s.size() > kOwnName) s = Trim(s.substr(0, s[kOwnName - 1] >= 0xd800 && s[kOwnName - 1] < 0xdc00 ? kOwnName - 1 : kOwnName));
+    return s;
+}
+constexpr const wchar_t* kSideParts[] = {L"main", L"second", L"background", L"text"};
+Col& PartOf(Side& s, int i) { return i == 0 ? s.main : i == 1 ? s.second : i == 2 ? s.back : s.text; }
+std::wstring OwnThemesText(std::vector<OwnTheme> all) {
+    std::wstring s = L"1";
+    for (auto& t : all) {
+        s += Fmt(L"\n%d\t", t.id) + t.name;
+        for (auto* side : {&t.dark, &t.light}) for (int i = 0; i < 4; i++) s += L"\t" + HexOf(PartOf(*side, i));
+    }
+    return s;
+}
+// False: that is not a list of schemes.
+bool ReadOwnThemes(const std::wstring& text, std::vector<OwnTheme>& all) {
+    if (text.size() > 8192 || (text != L"1" && !text.starts_with(L"1\n"))) return false;
+    std::vector<OwnTheme> found;
+    for (size_t at = 2, end; at < text.size(); at = end + 1) {
+        end = std::min(text.find(L'\n', at), text.size());
+        std::vector<std::wstring> p;
+        for (size_t a = at, b; a <= end; a = b + 1) {
+            b = std::min(text.find(L'\t', a), end);
+            p.push_back(text.substr(a, b - a));
+            if (b == end) break;
+        }
+        OwnTheme t;
+        if (p.size() != 10 || p[0].empty() || p[0].size() > 6 || p[0].find_first_not_of(L"0123456789") != std::wstring::npos) return false;
+        t.id = _wtoi(p[0].c_str());
+        t.name = ThemeName(p[1]);
+        if (t.id < 1 || t.name.empty() || found.size() >= kOwnMost || std::any_of(found.begin(), found.end(), [&](auto& f) { return f.id == t.id; })) return false;
+        for (int i = 0; i < 8; i++) if (!ReadHex(p[2 + i], PartOf(i < 4 ? t.dark : t.light, i % 4))) return false;
+        found.push_back(std::move(t));
+    }
+    all = std::move(found);
+    return true;
+}
+void LoadOwnThemes() {
+    std::vector<wchar_t> buf(16384);
+    g_ownThemes.clear();
+    if (Wh_GetStringValue(L"ownThemes", buf.data(), buf.size())) ReadOwnThemes(buf.data(), g_ownThemes);
+}
+bool SaveOwnThemes() { return Wh_SetStringValue(L"ownThemes", OwnThemesText(g_ownThemes).c_str()) != 0; }
+OwnTheme* FindOwnTheme(const std::wstring& palette) {
+    if (!palette.starts_with(L"own:")) return nullptr;
+    const int id = _wtoi(palette.c_str() + 4);
+    for (auto& t : g_ownThemes) if (t.id == id) return &t;
+    return nullptr;
+}
+// Adds one under a name that is not taken yet and returns its number; 0: there is no room.
+int AddOwnTheme(OwnTheme t) {
+    if (g_ownThemes.size() >= kOwnMost) return 0;
+    t.id = 1;
+    for (auto& o : g_ownThemes) t.id = std::max(t.id, o.id + 1);
+    if (t.id > 999999) return 0;
+    const std::wstring name = t.name;
+    auto taken = [&] { return std::any_of(g_ownThemes.begin(), g_ownThemes.end(), [&](auto& o) { return !_wcsicmp(o.name.c_str(), t.name.c_str()); }); };
+    for (int n = 2; taken(); n++) {
+        const std::wstring more = Fmt(L" %d", n);
+        t.name = Trim(name.substr(0, kOwnName - more.size())) + more;
+    }
+    g_ownThemes.push_back(std::move(t));
+    if (SaveOwnThemes()) return g_ownThemes.back().id;
+    g_ownThemes.pop_back();
+    return 0;
+}
+// The file somebody gives to others: a few lines of text, with nothing in it but the name and the colors.
+constexpr wchar_t kThemeHead[] = L"Pebble Shell theme ";
+std::string ThemeFile(OwnTheme t) {
+    std::wstring s = std::wstring(kThemeHead) + L"1\r\nname = " + t.name + L"\r\n";
+    for (int side = 0; side < 2; side++) for (int i = 0; i < 4; i++)
+        s += std::wstring(side ? L"light." : L"dark.") + kSideParts[i] + L" = " + HexOf(PartOf(side ? t.light : t.dark, i)) + L"\r\n";
+    return winrt::to_string(s);
+}
+enum class ThemeRead { Ok, NotOne, Newer };
+ThemeRead ReadThemeFile(std::string bytes, OwnTheme& to) {
+    if (bytes.starts_with("\xef\xbb\xbf")) bytes.erase(0, 3);
+    if (bytes.empty() || bytes.size() > 4096) return ThemeRead::NotOne;
+    const int n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes.data(), int(bytes.size()), nullptr, 0);
+    if (n <= 0) return ThemeRead::NotOne;
+    std::wstring text(n, 0);
+    MultiByteToWideChar(CP_UTF8, 0, bytes.data(), int(bytes.size()), text.data(), n);
+    if (text.find(L'\0') != text.npos || !text.starts_with(kThemeHead)) return ThemeRead::NotOne;
+    OwnTheme t;
+    unsigned seen = 0;
+    bool first = true;
+    for (size_t at = 0, end; at < text.size(); at = end + 1) {
+        end = std::min(text.find(L'\n', at), text.size());
+        const std::wstring line = Trim(text.substr(at, end - at));
+        if (first) {
+            if (!line.starts_with(kThemeHead)) return ThemeRead::NotOne;
+            const std::wstring version = line.substr(ARRAYSIZE(kThemeHead) - 1);
+            if (version.empty() || version.size() > 4 || version.find_first_not_of(L"0123456789") != version.npos || !_wtoi(version.c_str())) return ThemeRead::NotOne;
+            if (version != L"1") return ThemeRead::Newer;
+            first = false;
+            continue;
+        }
+        if (line.empty()) continue;
+        const size_t is = line.find(L'=');
+        if (is == line.npos) return ThemeRead::NotOne;
+        const std::wstring key = Trim(line.substr(0, is)), value = Trim(line.substr(is + 1));
+        int bit = key == L"name" ? 8 : -1;
+        for (int i = 0; i < 8; i++) if (key == std::wstring(i < 4 ? L"dark." : L"light.") + kSideParts[i % 4]) bit = i;
+        if (bit < 0 || (seen >> bit & 1)) return ThemeRead::NotOne;
+        seen |= 1u << bit;
+        if (bit == 8) { if (t.name = ThemeName(value); t.name.empty()) return ThemeRead::NotOne; }
+        else if (!ReadHex(value, PartOf(bit < 4 ? t.dark : t.light, bit % 4))) return ThemeRead::NotOne;
+    }
+    if (seen != 0x1ff) return ThemeRead::NotOne;
+    to = std::move(t);
+    return ThemeRead::Ok;
+}
+
 void SetAltTab(bool on);
 std::atomic<bool> remoteAvatars{false};
 bool IsGlass(const std::wstring& look) { return look.ends_with(L"Glass"); }
@@ -7791,6 +7926,8 @@ void LoadConfig() {
     tileCache.clear();
     Config c;
     c.palette = Setting(L"palette", L"orchid");
+    LoadOwnThemes();
+    if (c.palette.starts_with(L"own:") && !FindOwnTheme(c.palette)) c.palette = L"orchid";  // it is gone
     c.theme = Setting(L"theme", L"dark");
     c.wallpaper = Setting(L"wallpaper", L"off");
     c.wallpaperPicture = Trim(SettingOrEmpty(L"wallpaperPicture"));
@@ -7929,6 +8066,7 @@ bool g_darkNow = true;  // Theme setting, flipped at runtime by the bar button
 enum { MarkBlack = 1, MarkKatana = 2 };
 unsigned WallMarks() {
     if (C.palette == L"katana") return MarkKatana | (T.dark ? MarkBlack : 0);
+    if (FindOwnTheme(C.palette)) return T.layer0.r + T.layer0.g + T.layer0.b == 0 ? MarkBlack : 0;
     return C.palette == L"amoled" ? MarkBlack : 0;
 }
 
@@ -7954,6 +8092,10 @@ void ApplyTheme() {
     }
     if (C.palette == L"katana") {
         T = SchemeOf(KatanaSide(dark), 3.7);
+        return;
+    }
+    if (auto* own = FindOwnTheme(C.palette)) {
+        T = SchemeOf(dark ? own->dark : own->light);
         return;
     }
     const wchar_t* seed = kPresets[0].seed;
@@ -9161,9 +9303,9 @@ constexpr int kTinted=0x1000000;
 int FolderChoice(std::wstring_view palette,bool themed){
     if(!themed)return -1;
 #if PEBBLE_SHELL
-    if(palette==L"katana"){
+    if(palette==L"katana"||FindOwnTheme(std::wstring(palette))){
         auto byte=[](float x){return int(std::clamp(x,0.f,1.f)*255+.5f);};
-        const Col c=SchemeOf(KatanaSide(T.dark), 3.7).primary;
+        const Col c=T.primary;
         return kTinted|byte(c.r)<<16|byte(c.g)<<8|byte(c.b);
     }
 #endif
@@ -16296,6 +16438,7 @@ void ReadClipboard();
 void OnClipTimer(UINT_PTR id);
 
 void TransferProfile(bool save);
+void TransferTheme(bool save, int id);
 void PlaceSidebar();
 void AltTabMessage(WPARAM what, LPARAM lp);
 void AltTimer();
@@ -16736,7 +16879,7 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_LOCK_KEY: ShowLockKey((int)wp, lp != 0); return 0;
         case WM_INPUT: OnRawInput((HRAWINPUT)lp); break;  // Windows cleans up in DefWindowProc
         case WM_INPUT_DEVICE_CHANGE: touchpads.clear(); swipe = {}; SyncGestures(); return 0;
-        case WM_APP+368: TransferProfile(wp!=0); return 0;
+        case WM_APP+368: if (wp > 1) TransferTheme(wp == 3, int(lp)); else TransferProfile(wp != 0); return 0;
         case WM_SAVE_PREFERENCES:
             if (wp) Wh_SetStringValue(L"welcomeSeen", L"2");
             else Wh_SetStringValue(L"advancedSettings", lp ? L"1" : L"0");
@@ -19239,10 +19382,6 @@ Col ScreenPixel(POINT pt) {
     return {GetRValue(c) / 255.f, GetGValue(c) / 255.f, GetBValue(c) / 255.f, 1};
 }
 
-std::wstring HexOf(Col c) {
-    return Fmt(L"#%02X%02X%02X", (int)std::lround(c.r * 255), (int)std::lround(c.g * 255), (int)std::lround(c.b * 255));
-}
-
 void CopyText(const std::wstring& s) {
     if (!OpenClipboard(g_msgWnd)) return;
     EmptyClipboard();
@@ -20205,14 +20344,15 @@ void OptionsTick(unsigned heartbeat) {
 
 // Another color scheme than the one in use, never the same twice in a row.
 void ChangePalette() {
-    constexpr auto& all = kSchemes;
+    std::vector<std::wstring> all(std::begin(kSchemes), std::end(kSchemes));
+    for (auto& t : g_ownThemes) all.push_back(Fmt(L"own:%d", t.id));
     if (C.themeButton == L"inOrder") {
         size_t i = 0;
         while (i < std::size(all) && C.palette != all[i]) i++;
         C.palette = all[i < std::size(all) ? (i + 1) % std::size(all) : 0];
     } else {
-        std::vector<const wchar_t*> others;
-        for (auto p : all) if (C.palette != p) others.push_back(p);
+        std::vector<std::wstring> others;
+        for (auto& p : all) if (C.palette != p) others.push_back(p);
         static std::mt19937 dice{std::random_device{}()};
         C.palette = others[std::uniform_int_distribution<size_t>(0, others.size() - 1)(dice)];
     }
@@ -25255,12 +25395,14 @@ void OpenSettings() {
     Place(*g_settings, r, m.dpi, true);
 }
 
+void CommitTheme();
 void CommitEdit() {
     if (SS.editKey.empty()) return;
     for (auto& p : Pages())
         for (auto& sec : p.sections)
             for (auto& it : sec.items)
                 if (SS.editKey == it.key && SS.editText != CurrentValue(it.key)) Change(it, Trim(SS.editText));
+    if (SS.editKey.starts_with(L"theme:")) CommitTheme();
     if (SS.editKey.starts_with(L"shortcuts[") && Trim(SS.editText) != TileValue(SS.editKey)) {
         SetOverride(SS.editKey.c_str(), Trim(SS.editText), false);
         ApplyConfigChange();
@@ -26298,7 +26440,7 @@ struct TileGrid {
         }
         for (int i = 0; i < count; i++) {
             const auto r = R(x + (wide + gap) * float(i % cols), y + (tall + gap) * float(i / cols), wide, tall);
-            const bool sel = i == chosen || (on >> i & 1);
+            const bool sel = i == chosen || (i < 32 && (on >> i & 1));
             const Col fg = sel ? T.onPrimaryContainer : T.onLayer2;
             bool over = false;
             if (Button(r, 14, sel ? T.primaryContainer : T.layer2, fg, &over)) taken = i;
@@ -26314,6 +26456,337 @@ struct TileGrid {
         return taken == chosen ? -1 : taken;
     }
 };
+Col SchemeColor(const std::wstring& id);
+// Making a scheme: two sides, dark and light, of four colors each. What is changed here is only seen in the small picture until it is saved.
+struct ThemeEditor {
+    bool open = false, dark = true;
+    int part = 0, sure = 0;  // sure: the number of the one that is to be deleted, asked once more
+    OwnTheme it;             // its number is 0 while it is new
+    float h = 0, s = 0, v = 0;  // of the part: kept apart, else a gray would forget its hue
+} TE;
+void ToHsv(Col c, float& h, float& s, float& v) {
+    const float most = std::max({c.r, c.g, c.b}), least = std::min({c.r, c.g, c.b}), d = most - least;
+    v = most;
+    if (most > 0) s = d / most;
+    if (d <= 0) return;
+    h = most == c.r ? (c.g - c.b) / d : most == c.g ? 2 + (c.b - c.r) / d : 4 + (c.r - c.g) / d;
+    h = std::fmod(h / 6 + 1, 1.f);
+}
+Col FromHsv(float h, float s, float v) {
+    auto at = [&](float n) { const float k = std::fmod(n + h * 6, 6.f); return v - v * s * std::clamp(std::min(k, 4 - k), 0.f, 1.f); };
+    return {at(5), at(3), at(1), 1};
+}
+Side& EditedSide() { return TE.dark ? TE.it.dark : TE.it.light; }
+void PickPart(int i) {
+    TE.part = i;
+    ToHsv(PartOf(EditedSide(), i), TE.h, TE.s, TE.v);
+}
+void EditTheme(const OwnTheme* from) {
+    TE = {.open = true, .dark = g_darkNow};
+    if (from) TE.it = *from;
+    else {  // begins as what is there now
+        const bool was = g_darkNow;
+        const Scheme now = T;
+        for (bool dark : {true, false}) {
+            g_darkNow = dark;
+            ApplyTheme();
+            const Side s{T.primary, T.secondary, T.layer0, T.onLayer0};
+            if (T.dark == dark) (dark ? TE.it.dark : TE.it.light) = s;
+            else TE.it.light = {Tone(ToLch(T.primary).h, 40, 42), Tone(ToLch(T.primary).h, 20, 45), Hex(L"#fcfbfd"), Hex(L"#1b1a1e")};  // AMOLED has only one side
+        }
+        g_darkNow = was;
+        T = now;
+        for (auto* side : {&TE.it.dark, &TE.it.light}) for (int i = 0; i < 4; i++) PartOf(*side, i).a = 1;
+        TE.it.name = Tr(L"My colors");
+    }
+    PickPart(0);
+}
+void CommitTheme() {  // one of the two fields of the editor
+    const std::wstring typed = Trim(SS.editText);
+    if (SS.editKey == L"theme:name") { if (const auto name = ThemeName(typed); !name.empty()) TE.it.name = name; }
+    else if (Col c; ReadHex(typed.starts_with(L"#") ? typed : L"#" + typed, c)) {
+        PartOf(EditedSide(), TE.part) = c;
+        PickPart(TE.part);
+    }
+}
+void SaveTheme() {
+    CommitEdit();
+    if (TE.it.name = ThemeName(TE.it.name); TE.it.name.empty()) TE.it.name = ThemeName(Tr(L"My colors"));
+    int id = TE.it.id;
+    if (!id) id = AddOwnTheme(TE.it);
+    else if (auto* t = FindOwnTheme(Fmt(L"own:%d", id))) {
+        const OwnTheme was = *t;
+        *t = TE.it;
+        // Another one may have this name.
+        for (int n = 2; std::any_of(g_ownThemes.begin(), g_ownThemes.end(), [&](auto& o) { return o.id != id && !_wcsicmp(o.name.c_str(), t->name.c_str()); }); n++) {
+            const std::wstring more = Fmt(L" %d", n);
+            t->name = Trim(TE.it.name.substr(0, kOwnName - more.size())) + more;
+        }
+        if (!SaveOwnThemes()) { *t = was; id = 0; }
+    }
+    if (!id) { ShowMessage(L"There is no room for another one"); return; }
+    TE.open = false;
+    SetOverride(L"palette", Fmt(L"own:%d", id), false);
+    ApplyConfigChange();
+}
+void DeleteTheme(int id) {
+    std::erase_if(g_ownThemes, [&](auto& t) { return t.id == id; });
+    SaveOwnThemes();
+    if (C.palette == Fmt(L"own:%d", id)) SetOverride(L"palette", L"orchid", false);
+    ApplyConfigChange();
+}
+// Graph paper: how a scheme somebody has made is told from those that come with the shell.
+void OwnGrid(const D2D1_RECT_F& r, float round, Col c) {
+    constexpr float step = 9;
+    auto in = [&](float d) { return d < round ? round - std::sqrt(std::max(0.f, round * round - (round - d) * (round - d))) : 0.f; };
+    const float w = r.right - r.left, h = r.bottom - r.top;
+    for (float x = step; x < w - 1; x += step) { const float d = in(std::min(x, w - x)); Line(r.left + x, r.top + d, r.left + x, r.bottom - d, c, .8f); }
+    for (float y = step; y < h - 1; y += step) { const float d = in(std::min(y, h - y)); Line(r.left + d, r.top + y, r.right - d, r.top + y, c, .8f); }
+}
+// A button as wide as its word, the next one beside it or in the next line.
+struct ButtonRow {
+    float x, y, w, at = 0;
+    bool Show(const wchar_t* icon, const wchar_t* label, bool strong = false, bool danger = false) {
+        const std::wstring word = Tr(label);
+        const float wide = TextW(word, 14, 550) + (icon ? 54 : 32);
+        if (at > 0 && at + wide > w) { at = 0; y += 44; }
+        const auto r = R(x + at, y, wide, 36);
+        const Col fg = strong ? T.onPrimary : danger ? T.onErrorContainer : T.onSecondaryContainer;
+        const bool hit = Button(r, 18, strong ? T.primary : danger ? T.errorContainer : T.secondaryContainer, fg);
+        if (icon) Icon(icon, r.left + 21, r.top + 18, 17, fg);
+        Text(word, icon ? R(r.left + 34, r.top, wide - 44, 36) : r, 14, fg, 550, icon ? 0 : 1);
+        at += wide + 8;
+        return hit;
+    }
+};
+// What the colors look like: a piece of a bar, a card, a button.
+void ThemePicture(const D2D1_RECT_F& r, const Side& side) {
+    const Scheme was = T;
+    T = SchemeOf(side);
+    const float w = r.right - r.left, x = r.left, y = r.top;
+    Fill(r, 16, T.layer0);
+    Stroke(r, 16, T.outlineVariant);
+    Fill(R(x + 10, y + 10, w - 20, 30), 15, T.layer1);
+    Circle(x + 27, y + 25, 6, T.primary);
+    Text(std::wstring(L"12:45"), R(x + 42, y + 10, 60, 30), 13, T.onLayer1, 600);
+    Icon(ic::wifi, x + w - 50, y + 25, 15, T.onLayer1);
+    Icon(ic::battery_full, x + w - 28, y + 25, 15, T.onLayer1);
+    Fill(R(x + 10, y + 48, w - 20, r.bottom - y - 58), 12, T.layer2);
+    Text(L"Notifications", R(x + 22, y + 54, w - 44, 22), 14, T.onLayer2, 600);
+    Text(L"This is how it looks", R(x + 22, y + 75, w - 44, 20), 12, T.subtext, 450);
+    const float b = (w - 52) / 2, top = r.bottom - 48;
+    Fill(R(x + 22, top, b, 28), 14, T.primary);
+    Text(L"Yes", R(x + 22, top, b, 28), 13, T.onPrimary, 600, 1);
+    Fill(R(x + 30 + b, top, b, 28), 14, T.secondaryContainer);
+    Text(L"No", R(x + 30 + b, top, b, 28), 13, T.onSecondaryContainer, 600, 1);
+    T = was;
+}
+// A field to type in that belongs to no setting. key: "theme:..." , see CommitEdit.
+void ThemeField(const wchar_t* key, const wchar_t* label, const std::wstring& value, const D2D1_RECT_F& f) {
+    const bool editing = SS.editKey == key, over = Hover(f);
+    if (over) g_cur->hand = true;
+    Stroke(f, 8, editing ? T.primary : over ? T.onLayer1 : T.outline, editing ? 2.f : 1.f);
+    const float lw = TextW(label, 12) + 8;
+    Fill(R(f.left + 10, f.top - 8, lw, 16), 0, T.layer1);
+    Text(label, R(f.left + 14, f.top - 9, lw, 18), 12, editing ? T.primary : T.subtext, 500);
+    const auto box = R(f.left + 14, f.top, f.right - f.left - 28, f.bottom - f.top);
+    if (editing) {
+        const int done = EditInput(SS.editText, g_cur->in);
+        if (done == 13) CommitEdit();
+        else if (done == 27) { SS.editKey.clear(); SS.escUsed = true; }
+    }
+    if (SS.editKey == key) EditDraw(SS.editText, box, 15, T.onLayer1, true);
+    else Text(value, box, 15, T.onLayer1);
+    if (Clicked(f) && !editing) {
+        CommitEdit();
+        SS.editKey = key;
+        SS.editText = value;
+        EditToEnd(SS.editText);
+    }
+}
+float DrawThemeEditor(float x, float y, float w) {
+    const float y0 = y;
+    Side& side = EditedSide();
+    if (auto& in = In(); in.click && std::hypot(in.cx - in.px, in.cy - in.py) > 8) in.click = false;  // a slide was let go of over something else
+    Text(TE.it.id ? L"Change your colors" : L"Your own colors", R(x + 4, y, w, 24), 15, T.onLayer1, 600);
+    y += 40;
+    ThemeField(L"theme:name", L"Name", TE.it.name, R(x, y, w - 184, 44));
+    for (int i = 0; i < 2; i++) {
+        const auto r = R(x + w - 172 + i * 87, y + 4, 85, 36);
+        const bool on = TE.dark == !i;
+        if (Button(r, 18, on ? T.primary : T.layer2, on ? T.onPrimary : T.onLayer2) && !on) { CommitEdit(); TE.dark = !i; PickPart(TE.part); }
+        Text(i ? L"Light" : L"Dark", r, 14, on ? T.onPrimary : T.onLayer2, on ? 600 : 500, 1);
+    }
+    y += 58;
+    constexpr const wchar_t* names[] = {L"Main color", L"Second color", L"Background", L"Text color"};
+    const float left = std::max(200.f, w * .46f), row = 43;
+    for (int i = 0; i < 4; i++) {
+        const auto r = R(x, y + row * i, left, row - 5);
+        const bool on = TE.part == i;
+        if (Button(r, 12, on ? T.primaryContainer : T.layer2, on ? T.onPrimaryContainer : T.onLayer2) && !on) { CommitEdit(); PickPart(i); }
+        const Col c = PartOf(side, i);
+        Circle(x + 21, r.top + 19, 11, T.outline);
+        Circle(x + 21, r.top + 19, 10, c);
+        Text(names[i], R(x + 42, r.top, left - 124, 38), 14, on ? T.onPrimaryContainer : T.onLayer2, on ? 600 : 500);
+        Text(HexOf(c), R(r.right - 78, r.top, 68, 38), 13, on ? T.onPrimaryContainer : T.subtext, 450, 2);
+    }
+    ThemePicture(R(x + left + 12, y, w - left - 12, row * 4 - 5), side);
+    y += row * 4 + 8;
+    // hue, strength, brightness
+    constexpr const wchar_t* slides[] = {L"Hue", L"Strength", L"Brightness"};
+    constexpr const wchar_t* keys[] = {L"theme:h", L"theme:s", L"theme:v"};
+    for (int i = 0; i < 3; i++, y += 34) {
+        Text(slides[i], R(x + 4, y, 96, 28), 13, T.subtext, 500);
+        const auto bar = R(x + 104, y + 6, w - 116, 16), reach = R(bar.left - 8, y - 2, bar.right - bar.left + 16, 32);
+        const float wide = bar.right - bar.left;
+        D2D1_GRADIENT_STOP g[13];
+        for (int k = 0; k < 13; k++) {
+            const float t = k / 12.f;
+            const Col c = i == 0 ? FromHsv(t, 1, 1) : i == 1 ? FromHsv(TE.h, t, std::max(TE.v, .25f)) : FromHsv(TE.h, TE.s, t);
+            g[k] = {t, c.d2d()};
+        }
+        ComPtr<ID2D1GradientStopCollection> stops;
+        ComPtr<ID2D1LinearGradientBrush> brush;
+        if (SUCCEEDED(G.dc->CreateGradientStopCollection(g, 13, &stops)) && SUCCEEDED(G.dc->CreateLinearGradientBrush({{bar.left, 0}, {bar.right, 0}}, stops.Get(), &brush)))
+            G.dc->FillRoundedRectangle({bar, 8, 8}, brush.Get());
+        float& now = i == 0 ? TE.h : i == 1 ? TE.s : TE.v;
+        const float was = now;
+        auto& in = In();
+        if (Hover(reach)) g_cur->hand = true;
+        if (in.down && Reached(reach, in.px, in.py)) { now = std::clamp((in.x - bar.left) / wide, 0.f, 1.f); g_frameWanted = true; }
+        else if (in.click && Reached(reach, in.px, in.py)) { now = std::clamp((in.cx - bar.left) / wide, 0.f, 1.f); in.click = false; }
+        SS.groups.push_back(keys[i]);
+        const bool mine = SS.tiles == keys[i];
+        if (mine) for (UINT k : in.keys) if (k == VK_LEFT || k == VK_RIGHT) now = std::clamp(now + (k == VK_LEFT ? -.01f : .01f), 0.f, 1.f);
+        if (now != was) {
+            if (SS.editKey == L"theme:hex") SS.editKey.clear();
+            PartOf(side, TE.part) = FromHsv(TE.h, TE.s, TE.v);
+        }
+        const float at = bar.left + wide * now;
+        if (mine) Stroke(R(bar.left - 4, bar.top - 4, wide + 8, 24), 12, T.onLayer1, 2);
+        Circle(at, bar.top + 8, 11, T.onLayer1);
+        Circle(at, bar.top + 8, 9, i == 0 ? FromHsv(TE.h, 1, 1) : PartOf(side, TE.part));
+    }
+    y += 14;
+    ThemeField(L"theme:hex", L"Color code", HexOf(PartOf(side, TE.part)), R(x, y, 150, 44));
+    // What cannot be read is made a little lighter or darker by the shell; that is said here.
+    const Scheme seen = SchemeOf(side);
+    if (HexOf(seen.primary) != HexOf(side.main) || HexOf(seen.onLayer0) != HexOf(side.text)) {
+        Icon(ic::info, x + 176, y + 22, 17, T.subtext);
+        Text(L"Some of these colors are hard to read on this background. The shell makes them a little lighter or darker.", R(x + 194, y - 2, w - 194, 50), 12, T.subtext, 450, 0, true);
+    }
+    y += 60;
+    ButtonRow row1{x, y, w};
+    if (row1.Show(ic::check, L"Save", true)) SaveTheme();
+    if (row1.Show(nullptr, L"Cancel")) { SS.editKey.clear(); TE.open = false; g_frameWanted = true; }
+    if (row1.Show(ic::content_copy, TE.dark ? L"Main colors to the light side" : L"Main colors to the dark side")) {
+        CommitEdit();
+        (TE.dark ? TE.it.light : TE.it.dark).main = side.main;
+        (TE.dark ? TE.it.light : TE.it.dark).second = side.second;
+        TE.dark = !TE.dark;
+        PickPart(TE.part);
+        g_frameWanted = true;
+    }
+    return row1.y + 36 + 18 - y0;
+}
+// The schemes: those of the shell, then the user's own on graph paper, then the way to another one.
+float DrawSchemes(const CItem& it, float x, float y, float w, const D2D1_RECT_F& panel) {
+    if (TE.open) return DrawThemeEditor(x, y, w);
+    Text(it.label, R(x + 4, y, w, 22), 13, T.subtext, 500);
+    struct Tile { std::wstring id, name; };
+    std::vector<Tile> all;
+    for (auto& o : it.opts) all.push_back({o.value, Tr(o.label)});
+    const int ours = int(all.size());
+    for (auto& t : g_ownThemes) all.push_back({Fmt(L"own:%d", t.id), t.name});
+    const int plus = int(all.size());
+    all.push_back({L"", Tr(L"New")});
+    int chosen = -1;
+    for (int i = 0; i < plus; i++) if (C.palette == all[i].id) chosen = i;
+    TileGrid grid;
+    const int taken = grid.Show(it.key, int(all.size()), chosen, x, y + 26, w, 92, 6, 72, panel, [&](int i, const D2D1_RECT_F& r, Col fg) {
+        const float cx = (r.left + r.right) / 2, cy = r.top + 27;
+        if (i >= ours && i < plus) {
+            OwnGrid(r, 14, fg.alpha(.20f));
+            Circle(cx, cy, 17, i == chosen ? T.primaryContainer : T.layer2);
+        }
+        if (i == plus) Icon(ic::add, cx, cy, 24, T.primary);
+        else if (all[i].id == L"wallpaper") Icon(ic::wallpaper, cx, cy, 24, fg);
+        else {
+            Circle(cx, cy, 14, SchemeColor(all[i].id));
+            Ring(cx, cy, 14, 1, T.outlineVariant, T.outlineVariant, 1);
+        }
+        Text(all[i].name, R(r.left + 4, r.top + 47, r.right - r.left - 8, 20), 13, fg, i == chosen ? 600 : 500, TextW(all[i].name, 13, 600) > r.right - r.left - 8 ? 0 : 1);
+    });
+    if (taken == plus) { EditTheme(nullptr); SS.tiles.clear(); }
+    else if (taken >= 0) { TE.sure = 0; Change(it, all[taken].id); }
+    ButtonRow row{x, y + 26 + grid.height, w};
+    const float first = row.y;
+    if (auto* own = FindOwnTheme(C.palette)) {
+        const int id = own->id;
+        if (row.Show(ic::edit, L"Change")) EditTheme(own);
+        if (row.Show(ic::open_in_new, L"Export")) PostMessageW(g_msgWnd, WM_APP + 368, 3, id);
+        if (TE.sure == id ? row.Show(ic::delete_, L"Yes, delete it", false, true) : row.Show(ic::delete_, L"Delete")) {
+            if (TE.sure == id) { TE.sure = 0; DeleteTheme(id); } else TE.sure = id;
+            g_frameWanted = true;
+        }
+    }
+    if (row.Show(ic::content_paste, L"Import")) PostMessageW(g_msgWnd, WM_APP + 368, 2, 0);
+    return 26 + grid.height + (row.y - first) + 36 + 14;
+}
+void TransferTheme(bool save, int id) {
+    if (!g_settings || !SS.open) return;
+    ComPtr<IFileDialog> dlg;
+    if (FAILED(CoCreateInstance(save ? CLSID_FileSaveDialog : CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg)))) return;
+    const std::wstring kind = Tr(L"Pebble Shell colors");
+    COMDLG_FILTERSPEC type{kind.c_str(), L"*.pebbletheme"};
+    dlg->SetFileTypes(1, &type);
+    dlg->SetDefaultExtension(L"pebbletheme");
+    dlg->SetOptions(FOS_FORCEFILESYSTEM | FOS_NOCHANGEDIR | FOS_PATHMUSTEXIST | (save ? FOS_OVERWRITEPROMPT : FOS_FILEMUSTEXIST));
+    if (save) {
+        auto* t = FindOwnTheme(Fmt(L"own:%d", id));
+        if (!t) return;
+        std::wstring name = t->name;
+        for (auto& c : name) if (wcschr(L"\\/:*?\"<>|", c)) c = L'_';
+        dlg->SetFileName((name + L".pebbletheme").c_str());
+    }
+    ComPtr<IShellItem> result;
+    PWSTR raw = nullptr;
+    if (FAILED(dlg->Show(g_settings->hwnd)) || FAILED(dlg->GetResult(&result)) || FAILED(result->GetDisplayName(SIGDN_FILESYSPATH, &raw))) return;
+    const std::wstring path = raw;
+    CoTaskMemFree(raw);
+    if (save) {
+        auto* t = FindOwnTheme(Fmt(L"own:%d", id));  // the dialog was open for a while
+        if (!t) return;
+        const std::string bytes = ThemeFile(*t);
+        const std::wstring part = path + Fmt(L".%llu.tmp", GetTickCount64());
+        bool ok = false;
+        if (HANDLE f = CreateFileW(part.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr); f != INVALID_HANDLE_VALUE) {
+            DWORD n = 0;
+            ok = WriteFile(f, bytes.data(), DWORD(bytes.size()), &n, nullptr) && n == bytes.size();
+            CloseHandle(f);
+            ok = ok && MoveFileExW(part.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING);
+            if (!ok) DeleteFileW(part.c_str());
+        }
+        ShowMessage(ok ? L"Colors exported" : L"The file could not be written");
+        return;
+    }
+    std::string bytes(4097, 0);
+    DWORD n = 0;
+    HANDLE f = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (f == INVALID_HANDLE_VALUE) { ShowMessage(L"The file could not be read"); return; }
+    const bool read = ReadFile(f, bytes.data(), DWORD(bytes.size()), &n, nullptr) != FALSE;
+    CloseHandle(f);
+    bytes.resize(n);
+    OwnTheme t;
+    const auto what = read ? ReadThemeFile(bytes, t) : ThemeRead::NotOne;
+    if (what != ThemeRead::Ok) { ShowMessage(what == ThemeRead::Newer ? L"These colors were made with a newer Pebble Shell" : L"This file holds no colors for Pebble Shell"); return; }
+    const int added = AddOwnTheme(std::move(t));
+    if (!added) { ShowMessage(L"There is no room for another one"); return; }
+    TE.open = false;
+    SetOverride(L"palette", Fmt(L"own:%d", added), false);
+    ApplyConfigChange();
+    ShowMessage(L"Colors imported");
+}
 // The icon packs, each shown by its own signs. The name is only said beside the heading: of the one under the pointer, else of the chosen one.
 float DrawIconPacks(const CItem& it, float x, float y, float w, const D2D1_RECT_F& panel) {
     Text(it.label, R(x + 4, y, w, 22), 13, T.subtext, 500);
@@ -26945,6 +27418,8 @@ std::string ExportProfile(){
         wchar_t grid[512]{};
         if(Wh_GetStringValue(L"toggleGrid",grid,512)&&grid[0])put(L"notificationButtons",grid);
     }
+    if(!g_ownThemes.empty())put(L"ownThemes",OwnThemesText(g_ownThemes));
+    if(C.palette.starts_with(L"own:"))put(L"palette",C.palette);
     for(auto& [key,it]:ProfileFields()){
         auto v=CurrentValue(key.c_str());
         if(Allowed(it,v))put(key,v);
@@ -26966,9 +27441,39 @@ bool ImportProfile(const std::string& bytes,bool commit){
     Options options;
     options.night=OP.night;options.theme=OP.theme;options.awakeForever=OP.awakeForever;options.awakeMinutes=OP.awakeMinutes;
     std::map<std::wstring,Override> changes;
+    auto themes=g_ownThemes;
+    std::map<int,int> renamed;  // the numbers of the schemes in the file and here
+    int palette=0;
     for(auto&& entry:obj){
         std::wstring k(entry.Key()),v(entry.Value().GetString());
         if(k==L"format"||k==L"folderArtwork"||k==L"explorerMode"||k==L"skipAgy"||k==L"windowButtons"||k==L"workspaceBadge"||k==L"workspaceBackAndForth"||k.starts_with(L"badge"))continue;  // all but the first are older settings
+        if(k==L"ownThemes"){  // beside those that are here already
+            std::vector<OwnTheme> more;
+            if(!ReadOwnThemes(v,more))return false;
+            for(auto& t:more){
+                int id=0,last=0;
+                for(auto& o:themes){
+                    last=std::max(last,o.id);
+                    OwnTheme same=o;
+                    same.id=t.id;
+                    if(OwnThemesText({same})==OwnThemesText({t}))id=o.id;
+                }
+                if(!id){
+                    if(themes.size()>=kOwnMost)return false;
+                    OwnTheme add=t;
+                    id=add.id=last+1;
+                    themes.push_back(add);
+                }
+                renamed[t.id]=id;
+            }
+            local[L"ownThemes"]=OwnThemesText(themes);
+            continue;
+        }
+        if(k==L"palette"&&v.starts_with(L"own:")){
+            if(!Decimal(v.substr(4),1,999999))return false;
+            palette=_wtoi(v.c_str()+4);
+            continue;
+        }
         if(k==L"barOrder"){
             if(BarOrder o;!ReadOrder(v,o))return false;
             local[L"barOrderV1"]=v;
@@ -27006,6 +27511,7 @@ bool ImportProfile(const std::string& bytes,bool commit){
             changes[k]={v,RawValue(k.c_str(),number)};
         }
     }
+    if(palette&&renamed.contains(palette))changes[L"palette"]={Fmt(L"own:%d",renamed[palette]),RawValue(L"palette",false)};
     const bool newOptions=OptionsText(options)!=OptionsText(OP);
     if(newOptions)local[L"optionPanels"]=OptionsText(options);
     if(changes.empty() && local.empty())return false;
@@ -27121,6 +27627,7 @@ Col SchemeColor(const std::wstring& id){
     if(id==L"monochrome")return Hex(L"#9a9a9a");
     if(id==L"amoled")return Hex(L"#000000");
     if(id==L"katana")return KatanaSide(true).main;
+    if(auto* own=FindOwnTheme(id))return (T.dark?own->dark:own->light).main;
     static std::map<std::wstring,Col> known;
     auto it=known.find(id);
     if(it!=known.end())return it->second;
@@ -28629,6 +29136,7 @@ float DrawItem(const CItem& it, float cx, float y, float cw, D2D1_RECT_F panel) 
         Text(word, b, 14, T.onSecondaryContainer, 550, 1);
         return h + 62;
     }
+    if (key == L"palette") return DrawSchemes(it, cx, y, cw, panel);
     if (key == L"fontFamily") return DrawFontRow(it, cx, y, cw, panel);
     if (key == L"timeFormat" || key == L"dateFormat") return DrawClockChoice(it, cx, y, cw, panel);
     if (key == L"iconStyle") return DrawIconPacks(it, cx, y, cw, panel);
