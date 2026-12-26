@@ -25122,6 +25122,9 @@ const std::vector<CPage>& Pages() {
                 {L"theme", CT::Chips, L"Dark or light", nullptr, {{L"dark", L"Dark"}, {L"light", L"Light"}}},
                 {L"opt:theme", CT::Custom, L"Dark theme by the clock", ic::dark_mode},
             }},
+            {L"Bar and windows in one go", ic::dashboard, {
+                {L"look:cards", CT::Custom, L"Like a Mac, Windows or Hyprland", ic::dashboard},
+            }},
             {L"Font and icons", ic::edit, {
                 {L"iconStyle", CT::Chips, L"Icons", nullptr, {{L"rounded", L"Rounded"}, {L"roundedFilled", L"Rounded, filled"}, {L"ionicons", L"Ionicons"}, {L"ioniconsFilled", L"Ionicons, filled"}, {L"phosphor", L"Phosphor"}, {L"phosphorFilled", L"Phosphor, filled"}, {L"fluent", L"Fluent"}, {L"fluentFilled", L"Fluent, filled"}}},
                 {L"fontFamily", CT::Text, L"Font", nullptr},
@@ -25597,7 +25600,7 @@ const std::vector<CPage>& SimplePages() {
     static const auto pages = [] {
         auto few = Pages();
         static const std::set<std::wstring_view> keep = {
-            L"palette", L"theme", L"iconStyle", L"language", L"wallpaper", L"barEdge", L"autoHideBar", L"barStyle", L"bar:order", L"timeFormat", L"dateFormat",
+            L"palette", L"theme", L"look:cards", L"iconStyle", L"language", L"wallpaper", L"barEdge", L"autoHideBar", L"barStyle", L"bar:order", L"timeFormat", L"dateFormat",
             L"windowMode", L"innerGap", L"outerGap", L"focusBorders", L"replaceStart", L"splitSearch", L"winKeyOpens", L"notificationCorner", L"about", L"backup"
         };
         for (auto& page : few) {
@@ -25656,7 +25659,7 @@ Surface* g_settings;
 struct SettingsState {
     int tab=0, wsId=-1;
     std::wstring expanded;
-    bool advanced = true, welcome = false;
+    bool advanced = true, welcome = false, firstStep = false;  // firstStep: of the welcome
     int page = 0;
     std::wstring search, jump;  // jump: the section to scroll to
     float scroll = 0;
@@ -27939,8 +27942,163 @@ Col SchemeColor(const std::wstring& id){
     for(auto& p:kPresets)if(id==p.id)seed=p.seed;
     return known[id]=MakeScheme(Hex(seed),L"tonalSpot",true,false).primary;
 }
-// First start: the four choices that change the most. Everything else is in Settings.
+// ---- three ways to begin: like a Mac, like Windows, like Hyprland. Each only sets what the settings have anyway.
+struct StartLook { const wchar_t* id; const wchar_t* name; const wchar_t* says; const wchar_t* order; std::vector<std::pair<const wchar_t*, const wchar_t*>> set; };
+const std::vector<StartLook>& StartLooks() {
+    // order: the parts of the bar as in EncodeOrder, a part at the end of the text after "-" is not shown
+    static const std::vector<StartLook> all = {
+        {L"mac", L"Like a Mac", L"A dock at the bottom, windows where you put them", L"E|KA|DBCGHIJF", {
+            {L"barEdge", L"bottom"}, {L"barStyle", L"floatGlass"}, {L"barHeight", L"48"}, {L"windowMode", L"floating"}, {L"openApps", L"all"}, {L"workspaceStyle", L"dots"},
+            {L"showResources", L"0"}, {L"showMedia", L"0"}, {L"showAiUsage", L"0"}, {L"showLeftSection", L"1"}, {L"floatingTaskbar", L"1"}, {L"trayPanel", L"1"}, {L"desktopStrip", L"off"},
+            {L"showPicker", L"0"}, {L"showCalculator", L"0"}, {L"showTerminal", L"0"}, {L"showRandomTheme", L"0"}, {L"showKeys", L"0"}, {L"focusBorders", L"0"}}},
+        {L"windows", L"Like Windows", L"A taskbar at the bottom, windows where you put them", L"KA||EBCDGIHJF-E", {
+            {L"barEdge", L"bottom"}, {L"barStyle", L"rect"}, {L"barHeight", L"46"}, {L"windowMode", L"floating"}, {L"openApps", L"all"},
+            {L"showResources", L"0"}, {L"showMedia", L"0"}, {L"showAiUsage", L"0"}, {L"showLeftSection", L"1"}, {L"floatingTaskbar", L"1"}, {L"trayPanel", L"1"}, {L"desktopStrip", L"right"},
+            {L"showPicker", L"0"}, {L"showCalculator", L"0"}, {L"showTerminal", L"0"}, {L"showRandomTheme", L"0"}, {L"showKeys", L"0"}, {L"focusBorders", L"0"}}},
+        {L"hyprland", L"Like Hyprland", L"Windows side by side, a bar of pills at the top", L"EKA|F|CDBGHIJ", {
+            {L"barEdge", L"top"}, {L"barStyle", L"pills"}, {L"barHeight", L"40"}, {L"windowMode", L"tiling"}, {L"innerGap", L"10"}, {L"outerGap", L"14"}, {L"focusBorders", L"1"}, {L"openApps", L"minimized"}, {L"workspaceStyle", L"icons"},
+            {L"showResources", L"1"}, {L"showMedia", L"1"}, {L"showLeftSection", L"1"}, {L"floatingTaskbar", L"1"}, {L"trayPanel", L"0"}, {L"desktopStrip", L"off"}, {L"showTerminal", L"1"}, {L"showKeys", L"1"}}},
+    };
+    return all;
+}
+bool LookOrder(const StartLook& l, BarOrder& order, unsigned& hidden) {
+    const std::wstring all = l.order;
+    const size_t cut = std::min(all.find(L'-'), all.size());
+    hidden = 0;
+    for (size_t i = cut + 1; i < all.size(); i++) hidden |= 1u << (all[i] - L'A');
+    return ReadOrder(all.substr(0, cut), order);
+}
+bool LookIsOn(const StartLook& l) {
+    BarOrder order;
+    unsigned hidden = 0;
+    return LookOrder(l, order, hidden) && order == barOrder && (barHidden & kNoSetting) == hidden && std::all_of(l.set.begin(), l.set.end(), [](auto& s) { return CurrentValue(s.first) == s.second; });
+}
+void SetByKey(const std::wstring& key, const std::wstring& value) {
+    const CItem* it = FindItem(key);
+    SetOverride(key.c_str(), value, it ? StoredAsNumber(*it) : true);
+}
+constexpr wchar_t kLookUndo[] = L"lookUndo";
+std::wstring LookUndo() {
+    wchar_t buf[2048]{};
+    return Wh_GetStringValue(kLookUndo, buf, ARRAYSIZE(buf)) ? buf : L"";
+}
+void UseLook(const StartLook& l) {
+    BarOrder order;
+    unsigned hidden = 0;
+    if (!LookOrder(l, order, hidden) || LookIsOn(l)) return;
+    std::wstring undo = EncodeOrder(barOrder) + L"\n" + BitText(barHidden);
+    std::vector<std::pair<std::wstring, std::wstring>> change;
+    for (auto& [key, value] : l.set)
+        if (const std::wstring was = CurrentValue(key); was != value) {
+            undo += std::wstring(L"\n") + key + L"=" + was;
+            change.push_back({key, value});
+        }
+    Wh_SetStringValue(kLookUndo, undo.c_str());
+    for (auto& [key, value] : change) SetByKey(key, value);
+    barOrder = order;
+    barHidden = hidden;
+    BarChanged();
+    ApplyConfigChange();
+}
+// Everything the last look has changed is as it was before it.
+void UndoLook() {
+    const std::wstring undo = LookUndo();
+    int line = 0;
+    for (size_t at = 0, end; at < undo.size(); at = end + 1, line++) {
+        end = std::min(undo.find(L'\n', at), undo.size());
+        const std::wstring part = undo.substr(at, end - at);
+        if (line == 0) ReadOrder(part, barOrder);
+        else if (line == 1) BitsOf(part, int(BCount), barHidden);
+        else if (const size_t is = part.find(L'='); is != part.npos) SetByKey(part.substr(0, is), part.substr(is + 1));
+    }
+    Wh_DeleteValue(kLookUndo);
+    BarChanged();
+    ApplyConfigChange();
+}
+// A small desktop, only shapes.
+void LookPicture(int kind, const D2D1_RECT_F& r) {
+    Fill(r, 12, Mix(T.primary, T.layer0, .20f));
+    const float w = r.right - r.left, h = r.bottom - r.top;
+    auto window = [&](float x, float y, float ww, float hh, bool front, int dots) {
+        const auto b = R(r.left + w * x, r.top + h * y, w * ww, h * hh);
+        Fill(b, 6, T.layer2);
+        Stroke(b, 6, front ? T.primary : T.outlineVariant, front && !dots ? 2.f : 1.f);
+        for (int i = 0; i < 3; i++) {
+            const float at = dots == 1 ? b.left + 9 + i * 8 : b.right - 9 - i * 8;
+            if (dots) Circle(at, b.top + 9, 2.4f, i ? T.outline : T.primary);
+        }
+        for (int i = 0; i < 3 && b.bottom - b.top > 26 + i * 9; i++) Fill(R(b.left + 9, b.top + (dots ? 18 : 10) + i * 9, (b.right - b.left - 18) * (i == 2 ? .5f : i ? .8f : .95f), 3), 1.5f, T.outlineVariant);
+    };
+    auto squares = [&](float x, float y, int n, float size) { for (int i = 0; i < n; i++) Fill(R(x + i * (size + 4), y - size / 2, size, size), 3, i % 3 ? T.secondary : T.primary); };
+    if (kind == 0) {
+        window(.10f, .12f, .50f, .48f, false, 1);
+        window(.36f, .24f, .52f, .48f, true, 1);
+        const float dw = w * .56f, y = r.bottom - 17;
+        Fill(R(r.left + (w - dw) / 2, y - 10, dw, 20), 8, T.layer0);
+        squares(r.left + w / 2 - 37, y, 5, 12);
+    } else if (kind == 1) {
+        window(.12f, .10f, .52f, .50f, false, 2);
+        window(.32f, .22f, .56f, .52f, true, 2);
+        G.dc->PushAxisAlignedClip(R(r.left, r.bottom - 20, w, 20), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+        Fill(R(r.left, r.bottom - 40, w, 40), 12, T.layer0);
+        G.dc->PopAxisAlignedClip();
+        squares(r.left + 10, r.bottom - 10, 4, 11);
+        Fill(R(r.right - 34, r.bottom - 12, 24, 4), 2, T.onLayer0);
+    } else {
+        for (float x : {.04f, .40f, .72f}) Fill(R(r.left + w * x, r.top + 7, w * (x == .40f ? .20f : .24f), 12), 6, T.layer0);
+        const float top = 27 / h, all = 1 - top - 7 / h;
+        window(.04f, top, .45f, all, true, 0);
+        window(.52f, top, .44f, all / 2 - .025f, false, 0);
+        window(.52f, top + all / 2 + .025f, .44f, all / 2 - .025f, false, 0);
+    }
+}
+float DrawStartLooks(float x, float y, float w, const D2D1_RECT_F& panel) {
+    auto& all = StartLooks();
+    TileGrid grid;
+    int chosen = -1;
+    for (int i = 0; i < (int)all.size(); i++) if (LookIsOn(all[i])) chosen = i;
+    float tall = 0;
+    const int cols = std::clamp(int((w + 8) / 168), 1, 3);
+    const float wide = (w + 8) / cols - 8, picture = std::round((wide - 12) * .56f);
+    for (auto& l : all) tall = std::max(tall, TextH(l.says, 12, 450, wide - 20));
+    const int taken = grid.Show(L"look:cards", int(all.size()), chosen, x, y, w, 160, 3, picture + 44 + tall, panel, [&](int i, const D2D1_RECT_F& r, Col fg) {
+        LookPicture(i, R(r.left + 6, r.top + 6, wide - 12, picture));
+        Text(all[i].name, R(r.left + 8, r.top + picture + 10, wide - 16, 22), 14, fg, 600, 1);
+        Text(all[i].says, R(r.left + 10, r.top + picture + 32, wide - 20, tall + 4), 12, fg.alpha(.8f), 450, 1, true);
+    });
+    if (taken >= 0) UseLook(all[taken]);
+    return grid.height;
+}
+float DrawLookSetting(float x, float y, float w, const D2D1_RECT_F& panel) {
+    float h = DrawStartLooks(x, y, w, panel) + 4;
+    static ULONGLONG asked = 0;  // whether there is a way back, looked up now and then only
+    static bool back = false;
+    if (const auto now = GetTickCount64(); now - asked > 500) { asked = now; back = !LookUndo().empty(); }
+    if (back) {
+        ButtonRow row{x, y + h, w};
+        if (row.Show(ic::restart_alt, L"Back to how it was")) { UndoLook(); asked = 0; }
+        h += 44;
+    }
+    return h + 6;
+}
+void DrawFirstStep(float W, float H) {
+    const bool roomy = H >= 560;
+    const float w = std::min(660.f, W - 48), x = (W - w) / 2;
+    float y = roomy ? std::max(20.f, (H - 540) / 2) : 14.f;
+    if (roomy) { Logo(W / 2, y + 46, 88, T.primary); y += 100; }
+    Text(L"Welcome to Pebble Shell", R(x, y, w, 36), 26, T.onLayer0, 600, 1);
+    y += 40;
+    Text(L"How should it feel? You can change every part of it later.", R(x, y, w, 22), 14, T.subtext, 450, 1);
+    y += 38;
+    y += DrawStartLooks(x, y, w, R(0, 0, W, H)) + 18;
+    const bool one = std::any_of(StartLooks().begin(), StartLooks().end(), LookIsOn);
+    const auto next = R(x + w / 2 - 150, y, 300, 46);
+    if (Button(next, 23, one ? T.primary : T.secondaryContainer, one ? T.onPrimary : T.onSecondaryContainer)) { SS.firstStep = false; g_frameWanted = true; }
+    Text(one ? L"Continue" : L"Continue without choosing", next, 15, one ? T.onPrimary : T.onSecondaryContainer, 600, 1);
+}
+// First start: the choices that change the most. Everything else is in Settings.
 void DrawWelcome(float W, float H) {
+    if (SS.firstStep) return DrawFirstStep(W, H);
     const bool roomy = H >= 640;
     float w = std::min(600.f, W - 48), x = (W - w) / 2, y = roomy ? std::max(20.f, (H - 600) / 2) : 14.f;
     if (roomy) {
@@ -27978,8 +28136,9 @@ void DrawWelcome(float W, float H) {
     row(ic::palette, L"Theme", L"Colors of the whole shell", 102);
     pair(L"theme", y, L"Dark", L"Light", L"dark", L"light");
     if (auto it = FindItem(L"palette")) {
-        float step = (w - 32) / it->opts.size();
-        for (size_t i = 0; i < it->opts.size(); i++) {
+        const size_t shown = ARRAYSIZE(kSchemes);  // those of the shell
+        float step = (w - 32) / shown;
+        for (size_t i = 0; i < shown; i++) {
             auto& o = it->opts[i];
             auto r = R(x + 16 + step * i, y + 50, step, 50);
             bool on = C.palette == o.value;
@@ -29442,6 +29601,7 @@ float DrawItem(const CItem& it, float cx, float y, float cw, D2D1_RECT_F panel) 
         return h + 62;
     }
     if (key == L"palette") return DrawSchemes(it, cx, y, cw, panel);
+    if (key == L"look:cards") return DrawLookSetting(cx, y, cw, panel);
     if (key == L"fontFamily") return DrawFontRow(it, cx, y, cw, panel);
     if (key == L"timeFormat" || key == L"dateFormat") return DrawClockChoice(it, cx, y, cw, panel);
     if (key == L"iconStyle") return DrawIconPacks(it, cx, y, cw, panel);
@@ -30008,8 +30168,9 @@ void UiMain() {
     wchar_t pref[8]{};
     SS.advanced = !Wh_GetStringValue(L"advancedSettings", pref, ARRAYSIZE(pref)) || pref[0]!=L'0';
     // 1: the earlier page, before it had any choices.
-    if (!g_mons.empty() && (!Wh_GetStringValue(L"welcomeSeen", pref, ARRAYSIZE(pref)) || pref[0]==L'1')) {
+    if (const bool seen = Wh_GetStringValue(L"welcomeSeen", pref, ARRAYSIZE(pref)); !g_mons.empty() && (!seen || pref[0]==L'1')) {
         SS.welcome=true;
+        SS.firstStep=!seen;  // whoever had an earlier version keeps what they have
         OpenSettings();
     }
     HANDLE timer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
