@@ -2,6 +2,7 @@
 *.wh.cpp text eol=lf
 *.png binary
 *.webp binary
+*.jpg binary
 *.exe binary
 *.ico binary
 *.sh text eol=lf
