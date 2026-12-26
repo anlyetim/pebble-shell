@@ -27273,13 +27273,15 @@ int MonitorRows(){
     }
     return monitorRows;
 }
+constexpr int kFirstLayout=7;  // Dwindle, for whoever has not chosen one. A stored number is a choice: it is only written by one.
+constexpr int kLayoutOrder[]={7,1,2,3,4,5,6,0};  // as they are listed
 int SavedLayout(const std::wstring& name){
     wchar_t buf[8]{};
     if(Wh_GetStringValue((L"preferredLayout."+name).c_str(),buf,8))return std::clamp(_wtoi(buf),0,7);
 #if !defined(WP_TEST) && !defined(WP_STANDALONE)
-    return std::clamp(int(Wh_GetIntValue((L"layout-"+name).c_str(),0)),0,7);
+    return std::clamp(int(Wh_GetIntValue((L"layout-"+name).c_str(),kFirstLayout)),0,7);
 #else
-    return 0;
+    return kFirstLayout;
 #endif
 }
 void StoreLayout(const std::wstring& name,int value){
@@ -27583,9 +27585,9 @@ const std::vector<KeyGroup>& KeyGroups() {
                          {L"prev-active-workspace", L"Previous used workspace"}, {L"recent-workspace", L"Last workspace"},
                          {L"move-workspace-left", L"Workspace to left monitor"}, {L"move-workspace-right", L"Workspace to right monitor"},
                          {L"move-workspace-up", L"Workspace to upper monitor"}, {L"move-workspace-down", L"Workspace to lower monitor"}}},
-        {L"layouts", {{L"next-layout", L"Next layout"}, {L"layout-tiling", L"Tree"}, {L"layout-columns", L"Columns"}, {L"layout-rows", L"Rows"},
+        {L"layouts", {{L"next-layout", L"Next layout"}, {L"layout-dwindle", L"Dwindle"}, {L"layout-columns", L"Columns"}, {L"layout-rows", L"Rows"},
                       {L"layout-grid", L"Grid"}, {L"layout-master", L"Master and stack"}, {L"layout-monocle", L"Monocle"},
-                      {L"layout-spiral", L"Spiral"}, {L"layout-dwindle", L"Dwindle"}, {L"toggle-tiling-direction", L"Split direction"}}},
+                      {L"layout-spiral", L"Spiral"}, {L"layout-tiling", L"Tree"}, {L"toggle-tiling-direction", L"Split direction"}}},
         {L"scratchpad", {{L"scratch-send", L"Send to scratchpad"}, {L"scratch-toggle", L"Show / hide scratchpad"},
                          {L"scratch-restore", L"Restore from scratchpad"}}},
         {L"tiling", {{L"toggle-tiling", L"Tiling on/off"}, {L"toggle-pause", L"Pause / resume"}, {L"redraw", L"Re-tile"},
@@ -29296,8 +29298,9 @@ float WorkspaceEditor(float x,float y,float w,D2D1_RECT_F panel){
     auto name=std::to_wstring(SS.wsId);
     int current=SavedLayout(name),cols=w<430?3:4;
     float step=(w+8)/cols;
-    for(int i=0;i<8;i++){
-        auto cell=R(x+step*(i%cols),y+94*(i/cols),step-8,86);
+    for(int at=0;at<8;at++){
+        const int i=kLayoutOrder[at];
+        auto cell=R(x+step*(at%cols),y+94*(at/cols),step-8,86);
         bool sel=i==current;auto fg=sel?T.onPrimaryContainer:T.onLayer1;
         if(Button(cell,15,sel?T.primaryContainer:T.layer2,fg)&&!sel){
             StoreLayout(name,i);
