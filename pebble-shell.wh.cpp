@@ -595,6 +595,14 @@ Licensed under GPL-3.0.
   $name: Terminal
   $name:tr: Terminal
   $description: wt, pwsh, powershell, cmd, gitbash, wsl, wezterm or alacritty. Empty uses the first one found.
+- notifications: pebble
+  $name: Notifications
+  $name:tr: Bildirimler
+  $description: With Windows, Pebble leaves notifications alone. It shows no cards and does not read them, Windows shows its own, and the panel has no list of them.
+  $description:tr: Windows seçilirse Pebble bildirimlere dokunmaz. Kart göstermez ve onları okumaz, Windows kendininkileri gösterir, panelde de listeleri olmaz.
+  $options:
+  - pebble: Pebble
+  - windows: Windows
 - dndSilence: true
   $name: Do not disturb silences notification sounds
   $name:tr: Rahatsız etmeyin bildirim seslerini de kapatır
@@ -3722,6 +3730,9 @@ Middle click on the notification button turns do not disturb on or off. It is th
 Click a field and press the keys.|Feld anklicken und Tasten drücken.|Cliquez sur un champ et appuyez sur les touches.|Bir alana tıkla ve tuşlara bas.|点击输入框并按下按键。|欄をクリックしてキーを押してください。|칸을 클릭하고 키를 누르세요.|Haz clic en un campo y pulsa las teclas.|Fai clic su un campo e premi i tasti.|Щёлкните поле и нажмите клавиши.|किसी बॉक्स पर क्लिक करें और कुंजियाँ दबाएँ।|Clique em um campo e pressione as teclas.
 Panels|Bereiche|Panneaux|Paneller|面板|パネル|패널|Paneles|Pannelli|Панели|पैनल|Painéis
 Replace the Windows Start menu|Windows-Startmenü ersetzen|Remplacer le menu Démarrer de Windows|Windows Başlat menüsünün yerine geç|替换 Windows 开始菜单|Windows のスタートメニューを置き換える|Windows 시작 메뉴 대체|Sustituir el menú Inicio de Windows|Sostituisci il menu Start di Windows|Заменить меню «Пуск» Windows|Windows स्टार्ट मेनू की जगह लें|Substituir o menu Iniciar do Windows
+Control center|Kontrollzentrum|Centre de contrôle|Denetim merkezi|控制中心|コントロールセンター|제어 센터|Centro de control|Centro di controllo|Центр управления|कंट्रोल सेंटर|Central de controle
+Shown by|Angezeigt von|Affichées par|Gösteren|显示者|表示するもの|표시 주체|Mostrados por|Mostrate da|Показывает|दिखाने वाला|Exibidas por
+With Windows, Pebble shows no cards, reads no notifications and has no list of them. What follows below is for Pebble's own.|Bei Windows zeigt Pebble keine Karten, liest keine Mitteilungen und hat keine Liste davon. Das Folgende gilt für Pebbles eigene.|Avec Windows, Pebble n'affiche aucune carte, ne lit aucune notification et n'en a pas de liste. La suite concerne celles de Pebble.|Windows seçiliyken Pebble kart göstermez, bildirimleri okumaz ve listelerini tutmaz. Aşağıdakiler Pebble'ın kendi bildirimleri içindir.|选择 Windows 时，Pebble 不显示卡片、不读取通知，也没有通知列表。下面的设置用于 Pebble 自己的通知。|Windows を選ぶと、Pebble はカードを表示せず、通知を読まず、一覧も持ちません。以下は Pebble 自身の通知用です。|Windows를 선택하면 Pebble은 카드를 표시하지 않고 알림을 읽지 않으며 목록도 없습니다. 아래 항목은 Pebble 자체 알림용입니다.|Con Windows, Pebble no muestra tarjetas, no lee avisos ni tiene una lista. Lo que sigue es para los de Pebble.|Con Windows, Pebble non mostra schede, non legge notifiche e non ne ha un elenco. Quanto segue vale per quelle di Pebble.|С Windows Pebble не показывает карточки, не читает уведомления и не ведёт их список. Всё ниже — для уведомлений Pebble.|Windows चुनने पर Pebble कार्ड नहीं दिखाता, सूचनाएँ नहीं पढ़ता और उनकी सूची नहीं रखता। नीचे की बातें Pebble की अपनी सूचनाओं के लिए हैं।|Com Windows, o Pebble não mostra cartões, não lê notificações e não tem uma lista delas. O que segue é para as do Pebble.
 Notification center|Mitteilungszentrale|Centre de notifications|Bildirim merkezi|通知中心|通知センター|알림 센터|Centro de avisos|Centro notifiche|Центр уведомлений|सूचना केंद्र|Central de notificações
 Session screen|Sitzungsbildschirm|Écran de session|Oturum ekranı|会话界面|セッション画面|세션 화면|Pantalla de sesión|Schermata di sessione|Экран сеанса|सत्र स्क्रीन|Tela de sessão
 Mouse|Maus|Souris|Fare|鼠标|マウス|마우스|Ratón|Mouse|Мышь|माउस|Mouse
@@ -4237,7 +4248,9 @@ Tabler, filled|Tabler, gefüllt|Tabler, pleines|Tabler, dolu|Tabler，填充|Tab
 Pixel|Pixel|Pixel|Piksel|像素|ピクセル|픽셀|Píxel|Pixel|Пиксельные|पिक्सेल|Pixel
 Profile applied, but not all color schemes fit|Profil angewendet, aber nicht alle Farbschemas passten|Profil appliqué, mais toutes les palettes n'ont pas tenu|Profil uygulandı ama renk temalarının hepsi sığmadı|配置已应用，但并非所有配色都放得下|プロファイルを適用しました。一部の配色は入りませんでした|프로필을 적용했지만 일부 색 구성은 들어가지 않았습니다|Perfil aplicado, pero no cupieron todas las paletas|Profilo applicato, ma non tutte le tavolozze ci stavano|Профиль применён, но не все цветовые схемы поместились|प्रोफ़ाइल लागू हुई, पर सभी रंग योजनाएँ नहीं समाईं|Perfil aplicado, mas nem todas as paletas couberam
 Continue without choosing|Weiter ohne Auswahl|Continuer sans choisir|Seçmeden devam et|不选择，继续|選ばずに続ける|선택하지 않고 계속|Continuar sin elegir|Continua senza scegliere|Продолжить без выбора|बिना चुने जारी रखें|Continuar sem escolher)TR";
+std::atomic<bool> g_noNotes{false};  // without a list of notifications the panel is not named after it
 const wchar_t* Tr(const wchar_t* english) {
+    if (g_noNotes && english && english[0] == L'N' && (!wcscmp(english, L"Notification center") || !wcscmp(english, L"Notification panel"))) english = L"Control center";
     int lang = g_lang;
     if (!lang || !english || !*english) return english;
     struct Table {
@@ -9153,6 +9166,7 @@ struct Config {
     bool showMic = true, showVolume = true, showClipboard = true, showCalculator = true, showTerminal = true, showLanguage = true, showDesktop = false;
     std::wstring terminal;     // id of the terminal the bar button opens (empty: the first one found)
     bool dndSilence = true;    // the shell's do not disturb also mutes notification sounds
+    bool notes = true;         // notifications are the shell's; else Windows has them and nothing here touches them
     std::wstring timeFormat = L"HH:mm", dateFormat = L"ddd, dd/MM";
     bool hideTaskbar = true, screenCorners = true;
     std::wstring glassPointer = L"off";  // off, light or lens
@@ -9452,6 +9466,7 @@ void LoadConfig() {
     c.showTerminal = BoolSetting(L"showTerminal", true);
     c.terminal = SettingOrEmpty(L"terminal");
     c.dndSilence = BoolSetting(L"dndSilence", true);
+    c.notes = Setting(L"notifications", L"pebble") != L"windows";
     c.timeFormat = Setting(L"timeFormat", L"HH:mm");
     c.dateFormat = Setting(L"dateFormat", L"ddd, dd/MM");
     c.hideTaskbar = BoolSetting(L"hideTaskbar", true);
@@ -12336,10 +12351,23 @@ void ClosePanelSources() {}
 #endif
 
 #if PEBBLE_SHELL
+void ClosePanelSources();
 void PollNotes() {
     int access = 0;
     std::vector<Note> notes;
     bool quiet = false;
+    if (!C.notes) {  // Windows has them: only whether its own do not disturb is on, for the button
+        ClosePanelSources();
+        try {
+            quiet = wun::ToastNotificationManager::GetDefault().NotificationMode() != wun::ToastNotificationMode::Unrestricted;
+        } catch (...) {}
+        std::lock_guard<std::mutex> l(g_shared.m);
+        if (g_shared.access || quiet != g_shared.quiet || !g_shared.notes.empty()) g_shared.version++;
+        g_shared.access = 0;
+        g_shared.quiet = quiet;
+        g_shared.notes.clear();
+        return;
+    }
     try {
         auto lis = winrt::Windows::UI::Notifications::Management::UserNotificationListener::Current();
         auto st = lis.GetAccessStatus();
@@ -12428,6 +12456,7 @@ void DismissNotes(std::vector<uint32_t> ids, bool all) {
 #endif
 
 bool g_dnd = false;  // do not disturb, see PublishDnd
+bool Quiet() { return g_dnd && C.notes; }  // only the shell's own notifications can be held back
 std::atomic<double> g_alarmUntil{0};  // a reminder, alarm or call came: let it ring
 void MuteSystemSounds(bool mute);
 
@@ -12715,7 +12744,7 @@ void WorkerMain() {
         if (asked || tick % (watched || NowMs() - newAt < 60000 ? 3 : 6) == 0) try { PollNotes(); } catch (...) {}
         if (asked || tick % (watched ? 4 : 12) == 0) try { PollRadios(); } catch (...) {}
         if (asked || tick % (watched ? 10 : 40) == 0) try { PollBrightness(); } catch (...) {}
-        if (tick % 14 == 0) MuteSystemSounds(g_dnd && C.dndSilence && NowMs() > g_alarmUntil);  // new devices, a passed alarm
+        if (tick % 14 == 0) MuteSystemSounds(Quiet() && C.dndSilence && NowMs() > g_alarmUntil);  // new devices, a passed alarm
         tick++;
         {
             std::lock_guard<std::mutex> l(g_shared.m);
@@ -13743,13 +13772,13 @@ void StopQuiet() {
 #endif
 void ApplyDndSound() {
 #ifndef WP_TEST
-    SetQuietApps(g_dnd && C.dndSilence && !g_exiting, C.quietApps);
-    Work([] { MuteSystemSounds(g_dnd && C.dndSilence && NowMs() > g_alarmUntil && !g_exiting); });
+    SetQuietApps(Quiet() && C.dndSilence && !g_exiting, C.quietApps);
+    Work([] { MuteSystemSounds(Quiet() && C.dndSilence && NowMs() > g_alarmUntil && !g_exiting); });
 #endif
 }
 void PublishDnd() {
     if (!g_msgWnd) return;
-    SetPropW(g_msgWnd, L"WP.Dnd", (HANDLE)(UINT_PTR)(g_dnd ? 2 : 1));
+    SetPropW(g_msgWnd, L"WP.Dnd", (HANDLE)(UINT_PTR)(Quiet() ? 2 : 1));
     SetPropW(g_msgWnd, L"WP.DndSound", (HANDLE)(UINT_PTR)(C.dndSilence ? 2 : 1));
     ApplyDndSound();
 }
@@ -15064,8 +15093,8 @@ void DrawBar(Surface& s) {
     std::vector<const wchar_t*> icons;
     if (g_audio.muted) icons.push_back(ic::volume_off);
     if (g_audio.micMuted) icons.push_back(ic::mic_off);
-    icons.push_back(S.quiet ? ic::notifications_paused : ic::notifications);
-    if (simple) icons.assign(1, S.quiet ? ic::notifications_paused : ic::notifications);
+    if (C.notes) icons.push_back(S.quiet ? ic::notifications_paused : ic::notifications);
+    if (simple) icons.assign(1, !C.notes ? ic::tune : S.quiet ? ic::notifications_paused : ic::notifications);
     else {
         icons.push_back(NetworkIcon());
         icons.push_back(S.bluetooth == 1 ? ic::bluetooth : ic::bluetooth_disabled);
@@ -15372,7 +15401,7 @@ void DrawBar(Surface& s) {
     br.indicators = ir;
     if (PillBar()) Group(R(ir.left-4,gTop,ir.right-ir.left+8,gH));
     bool on = S.sidebarOpen && S.sidebarMon == s.mon;
-    if (MiddleClicked(ir)) SetDnd(!g_dnd);  // the shell's do not disturb
+    if (MiddleClicked(ir) && C.notes) SetDnd(!g_dnd);  // the shell's do not disturb
     if (BarButton(ir, 15, on ? T.secondaryContainer : Col{0, 0, 0, 0}, T.onLayer0)) ToggleSidebar(s.mon);
     Col fg = on ? T.onSecondaryContainer : T.onLayer0;
     float px = ix + 10 + 9.5f;
@@ -16007,7 +16036,7 @@ void DrawPopupContent(D2D1_RECT_F box) {
         } else if (S.popKind == PopKind::Clock) {
             PopupHeader(x, y, ic::calendar_month, LongDate(S.now), T.onSurface);
             PopupRow(x, y, box.right - x - 12, ic::schedule, L"Uptime", Uptime());
-            PopupRow(x, y, box.right - x - 12, ic::notifications, L"Notifications", Fmt(L"%d", (int)S.notes.size()));
+            if (C.notes) PopupRow(x, y, box.right - x - 12, ic::notifications, L"Notifications", Fmt(L"%d", (int)S.notes.size()));
         } else if (S.popKind == PopKind::Battery) {
             PopupHeader(x, y, g_stats.charging ? ic::battery_charging_full : ic::battery_full, L"Battery", T.onSurface);
             PopupRow(x, y, box.right - x - 12, ic::bolt, L"Charge:", Fmt(L"%d%%", g_stats.battery));
@@ -17165,6 +17194,12 @@ void PublishCardStyle() {
     put(L"WP.MenuMotion",C.menuMotion?1:0);
     put(L"WP.Classic",unsigned(C.oldWindows));
     put(L"WP.Settings",C.settingsApp?1:0);
+    put(L"WP.NoCards",C.notes?0:1);  // kept as 1 and 2
+    g_noNotes=!C.notes;
+    if (static int told=-1; told!=int(C.notes)) {  // for the time before the shell is there
+        told=C.notes;
+        Wh_SetStringValue(L"cardsOff",C.notes?L"":L"1");
+    }
     put(L"WP.Folder",FolderChoice(g_wearing,C.folderIcons)+1);
     color(L"WP.View",T.layer0);
     if (HWND tiling=FindWindowW(L"PebbleShellTiling",nullptr)) PostMessageW(tiling,WM_APP+95,0,0);
@@ -21745,6 +21780,7 @@ struct SidebarState {
     bool devicesOpen = false;          // the volume slider's list of output devices
     std::vector<AppSound> apps;        // and below it the apps that have sound
     float appsScroll = 0, belowApps = 200;  // belowApps: how high the buttons under them are
+    float lowH = 620;                  // its height without the notifications
     bool squeezed = false;             // so much is open that the calendar folds for a while
     std::vector<AudioDevice> devices;
     struct Fling { float from = 0; double start = 0; bool out = false; std::vector<uint32_t> ids; };
@@ -21844,8 +21880,8 @@ void PlaceSidebar() {
     RECT area=Interior(m.rc,Dock(),BarPixels(m.dpi));
     SB.side=Vertical() || !PartOn(BStatus,S.sidebarMon)?2:ZoneOf(BStatus,S.sidebarMon);
     const float room=(area.right-area.left)*96.f/dpi;
-    SB.wide=SB.side==1 && room>=1060;
-    const float across=SB.wide?std::min(room,float(C.sidebarWidth)+840):C.sidebarWidth+16.f;
+    SB.wide=SB.side==1 && room>=(C.notes?1060:820);
+    const float across=SB.wide?std::min(room,float(C.sidebarWidth)+(C.notes?840:400)):C.sidebarWidth+16.f;
     LONG width=std::min(area.right-area.left,LONG(std::ceil(across*dpi/96.f)));
     LONG height=LONG(std::lround((area.bottom-area.top)*PanelScale()));
     LONG left=SB.side==1?area.left+(area.right-area.left-width)/2:Dock()==2 || SB.side==0?area.left:area.right-width, top=Dock()==1?area.bottom-height:area.top;
@@ -21853,7 +21889,7 @@ void PlaceSidebar() {
     g_sidebar->mon = S.sidebarMon;
     if (!g_sidebar->shown && IsGlass(C.panelLook)) TakeShot(S.sidebarMon);
     if (!g_sidebar->shown || !EqualRect(&g_sidebar->rc,&r) || g_sidebar->dpi!=dpi) Place(*g_sidebar,r,dpi,true);
-    if (!SB.wide && SB.shownH) {
+    if (!SB.wide && C.notes && SB.shownH) {
         SetWindowRgn(g_sidebar->hwnd,nullptr,FALSE);
         SB.shownH=0;
     }
@@ -22627,7 +22663,7 @@ void OnAudioSwitch(WPARAM what, LPARAM step) {
     }
     if (SB.devicesOpen) {
         SB.devices = ListOutputDevices();
-        if (SB.drag < 100) SB.apps = ListAppSounds(g_dnd && C.dndSilence);  // not under the pointer while one is dragged
+        if (SB.drag < 100) SB.apps = ListAppSounds(Quiet() && C.dndSilence);  // not under the pointer while one is dragged
     }
     if (what <= 1) PollAudio();
     DirtyBars();
@@ -23418,13 +23454,14 @@ void DrawSidebar(Surface& s) {
         return;
     }
     const float gap = 6, elev = 10, pad = 10;
-    const bool wide = SB.wide;
+    const bool wide = SB.wide, low = !wide && !C.notes;  // low: without the notifications it is only as high as what is in it
     float W = wide ? s.W() - 20 : std::min(float(C.sidebarWidth),s.W()-16);
     // Wide: as high as the calendar, or as the first column when it needs more.
     const float headH = pad + 5 + 40 + pad;
     const float columnH = wide ? std::min(Animate(Key("sb-wide"), std::max(350.f, SB.leftH), 260, kEmphDecel), s.H() - gap * 2 - headH - pad) : 0;
-    const float panelH = wide ? headH + columnH + pad : s.H() - gap * 2;
-    if (wide) {  // clicks beside a panel that is lower than its window go to what is there
+    if (low && t < .02f) SnapAnim(Key("sb-low"), SB.lowH);
+    const float most = s.H() - gap * 2, panelH = wide ? headH + columnH + pad : low ? std::min(Animate(Key("sb-low"), SB.lowH, 260, kEmphDecel), most) : most;
+    if (wide || low) {  // clicks beside a panel that is lower than its window go to what is there
         const float shown = std::ceil(panelH + gap * 2 + 6);
         if (std::abs(shown - SB.shownH) > .5f) {
             SB.shownH = shown;
@@ -23438,7 +23475,7 @@ void DrawSidebar(Surface& s) {
     float slide = (1 - t) * ((SB.side == 1 ? panelH : W) + elev + gap);
     if (SB.side == 1) G.dc->SetTransform(D2D1::Matrix3x2F::Translation(0, Dock() == 1 ? slide : -slide));
     else G.dc->SetTransform(D2D1::Matrix3x2F::Translation(Dock()==1?0:Dock()==2 || SB.side==0?-slide:slide,Dock()==1?slide:0));
-    D2D1_RECT_F panel = R(elev, wide && Dock() == 1 ? s.H() - gap - panelH : gap, W, panelH);
+    D2D1_RECT_F panel = R(elev, (wide || low) && Dock() == 1 ? s.H() - gap - panelH : gap, W, panelH);
     // shadow
     const auto& look = C.panelLook;
     g_cards.clear();
@@ -23474,7 +23511,7 @@ void DrawSidebar(Surface& s) {
     y += 40 + pad;
     const float columnY = y, columnX = x;
     const float side = 370;  // the calendar's column
-    if (wide) w = std::max(320.f, std::min(float(C.sidebarWidth) - 20, (w - side - pad * 2) * .55f));
+    if (wide) w = std::max(320.f, C.notes ? std::min(float(C.sidebarWidth) - 20, (w - side - pad * 2) * .55f) : w - side - pad);
 
     // ---- quick sliders
     bool hasBright = S.brightness >= 0;
@@ -23540,7 +23577,7 @@ void DrawSidebar(Surface& s) {
         }
         // the apps that have sound: a card of its own, up to five and then it scrolls
         if (dt > 0.005f && !SB.apps.empty()) {
-            const float room = wide ? 999.f : panel.bottom - y - 42 - SB.belowApps - 120 - 50 - pad * 4;  // the notifications keep a little
+            const float room = wide ? 999.f : most - (y - panel.top) - 42 - SB.belowApps - (low ? 0 : 120) - 50 - pad * 4;  // the notifications keep a little
             const float each = 50, seen = std::min(std::clamp(std::floor(room / 50), 1.f, 5.f), float(SB.apps.size())) * each, high = 34 + seen + 8, limit = std::max(0.f, SB.apps.size() * each - seen);
             G.dc->PushAxisAlignedClip(R(x, y, w, high * std::min(dt, 1.f)), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
             Card(R(x, y, w, high), 17);
@@ -23602,7 +23639,8 @@ void DrawSidebar(Surface& s) {
         {ic::coffee, L"Keep awake", S.keepAwake ? L"On" : L"Off", S.keepAwake, 1, [] { KeepAwake(!S.keepAwake); }, option(OptAwake)},
         {T.dark ? ic::dark_mode : ic::light_mode, L"Dark theme", T.dark ? L"On" : L"Off", T.dark, 1, ask(1), option(OptTheme)},
         {ic::colorize, L"Color picker", L"Pick from the screen", false, 1, [] { CloseSidebar(); StartColorPicker(); }, nullptr},
-        {ic::do_not_disturb_on, L"Do not disturb", g_dnd ? L"On" : L"Off", g_dnd, 1, [] { SetDnd(!g_dnd); }, [] { Launch(L"ms-settings:notifications"); }},
+        C.notes ? Toggle{ic::do_not_disturb_on, L"Do not disturb", g_dnd ? L"On" : L"Off", g_dnd, 1, [] { SetDnd(!g_dnd); }, [] { Launch(L"ms-settings:notifications"); }}
+                : Toggle{ic::do_not_disturb_on, L"Do not disturb", S.quiet ? L"On" : L"Off", S.quiet, 1, [] { Launch(L"ms-settings:notifications"); }, nullptr},  // Windows' own, only there can it be changed
         {g_audio.muted ? ic::volume_off : ic::volume_up, L"Sound", g_audio.muted ? L"Muted" : L"On", !g_audio.muted, 1, [] { RequestAudio(5); },
          [] { SB.devicesOpen = !SB.devicesOpen; if (SB.devicesOpen) RequestAudio(2); }},
         {ic::screenshot_region, L"Screenshot", L"Select an area", false, 1, [] { CloseSidebar(); SendKeys({VK_LWIN, VK_SHIFT, 'S'}); }, nullptr},
@@ -23793,17 +23831,18 @@ void DrawSidebar(Surface& s) {
         const float rest = panel.right - pad - (columnX + w + pad);
         SB.leftH = y - pad - columnY;
         const auto notes = R(columnX + w + pad, columnY, rest - side - pad, columnH);
-        ShowNotifications(notes);
+        if (C.notes) ShowNotifications(notes);
         DrawBottomGroup(R(panel.right - pad - side, columnY, side, columnH));
     } else {
-    SB.squeezed = !SB.edit && y + 110 > panel.bottom - pad * 2 - 350;
+    SB.squeezed = !SB.edit && (y - panel.top) + (low ? 0 : 110) > most - pad * 2 - 350;
     float bottomH = SB.collapsed || SB.squeezed ? 50.f : 350.f;
     float bh = Animate(Key("sb-bottom"), bottomH, 400, kExprDefault);
-    D2D1_RECT_F bottom = R(x, panel.bottom - pad - bh, w, bh);
-    if (!SB.edit) ShowNotifications({x, y, x + w, bottom.top - pad});
+    D2D1_RECT_F bottom = R(x, low ? y : panel.bottom - pad - bh, w, bh);  // the calendar right below when there is no list
+    if (low) SB.lowH = std::min(most, y - panel.top + (SB.edit ? 0 : bh + pad));
+    if (!SB.edit && !low) ShowNotifications({x, y, x + w, bottom.top - pad});
     const float rim = Apart() ? 8.f : 0.f;  // its shadow
     G.dc->PushAxisAlignedClip({bottom.left - rim, bottom.top - rim, bottom.right + rim, bottom.bottom + rim}, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
-    DrawBottomGroup(bottom);
+    if (!SB.edit || !low) DrawBottomGroup(bottom);
     G.dc->PopAxisAlignedClip();
     }
     DrawLinkUnder(panel);
@@ -27189,6 +27228,10 @@ const std::vector<CPage>& Pages() {
             }},
         }, L"The search and workspace screens, and the layout of each workspace."},
         {L"Notifications", ic::notifications, {
+            {L"Shown by", ic::notifications, {
+                {L"notifications", CT::Chips, L"Shown by", nullptr, {{L"pebble", L"Pebble"}, {L"windows", L"Windows"}}},
+                {L"notificationsNote", CT::Note, L"With Windows, Pebble shows no cards, reads no notifications and has no list of them. What follows below is for Pebble's own.", nullptr},
+            }},
             {L"Pop-ups", ic::notifications_active, {
                 {L"notificationCorner", CT::Chips, L"Corner", nullptr, {{L"topRight",L"Top right"},{L"topLeft",L"Top left"},{L"bottomRight",L"Bottom right"},{L"bottomLeft",L"Bottom left"}}},
                 {L"notificationSize", CT::Spin, L"Size (%)", ic::open_with, {}, 50, 150, 5},
@@ -27423,6 +27466,7 @@ std::wstring CurrentValue(const wchar_t* key) {
     if (k == L"showTerminal") return b(C.showTerminal);
     if (k == L"terminal") return C.terminal;
     if (k == L"dndSilence") return b(C.dndSilence);
+    if (k == L"notifications") return C.notes ? L"pebble" : L"windows";
     if (k == L"workspaceStyle") return C.workspaceStyle;
     if (k == L"timeFormat") return C.timeFormat;
     if (k == L"dateFormat") return C.dateFormat;
@@ -27459,7 +27503,7 @@ void ApplyConfigChange() {
     SyncGestures();
     g_darkNow = C.theme != L"light";
     SyncClipListener(C.showClipboard);
-    PublishDnd();  // dndSilence
+    PublishDnd();  // dndSilence, notifications
     ReadPanelKeys();
     RefreshTheme();
     if (S.nightLight) ApplyNightLight(true);
@@ -30434,6 +30478,7 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"dndSilence", L"rahatsız etme sessiz ses dnd"},
         {L"quietApps", L"rahatsız etme sessiz ses dnd discord whatsapp"},
         {L"dndNote", L"rahatsız etme dnd"},
+        {L"notifications", L"bildirim kapat windows pebble"},
         {L"replaceStart", L"başlat menüsü start win"},
         {L"overviewShortcut", L"kısayol tuş çalışma alanı"},
         {L"searchShortcut", L"kısayol tuş arama"},
@@ -36419,6 +36464,15 @@ bool g_explorer = false;  // this copy runs in explorer (else in ShellExperience
 
 std::atomic<int> g_bannerX{INT_MIN};  // where Windows last put the banner, for RestoreBanner
 
+// The cards are there and the notifications are theirs. The card window says so itself, for both processes; when they were given
+// back to Windows it stays, for the example and the tray, but nothing of Windows' is hidden, muted or read.
+constexpr wchar_t kLeftToWindows[] = L"WP.Off";
+std::atomic<bool> g_leftToWindows{false};
+bool CardsTakeOver() {
+    HWND cards = FindWindowW(kWindowClass, nullptr);
+    return cards && !GetPropW(cards, kLeftToWindows);
+}
+
 // The notification center: ShellExperienceHost's other core window.
 bool IsCenterWindow(HWND hwnd) {
     DWORD pid = 0;
@@ -36428,7 +36482,7 @@ bool IsCenterWindow(HWND hwnd) {
 
 BOOL WINAPI SetWindowPos_Hook(HWND hWnd, HWND hWndInsertAfter, int X, int Y, int cx, int cy, UINT uFlags) {
     if ((uFlags & (SWP_NOMOVE | SWP_NOSIZE)) != (SWP_NOMOVE | SWP_NOSIZE) &&
-        ((IsBannerWindow(hWnd) && FindWindowW(kWindowClass, nullptr)) ||
+        ((IsBannerWindow(hWnd) && CardsTakeOver()) ||
          (IsCenterWindow(hWnd) && FindWindowW(kWindowClass, kCenterTitle)))) {
         if (uFlags & SWP_NOMOVE) {
             RECT rc{};
@@ -36459,7 +36513,7 @@ HWND OwnBanner() {
 void HideExistingBanner() {
     HWND hwnd = OwnBanner();
     RECT rc{};
-    if (hwnd && FindWindowW(kWindowClass, nullptr) && GetWindowRect(hwnd, &rc)) {
+    if (hwnd && CardsTakeOver() && GetWindowRect(hwnd, &rc)) {
         SetWindowPos_Original(hwnd, nullptr, OffscreenX(), rc.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
 }
@@ -37757,6 +37811,20 @@ DWORD WINAPI WorkerThread(LPVOID) {
             if (woke == WAIT_OBJECT_0 + 2) {
                 FindNextChangeNotification(dbChange);
             }
+            if (g_leftToWindows) {  // nothing is read until they are ours again
+                for (auto& k : known) k.element->Release();
+                known.clear();
+                pending.clear();
+                expired.clear();
+                lastSent.clear();
+                CloseNotificationDb();
+                while (g_leftToWindows && WaitForMultipleObjects(2, waits, FALSE, INFINITE) != WAIT_OBJECT_0) {}
+                if (Stopping()) break;
+                { std::lock_guard<std::mutex> lock(g_mutex); g_commands.clear(); }
+                lastArrival = -1;
+                NewStoredToasts(lastArrival);  // what came meanwhile was shown by Windows
+                continue;
+            }
             if (!centerChecked && g_shellPid) {
                 RestoreLostCenter(g_shellPid);
                 centerChecked = true;
@@ -38908,6 +38976,30 @@ bool CopyText(HWND hwnd, const std::wstring& text) {
     return ok;
 }
 
+void Redraw();
+// Whether the notifications are Windows' own (WP.NoCards: 1 no, 2 yes). While the shell is not there: as it was last.
+void SyncCards(HWND window) {
+    HWND host = FindWindowW(L"PebbleShellMsg", nullptr);
+    const auto told = host ? (uintptr_t)GetPropW(host, L"WP.NoCards") : 0;
+    wchar_t kept[4]{};
+    const bool off = told ? told == 2 : Wh_GetStringValue(L"cardsOff", kept, 4) && kept[0] == L'1';
+    if (off) SetPropW(window, kLeftToWindows, (HANDLE)1);
+    else RemovePropW(window, kLeftToWindows);
+    if (g_leftToWindows.exchange(off) == off) return;
+    if (off) {
+        { std::lock_guard<std::mutex> lock(g_mutex); g_snapshot.clear(); }
+        for (auto& card : g_cards) if (!card.preview && !card.goneAt) card.goneAt = NowMs();
+        // A banner that is up now was moved off the screen: Windows only puts the next one back by itself.
+        RECT at{};
+        MONITORINFO on{sizeof(on)};
+        if (HWND banner = FindBanner(false); banner && GetWindowRect(banner, &at) && at.left >= OffscreenX() &&
+            GetMonitorInfoW(MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY), &on))
+            SetWindowPos_Original(banner, nullptr, on.rcWork.right - (at.right - at.left), at.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
+        Redraw();
+    }
+    SetEvent(g_wakeEvent);
+}
+
 void ApplySnapshot() {
     std::vector<ToastInfo> snapshot;
     {
@@ -39584,6 +39676,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             return TRUE;
         }
         case WM_APP+201:
+            SyncCards(hwnd);
             g_theme=CurrentTheme();
             for (auto& card:g_cards) card.edgeFrom=card.edgeTo=-1;
             if (!g_cards.empty()) Redraw();
@@ -39980,6 +40073,7 @@ DWORD WINAPI UiThread(LPVOID) {
         g_window = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, kWindowClass,
                                    kCardTitle, WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, wc.hInstance, nullptr);
         Log(L"Card window %p (error %lu)", g_window.load(), g_window ? 0 : GetLastError());
+        if (g_window) SyncCards(g_window);
         // Out-of-context window events arrive through this thread's message loop.
         g_eventHook = HookBannerEvents();
         // Waiting on the stop event directly: a WM_QUIT posted before this thread had a message queue would be lost.
@@ -40122,7 +40216,7 @@ HANDLE WINAPI CreateFileW_Hook(LPCWSTR name, DWORD access, DWORD share, LPSECURI
         const WCHAR* file = name + std::min(n, media.size());
         if (n > media.size() + 4 && _wcsnicmp(name, media.c_str(), media.size()) == 0 &&
             _wcsicmp(name + n - 4, L".wav") == 0 && !wcschr(file, L'\\') && _wcsnicmp(file, L"Alarm", 5) != 0 &&
-            _wcsnicmp(file, L"Ring", 4) != 0 && FindWindowW(kWindowClass, nullptr) &&
+            _wcsnicmp(file, L"Ring", 4) != 0 && CardsTakeOver() &&
             // with Windows playing the sounds, only the shell's do not disturb (when it silences sounds) mutes them
             (g_soundMode != 1 || [] { bool silence = false; return ShellDnd(&silence) && silence; }())) {
             Log(L"Banner sound muted");
