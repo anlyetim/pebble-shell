@@ -47486,8 +47486,10 @@ std::map<std::wstring,AreaTries> areaTries;  // for each display: a quarrel abou
 // The strip a hidden taskbar still keeps goes back to the windows, at whichever edge it is. Its size and that of the strip need not be
 // the same to the pixel: other scales and programs that change the taskbar make them differ. More than the taskbar takes is left
 // alone, that belongs to another program's bar.
+// One that hides by itself keeps nothing free and lies outside of the display but for a line: what is free there belongs to somebody else.
 void GiveBack(RECT& work, const RECT& rc, const RECT& tray) {
-    if (IsRectEmpty(&tray)) return;
+    RECT inside{};
+    if (!IntersectRect(&inside,&tray,&rc) || std::min(RW(inside),RH(inside))<=6) return;
     const int wide=RW(tray), high=RH(tray);
     auto take=[](LONG& edge, LONG end, int size) {  // from where the work area ends to the end of the display
         const int strip=std::abs(end-edge), most=size+std::max(4,size/6);
@@ -47525,7 +47527,14 @@ BOOL CALLBACK EnumMonProc(HMONITOR hm, HDC, LPRECT, LPARAM lp) {
                 RECT r{};
                 if(IsWindowVisible(tray) || !GetWindowRect(tray,&r) ||
                     MonitorFromWindow(tray,MONITOR_DEFAULTTONULL)!=hm)continue;
-                GiveBack(m.work,m.rc,r);
+                RECT after=m.work;
+                GiveBack(after,m.rc,r);
+                // It may have been hidden while it had just come out: Windows knows. Only asked when it matters, and not of a busy Explorer.
+                if(!EqualRect(&after,&m.work) && !IsHungAppWindow(tray)){
+                    APPBARDATA bar{sizeof(bar)};
+                    if(SHAppBarMessage(ABM_GETSTATE,&bar)&ABS_AUTOHIDE)continue;
+                }
+                m.work=after;
             }
         }
         std::lock_guard lock(::insetLock);
