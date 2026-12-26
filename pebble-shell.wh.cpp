@@ -7739,6 +7739,8 @@ struct Config {
     bool gestures = false, swipesAlone = true, swipesReverse = false;
     std::wstring swipes[6];  // three fingers sideways, up, down, then four
 } C;
+// The scheme the shell wears: the chosen one, or with "wallpaper" beside one of Pebble's drawings the one from before.
+[[clang::no_destroy]] std::wstring g_wearing;
 // The release, also read by the installer and the app when they are built.
 constexpr wchar_t kRelease[] = L"v1.0.1r9";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
@@ -8065,8 +8067,6 @@ constexpr const wchar_t* kSchemes[] = {L"orchid", L"ocean", L"forest", L"sunset"
 bool g_darkNow = true;  // Theme setting, flipped at runtime by the bar button
 // What the wallpapers have to know besides the colors: 1 the ground is black, 2 KATANA with its ninja and its cut.
 enum { MarkBlack = 1, MarkKatana = 2 };
-// The scheme the shell wears: the chosen one, or with "wallpaper" beside one of Pebble's drawings the one from before.
-[[clang::no_destroy]] std::wstring g_wearing;
 unsigned WallMarks() {
     if (g_wearing == L"katana") return MarkKatana | (T.dark ? MarkBlack : 0);
     if (FindOwnTheme(g_wearing)) return T.layer0.r + T.layer0.g + T.layer0.b == 0 ? MarkBlack : 0;
