@@ -11,7 +11,7 @@ Pebble Shell'in kendi duvar kâğıtları, resim dosyası olarak. Kabuk kurulu o
 | [32x9](32x9) | 32:9 | 15360 x 4320 |
 | [9x16](9x16) | 9:16, dikey | 4320 x 7680 |
 
-Her klasörde aynı 48 resim var: sekiz tasarımın her biri, kabuğun renk şemalarından üçünde, koyu ve açık olarak. Üçünden biri hep KATANA: siyah ya da beyaz üstünde kan kırmızısı. Bu tema kabuğun kendisine bir sonraki sürümle geliyor. KATANA temasının kendisi kabuğun bir sonraki sürümüyle gelecek. Hangisinin ne olduğu adından anlaşılır: `dunes-sunset-dark.jpg`, Kum tepeleri tasarımının Sunset renklerindeki koyu halidir.
+Her klasörde aynı 48 resim var: sekiz tasarımın her biri, kabuğun renk şemalarından üçünde, koyu ve açık olarak. Üçünden biri hep KATANA: siyah ya da beyaz üstünde kan kırmızısı. KATANA temasının kendisi kabuğun bir sonraki sürümüyle gelecek. Hangisinin ne olduğu adından anlaşılır: `dunes-sunset-dark.jpg`, Kum tepeleri tasarımının Sunset renklerindeki koyu halidir.
 
 ![16:9 biçiminde 48 duvar kâğıdı](overview-16x9.webp)
 

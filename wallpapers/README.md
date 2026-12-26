@@ -11,7 +11,7 @@ Pebble Shell's own wallpapers as pictures, for any computer, with or without the
 | [32x9](32x9) | 32:9 | 15360 x 4320 |
 | [9x16](9x16) | 9:16, upright | 4320 x 7680 |
 
-Each folder has the same 48 pictures: eight designs, each in three of the shell's color schemes, dark and light. One of the three is always KATANA: black or white with blood red. That theme comes to the shell itself with the next version. The KATANA theme itself comes with the next version of the shell. The name says which is which: `dunes-sunset-dark.jpg` is the design Dunes in the Sunset colors, dark.
+Each folder has the same 48 pictures: eight designs, each in three of the shell's color schemes, dark and light. One of the three is always KATANA: black or white with blood red. The KATANA theme itself comes with the next version of the shell. The name says which is which: `dunes-sunset-dark.jpg` is the design Dunes in the Sunset colors, dark.
 
 ![The 48 wallpapers in 16:9](overview-16x9.webp)
 
