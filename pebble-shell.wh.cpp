@@ -10766,19 +10766,19 @@ constexpr const char* folderResources[]={
     "SUVORK5CYII=",
 };
 constexpr int kTinted=0x1000000;
+#if PEBBLE_SHELL
+// Nine schemes have a picture of their own. Every other one, also one that is still to come, gets the gray one in its color.
 int FolderChoice(std::wstring_view palette,bool themed){
     if(!themed)return -1;
-#if PEBBLE_SHELL
-    if(palette==L"katana"||palette==L"wallpaper"||FindOwnTheme(std::wstring(palette))){
-        auto byte=[](float x){return int(std::clamp(x,0.f,1.f)*255+.5f);};
-        const Col c=T.primary;
-        return kTinted|byte(c.r)<<16|byte(c.g)<<8|byte(c.b);
-    }
-#endif
     constexpr std::wstring_view names[]={L"amoled",L"crimson",L"forest",L"monochrome",L"ocean",L"orchid",L"rose",L"sunset",L"teal"};
     for(int i=0;i<int(ARRAYSIZE(names));i++)if(palette==names[i])return i;
-    return 4;
+    auto byte=[](float x){return int(std::clamp(x,0.f,1.f)*255+.5f);};
+    const Col c=T.primary;
+    return kTinted|byte(c.r)<<16|byte(c.g)<<8|byte(c.b);
 }
+#endif
+// The choice out of the property the shell has put on its window: one more than it, and one more again (see put).
+int FolderOf(UINT_PTR told){return told>1 && told<=UINT_PTR(kTinted)*2+1?int(told-2):-1;}
 // The icon centered in a transparent boxW x boxH, scaled without changing its shape. Premultiplied top-down DIB.
 // fill leaves a margin around it (Windows draws its own large folders at about nine tenths of the slot).
 HBITMAP FolderBitmap(int index,int boxW,int boxH,double fill=1){
@@ -33093,7 +33093,7 @@ Colors Current(){
     if(!flags)return {};
     DWORD bg=get(L"WP.View",0xffffff),ink=get(L"WP.Text",0x202020),hover=get(L"WP.Hover",0xeeeeee);
     return {bg,get(L"WP.Card",bg),get(L"WP.Border",hover),ink,get(L"WP.Body",ink),get(L"WP.Accent",0x3584e4),hover,
-            get(L"WP.Chip",hover),get(L"WP.ChipText",ink),flags,int(get(L"WP.Folder",0))-1};
+            get(L"WP.Chip",hover),get(L"WP.ChipText",ink),flags,FolderOf(UINT_PTR(GetPropW(host,L"WP.Folder")))};
 }
 COLORREF WinColor(DWORD v){return RGB((v>>16)&0xFF,(v>>8)&0xFF,v&0xFF);}
 DWORD FromWin(COLORREF c){return (DWORD(GetRValue(c))<<16)|(DWORD(GetGValue(c))<<8)|GetBValue(c);}
@@ -33801,7 +33801,10 @@ HRESULT STDMETHODCALLTYPE Thumbnail(IThumbnailCache* self,IShellItem* item,UINT 
         }
         if(given){
             if(cached)*cached=WTS_DEFAULT;
-            if(id){memset(id,0x50,sizeof(*id));reinterpret_cast<BYTE*>(id)[0]=BYTE(choice+1);}
+            if(id){  // all of it: two tints may differ in one color only
+                memset(id,0x50,sizeof(*id));
+                memcpy(id,&choice,sizeof(choice));
+            }
             return S_OK;
         }
     }
@@ -33852,6 +33855,14 @@ void ShowArt(int choice){
     if(choice==artShown)return;
     if(choice>=0)PrepareArt();
     artShown=choice;
+    {   // the colors from before are not needed any more: with a wallpaper that changes there would be more and more
+        std::lock_guard g(artLock);
+        std::erase_if(artBitmaps,[&](auto& b){
+            if(b.first.first==choice)return false;
+            if(b.second)DeleteObject(b.second);
+            return true;
+        });
+    }
     for(auto& s:slots){
         HICON icon=choice>=0?FolderArt(choice,s.size):nullptr;
         int placed=-1;
