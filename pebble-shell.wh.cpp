@@ -256,6 +256,7 @@ Licensed under GPL-3.0.
   - monochrome: Monochrome
   - amoled: AMOLED
   - katana: KATANA
+  - wallpaper: From the wallpaper
 - theme: dark
   $name: Theme
   $name:tr: Tema
@@ -8064,19 +8065,50 @@ constexpr const wchar_t* kSchemes[] = {L"orchid", L"ocean", L"forest", L"sunset"
 bool g_darkNow = true;  // Theme setting, flipped at runtime by the bar button
 // What the wallpapers have to know besides the colors: 1 the ground is black, 2 KATANA with its ninja and its cut.
 enum { MarkBlack = 1, MarkKatana = 2 };
+// The scheme the shell wears: the chosen one, or with "wallpaper" beside one of Pebble's drawings the one from before.
+[[clang::no_destroy]] std::wstring g_wearing;
 unsigned WallMarks() {
-    if (C.palette == L"katana") return MarkKatana | (T.dark ? MarkBlack : 0);
-    if (FindOwnTheme(C.palette)) return T.layer0.r + T.layer0.g + T.layer0.b == 0 ? MarkBlack : 0;
-    return C.palette == L"amoled" ? MarkBlack : 0;
+    if (g_wearing == L"katana") return MarkKatana | (T.dark ? MarkBlack : 0);
+    if (FindOwnTheme(g_wearing)) return T.layer0.r + T.layer0.g + T.layer0.b == 0 ? MarkBlack : 0;
+    return g_wearing == L"amoled" ? MarkBlack : 0;
 }
 
+// What the wallpaper gives: one color, or none when it is gray.
+struct WallSeed {
+    bool known = false, gray = false;
+    Col color{};
+    std::wstring Text() const { return !known ? L"" : gray ? L"gray" : HexOf(color); }
+    static WallSeed From(const std::wstring& s) {
+        WallSeed w;
+        w.known = (w.gray = s == L"gray") || ReadHex(s, w.color);
+        return w;
+    }
+};
+WallSeed g_wallSeed;
+std::wstring StoredText(const wchar_t* key) {
+    wchar_t buf[64]{};
+    return Wh_GetStringValue(key, buf, 64) ? buf : L"";
+}
+bool DrawnWallpaper() {  // one of Pebble's that takes its colors from the scheme
+    return C.wallpaper != L"off" && C.wallpaper != L"picture" && !PebbleBehind::FindPainter().sign;
+}
 void ApplyTheme() {
     bool dark = g_darkNow;
-    if (C.palette == L"monochrome") {
+    [[clang::no_destroy]] static std::wstring before = StoredText(L"paletteBefore");
+    g_wearing = C.palette;
+    if (C.palette != L"wallpaper") {
+        if (before != C.palette) Wh_SetStringValue(L"paletteBefore", (before = C.palette).c_str());
+    } else if (DrawnWallpaper()) g_wearing = before.empty() ? L"orchid" : before;
+    else {
+        if (!g_wallSeed.known) g_wallSeed = WallSeed::From(StoredText(L"wallpaperSeed"));
+        T = !g_wallSeed.known || g_wallSeed.gray ? MakeScheme(Hex(L"#808080"), L"monochrome", dark, false) : MakeScheme(g_wallSeed.color, L"tonalSpot", dark, false);
+        return;
+    }
+    if (g_wearing == L"monochrome") {
         T = MakeScheme(Hex(L"#808080"), L"monochrome", dark, false);
         return;
     }
-    if (C.palette == L"amoled") {
+    if (g_wearing == L"amoled") {
         // Pure black surfaces with a soft lavender accent, always dark.
         T = MakeScheme(Hex(L"#8f6fc1"), L"neutral", true, false);
         T.background = T.surface = T.surfaceLowest = Hex(L"#000000");
@@ -8090,17 +8122,17 @@ void ApplyTheme() {
         T.onLayer1Inactive = Mix(T.onLayer1, T.layer1, 0.55f);
         return;
     }
-    if (C.palette == L"katana") {
+    if (g_wearing == L"katana") {
         T = SchemeOf(KatanaSide(dark), 3.7);
         return;
     }
-    if (auto* own = FindOwnTheme(C.palette)) {
+    if (auto* own = FindOwnTheme(g_wearing)) {
         T = SchemeOf(dark ? own->dark : own->light);
         return;
     }
     const wchar_t* seed = kPresets[0].seed;
     for (auto& p : kPresets)
-        if (C.palette == p.id) seed = p.seed;
+        if (g_wearing == p.id) seed = p.seed;
     T = MakeScheme(Hex(seed), L"tonalSpot", dark, false);
 }
 #endif
@@ -9303,7 +9335,7 @@ constexpr int kTinted=0x1000000;
 int FolderChoice(std::wstring_view palette,bool themed){
     if(!themed)return -1;
 #if PEBBLE_SHELL
-    if(palette==L"katana"||FindOwnTheme(std::wstring(palette))){
+    if(palette==L"katana"||palette==L"wallpaper"||FindOwnTheme(std::wstring(palette))){
         auto byte=[](float x){return int(std::clamp(x,0.f,1.f)*255+.5f);};
         const Col c=T.primary;
         return kTinted|byte(c.r)<<16|byte(c.g)<<8|byte(c.b);
@@ -13288,7 +13320,7 @@ void Logo(float x,float y,float size,Col c){
         G.factory->CreateStrokeStyle(D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_ROUND,D2D1_CAP_STYLE_ROUND,D2D1_CAP_STYLE_ROUND,D2D1_LINE_JOIN_ROUND),nullptr,0,&logoJoin);
     }
     Upright upright(x,y);  // also on a bar at the side
-    if(C.palette==L"katana"){
+    if(g_wearing==L"katana"){
         const float n=size/PebbleNinja::kSpan;
         D2D1_MATRIX_3X2_F old;
         G.dc->GetTransform(&old);
@@ -15441,7 +15473,7 @@ void PublishCardStyle() {
     put(L"WP.MenuMotion",C.menuMotion?1:0);
     put(L"WP.Classic",unsigned(C.oldWindows));
     put(L"WP.Settings",C.settingsApp?1:0);
-    put(L"WP.Folder",FolderChoice(C.palette,C.folderIcons)+1);
+    put(L"WP.Folder",FolderChoice(g_wearing,C.folderIcons)+1);
     color(L"WP.View",T.layer0);
     if (HWND tiling=FindWindowW(L"PebbleShellTiling",nullptr)) PostMessageW(tiling,WM_APP+95,0,0);
     put(L"WP.Lang",unsigned(g_lang.load()));
@@ -17900,7 +17932,7 @@ inline void ToEightBits(const uint8_t* from, UINT pitch, uint32_t* to, int w, in
 // ============================================================================
 namespace PebbleWall {
 constexpr UINT kSays = WM_APP + 370;  // to the shell's window, wp:
-enum { SaysChosen = 1, SaysNoPicture, SaysSpotlight, SaysPicked, SaysShot };
+enum { SaysChosen = 1, SaysNoPicture, SaysSpotlight, SaysPicked, SaysShot, SaysSeed };
 struct Display { std::wstring id; RECT at{}; };
 struct Slides { std::vector<std::wstring> items; int options = 0; UINT every = 0; };
 
@@ -19172,10 +19204,176 @@ void AskWallpaper(bool look) {
     last = now;
     PebbleWall::Ask(std::move(o));
 }
+// The colors of the shell from the wallpaper that is seen: that of Wallpaper Engine or a similar program, else the picture chosen
+// in Pebble, else the one of Windows. It is only ever looked at, on the worker thread, and seldom.
+namespace PebbleSeed {
+// The hue that is seen most, by how strong it is. now: the one in use, which stays while it is still about as much there.
+WallSeed Of(const std::vector<uint32_t>& px, const WallSeed& now) {
+    constexpr int bins = 72;
+    std::vector<double> much(bins);
+    double colored = 0;
+    for (uint32_t p : px) {
+        const Lch k = ToLch({float(p >> 16 & 255) / 255, float(p >> 8 & 255) / 255, float(p & 255) / 255, 1});
+        if (k.l < 10 || k.l > 96 || k.c < 11) continue;
+        colored++;
+        much[int(k.h / 360 * bins) % bins] += std::min(k.c, 70.);
+    }
+    WallSeed w{.known = !px.empty()};
+    // Few colored dots, such as the icons of a gray drawing, are no color; what was gray needs some more to be one.
+    if (colored < px.size() * (now.known && now.gray ? .07 : .045)) { w.gray = true; return w; }
+    auto near_ = [&](int at) { double sum = 0; for (int i = -3; i <= 3; i++) sum += much[(at + i + bins) % bins] * (1 - std::abs(i) * .18); return sum; };
+    int best = 0;
+    for (int i = 1; i < bins; i++) if (near_(i) > near_(best)) best = i;
+    if (now.known && !now.gray)
+        if (const int mine = int(ToLch(now.color).h / 360 * bins) % bins; near_(mine) > near_(best) * .6) return now;
+    double sum = 0, turn = 0;
+    for (int i = -3; i <= 3; i++) { const double m = much[(best + i + bins) % bins]; sum += m; turn += m * i; }
+    w.color = Tone(Wrap((best + .5 + turn / sum) * 360 / bins), 46, 55);
+    return w;
+}
+struct Ask { HWND desk; bool paints; std::wstring picture; RECT main; WallSeed now; };
+std::mutex lock;
+WallSeed came;          // from the worker
+int cameHow = 0;        // 0 nothing could be seen, 1 a color, 2 later, a game is in front
+std::atomic<bool> busy{false};
+constexpr int kW = 192, kH = 108;
+// A small picture of what the desktop's window shows on the main display.
+bool Shown(HWND desk, const RECT& main, std::vector<uint32_t>& small) {
+    RECT r{}, in{};
+    DWORD_PTR answer{};
+    if (!GetWindowRect(desk, &r) || !IntersectRect(&in, &r, &main)) return false;
+    const int w = r.right - r.left, h = r.bottom - r.top;
+    if (w > 16384 || h > 16384 || !SendMessageTimeoutW(desk, WM_NULL, 0, 0, SMTO_ABORTIFHUNG, 500, &answer)) return false;
+    HDC screen = GetDC(nullptr), dc = CreateCompatibleDC(screen);
+    BITMAPINFO info{};
+    info.bmiHeader = {sizeof(BITMAPINFOHEADER), w, -h, 1, 32, BI_RGB};
+    uint32_t* px = nullptr;
+    bool ok = false;
+    if (HBITMAP bmp = CreateDIBSection(dc, &info, DIB_RGB_COLORS, (void**)&px, nullptr, 0)) {
+        auto old = SelectObject(dc, bmp);
+        ok = PrintWindow(desk, dc, 2) != FALSE;
+        GdiFlush();
+        if (ok) {
+            small.resize(kW * kH);
+            const int iw = in.right - in.left, ih = in.bottom - in.top;
+            for (int y = 0; y < kH; y++) for (int x = 0; x < kW; x++)
+                small[y * kW + x] = px[size_t(in.top - r.top + (y * 2 + 1) * ih / (2 * kH)) * w + in.left - r.left + (x * 2 + 1) * iw / (2 * kW)];
+            ok = std::any_of(small.begin(), small.end(), [](uint32_t c) { return c & 0xffffff; });  // all black: it was not there yet
+        }
+        SelectObject(dc, old);
+        DeleteObject(bmp);
+    }
+    DeleteDC(dc);
+    ReleaseDC(nullptr, screen);
+    return ok;
+}
+void Look(Ask a) {
+    int how = 0;
+    WallSeed got;
+    std::vector<uint32_t> px;
+    std::unique_ptr<PebbleWall::Desk> d(PebbleWall::g_makeDesk ? PebbleWall::g_makeDesk() : nullptr);
+    if (d && a.paints) {
+        if (d->Busy()) how = 2;
+        else if (Shown(a.desk, a.main, px)) how = 1;
+    } else if (!a.picture.empty()) how = PebbleWall::Fill(a.picture, kW, kH, px);
+    else if (d) {
+        const auto all = d->Displays();
+        size_t i = 0;
+        while (i < all.size() && !EqualRect(&all[i].at, &a.main)) i++;
+        if (i == all.size()) i = 0;
+        if (i < all.size()) {
+            const std::wstring file = d->Get(all[i].id), copy = d->Copied(int(i), int(all.size()));
+            const std::wstring ours = d->Folder() + L"\\pebble-";
+            if (!ours.empty() && file.size() > ours.size() && !_wcsicmp(file.substr(0, ours.size()).c_str(), ours.c_str())) how = 2;  // ours is just going
+            else if (file.empty() && d->Plain()) {
+                const COLORREF c = d->Color();
+                px.assign(kW, uint32_t(GetRValue(c)) << 16 | uint32_t(GetGValue(c)) << 8 | GetBValue(c));
+                how = 1;
+            } else how = PebbleWall::Fill(file, kW, kH, px) || PebbleWall::Fill(copy, kW, kH, px);
+        }
+    }
+    if (how == 1) got = Of(px, a.now);
+    { std::lock_guard g(lock); came = got; cameHow = how; }
+    busy = false;
+    if (g_msgWnd) PostMessageW(g_msgWnd, PebbleWall::kSays, PebbleWall::SaysSeed, 0);
+}
+bool Other(const WallSeed& a, const WallSeed& b) {
+    if (a.known != b.known || a.gray != b.gray) return true;
+    if (a.gray || !a.known) return false;
+    const double d = std::fabs(ToLch(a.color).h - ToLch(b.color).h);
+    return std::min(d, 360 - d) > 18;
+}
+struct { std::wstring sign; bool paints = false, fresh = false, keep = true; ULONGLONG next = 0; int calm = 0, failed = 0; WallSeed maybe; } W;
+void Forget() { W = {}; }  // the next tick looks
+// Every second from the shell's own thread; costs next to nothing unless something is different.
+void Watch() {
+    if (C.palette != L"wallpaper" || !PebbleWall::g_makeDesk || g_mons.empty()) { W.sign.clear(); return; }
+    const auto who = PebbleBehind::FindPainter();
+    const bool paints = who.sign != 0;
+    if (!paints && C.wallpaper != L"off" && C.wallpaper != L"picture") {
+        if (const std::wstring sign = L"drawn " + C.wallpaper; W.sign != sign) { W = {}; W.sign = sign; if (g_wearing == L"wallpaper") RefreshTheme(); }
+        return;
+    }
+    if (g_wearing != L"wallpaper") RefreshTheme();  // a moving wallpaper has come, or the drawn one has gone
+    RECT main = g_mons[0].rc;
+    for (int i = 0; i < int(g_mons.size()); i++) if (IsMainMon(i)) main = g_mons[i].rc;
+    std::wstring sign = Fmt(L"%d %ld %ld %ld %ld ", int(paints), main.left, main.top, main.right, main.bottom);
+    const bool own = !paints && C.wallpaper == L"picture";
+    if (paints) sign += Fmt(L"%p", who.desk);
+    else {
+        auto told = [&](const wchar_t* key) {
+            HKEY k = nullptr;
+            FILETIME t{};
+            if (RegOpenKeyExW(HKEY_CURRENT_USER, key, 0, KEY_QUERY_VALUE, &k) == ERROR_SUCCESS) {
+                RegQueryInfoKeyW(k, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, &t);
+                RegCloseKey(k);
+            }
+            return Fmt(L"%08x%08x ", unsigned(t.dwHighDateTime), unsigned(t.dwLowDateTime));
+        };
+        sign += own ? L"own " + C.wallpaperPicture : told(L"Control Panel\\Desktop") + told(L"Control Panel\\Colors");
+    }
+    const auto now = GetTickCount64();
+    if (sign != W.sign) {
+        const bool first = W.sign.empty();
+        W = {.sign = sign, .paints = paints, .fresh = true, .keep = first, .next = now + (first ? 0 : 1500)};  // Windows fades to a new one, a program needs a moment
+    }
+    if (!W.next || now < W.next || busy.exchange(true)) return;
+    W.next = 0;
+    Work([a = Ask{who.desk, paints, own ? C.wallpaperPicture : L"", main, W.keep ? g_wallSeed : WallSeed{}}] { Look(a); });
+}
+void Came() {
+    WallSeed got;
+    int how;
+    { std::lock_guard g(lock); got = came; how = cameHow; }
+    if (C.palette != L"wallpaper" || W.sign.empty()) return;
+    const auto now = GetTickCount64();
+    if (how != 1) {  // tried again, less and less often
+        W.failed = std::min(W.failed + 1, 6);
+        W.next = now + (how == 2 ? 15000 : 2000ull << W.failed);
+        return;
+    }
+    W.failed = 0;
+    const bool other = Other(got, g_wallSeed);
+    // A picture that moves has to show its new color twice before the shell takes it.
+    if (W.paints) {
+        W.calm = other ? 0 : std::min(W.calm + 1, 5);
+        W.next = now + (other ? 8000 : W.calm < 5 ? 45000 : 120000);
+        if (other && !W.fresh && Other(got, W.maybe)) { W.maybe = got; return; }
+    }
+    W.maybe = {};
+    W.fresh = false;
+    W.keep = true;
+    if (!other) return;
+    g_wallSeed = got;
+    Wh_SetStringValue(L"wallpaperSeed", got.Text().c_str());
+    RefreshTheme();
+}
+}  // namespace PebbleSeed
 // Wallpaper Engine and its like come first. When such a program has ended, the shell's own is looked after again.
 void WatchWallpaper() {
     static bool other = false;
     static int gone = 0;
+    PebbleSeed::Watch();
     if (C.wallpaper == L"off" || !PebbleWall::g_makeDesk) { other = false; return; }
     if (PebbleBehind::FindPainter().sign) { other = true; gone = 0; }
     else if (other && ++gone >= 3) {  // not while it only starts again
@@ -24824,7 +25022,7 @@ const std::vector<CPage>& Pages() {
     static const std::vector<CPage> pages = {
         {L"Appearance", ic::palette, {
             {L"Colors", ic::palette, {
-                {L"palette", CT::Chips, L"Color scheme", nullptr, {{L"orchid", L"Orchid"}, {L"ocean", L"Ocean"}, {L"forest", L"Forest"}, {L"sunset", L"Sunset"}, {L"rose", L"Rose"}, {L"teal", L"Teal"}, {L"crimson", L"Crimson"}, {L"monochrome", L"Monochrome"}, {L"amoled", L"AMOLED"}, {L"katana", L"KATANA"}}},
+                {L"palette", CT::Chips, L"Color scheme", nullptr, {{L"orchid", L"Orchid"}, {L"ocean", L"Ocean"}, {L"forest", L"Forest"}, {L"sunset", L"Sunset"}, {L"rose", L"Rose"}, {L"teal", L"Teal"}, {L"crimson", L"Crimson"}, {L"monochrome", L"Monochrome"}, {L"amoled", L"AMOLED"}, {L"katana", L"KATANA"}, {L"wallpaper", L"Wallpaper"}}},
                 {L"theme", CT::Chips, L"Dark or light", nullptr, {{L"dark", L"Dark"}, {L"light", L"Light"}}},
                 {L"opt:theme", CT::Custom, L"Dark theme by the clock", ic::dark_mode},
             }},
@@ -26719,7 +26917,17 @@ float DrawSchemes(const CItem& it, float x, float y, float w, const D2D1_RECT_F&
     });
     if (taken == plus) { EditTheme(nullptr); SS.tiles.clear(); }
     else if (taken >= 0) { TE.sure = 0; Change(it, all[taken].id); }
-    ButtonRow row{x, y + 26 + grid.height, w};
+    float more = 0;
+    if (C.palette == L"wallpaper") {
+        const wchar_t* says = PebbleBehind::FindPainter().sign ? L"The colors come from the moving wallpaper and follow it." :
+            C.wallpaper == L"off" ? L"The colors come from the wallpaper of Windows and follow it." : C.wallpaper == L"picture" ? L"The colors come from your own picture." :
+            L"Pebble's drawn wallpapers take their colors from the scheme, so the one you had before stays. A picture of your own or the wallpaper of Windows gives its colors.";
+        const float h = TextH(says, 13, 450, w - 40);
+        Icon(ic::info, x + 18, y + 26 + grid.height + 11, 17, T.subtext);
+        Text(says, R(x + 40, y + 26 + grid.height, w - 40, h + 4), 13, T.subtext, 450, 0, true);
+        more = h + 14;
+    }
+    ButtonRow row{x, y + 26 + grid.height + more, w};
     const float first = row.y;
     if (auto* own = FindOwnTheme(C.palette)) {
         const int id = own->id;
@@ -26731,7 +26939,7 @@ float DrawSchemes(const CItem& it, float x, float y, float w, const D2D1_RECT_F&
         }
     }
     if (row.Show(ic::content_paste, L"Import")) PostMessageW(g_msgWnd, WM_APP + 368, 2, 0);
-    return 26 + grid.height + (row.y - first) + 36 + 14;
+    return 26 + grid.height + more + (row.y - first) + 36 + 14;
 }
 void TransferTheme(bool save, int id) {
     if (!g_settings || !SS.open) return;
@@ -29109,6 +29317,7 @@ void OnWallpaper(WPARAM what) {
     using namespace PebbleWall;
     if (what == SaysShot && g_settings) g_settings->dirty = true;
     if (what == SaysPicked) ChooseWallpaper();
+    if (what == SaysSeed) PebbleSeed::Came();
     if (what == SaysNoPicture) ShowMessage(L"This picture can't be opened");
     if (what == SaysSpotlight) ShowMessage(L"Turn Windows Spotlight on again in Windows' settings");
     if (what == SaysChosen && C.wallpaper != L"off") {
@@ -29177,7 +29386,7 @@ float DrawItem(const CItem& it, float cx, float y, float cw, D2D1_RECT_F panel) 
     if (key == L"bar:pins") return DrawPinnedApps(cx, y, cw);
     if (key == L"backup") return ProfileEditor(cx, y, cw);
     if (key == L"about") return AboutPage(cx, y, cw);
-    if (key == L"explorer:sample") { ExplorerSample(cx, y, cw, FolderChoice(C.palette, C.folderIcons)); return 158; }
+    if (key == L"explorer:sample") { ExplorerSample(cx, y, cw, FolderChoice(g_wearing, C.folderIcons)); return 158; }
     if (int kind = key == L"opt:night" ? OptNight : key == L"opt:theme" ? OptTheme : key == L"opt:awake" ? OptAwake : 0) {
         float h = OptionHeight(kind);
         Fill(R(cx, y, cw, h), 16, T.layer0);
