@@ -27055,7 +27055,7 @@ const std::vector<CPage>& Pages() {
                 {L"opt:theme", CT::Custom, L"Dark theme by the clock", ic::dark_mode},
             }},
             {L"Ready looks", ic::dashboard, {
-                {L"looks", CT::Custom, L"Like a Mac, Windows or Hyprland", ic::dashboard},
+                {L"looks", CT::Custom, L"Ready looks", ic::dashboard},
             }},
             {L"Font and icons", ic::edit, {
                 {L"iconStyle", CT::Chips, L"Icons", nullptr, {{L"rounded", L"Rounded"}, {L"roundedFilled", L"Rounded, filled"}, {L"ionicons", L"Ionicons"}, {L"ioniconsFilled", L"Ionicons, filled"}, {L"phosphor", L"Phosphor"}, {L"phosphorFilled", L"Phosphor, filled"}, {L"fluent", L"Fluent"}, {L"fluentFilled", L"Fluent, filled"}, {L"sharp", L"Sharp"}, {L"sharpFilled", L"Sharp, filled"}, {L"tabler", L"Tabler"}, {L"tablerFilled", L"Tabler, filled"}, {L"pixel", L"Pixel"}}},
