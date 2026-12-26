@@ -11182,7 +11182,7 @@ namespace {
 // Shell state shared by the drawing code
 // ============================================================================
 
-enum class PopKind { None, Resources, Media, Clock, Battery, Clipboard, Calculator, TaskPreview, TaskMenu, AiUsagePanel, Tray, Options, PinName, PinMenu };
+enum class PopKind { None, Resources, Media, Clock, Battery, Clipboard, Calculator, TaskPreview, TaskMenu, AiUsagePanel, Tray, Options, PinName, PinMenu, WindowList };
 
 struct ShellState {
     AiUsage usage[AiCount];
@@ -12724,7 +12724,7 @@ DWORD MiniOwner(HWND h) {
 }
 #endif
 void CloseMini() {
-    if (S.popKind != PopKind::TaskPreview && S.popKind != PopKind::TaskMenu) return;
+    if (S.popKind != PopKind::TaskPreview && S.popKind != PopKind::TaskMenu && S.popKind != PopKind::WindowList) return;
     S.popPinned = false;
     S.popClosing = true;
     if (g_popup) g_popup->dirty = true;
@@ -12759,12 +12759,12 @@ bool PollMiniTasks() {
     for (HWND h:open) {
         if (!MiniOwner(h) || (C.openAll && !IsIconic(h) && !GetWindowTextLengthW(h))) continue;  // nobody works in a nameless one
         std::wstring group=Fmt(L"%p",h);
-        if (C.openAll) if (const auto& app=AppOfWindow(h); !app.app.empty() || !app.exe.empty()) group=!app.app.empty()?app.app:app.exe;
+        if (const auto& app=AppOfWindow(h); !app.app.empty() || !app.exe.empty()) group=!app.app.empty()?app.app:app.exe;
         HMONITOR home=nullptr;
         if (own) {  // one icon on each display that has windows of the app
             for (auto& t:miniTasks) if (std::find(t.windows.begin(),t.windows.end(),h)!=t.windows.end()) home=t.home;
             home=MiniHome(h,home,silent);
-            if (C.openAll) group+=Fmt(L"|%p",home);
+            group+=Fmt(L"|%p",home);
         }
         auto it=std::find_if(found.begin(),found.end(),[&](auto& f){return f.group==group;});
         if (it==found.end()) found.push_back({group,{h},home});
@@ -12829,7 +12829,7 @@ bool PollMiniTasks() {
     if (changed) {
         if (!MiniById(miniHover) && S.hoverKind==PopKind::TaskPreview) S.hoverKind=PopKind::None;
         if (!MiniById(miniPopup)) CloseMini();
-        if (g_popup && (S.popKind==PopKind::TaskPreview || S.popKind==PopKind::TaskMenu)) g_popup->dirty=true;
+        if (g_popup && (S.popKind==PopKind::TaskPreview || S.popKind==PopKind::TaskMenu || S.popKind==PopKind::WindowList)) g_popup->dirty=true;
         if (miniTasks.empty()) miniOffsets.clear();
     }
     return changed;
@@ -12839,6 +12839,9 @@ bool PollMiniTasks() {
 enum class MiniAction { Click, Restore, Maximize, Close, Location, Pin, End };
 struct MiniRequest { unsigned id; MiniAction action; };
 MiniRequest miniPending{};
+HWND listPick=nullptr;  // see RunListPick
+bool listClose=false;
+constexpr UINT WM_LIST_PICK = WM_APP+339;
 constexpr UINT WM_MINI_ACTION = WM_APP+334;
 void RequestMini(unsigned id, MiniAction action) {
     if (!miniPending.id) {
@@ -12857,28 +12860,35 @@ int FloatRestoreCommand(HWND h) {
         return SW_SHOWMAXIMIZED;
     return SW_RESTORE;
 }
+void RestoreWindow(HWND h,bool whole) {
+    bool floating=g_tiling.wnd && (UINT_PTR)GetPropW(g_tiling.wnd,L"WP.Mode")==2;
+    int cmd=whole?SW_MAXIMIZE:(floating?FloatRestoreCommand(h):SW_RESTORE);
+    ShowWindowAsync(h,cmd);
+    ForceForeground(h);
+}
+// One of the windows an app has: chosen or closed in the list of them.
+void RunListPick() {
+    const HWND h=std::exchange(listPick,nullptr);
+    if (!h || !MiniOwner(h)) return;
+    if (listClose) PostMessageW(h,WM_CLOSE,0,0);
+    else if (IsIconic(h)) RestoreWindow(h,false);
+    else AltActivate(h);
+}
 void RunMiniAction() {
     auto req=miniPending;
     miniPending={};
     auto* t=MiniById(req.id);
     if (!t || !MiniEnabled() || MiniOwner(t->hwnd)!=t->pid) return;
     HWND h=t->hwnd;
-    // As on a taskbar: to the front, from there to the next window of the app, and away if it has only this one.
+    // As on a taskbar: to the front, and away if it is there already. An app with several windows shows them, see DrawWindowList.
     if (req.action==MiniAction::Click) {
-        if (!t->front || IsIconic(h)) AltActivate(h);
-        else if (t->windows.size()>1) AltActivate(t->windows.back());
+        if (!t->front || IsIconic(h) || t->windows.size()>1) AltActivate(h);
         else PostMessageW(h,WM_SYSCOMMAND,SC_MINIMIZE,0);
         return;
     }
     if (req.action==MiniAction::Pin) { PinWindow(h); return; }
     if (req.action==MiniAction::Restore && !IsIconic(h)) { AltActivate(h); return; }
-    if (req.action==MiniAction::Restore || req.action==MiniAction::Maximize) {
-        bool floating=g_tiling.wnd && (UINT_PTR)GetPropW(g_tiling.wnd,L"WP.Mode")==2;
-        int cmd=req.action==MiniAction::Maximize?SW_MAXIMIZE:(floating?FloatRestoreCommand(h):SW_RESTORE);
-        ShowWindowAsync(h,cmd);
-        ForceForeground(h);
-        return;
-    }
+    if (req.action==MiniAction::Restore || req.action==MiniAction::Maximize) return RestoreWindow(h,req.action==MiniAction::Maximize);
     if (req.action==MiniAction::Close) {
         bool ok=true;
         for (HWND w:t->windows) if (IsWindow(w)) ok&=PostMessageW(w,WM_CLOSE,0,0)!=FALSE;
@@ -12922,10 +12932,33 @@ void DrawMiniIcon(const MiniTask& t,float x,float y,float size,float alpha) {
     if (t.icon) Image(t.icon.Get(),R(x-size/2,y-size/2,size,size),0,alpha,false);
     else Icon(ic::apps,x,y,size,T.primary.alpha(alpha));
 }
-// Under an open app: a dot, longer under the one in front.
-void OpenMark(float cx,float cy,float front,float alpha) {
-    const float wide=5+9*front;
-    if (alpha>.01f) Fill(R(cx-wide/2,cy+std::min(12.f,Hb()/2-3.5f),wide,3),1.5f,Mix(T.primary,T.onLayer0,front).alpha((.65f+.35f*front)*alpha));
+// Under an open app: a dot, longer under the one in front. An app with several windows has a second one beside it.
+void OpenMark(float cx,float cy,float front,float alpha,bool several=false) {
+    const float wide=5+(several?6:9)*front,all=several?wide+7:wide,y=cy+std::min(12.f,Hb()/2-3.5f);
+    if (alpha<=.01f) return;
+    const Col c=Mix(T.primary,T.onLayer0,front).alpha((.65f+.35f*front)*alpha);
+    Fill(R(cx-all/2,y,wide,3),1.5f,c);
+    if (several) Fill(R(cx+all/2-5,y,5,3),1.5f,c);
+}
+// Which entry of the bar shows its windows to choose from: one of the open apps or a pinned one.
+unsigned listTask=0,listPin=0;
+int listFrom=0;  // how far it is scrolled
+constexpr int kListMost=10;
+void OpenWindowList(unsigned task,unsigned pin,int mon,const D2D1_RECT_F& anchor) {
+    if (S.popKind==PopKind::WindowList && (listTask!=task || listPin!=pin)) S.popPinned=false;
+    listTask=task;
+    listPin=pin;
+    listFrom=0;
+    for (int i=0;i<kListMost;++i) SnapAnim(Key("list-row",i),0);
+    TogglePopup(PopKind::WindowList,mon,anchor);
+    g_frameWanted=true;
+}
+bool ListOf(unsigned task,unsigned pin) { return S.popKind==PopKind::WindowList && S.popPinned && listTask==task && listPin==pin; }
+const std::vector<HWND>& ListedWindows() {
+    static const std::vector<HWND> none;
+    if (auto* t=listTask?MiniById(listTask):nullptr) return t->windows;
+    if (auto* p=listPin?PinByKey(listPin):nullptr) return p->windows;
+    return none;
 }
 void DrawMiniStrip(Surface& s,float x,float cy,int slots,unsigned& hot,D2D1_RECT_F& anchor,float sx) {
     int count=0;
@@ -12947,16 +12980,18 @@ void DrawMiniStrip(Surface& s,float x,float cy,int slots,unsigned& hot,D2D1_RECT
         if (cx<x-16 || cx>view.right+16 || a<.01f) continue;
         auto hit=R(std::max(x,cx-16),cy-16,std::min(view.right,cx+16)-std::max(x,cx-16),32);
         bool hover=!t.leaving && Hover(hit);
-        bool selected=S.popKind==PopKind::TaskMenu && S.popPinned && miniPopup==t.id;
+        const bool several=t.windows.size()>1;
+        bool selected=(S.popKind==PopKind::TaskMenu && S.popPinned && miniPopup==t.id) || ListOf(t.id,0);
         float glow=Animate(Key("mini-hot",t.id,s.mon),hover||selected?1.f:0.f,140);
         if (hover) { s.hand=true; hot=t.id; anchor=hit; }
         if (!t.leaving) s.dragHits.push_back({hit,DragTask,t.id});
         Fill(R(cx-15,cy-15,30,30),15,T.primary.alpha(.18f*glow*a));
         const float seen=C.openAll?Animate(Key("mini-open",t.id,s.mon),t.small?.5f:1.f,200):1;  // the minimized ones paler
         DrawMiniIcon(t,cx,cy+7*(1-a),(21+2*glow)*(.55f+.45f*a),a*seen);
-        if (C.openAll) OpenMark(cx,cy,Animate(Key("mini-front",t.id,s.mon),t.front?1.f:0.f,220,kEmphDecel),a*seen);
+        if (C.openAll || several) OpenMark(cx,cy,Animate(Key("mini-front",t.id,s.mon),t.front?1.f:0.f,220,kEmphDecel),a*seen,several);
         if (t.leaving) continue;
-        if (Clicked(hit)) RequestMini(t.id,C.openAll?MiniAction::Click:MiniAction::Restore);
+        if (several && Clicked(hit)) OpenWindowList(t.id,0,s.mon,D2D1_RECT_F{hit.left*sx,hit.top,hit.right*sx,hit.bottom});
+        else if (Clicked(hit)) RequestMini(t.id,C.openAll?MiniAction::Click:MiniAction::Restore);
         if (RightClicked(hit)) {
             if (miniPopup!=t.id && S.popKind==PopKind::TaskMenu) S.popPinned=false;
             if (S.popKind!=PopKind::TaskMenu || miniPopup!=t.id) {
@@ -13027,15 +13062,20 @@ void DrawPins(Surface& s,float x,float cy,int slots,unsigned& hot,D2D1_RECT_F& a
         const float cx=x+Animate(Key("pin-x",p.key,s.mon),(n-offset+.5f)*step,210,kEmphDecel);
         if ((moved && p.key==pinDrag) || cx<x-16 || cx>view.right+16) continue;
         const auto hit=R(std::max(x,cx-16),cy-16,std::min(view.right,cx+16)-std::max(x,cx-16),32);
-        const bool hover=!moved && Hover(hit),selected=S.popKind==PopKind::PinMenu && S.popPinned && pinPopup==p.key;
+        const bool hover=!moved && Hover(hit),selected=(S.popKind==PopKind::PinMenu && S.popPinned && pinPopup==p.key) || ListOf(0,p.key);
         const float glow=Animate(Key("pin-hot",p.key,s.mon),hover || selected?1.f:0.f,140);
         if (hover) { s.hand=true; hot=p.key; anchor=hit; }
         if (!p.windows.empty()) s.dragHits.push_back({hit,DragPin,p.key});
         Fill(R(cx-15,cy-15,30,30),15,T.primary.alpha(.18f*glow));
         DrawPinIcon(p,cx,cy,21+2*glow-(hover && in.down?3.f:0.f));
         const float on=Animate(Key("pin-on",p.key,s.mon),p.windows.empty()?0.f:1.f,200);
-        OpenMark(cx,cy,Animate(Key("pin-front",p.key,s.mon),p.front?1.f:0.f,220,kEmphDecel),on);
+        OpenMark(cx,cy,Animate(Key("pin-front",p.key,s.mon),p.front?1.f:0.f,220,kEmphDecel),on,p.windows.size()>1);
         if (MiddleClicked(hit)) AskPin(p.key,PinAction::Open);
+        else if (p.windows.size()>1 && GetAsyncKeyState(VK_SHIFT)>=0 && Clicked(hit)) {
+            pinQuiet=p.key;
+            pinMon=s.mon;
+            OpenWindowList(0,p.key,s.mon,D2D1_RECT_F{hit.left*sx,hit.top,hit.right*sx,hit.bottom});
+        }
         else if (Clicked(hit)) AskPin(p.key,GetAsyncKeyState(VK_SHIFT)<0?PinAction::Open:PinAction::Click);
         else if (RightClicked(hit)) {
             if (pinPopup!=p.key && S.popKind==PopKind::PinMenu) S.popPinned=false;
@@ -13979,6 +14019,7 @@ D2D1_SIZE_F PopupSize(PopKind k) {
         }
         case PopKind::TaskPreview: return {320, 224};
         case PopKind::TaskMenu: return {254, 302};
+        case PopKind::WindowList: return {330, 68.f + 40 * std::clamp((int)ListedWindows().size(), 1, kListMost)};
         case PopKind::AiUsagePanel: return {256,168};
         case PopKind::PinName: {
             auto* p=PinByKey(pinPopup);
@@ -14151,6 +14192,53 @@ void DrawMiniPanel(D2D1_RECT_F box) {
     }
 }
 
+// The windows of one app: a click brings one to the front, the cross closes it.
+void DrawWindowList(D2D1_RECT_F box) {
+    const auto windows=ListedWindows();
+    if (windows.empty()) {
+        if (S.popKind==PopKind::WindowList && !S.popClosing) { S.popPinned=false; S.popClosing=true; g_frameWanted=true; }
+        return;
+    }
+    const float x=box.left+10,w=box.right-x-10;
+    float y=box.top+10;
+    auto* t=listTask?MiniById(listTask):nullptr;
+    auto* p=listPin?PinByKey(listPin):nullptr;
+    if (t) DrawMiniIcon(*t,x+18,y+20,27,1); else if (p) DrawPinIcon(*p,x+18,y+20,27);
+    const int count=(int)windows.size();
+    const std::wstring many=Fmt(L"%d",count);
+    Text(t?t->app:p->name,R(x+42,y,w-90,40),15,T.onLayer0,600);
+    Text(many,R(x+w-46,y,38,40),14,T.subtext,550,2);
+    y+=48;
+    if (const float wheel=count>kListMost?WheelIn(box):0) listFrom+=wheel<0?1:-1;
+    listFrom=std::clamp(listFrom,0,std::max(0,count-kListMost));
+    for (int i=0;i<std::min(count,kListMost);++i,y+=40) {
+        const HWND h=windows[listFrom+i];
+        const auto row=R(x,y,w,38),cross=R(x+w-34,y+4,30,30);
+        const bool over=Hover(row),front=h==S.activeWnd,small=IsIconic(h)!=0;
+        const float hover=Animate(Key("list-row",i),over?1.f:0.f,130);
+        Fill(row,10,front?T.secondaryContainer:T.primary.alpha(.14f*hover));
+        if (front && hover>0) Fill(row,10,T.primary.alpha(.10f*hover));
+        const Col ink=front?T.onSecondaryContainer:T.onLayer0;
+        wchar_t title[256]{};
+        InternalGetWindowText(h,title,256);
+        Icon(small?ic::expand_more:ic::picture_in_picture,x+20,y+19,18,ink.alpha(small?.6f:.9f));
+        const std::wstring name=title[0]?title:t?t->app:p->name;
+        Text(name,R(x+40,y,w-(over?78:50),38),14,ink.alpha(small?.75f:1),front?600:500);
+        if (over) {
+            g_cur->hand=true;
+            const bool on=Hover(cross);
+            if (on) Fill(cross,15,T.error.alpha(.18f));
+            Icon(ic::close,x+w-19,y+19,16,on?T.error:ink);
+        }
+        const bool shut=Clicked(cross) || MiddleClicked(row);
+        if (!shut && !Clicked(row)) continue;
+        listPick=h;
+        listClose=shut;
+        PostMessageW(g_msgWnd,WM_LIST_PICK,0,0);
+        if (!shut) CloseMini();
+        return;
+    }
+}
 void DrawPinPanel(D2D1_RECT_F box) {
     auto* p=PinByKey(pinPopup);
     const bool name=S.popKind==PopKind::PinName;
@@ -14191,6 +14279,7 @@ PopupPick PickNow() {
     if (p.kind==PopKind::Options) p.option=g_optPopup;
     if (p.kind==PopKind::TaskPreview || p.kind==PopKind::TaskMenu) p.mini=miniPopup;
     if (p.kind==PopKind::PinName || p.kind==PopKind::PinMenu) p.pin=pinPopup;
+    if (p.kind==PopKind::WindowList) { p.mini=listTask; p.pin=listPin; }
     return p;
 }
 struct PopupSlide {
@@ -14272,7 +14361,7 @@ void SyncMiniThumb() {
 
 float PopupRound(PopKind k) {
     switch (k) {
-        case PopKind::AiUsagePanel: case PopKind::TaskPreview: case PopKind::TaskMenu: case PopKind::PinMenu: return 16;
+        case PopKind::AiUsagePanel: case PopKind::TaskPreview: case PopKind::TaskMenu: case PopKind::PinMenu: case PopKind::WindowList: return 16;
         case PopKind::Resources: case PopKind::Clock: case PopKind::Battery: case PopKind::PinName: return 12;
         default: return 23;
     }
@@ -14281,6 +14370,8 @@ void DrawPopupContent(D2D1_RECT_F box) {
     if (S.popKind==PopKind::AiUsagePanel) DrawAiPanel(box);
     else if (S.popKind==PopKind::TaskPreview || S.popKind==PopKind::TaskMenu) {
         DrawMiniPanel(box);
+    } else if (S.popKind==PopKind::WindowList) {
+        DrawWindowList(box);
     } else if (S.popKind==PopKind::PinName || S.popKind==PopKind::PinMenu) {
         DrawPinPanel(box);
     } else if (S.popKind == PopKind::Media) {
@@ -14340,6 +14431,7 @@ void DrawLastPopup(Surface& s,D2D1_RECT_F box) {
         if (p.kind==PopKind::AiUsagePanel) aiPopup=p.ai;
         if (p.kind==PopKind::TaskPreview || p.kind==PopKind::TaskMenu) miniPopup=p.mini;
         if (p.kind==PopKind::PinName || p.kind==PopKind::PinMenu) pinPopup=p.pin;
+        if (p.kind==PopKind::WindowList) { listTask=p.mini; listPin=p.pin; }
     };
     use(was);
     DrawPopupContent(box);
@@ -16323,7 +16415,7 @@ void HandleOutsideClick(POINT pt) {
     CloseRun();
     CloseEmoji();
     if (S.popPinned) {
-        if (S.popKind==PopKind::TaskMenu || S.popKind==PopKind::PinMenu) DirtyBars();
+        if (S.popKind==PopKind::TaskMenu || S.popKind==PopKind::PinMenu || S.popKind==PopKind::WindowList) DirtyBars();
         S.popPinned = false;
         S.popClosing = true;
         if (g_popup) g_popup->dirty = true;
@@ -16994,7 +17086,7 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 }
                 static int checkApps=0;
                 if (++checkApps>=300) {checkApps=0; DetectAiApps();}
-                if (S.popKind==PopKind::AiUsagePanel && g_popup) g_popup->dirty=true;
+                if ((S.popKind==PopKind::AiUsagePanel || S.popKind==PopKind::WindowList) && g_popup) g_popup->dirty=true;
                 SYSTEMTIME t;
                 GetLocalTime(&t);
                 S.now = t;
@@ -17100,6 +17192,9 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         case WM_MINI_ACTION:
             RunMiniAction();
+            return 0;
+        case WM_LIST_PICK:
+            RunListPick();
             return 0;
         case WM_PIN_ACTION:
             RunPinAction((unsigned)wp, (PinAction)lp);
@@ -24219,6 +24314,7 @@ bool PollPins() {
         p.windows = std::move(now[i]);
         p.front = front;
     }
+    if (changed && S.popKind == PopKind::WindowList && g_popup) g_popup->dirty = true;
     return changed;
 }
 void StartPin(const PinnedApp& p) {
@@ -24252,7 +24348,7 @@ void RunPinAction(unsigned key, PinAction action) {
             if (p->windows.empty()) return StartPin(*p);
             const HWND first = p->windows.front();
             if (!p->front || IsIconic(first)) return AltActivate(first);
-            if (p->windows.size() > 1) return AltActivate(p->windows.back());  // one after another
+            if (p->windows.size() > 1) return;  // the bar has shown them to choose from
             PostMessageW(first, WM_SYSCOMMAND, SC_MINIMIZE, 0);
             return;
         }
