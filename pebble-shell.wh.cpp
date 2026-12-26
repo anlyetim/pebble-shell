@@ -3938,6 +3938,8 @@ No speakers|Keine Lautsprecher|Aucun haut-parleur|Hoparlör yok|没有扬声器|
 Couldn't switch the speaker|Lautsprecher nicht gewechselt|Impossible de changer de haut-parleur|Hoparlör değiştirilemedi|无法切换扬声器|スピーカーを切り替えられません|스피커를 바꿀 수 없음|No se pudo cambiar el altavoz|Impossibile cambiare altoparlante|Не удалось сменить динамик|स्पीकर नहीं बदला जा सका|Não foi possível trocar o alto-falante
 Couldn't switch the output device|Ausgabegerät nicht gewechselt|Impossible de changer la sortie|Çıkış aygıtı değiştirilemedi|无法切换输出设备|出力デバイスを切り替えられません|출력 장치를 바꿀 수 없음|No se pudo cambiar la salida|Impossibile cambiare uscita|Не удалось сменить устройство вывода|आउटपुट डिवाइस नहीं बदला जा सका|Não foi possível trocar a saída
 Couldn't switch the input device|Eingabegerät nicht gewechselt|Impossible de changer l'entrée|Giriş aygıtı değiştirilemedi|无法切换输入设备|入力デバイスを切り替えられません|입력 장치를 바꿀 수 없음|No se pudo cambiar la entrada|Impossibile cambiare ingresso|Не удалось сменить устройство ввода|इनपुट डिवाइस नहीं बदला जा सका|Não foi possível trocar a entrada
+Volume of each app|Lautstärke je App|Volume de chaque appli|Her uygulamanın sesi|各应用的音量|アプリごとの音量|앱별 음량|Volumen de cada app|Volume di ogni app|Громкость приложений|हर ऐप की आवाज़|Volume de cada app
+System sounds|Systemtöne|Sons du système|Sistem sesleri|系统声音|システム音|시스템 소리|Sonidos del sistema|Suoni di sistema|Системные звуки|सिस्टम ध्वनियाँ|Sons do sistema
 Output device|Ausgabegerät|Sortie audio|Çıkış aygıtı|输出设备|出力デバイス|출력 장치|Salida de audio|Uscita audio|Устройство вывода|आउटपुट डिवाइस|Saída de áudio
 No output devices|Keine Ausgabegeräte|Aucune sortie audio|Çıkış aygıtı yok|没有输出设备|出力デバイスなし|출력 장치 없음|Sin salidas de audio|Nessuna uscita|Нет устройств вывода|कोई आउटपुट डिवाइस नहीं|Sem saídas de áudio
 No input devices|Keine Eingabegeräte|Aucune entrée audio|Giriş aygıtı yok|没有输入设备|入力デバイスなし|입력 장치 없음|Sin entradas de audio|Nessun ingresso|Нет устройств ввода|कोई इनपुट डिवाइस नहीं|Sem entradas de áudio
@@ -11463,6 +11465,115 @@ std::vector<AudioDevice> ListAudioDevices(EDataFlow flow) {
     return out;
 }
 std::vector<AudioDevice> ListOutputDevices() { return ListAudioDevices(eRender); }
+
+// The apps that have sound, for the panel below the devices. Several sessions of one program are one row. Read between frames, and only
+// while that panel is open.
+struct AppSound {
+    std::wstring key, name;  // key: the program's path, "*" for the sounds of Windows
+    float volume = 1;
+    bool muted = false, held = false;  // held: muted by do not disturb, which would mute it again at once
+    std::vector<ComPtr<ISimpleAudioVolume>> sessions;
+};
+std::map<DWORD, std::wstring> g_soundPrograms;  // process -> path; forgotten when the panel closes
+std::wstring ProgramOf(DWORD pid) {
+    if (auto it = g_soundPrograms.find(pid); it != g_soundPrograms.end()) return it->second;
+    auto path = [](DWORD id) {
+        std::wstring s;
+        if (HANDLE p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, id)) {
+            wchar_t buf[MAX_PATH * 2];
+            DWORD n = ARRAYSIZE(buf);
+            if (QueryFullProcessImageNameW(p, 0, buf, &n)) s.assign(buf, n);
+            CloseHandle(p);
+        }
+        return s;
+    };
+    std::wstring own = path(pid);
+    if (own.empty() || Lower(own).ends_with(L"\\msedgewebview2.exe")) {  // a web view stands for the app above it
+        std::map<DWORD, std::pair<DWORD, std::wstring>> all;
+        if (HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0); snap != INVALID_HANDLE_VALUE) {
+            PROCESSENTRY32W e{sizeof(e)};
+            for (BOOL ok = Process32FirstW(snap, &e); ok; ok = Process32NextW(snap, &e)) all[e.th32ProcessID] = {e.th32ParentProcessID, e.szExeFile};
+            CloseHandle(snap);
+        }
+        if (own.empty() && all.count(pid)) own = all[pid].second;  // a program that cannot be opened: at least its name
+        else for (int i = 0; i < 6 && all.count(pid) && Lower(all[pid].second) == L"msedgewebview2.exe"; i++) {
+            pid = all[pid].first;
+            if (auto above = path(pid); !above.empty()) own = above;
+        }
+    }
+    return g_soundPrograms[pid] = own;
+}
+std::vector<AppSound> ListAppSounds(bool quiet) {
+    std::vector<AppSound> out;
+    ComPtr<IMMDeviceEnumerator> en;
+    ComPtr<IMMDeviceCollection> devices;
+    UINT n = 0;
+    if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, IID_PPV_ARGS(&en))) ||
+        FAILED(en->EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE, &devices)) || FAILED(devices->GetCount(&n))) return out;
+    std::wstring ours;  // the sessions do not disturb has muted
+    if (quiet) {
+        std::vector<wchar_t> buf(32768);
+        if (Wh_GetStringValue(L"dndApps", buf.data(), buf.size())) ours = L"\x1e" + std::wstring(buf.data());
+    }
+    for (UINT i = 0; i < n; i++) {
+        ComPtr<IMMDevice> d;
+        ComPtr<IAudioSessionManager2> manager;
+        ComPtr<IAudioSessionEnumerator> list;
+        int count = 0;
+        if (FAILED(devices->Item(i, &d)) || FAILED(d->Activate(__uuidof(IAudioSessionManager2), CLSCTX_ALL, nullptr, (void**)manager.GetAddressOf())) ||
+            FAILED(manager->GetSessionEnumerator(&list)) || FAILED(list->GetCount(&count))) continue;
+        for (int k = 0; k < count; k++) {
+            ComPtr<IAudioSessionControl> c;
+            ComPtr<IAudioSessionControl2> s;
+            ComPtr<ISimpleAudioVolume> v;
+            AudioSessionState state;
+            DWORD pid = 0;
+            float volume = 1;
+            BOOL muted = FALSE;
+            if (FAILED(list->GetSession(k, &c)) || FAILED(c.As(&s)) || FAILED(c.As(&v)) || FAILED(s->GetState(&state)) || state == AudioSessionStateExpired ||
+                FAILED(v->GetMasterVolume(&volume)) || FAILED(v->GetMute(&muted))) continue;
+            const bool system = s->IsSystemSoundsSession() == S_OK;
+            if (!system && (FAILED(s->GetProcessId(&pid)) || !pid)) continue;
+            const std::wstring program = system ? L"*" : ProgramOf(pid);
+            if (program.empty()) continue;
+            bool held = system && quiet && muted;
+            if (!system && muted && !ours.empty()) {
+                LPWSTR id = nullptr;
+                if (SUCCEEDED(s->GetSessionIdentifier(&id)) && id) held = ours.find(L"\x1e" + std::wstring(id) + L"\x1e") != ours.npos;
+                CoTaskMemFree(id);
+            }
+            const std::wstring key = Lower(program);
+            auto it = std::find_if(out.begin(), out.end(), [&](auto& a) { return a.key == key; });
+            if (it == out.end()) {
+                out.push_back({key, system ? L"" : AppName(program), volume, true, false, {}});
+                it = out.end() - 1;
+            }
+            it->volume = it->sessions.empty() ? volume : std::max(it->volume, volume);
+            it->muted &= muted != FALSE;  // only if all of it is
+            it->held |= held;
+            it->sessions.push_back(v);
+        }
+    }
+    std::sort(out.begin(), out.end(), [](auto& a, auto& b) {
+        if ((a.key == L"*") != (b.key == L"*")) return b.key == L"*";
+        const int c = CompareStringOrdinal(a.name.c_str(), -1, b.name.c_str(), -1, TRUE);
+        return c == CSTR_EQUAL ? a.key < b.key : c == CSTR_LESS_THAN;
+    });
+    return out;
+}
+void SetAppSound(AppSound& a, float volume) {
+    a.volume = std::clamp(volume, 0.f, 1.f);
+    if (a.volume > 0 && !a.held) a.muted = false;
+    for (auto& s : a.sessions) {
+        s->SetMasterVolume(a.volume, nullptr);
+        if (!a.muted && !a.held) s->SetMute(FALSE, nullptr);
+    }
+}
+void MuteAppSound(AppSound& a) {
+    if (a.held) return;
+    a.muted = !a.muted;
+    for (auto& s : a.sessions) s->SetMute(a.muted, nullptr);
+}
 
 // Vista's version of the same interface: no ResetDeviceFormat, so SetDefaultEndpoint sits one slot earlier.
 struct IPolicyConfigVista : IUnknown {  // {568b9108-44bf-40b4-9006-86afe5b5a620}
@@ -21632,6 +21743,9 @@ struct SidebarState {
     float editDx = 0, editDy = 0;
     int option = 0, optionShown = 0;   // the option panel under the toggles (OptionKind), and the one still closing
     bool devicesOpen = false;          // the volume slider's list of output devices
+    std::vector<AppSound> apps;        // and below it the apps that have sound
+    float appsScroll = 0, belowApps = 200;  // belowApps: how high the buttons under them are
+    bool squeezed = false;             // so much is open that the calendar folds for a while
     std::vector<AudioDevice> devices;
     struct Fling { float from = 0; double start = 0; bool out = false; std::vector<uint32_t> ids; };
     std::map<uint32_t, Fling> flings;  // released swipes, by their first notification
@@ -21785,8 +21899,9 @@ void QuickSlider(int id, const D2D1_RECT_F& r, float value, const wchar_t* icon,
     bool hov = Hover(r);
     if (hov) g_cur->hand = true;
     // What the user just did wins over polled values for a moment: no jumping back while the system catches up.
-    static float held[4];
-    static double heldAt[4];
+    [[clang::no_destroy]] static std::map<int, float> held;
+    [[clang::no_destroy]] static std::map<int, double> heldAt;
+    if (!heldAt.count(id)) heldAt[id] = -1e9;
     double now = NowMs();
     bool holding = now - heldAt[id] < 1500;
     if (holding) value = held[id];
@@ -21827,7 +21942,7 @@ void QuickSlider(int id, const D2D1_RECT_F& r, float value, const wchar_t* icon,
     bool nearFull = v > 0.92f;
     // ii: the icon rides at the right end of the fill (8 px from the handle gap), stays inside at low values
     float iconX = std::max(r.left + 20, hx - hm - handleW / 2 - 8 - 10);
-    Icon(icon, iconX, cy, 20, iconX < hx - hm ? T.onPrimary : T.onSecondaryContainer);
+    if (icon) Icon(icon, iconX, cy, 20, iconX < hx - hm ? T.onPrimary : T.onSecondaryContainer);
     // the riding icon takes the right end's place as it arrives there: the fixed one fades out instead of overlapping
     if (icon2) {
         float room = std::clamp((r.right - 20 - iconX - 14) / 14.f, 0.f, 1.f);
@@ -22492,13 +22607,28 @@ void OnAudioSwitch(WPARAM what, LPARAM step) {
         DirtyBars();
         return;
     }
-    if (what == 3 && !SB.devicesOpen) return;
+    if (what == 3 && (!SB.devicesOpen || !S.sidebarOpen)) {
+        SB.apps.clear();
+        g_soundPrograms.clear();
+        return;
+    }
+    if (what == 10 || what == 11) {  // an app's volume in thousandths, or its mute
+        for (auto& a : SB.apps) if (a.key == g_audioPick) {
+            if (what == 10) SetAppSound(a, float(step) / 1000);
+            else MuteAppSound(a);
+        }
+        DirtyBars();
+        return;
+    }
     if (what == 0) CycleOutputDevice((int)step);
     else if (what == 1) {
         if (SetOutputDevice(g_audioPick)) ShowOsd(0);
         else ShowMessage(L"Couldn't switch the output device");
     }
-    if (SB.devicesOpen) SB.devices = ListOutputDevices();
+    if (SB.devicesOpen) {
+        SB.devices = ListOutputDevices();
+        if (SB.drag < 100) SB.apps = ListAppSounds(g_dnd && C.dndSilence);  // not under the pointer while one is dragged
+    }
     if (what <= 1) PollAudio();
     DirtyBars();
 }
@@ -23234,9 +23364,12 @@ void DrawTimer(D2D1_RECT_F r) {
 
 void DrawBottomGroup(D2D1_RECT_F r) {
     Card(r, 17);
-    if (SB.collapsed && !SB.wide) {
+    if ((SB.collapsed || SB.squeezed) && !SB.wide) {
         D2D1_RECT_F b = R(r.left + 10, r.top + 10, 30, 30);
-        if (Button(b, 15, Col{0, 0, 0, 0}, T.onLayer1)) SB.collapsed = false;
+        if (Button(b, 15, Col{0, 0, 0, 0}, T.onLayer1)) {
+            SB.collapsed = false;
+            if (SB.squeezed) { SB.devicesOpen = false; SB.option = 0; }  // what takes its place goes
+        }
         Icon(ic::keyboard_arrow_up, b.left + 15, b.top + 15, 19, T.onLayer1);
         int n = RemainingTasks();
         Text(FormatTime(L"ddd, dd/MM", S.now) + L"   •   " + Fmt(L"%d task%s", n, n == 1 ? L"" : L"s"), R(b.right + 15, r.top, r.right - b.right - 25, r.bottom - r.top), 17, T.onLayer1);
@@ -23405,8 +23538,47 @@ void DrawSidebar(Surface& s) {
             G.dc->PopAxisAlignedClip();
             y += full * dt + pad * std::min(dt, 1.f);
         }
+        // the apps that have sound: a card of its own, up to five and then it scrolls
+        if (dt > 0.005f && !SB.apps.empty()) {
+            const float room = wide ? 999.f : panel.bottom - y - 42 - SB.belowApps - 120 - 50 - pad * 4;  // the notifications keep a little
+            const float each = 50, seen = std::min(std::clamp(std::floor(room / 50), 1.f, 5.f), float(SB.apps.size())) * each, high = 34 + seen + 8, limit = std::max(0.f, SB.apps.size() * each - seen);
+            G.dc->PushAxisAlignedClip(R(x, y, w, high * std::min(dt, 1.f)), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+            Card(R(x, y, w, high), 17);
+            Text(L"Volume of each app", R(x + 16, y + 6, w - 32, 26), 13, T.subtext, 600);
+            const D2D1_RECT_F view = R(x + 4, y + 34, w - 12, seen);
+            if (limit > 0) SB.appsScroll -= WheelIn(view) * each;  // a list that scrolls does not change a volume with the wheel
+            SB.appsScroll = std::clamp(SB.appsScroll, 0.f, limit);
+            G.dc->PushAxisAlignedClip(view, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+            for (size_t i = 0; i < SB.apps.size(); i++) {
+                auto& a = SB.apps[i];
+                const float ry = view.top + i * each - SB.appsScroll;
+                if (ry + each <= view.top || ry >= view.bottom) continue;
+                const bool whole = ry >= view.top - 1 && ry + each <= view.bottom + 1, system = a.key == L"*";
+                const D2D1_RECT_F badge = R(x + 10, ry + 6, 38, 38);
+                if (whole && Button(badge, 12, a.muted ? T.secondaryContainer : Col{0, 0, 0, 0}, T.onLayer1)) RequestAudio(11, 0, a.key);
+                auto icon = system ? nullptr : ShellItemIcon(a.key, 48);
+                if (a.muted) Icon(a.held ? ic::do_not_disturb_on : ic::volume_off, badge.left + 19, badge.top + 19, 21, T.onSecondaryContainer);
+                else if (icon) Image(icon.Get(), R(badge.left + 7, badge.top + 7, 24, 24), 0, 1, false);
+                else Icon(system ? ic::notifications : ic::volume_up, badge.left + 19, badge.top + 19, 21, T.onLayer1);
+                const float left = x + 56, across = view.right - left - 8;
+                Text(system ? L"System sounds" : a.name.c_str(), R(left, ry + 3, across * (a.held ? .5f : 1), 18), 12.5f, T.onLayer1, 550);
+                if (a.held) Text(L"Do not disturb", R(left + across * .5f, ry + 3, across * .5f, 18), 12, T.subtext, 450, 2);
+                const D2D1_RECT_F track = R(left, ry + 25, across, 14);
+                if (whole) QuickSlider(100 + int(std::hash<std::wstring>{}(a.key) % 1000000), track, a.muted ? 0 : a.volume, nullptr, nullptr,
+                                       [key = a.key](float v) { RequestAudio(10, (LPARAM)std::lround(v * 1000), key); });
+                else {
+                    Fill(track, 7, T.secondaryContainer);
+                    if (!a.muted && a.volume > .02f) Fill(R(track.left, track.top, across * a.volume, 14), 7, T.primary);
+                }
+            }
+            G.dc->PopAxisAlignedClip();
+            ScrollThumb(R(view.left, view.top, w - 14, seen), SB.appsScroll, limit);
+            G.dc->PopAxisAlignedClip();
+            y += high * dt + pad * std::min(dt, 1.f);
+        }
     }
 
+    const float underApps = y;
     // ---- quick toggles (5 columns, 56 high cells). Which ones, in what order and how wide is up to the user.
     bool wifiOn = S.wifi == 1 || (S.wifi < 0 && S.wlan);
     auto option = [](int kind) {
@@ -23615,6 +23787,7 @@ void DrawSidebar(Surface& s) {
         }
     }
 
+    SB.belowApps = y - underApps;
     // ---- bottom widget group and notifications fill the rest
     if (wide) {
         const float rest = panel.right - pad - (columnX + w + pad);
@@ -23623,7 +23796,8 @@ void DrawSidebar(Surface& s) {
         ShowNotifications(notes);
         DrawBottomGroup(R(panel.right - pad - side, columnY, side, columnH));
     } else {
-    float bottomH = SB.collapsed ? 50.f : 350.f;
+    SB.squeezed = !SB.edit && y + 110 > panel.bottom - pad * 2 - 350;
+    float bottomH = SB.collapsed || SB.squeezed ? 50.f : 350.f;
     float bh = Animate(Key("sb-bottom"), bottomH, 400, kExprDefault);
     D2D1_RECT_F bottom = R(x, panel.bottom - pad - bh, w, bh);
     if (!SB.edit) ShowNotifications({x, y, x + w, bottom.top - pad});
