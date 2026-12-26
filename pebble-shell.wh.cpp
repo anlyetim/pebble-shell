@@ -18988,7 +18988,8 @@ class Paints {
         const int part = r.Part();
         r.parts.resize((r.h + part - 1) / part);
         std::atomic<int> next{0};
-        for (unsigned i = 0, n = std::clamp(std::thread::hardware_concurrency() / 2, 1u, 6u); i < n; i++)
+        const unsigned cores = std::thread::hardware_concurrency();
+        for (unsigned i = 0, n = priority == THREAD_PRIORITY_NORMAL ? std::clamp(cores * 3 / 4, 1u, 16u) : std::clamp(cores / 2, 1u, 6u); i < n; i++)  // more of them while somebody waits
             threads.emplace_back([&] {
                 SetThreadPriority(GetCurrentThread(), priority);
                 for (int i; !stop() && (i = next++) < int(r.parts.size());) {
@@ -19001,8 +19002,6 @@ class Paints {
 
 public:
     std::wstring folder;  // empty: nothing is kept on the disk
-    bool quick = false;   // rather a soft picture at once than a sharp one in seconds
-    bool soft = false;    // it was a soft one
     bool (*stop)() = nullptr;  // whether what is being drawn is still wanted
     Relief Blank(float wide) const {  // its size only
         Relief r;
@@ -19013,46 +19012,22 @@ public:
     }
     // For letters this wide.
     const Relief& Of(float wide) {
-        Relief n = Blank(wide);
-        Relief* r = Find(n.w, n.h);
-        if (!r && !folder.empty()) {
-            if (HANDLE f = CreateFileW(File(n).c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, nullptr); f != INVALID_HANDLE_VALUE) {
-                const DWORD size = DWORD(size_t(n.w) * n.h * 6);
-                LARGE_INTEGER there{};
-                DWORD got = 0;
-                if (GetFileSizeEx(f, &there) && there.QuadPart == size) {
-                    n.px.resize(size / 2);
-                    if (ReadFile(f, n.px.data(), size, &got, nullptr) && got == size) n.parts.assign(1, 1);
-                }
-                CloseHandle(f);
-            }
-            if (n.Done()) { all.push_back(std::move(n)); r = &all.back(); }
-        }
-        if (r && r->Done()) return *r;
-        if (quick) {
-            soft = true;
-            n = Blank(std::min(wide, 280.f));
-            if (Relief* small = Find(n.w, n.h); small && small->Done()) return *small;
-            Work(n, [] { return false; }, THREAD_PRIORITY_NORMAL);
-            all.push_back(std::move(n));
-            return all.back();
-        }
         Finish(wide, [] { return false; });
+        const Relief n = Blank(wide);
         return *Find(n.w, n.h);
     }
-    void Rough() {  // so that the first soft one is there when it is wanted
-        if (!all.empty()) return;
-        quick = true;
-        Of(280);
-        quick = false;
-    }
-    // The sharp one. It goes on where it was stopped the last time.
-    template <class F> bool Finish(float wide, F stop) {
+    bool Kept(float wide) const { return folder.empty() || GetFileAttributesW(File(Blank(wide)).c_str()) != INVALID_FILE_ATTRIBUTES; }
+    // It goes on where it was stopped the last time. awaited: somebody is waiting for it.
+    template <class F> bool Finish(float wide, F stop, bool awaited = false) {
         Relief n = Blank(wide);
         Relief* r = Find(n.w, n.h);
-        if (!r) { all.push_back(std::move(n)); r = &all.back(); }
-        if (r->Done()) return true;
-        Work(*r, stop, THREAD_PRIORITY_LOWEST);
+        if (r && r->Done()) return true;
+        if (!r) {
+            if (Load(n)) { all.push_back(std::move(n)); return true; }
+            all.push_back(std::move(n));
+            r = &all.back();
+        }
+        Work(*r, stop, awaited ? THREAD_PRIORITY_NORMAL : THREAD_PRIORITY_LOWEST);
         if (!r->Done()) return false;
         if (!folder.empty()) {
             const std::wstring file = File(*r), part = file + L".part";
@@ -19065,6 +19040,23 @@ public:
         }
         return true;
     }
+
+private:
+    bool Load(Relief& n) const {
+        if (folder.empty()) return false;
+        HANDLE f = CreateFileW(File(n).c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
+        if (f == INVALID_HANDLE_VALUE) return false;
+        const DWORD size = DWORD(size_t(n.w) * n.h * 6);
+        LARGE_INTEGER there{};
+        DWORD got = 0;
+        if (GetFileSizeEx(f, &there) && there.QuadPart == size) {
+            n.px.resize(size / 2);
+            if (ReadFile(f, n.px.data(), size, &got, nullptr) && got == size) n.parts.assign(1, 1);
+            else n.px.clear();
+        }
+        CloseHandle(f);
+        return n.Done();
+    }
 };
 
 using P2 = D2D1_POINT_2F;
@@ -19074,14 +19066,13 @@ class Painter {
 public:
     // marks: see WallMarks. paints: kept from one wallpaper to the next, if there is something to keep them.
     Painter(ID2D1DeviceContext* dc, const Scheme& t, unsigned marks, float w, float h, Paints* paints = nullptr)
-        : dc(dc), paints(paints), quick(paints && paints->quick), dark(t.dark), black(marks & MarkBlack), katana(marks & MarkKatana), blood(t.primary), W(w), H(h), u(std::min(w, h) / 1080.f) {
+        : dc(dc), paints(paints), dark(t.dark), black(marks & MarkBlack), katana(marks & MarkKatana), blood(t.primary), W(w), H(h), u(std::min(w, h) / 1080.f) {
         dc->GetFactory(&f);
         dc->CreateSolidColorBrush({1, 1, 1, 1}, &solid);
         const Lch k = ToLch(t.primary);
         hue = k.h;
         chroma = k.c < 3 ? 0 : std::max(k.c, 30.0);
     }
-    static bool Slow(Look l) { return l == Look::Dunes || l == Look::Peaks || l == Look::Sea || l == Look::Pines; }  // thousands of points
     static float PaintWide(float w, float h) { return std::min(1130 * std::min(w, h) / 1080, w * .80f); }  // of the letters
     void Draw(Look look) {
         dc->SetTransform(D2D1::Matrix3x2F::Identity());
@@ -19106,7 +19097,7 @@ private:
     Paints* paints;
     ComPtr<ID2D1Factory> f;
     ComPtr<ID2D1SolidColorBrush> solid;
-    bool quick, dark, black, katana;
+    bool dark, black, katana;
     Col blood;  // the scheme's own color, for KATANA
     float W, H, u;  // u: 1 on a display 1080 high
     double hue, chroma;
@@ -19191,7 +19182,7 @@ private:
         D2D1::Matrix3x2F was;
         dc->GetTransform(&was);
         dc->SetTransform(D2D1::Matrix3x2F::Translation(0, down) * was);
-        const int n = quick ? 7 : 26;
+        const int n = 26;
         for (int i = n; i >= 1; i--) dc->DrawGeometry(g, Ink(Col{0, 0, 0, a * (n + 1 - i) / (n * n) * 2}), wide * 2 * i / n, Round());
         dc->SetTransform(was);
     }
@@ -19871,7 +19862,6 @@ struct Circles {
         ComPtr<IDCompositionSurface> picture;
         std::wstring key;
         double full = 0;  // when it covers everything
-        bool soft = false;
     };
     struct Screen {
         Display on;
@@ -19951,10 +19941,9 @@ struct Circles {
         return a;
     }
     // One more on top of a display's. It begins with the next Go().
-    bool Add(Screen& s, Easel& easel, ID2D1Bitmap1* picture, const std::wstring& key, bool soft) {
+    bool Add(Screen& s, Easel& easel, ID2D1Bitmap1* picture, const std::wstring& key) {
         Layer me;
         me.key = key;
-        me.soft = soft;
         ComPtr<IDCompositionRectangleClip> clip;
         // If anything goes wrong it stays empty, which is transparent and not black.
         if (FAILED(comp->CreateSurface(UINT(s.w), UINT(s.h), DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_ALPHA_MODE_PREMULTIPLIED, &me.picture)) || !easel.Onto(me.picture.Get(), picture, s.w, s.h) ||
@@ -20054,23 +20043,50 @@ struct Job {
     Memory m = Memory::Load();
     std::vector<Display> displays = d.Displays();
 
+    // The finished picture of a design has its name from all that makes it what it is. So one that is there need not be made again.
+    std::wstring FileOf(const Order& o, int w, int h) const {
+        if (o.look == L"picture") {
+            uint64_t sum = 14695981039346656037ull;
+            for (wchar_t c : Key(o, w, h)) sum = (sum ^ c) * 1099511628211ull;
+            return folder + Fmt(L"\\pebble-picture-%dx%d-%016llx.jpg", w, h, sum);
+        }
+        std::wstring s = Key(o, w, h);
+        for (auto& c : s) if (c == L'|') c = L'-';
+        return folder + L"\\pebble-" + s + L".jpg";
+    }
+    static constexpr int kMostFiles = 60;                       // three sets of all designs for two displays
+    static constexpr uint64_t kMostBytes = uint64_t(40) << 20;  // together; the paint is kept beside them, for three sizes
+    static constexpr int kMostReliefs = 3;
     bool Made(const std::wstring& file) const { return file.size() > folder.size() + 8 && Same(file.substr(0, folder.size() + 8), folder + L"\\pebble-"); }
     // Files nobody needs any more.
-    void Tidy() {
+    void Tidy(bool everything = false) {
         std::vector<std::wstring> keep;
         for (auto& w : m.was) keep.push_back(w.file);
         for (auto& n : m.now) keep.push_back(n.file);
         for (auto& s : displays) keep.push_back(d.Get(s.id));
+        struct Old { std::wstring path; uint64_t used, size; };
+        std::vector<Old> pictures, reliefs;
+        const std::wstring relief = Fmt(L"relief-%d-", kDrawing), current = Fmt(L"-%d.jpg", kDrawing);
         WIN32_FIND_DATAW f{};
         HANDLE h = FindFirstFileW((folder + L"\\*").c_str(), &f);
         if (h == INVALID_HANDLE_VALUE) return;
-        const std::wstring relief = Fmt(L"relief-%d-", kDrawing);
         do {
             const std::wstring name = f.cFileName, path = folder + L"\\" + name;
-            if ((f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || (m.Any() && name.starts_with(relief)) || !(name.starts_with(L"pebble-") || name.starts_with(L"before-") || name.starts_with(L"relief-"))) continue;
-            if (std::none_of(keep.begin(), keep.end(), [&](auto& k) { return Same(k, path); })) DeleteFileW(path.c_str());
+            if ((f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || !(name.starts_with(L"pebble-") || name.starts_with(L"before-") || name.starts_with(L"relief-"))) continue;
+            if (std::any_of(keep.begin(), keep.end(), [&](auto& k) { return Same(k, path); })) continue;
+            const Old one{path, uint64_t(f.ftLastWriteTime.dwHighDateTime) << 32 | f.ftLastWriteTime.dwLowDateTime, uint64_t(f.nFileSizeHigh) << 32 | f.nFileSizeLow};
+            if (!everything && name.starts_with(L"pebble-") && name.find(L'x') != name.npos && (name.ends_with(current) || name.starts_with(L"pebble-picture-"))) pictures.push_back(one);
+            else if (!everything && name.starts_with(relief) && name.ends_with(L".bin")) reliefs.push_back(one);
+            else DeleteFileW(path.c_str());
         } while (FindNextFileW(h, &f));
         FindClose(h);
+        // Those that were not used for the longest time go.
+        auto newest = [](const Old& a, const Old& b) { return a.used > b.used; };
+        std::sort(pictures.begin(), pictures.end(), newest);
+        std::sort(reliefs.begin(), reliefs.end(), newest);
+        uint64_t all = 0;
+        for (size_t i = 0; i < pictures.size(); i++) if ((all += pictures[i].size) > kMostBytes || i >= size_t(kMostFiles)) DeleteFileW(pictures[i].path.c_str());
+        for (size_t i = kMostReliefs; i < reliefs.size(); i++) DeleteFileW(reliefs[i].path.c_str());
     }
     // Back to what it was: on all displays, or only on those that are not wanted any more.
     void PutBack(const std::vector<std::wstring>* keep) {
@@ -20104,12 +20120,14 @@ struct Job {
         }
         m.Save();
     }
-    void Off() {
+    // forGood: the mod goes, and with it all its files.
+    void Off(bool forGood = false) {
         if (m.Any()) PutBack(nullptr);
-        if (There(folder)) Tidy();
+        if (There(folder)) Tidy(forGood);
     }
-    static std::wstring Key(const Order& o, const Display& s) {
-        std::wstring k = o.look + Fmt(L"|%dx%d|", RW(s.at), RH(s.at));
+    static std::wstring Key(const Order& o, const Display& s) { return Key(o, RW(s.at), RH(s.at)); }
+    static std::wstring Key(const Order& o, int w, int h) {
+        std::wstring k = o.look + Fmt(L"|%dx%d|", w, h);
         if (o.look != L"picture") {
             const auto c = o.colors.primary;
             return k + Fmt(L"%02x%02x%02x|%d%d|%d", int(std::lround(c.r * 255)), int(std::lround(c.g * 255)), int(std::lround(c.b * 255)), int(o.colors.dark), int(o.marks), kDrawing);
@@ -20235,9 +20253,7 @@ struct Session {
             job = std::make_unique<Job>(*d);
             if (There(job->folder)) paints.folder = job->folder;
         }
-        if (!job || !easel.Open()) return false;
-        paints.Rough();
-        return true;
+        return job && easel.Open();
     }
     const std::vector<uint32_t>* Mine(const Order& o, const std::wstring& key, int w, int h) {
         for (auto& i : own) if (i.key == key) return &i.px;
@@ -20246,6 +20262,28 @@ struct Session {
         if (!PebbleWall::Fill(o.picture, w, h, one.px)) return nullptr;
         own.push_back(std::move(one));
         return &own.back().px;
+    }
+    // One that was made earlier, from its file.
+    bool Finished(const std::wstring& file, int w, int h, std::vector<uint32_t>& px) {
+        if (!There(file) || !PebbleWall::Fill(file, w, h, px)) return false;
+        if (HANDLE f = CreateFileW(file.c_str(), FILE_WRITE_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr); f != INVALID_HANDLE_VALUE) {
+            FILETIME now{};
+            GetSystemTimeAsFileTime(&now);
+            SetFileTime(f, nullptr, nullptr, &now);  // used: it stays
+            CloseHandle(f);
+        }
+        return true;
+    }
+    static std::vector<uint32_t> Holes(const std::vector<uint32_t>& px, int w, int h) {
+        Circles::Screen at;
+        at.w = w;
+        at.h = h;
+        std::vector<uint32_t> seen;
+        for (int i = 0; i < Circles::kHoles; i++) {
+            const POINT p = at.Hole(i);
+            seen.push_back(p.x >= 0 && p.x < w && p.y >= 0 && p.y < h ? px[size_t(p.y) * w + p.x] & 0xffffff : 0);
+        }
+        return seen;
     }
     // On all displays where something of it can be seen. False: something newer is wanted before it has begun.
     bool Show(const Order& o) {
@@ -20279,7 +20317,14 @@ struct Session {
         }
         const int look = Which(o);
         std::vector<std::pair<SIZE, ComPtr<ID2D1Bitmap1>>> drawn;
-        paints.quick = true;
+        auto of = [&](const std::vector<uint32_t>& px, int w, int h) {
+            ComPtr<ID2D1Bitmap1> b;
+            const D2D1_BITMAP_PROPERTIES1 bp{{DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED}, 96, 96, D2D1_BITMAP_OPTIONS_NONE, nullptr};
+            easel.dc->CreateBitmap({UINT32(w), UINT32(h)}, px.data(), UINT32(w) * 4, &bp, &b);
+            return b;
+        };
+        // The circle opens with the finished picture and never with a rough one: from its file, else it is painted first. That is
+        // a moment, but for the paint of the name, which takes seconds once for each size of a display.
         for (auto& s : where) {
             auto* on = circles->Of(s.id);
             if (!on) continue;
@@ -20287,18 +20332,25 @@ struct Session {
             ComPtr<ID2D1Bitmap1> picture;
             for (auto& [z, b] : drawn) if (z.cx == on->w && z.cy == on->h) picture = b;
             if (!picture) {
-                paints.soft = look >= 0 && Painter::Slow(Look(look));  // smaller and without the finest steps, for the first moment
-                const int less = paints.soft && std::min(on->w, on->h) > 1200 ? 2 : 1;
-                if (look >= 0) picture = easel.Paint(Look(look), o.colors, o.marks, on->w / less, on->h / less);
-                else if (auto* px = Mine(o, key, on->w, on->h)) {
-                    const D2D1_BITMAP_PROPERTIES1 bp{{DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED}, 96, 96, D2D1_BITMAP_OPTIONS_NONE, nullptr};
-                    easel.dc->CreateBitmap({UINT32(on->w), UINT32(on->h)}, px->data(), UINT32(on->w) * 4, &bp, &picture);
-                }
+                const auto file = job->FileOf(o, on->w, on->h);
+                if (std::vector<uint32_t> px; look >= 0 && Finished(file, on->w, on->h, px)) {
+                    picture = of(px, on->w, on->h);
+                    if (std::none_of(made.begin(), made.end(), [&](auto& f) { return f.key == key; })) made.push_back({key, file, Holes(px, on->w, on->h)});
+                } else if (look >= 0) {
+                    if (look == int(Look::Word) && !paints.Finish(Painter::PaintWide(float(on->w), float(on->h)), Stale, true)) return false;
+                    picture = easel.Paint(Look(look), o.colors, o.marks, on->w, on->h);
+                } else if (auto* own = Mine(o, key, on->w, on->h)) picture = of(*own, on->w, on->h);
                 if (!picture) continue;
             }
-            if (circles->Add(*on, easel, picture.Get(), key, paints.soft)) drawn.push_back({{on->w, on->h}, picture});
+            if (circles->Add(*on, easel, picture.Get(), key)) drawn.push_back({{on->w, on->h}, picture});
         }
-        paints.quick = false;
+        if (Stale() && !drawn.empty()) {  // it took a while and another one is wanted now: this one need not begin
+            for (auto& s : circles->screens) if (!s.layers.empty() && !s.layers.back().full) {
+                s.root->RemoveVisual(s.layers.back().visual.Get());
+                s.layers.pop_back();
+            }
+            return false;
+        }
         circles->Go();
         g_begun = NowMs();
         return true;
@@ -20310,8 +20362,14 @@ struct Session {
             auto& p = todo[i];
             for (auto& f : made) if (f.key == p.key && There(f.file)) p.file = f.file;
             if (!p.file.empty()) continue;
+            const std::wstring file = job->FileOf(o, p.w, p.h);
+            if (std::vector<uint32_t> px; Finished(file, p.w, p.h, px)) {
+                p.file = file;
+                made.push_back({p.key, file, Holes(px, p.w, p.h)});
+                continue;
+            }
             if (look == int(Look::Word) && !paints.Finish(Painter::PaintWide(float(p.w), float(p.h)), Stale)) return false;
-            Done one{p.key, job->folder + Fmt(L"\\pebble-%zu-%llx.jpg", i, GetTickCount64()), std::vector<uint32_t>(Circles::kHoles)};
+            Done one{p.key, file, std::vector<uint32_t>(Circles::kHoles)};
             const Circles::Screen at{p.on, p.w, p.h};
             Press press;
             auto lines = [&](const uint32_t* px, int y, int n) {
@@ -20335,20 +20393,6 @@ struct Session {
         }
         std::erase_if(todo, [](auto& p) { return p.file.empty(); });
         return true;
-    }
-    // Where only a soft picture was there it gets sharp now.
-    bool Sharpen(const Order& o) {
-        if (circles) for (auto& s : circles->screens) {
-            if (s.layers.empty() || !s.layers.back().soft || s.layers.back().key != Job::Key(o, s.on)) continue;
-            const auto look = Look(Which(o));
-            if (look == Look::Word && !paints.Finish(Painter::PaintWide(float(s.w), float(s.h)), Stale)) return false;
-            auto picture = easel.Paint(look, o.colors, o.marks, s.w, s.h);
-            if (Stale()) return false;
-            if (picture) easel.Onto(s.layers.back().picture.Get(), picture.Get(), s.w, s.h);
-            circles->comp->Commit();
-            s.layers.back().soft = false;
-        }
-        return !Stale();
     }
     // Until Windows itself shows the new one below the circle: it fades there, for how long nobody says. False: something newer.
     bool Settle() {
@@ -20454,7 +20498,7 @@ struct Session {
         }
         SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_LOWEST);
         if (circles) Rest(120, true);  // one click after the other: nothing is made of those between
-        if (Stale() || !Sharpen(o)) return;
+        if (Stale()) return;
         while (Busy()) { RestFor(setting->done, 1000); if (Stale()) return; }  // the one before
         Taken();
         if (!Compare(o)) return Close();
@@ -20482,17 +20526,80 @@ struct Session {
     }
 };
 inline std::atomic<ULONGLONG> g_warm{0};  // until then the thread stays ready: its page is open in Settings
+#ifdef WP_TEST
+inline bool g_ahead = false;
+#else
+inline bool g_ahead = true;
+#endif
+// Nobody is at the computer for a moment, no game is in front and nothing is to be saved.
+inline bool (*g_idle)(bool typing) = [](bool typing) {
+    SYSTEM_POWER_STATUS power{};
+    QUERY_USER_NOTIFICATION_STATE s{};
+    LASTINPUTINFO last{sizeof(last)};
+    if (GetSystemPowerStatus(&power) && power.SystemStatusFlag) return false;
+    if (SUCCEEDED(SHQueryUserNotificationState(&s)) && (s == QUNS_RUNNING_D3D_FULL_SCREEN || s == QUNS_BUSY || s == QUNS_PRESENTATION_MODE)) return false;
+    return typing || (GetLastInputInfo(&last) && GetTickCount() - last.dwTime > 3000);
+};
+// All designs in the colors of the moment, for each size of a display there is, made one by one before anybody asks for them.
+struct Later {
+    Order colors;
+    bool any = false;
+    std::vector<std::wstring> failed;
+    // Makes the next one that is missing. False: there is none.
+    bool Step(Session& s) {
+        if (!s.job || s.job->folder.empty()) return false;
+        std::vector<SIZE> sizes;
+        for (auto& d : s.job->displays) if (s.job->Wants(colors, d) && std::none_of(sizes.begin(), sizes.end(), [&](SIZE z) { return z.cx == RW(d.at) && z.cy == RH(d.at); })) sizes.push_back({RW(d.at), RH(d.at)});
+        if (sizes.size() > 3) sizes.resize(3);
+        CreateDirectoryW(s.job->folder.substr(0, s.job->folder.rfind(L'\\')).c_str(), nullptr);
+        CreateDirectoryW(s.job->folder.c_str(), nullptr);
+        s.paints.folder = s.job->folder;
+        for (auto& z : sizes) if (const float wide = Painter::PaintWide(float(z.cx), float(z.cy)); !s.paints.Kept(wide)) {  // what takes longest comes first
+            s.paints.Finish(wide, Stale);
+            return true;
+        }
+        for (int look = 0; look < int(Look::Count); look++) for (auto& z : sizes) {
+            Order o = colors;
+            o.look = kLooks[look].id;
+            const std::wstring file = s.job->FileOf(o, z.cx, z.cy);
+            if (There(file) || std::find(failed.begin(), failed.end(), file) != failed.end()) continue;
+            Press press;
+            ComPtr<ID3D11Texture2D> tex;
+            const bool ok = s.easel.Paint(Look(look), o.colors, o.marks, z.cx, z.cy, &tex) && press.Open(file, z.cx, z.cy) &&
+                            s.easel.Read(tex.Get(), z.cx, z.cy, [&](const uint32_t* px, int, int n) { return press.Lines(px, n) && !Stale(); }) && press.Close();
+            if (!ok && !Stale()) failed.push_back(file);
+            return true;
+        }
+        return false;
+    }
+};
+[[clang::no_destroy]] inline Order g_colors;  // those of the moment; with g_lock
+inline unsigned g_colorsAt = 0;               // counted up with each other ones
+inline void ColorsNow(const Order& o) {  // with the lock held
+    auto key = [](Order c) { c.look = L"solid"; return Job::Key(c, int(c.all), c.all ? 0 : int(c.main.left)); };
+    if (g_colorsAt && key(o) == key(g_colors)) return;
+    g_colors = o;
+    g_colorsAt++;
+}
 
 inline void Main() {
     SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     const bool com = SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED));
     std::unique_ptr<Session> s;
+    Later later;
+    unsigned seen = 0;
+    ULONGLONG until10 = 0;  // no longer than that is waited for a quiet moment
     for (;;) {
         Order o;
         bool news = false;
         {
             std::lock_guard g(g_lock);
             if (g_end) break;
+            if (g_ahead && seen != g_colorsAt) {
+                seen = g_colorsAt;
+                later = {g_colors, true};
+                until10 = GetTickCount64() + 600000;
+            }
             if ((news = g_seen != g_wanted)) {
                 o = g_next;
                 g_seen = g_wanted;
@@ -20503,7 +20610,20 @@ inline void Main() {
             if (const ULONGLONG now = GetTickCount64(), until = g_warm; now < until) {
                 if (!s) s = std::make_unique<Session>();
                 s->Ready();
-                Rest(DWORD(until - now), true);
+                if (later.any && g_idle(true)) later.any = later.Step(*s);
+                else Rest(DWORD(std::min<ULONGLONG>(until - now, 1000)), true);
+                continue;
+            }
+            if (later.any && GetTickCount64() < until10) {
+                if (!g_idle(false)) {
+                    s.reset();  // its memory is for others meanwhile
+                    Rest(2000, true);
+                    continue;
+                }
+                if (!s) s = std::make_unique<Session>();
+                later.any = s->Ready() && later.Step(*s);
+                if (!later.any && s->job) s->job->Tidy();
+                Rest(150, true);
                 continue;
             }
             s.reset();
@@ -20537,15 +20657,17 @@ inline void Start() {  // with the lock held
 inline void Ask(Order o) {  // from the shell's thread
     std::lock_guard g(g_lock);
     if (g_end || !g_makeDesk) return;
+    if (o.On() && o.look != L"picture") ColorsNow(o);
     o.circle |= g_running && g_seen != g_wanted && g_next.circle;
     g_next = std::move(o);
     g_wanted++;
     Start();
 }
 // The page with the wallpapers is on the screen: the first one that is chosen need not wait for the graphics card.
-inline void Warm() {
+inline void Warm(const Order& colors) {
     g_warm = GetTickCount64() + 6000;
     std::lock_guard g(g_lock);
+    ColorsNow(colors);
     if (!g_end && g_makeDesk && !g_running) Start();
 }
 // Waits for a thread and answers messages meanwhile: Windows tells every window when the wallpaper changes. If Explorer hangs,
@@ -20564,10 +20686,10 @@ inline void Stop(bool putBack) {
     g_end = true;
     if (g_wake) SetEvent(g_wake);
     Await(g_thread, 2500);
-    if (putBack && g_makeDesk && Memory::Load().Any()) {
+    if (putBack && g_makeDesk) {
         std::thread last([] {
             const bool com = SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED));
-            if (std::unique_ptr<Desk> desk(g_makeDesk()); desk) Job{*desk}.Off();
+            if (std::unique_ptr<Desk> desk(g_makeDesk()); desk) Job{*desk}.Off(true);
             if (com) CoUninitialize();
         });
         Await(last, 4000);
@@ -20717,10 +20839,7 @@ inline bool EndsForGood() {
 }
 #endif
 }  // namespace PebbleWall
-// Asked for when the colors, the design or the displays have changed. look: also if nothing here is different, Windows' side may be.
-void AskWallpaper(bool look) {
-    static std::wstring last;
-    if (!PebbleWall::g_makeDesk || g_mons.empty()) return;
+PebbleWall::Order WallpaperOrder() {
     PebbleWall::Order o;
     o.look = C.wallpaper;
     o.picture = C.wallpaperPicture;
@@ -20728,6 +20847,13 @@ void AskWallpaper(bool look) {
     o.marks = WallMarks();
     o.colors = T;
     for (int i = int(g_mons.size()) - 1; i >= 0; i--) if (!i || IsMainMon(i)) { o.main = g_mons[i].rc; if (IsMainMon(i)) break; }
+    return o;
+}
+// Asked for when the colors, the design or the displays have changed. look: also if nothing here is different, Windows' side may be.
+void AskWallpaper(bool look) {
+    static std::wstring last;
+    if (!PebbleWall::g_makeDesk || g_mons.empty()) return;
+    PebbleWall::Order o = WallpaperOrder();
     const Col c = T.primary;
     const std::wstring now = !o.On() ? o.look : o.look + L"|" + o.picture + Fmt(L"|%d %ld %ld|%d%d|%.3f %.3f %.3f", int(o.all), o.all ? 0 : o.main.left, o.all ? 0 : o.main.top, int(T.dark), int(o.marks), c.r, c.g, c.b);
     if (now == last && !look) return;
@@ -30948,7 +31074,7 @@ void ForgetPicture() {
     ApplyConfigChange();
 }
 float DrawWallpapers(const CItem& it, float x, float y, float w, const D2D1_RECT_F& panel) {
-    PebbleWall::Warm();
+    PebbleWall::Warm(WallpaperOrder());
     constexpr int designs = int(PebbleWall::Look::Count), count = designs + 2;  // off first, the user's own picture last
     auto id = [](int i) -> const wchar_t* { return !i ? L"off" : i <= designs ? PebbleWall::kLooks[i - 1].id : L"picture"; };
     int chosen = 0;
