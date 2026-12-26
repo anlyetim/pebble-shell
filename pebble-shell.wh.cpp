@@ -12954,12 +12954,14 @@ void OpenWindowList(unsigned task,unsigned pin,int mon,const D2D1_RECT_F& anchor
     g_frameWanted=true;
 }
 bool ListOf(unsigned task,unsigned pin) { return S.popKind==PopKind::WindowList && S.popPinned && listTask==task && listPin==pin; }
+#if PEBBLE_SHELL
 const std::vector<HWND>& ListedWindows() {
     static const std::vector<HWND> none;
     if (auto* t=listTask?MiniById(listTask):nullptr) return t->windows;
     if (auto* p=listPin?PinByKey(listPin):nullptr) return p->windows;
     return none;
 }
+#endif
 void DrawMiniStrip(Surface& s,float x,float cy,int slots,unsigned& hot,D2D1_RECT_F& anchor,float sx) {
     int count=0;
     for (auto& t:miniTasks) if (!t.leaving && MiniOn(t,s.mon)) ++count;
