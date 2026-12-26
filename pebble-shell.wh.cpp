@@ -19878,7 +19878,7 @@ struct Circles {
     // must not be the one that draws or waits for Windows.
     struct Part {
         HANDLE opened = CreateEventW(nullptr, TRUE, FALSE, nullptr), close = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-        HWND stage = nullptr;
+        HWND stage = nullptr, desk = nullptr;  // the stage itself is another window after each fade
         std::vector<RECT> at;
         std::vector<HWND> windows;
         ~Part() { CloseHandle(opened); CloseHandle(close); }
@@ -19910,8 +19910,17 @@ struct Circles {
             p->windows.push_back(h);
         }
         SetEvent(p->opened);
-        while (MsgWaitForMultipleObjects(1, &p->close, FALSE, INFINITE, QS_ALLINPUT) == WAIT_OBJECT_0 + 1)
+        // For its fade Windows puts up to three windows of its own right below the icons, over the circle, with the old picture in them.
+        // The circle goes above them as soon as they are there. It is only looked at while a circle is open, for a few seconds.
+        auto above = [&] {
+            size_t ours = 0;
+            for (HWND h = GetWindow(icons, GW_HWNDNEXT); h && std::find(p->windows.begin(), p->windows.end(), h) != p->windows.end(); h = GetWindow(h, GW_HWNDNEXT)) ours++;
+            if (ours < p->windows.size()) for (HWND h : p->windows) if (h) SetWindowPos(h, icons, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        };
+        for (DWORD what; (what = MsgWaitForMultipleObjects(1, &p->close, FALSE, icons ? 4 : INFINITE, QS_ALLINPUT)) == WAIT_OBJECT_0 + 1 || what == WAIT_TIMEOUT;) {
             for (MSG m; PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE);) DispatchMessageW(&m);
+            if (icons) above();
+        }
         for (HWND h : p->windows) if (h) DestroyWindow(h);
         UnregisterClassW(kName, own);
     }
@@ -19926,6 +19935,7 @@ struct Circles {
             if (SUCCEEDED(card.As(&more)) && SUCCEEDED(more->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &memory)) && memory.Budget) most = std::min<uint64_t>(most, memory.Budget / 4);
         }
         part->stage = stage;
+        part->desk = GetAncestor(stage, GA_ROOT);
         for (auto& d : displays) part->at.push_back(d.at);
         thread = std::thread(Answer, part);
         if (WaitForSingleObject(part->opened, 2000) != WAIT_OBJECT_0) return false;
@@ -20414,7 +20424,7 @@ struct Session {
                 want.push_back(f.seen[i]);
             }
         }
-        const HWND desk = GetAncestor(circles->part->stage, GA_ROOT);
+        const HWND desk = circles->part->desk;
         const double begun = NowMs();
         int looks = 0;
         for (int same = 0; same < 2 && NowMs() - begun < 7000;) {
