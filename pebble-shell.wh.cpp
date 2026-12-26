@@ -40,7 +40,7 @@
 /*
 # Pebble Shell
 
-**Version: v1.0.1r7**
+**Version: v1.0.1r8**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -3486,7 +3486,7 @@ Monitor %d|Monitor %d|Écran %d|Monitör %d|显示器 %d|モニター %d|모니�
 Bar on the other monitors|Leiste auf den anderen Monitoren|Barre sur les autres écrans|Diğer monitörlerdeki çubuk|其他显示器上的栏|他のモニターのバー|다른 모니터의 바|Barra en los demás monitores|Barra sugli altri monitor|Панель на других мониторах|अन्य मॉनिटर पर बार|Barra nos outros monitores
 Full|Vollständig|Complète|Tam|完整|フル|전체|Completa|Completa|Полная|पूरा|Completa
 Shown on the bar|In der Leiste|Affiché dans la barre|Çubukta görünenler|栏上显示|バーに表示|바에 표시|Se muestra en la barra|Nella barra|Что на панели|बार पर दिखे|Mostrado na barra
-Open apps|Offene Apps|Applis ouvertes|Açık uygulamalar|打开的应用|開いているアプリ|열린 앱|Apps abiertas|App aperte|Открытые приложения|खुले ऐप|Apps abertos
+Open apps|Offene Apps|Applis ouvertes|Açık uygulamalar|打开的应用|開いているアプリ|열린 앱|Apps abiertas|App aperte|Открытые окна|खुले ऐप|Apps abertos
 Search button and window title|Suchtaste und Fenstertitel|Bouton de recherche et titre|Arama düğmesi ve pencere başlığı|搜索按钮和窗口标题|検索ボタンとウィンドウタイトル|검색 버튼과 창 제목|Botón de búsqueda y título|Pulsante di ricerca e titolo|Кнопка поиска и заголовок|खोज बटन और विंडो शीर्षक|Botão de busca e título
 Change|Wechseln|Changer|Değiştir|更改|変更|변경|Cambiar|Cambia|Сменить|बदलें|Trocar
 CPU, memory and swap|CPU, Speicher und Auslagerung|Processeur, mémoire et swap|İşlemci, bellek ve takas|CPU、内存和交换|CPU、メモリ、スワップ|CPU, 메모리, 스왑|CPU, memoria e intercambio|CPU, memoria e swap|ЦП, память и подкачка|CPU, मेमोरी और स्वैप|CPU, memória e swap
@@ -7685,7 +7685,7 @@ struct Config {
     std::wstring swipes[6];  // three fingers sideways, up, down, then four
 } C;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0.1r7";
+constexpr wchar_t kRelease[] = L"v1.0.1r8";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -15210,7 +15210,21 @@ struct QuietFocus {
     std::mutex lock;  // the window manager and the mouse hook
     std::atomic<bool> ready{false}, on{false}, seldom{false};
     int slowInRow = 0;
-    void Arrived() { if (!seldom) Set(false); }
+    // Counts how often the pointer came into a window. The window manager says which time it means when it switches off: the
+    // pointer may be in the next window already, and Windows would find the setting off just as it looks.
+    unsigned turn = 0;
+    unsigned Turn() { std::lock_guard guard(lock); return turn; }
+    void Arrived(unsigned seen) { if (!seldom) Off(seen); }
+    void Off(unsigned seen) {
+        std::lock_guard guard(lock);
+        if (seen == turn) Switch(false);
+    }
+    void Cross(bool want) {  // the mouse hook
+        if (!want && !on) return;
+        std::lock_guard guard(lock);
+        ++turn;
+        Switch(want);
+    }
     bool noted = false;
     BOOL raise = FALSE;
     DWORD delay = 0;
@@ -15236,6 +15250,16 @@ struct QuietFocus {
     void Set(bool want) {
         if (on == want) return;
         std::lock_guard guard(lock);
+        Switch(want);
+    }
+    void End() {  // in one go: the mouse hook must not switch it on once more in between
+        std::lock_guard guard(lock);
+        const bool was = ready.exchange(false);
+        if (on.exchange(false)) SystemParametersInfoW(SPI_SETACTIVEWINDOWTRACKING, 0, nullptr, 0);
+        if (was) Restore();
+    }
+private:
+    void Switch(bool want) {  // under the lock
         if (on == want || (want && !ready)) return;
         BOOL track = FALSE;
         if (want && SystemParametersInfoW(SPI_GETACTIVEWINDOWTRACKING, 0, &track, 0) && track) {  // the user has switched it on in the meantime
@@ -15255,13 +15279,6 @@ struct QuietFocus {
         slowInRow = took > 1000 ? slowInRow + 1 : 0;
         if (slowInRow >= 3) seldom = true;
     }
-    void End() {  // in one go: the mouse hook must not switch it on once more in between
-        std::lock_guard guard(lock);
-        const bool was = ready.exchange(false);
-        if (on.exchange(false)) SystemParametersInfoW(SPI_SETACTIVEWINDOWTRACKING, 0, nullptr, 0);
-        if (was) Restore();
-    }
-private:
     void Restore() {
         if (raise) SystemParametersInfoW(SPI_SETACTIVEWNDTRKZORDER, 0, (void*)TRUE, 0);
         if (delay) SystemParametersInfoW(SPI_SETACTIVEWNDTRKTIMEOUT, 0, (void*)(UINT_PTR)delay, 0);
@@ -20272,6 +20289,99 @@ void SendPanelReply(const Note& n) {
     SB.replyId = 0;
 }
 
+// Web addresses in the text of a notification. The text comes from other programs, so only what is plainly http or https
+// counts: no other scheme, no name in front of the server (https://bank.com@elsewhere), nothing that is not to be seen or
+// turns the direction of writing, and nothing too long to be shown in full.
+struct NoteLink { UINT32 at, length; };
+size_t WebScheme(const std::wstring& s, size_t at) {
+    for (const wchar_t* scheme : {L"https://", L"http://"})
+        if (const size_t n = wcslen(scheme); s.size() - at > n && !_wcsnicmp(s.c_str() + at, scheme, n)) return n;
+    return 0;
+}
+std::vector<NoteLink> LinksIn(const std::wstring& s) {
+    std::vector<NoteLink> found;
+    const auto ends = [](wchar_t c) {
+        return c <= 32 || c == 127 || (c >= 0x80 && c <= 0xa0) || wcschr(L"<>\"\\`{}|^", c) || (c >= 0x2000 && c <= 0x206f) || c == 0x3000 ||
+               c == 0xfeff || c == 0x061c || c == 0xfffc || (c >= 0x3001 && c <= 0x3011) || c == 0xff0c || c == 0xff08 || c == 0xff09;
+    };
+    for (size_t at = 0; at + 8 < s.size(); ++at) {
+        if ((s[at] != L'h' && s[at] != L'H') || (at && (iswalnum(s[at - 1]) || s[at - 1] == L'_' || s[at - 1] == L'+' || s[at - 1] == L'-'))) continue;
+        const size_t scheme = WebScheme(s, at);
+        if (!scheme) continue;
+        size_t end = at + scheme;
+        while (end < s.size() && !ends(s[end])) ++end;
+        // The sentence's own marks after an address are not part of it, a bracket is when it was opened inside.
+        while (end > at + scheme) {
+            const wchar_t last = s[end - 1];
+            const auto count = [&](wchar_t c) { return std::count(s.begin() + at, s.begin() + end, c); };
+            if (wcschr(L".,;:!?'*_~", last) || (last == L')' && count(L')') > count(L'(')) || (last == L']' && count(L']') > count(L'['))) --end;
+            else break;
+        }
+        const std::wstring rest = s.substr(at + scheme, end - at - scheme), server = rest.substr(0, rest.find_first_of(L"/?#"));
+        if (!server.empty() && (iswalnum(server[0]) || server[0] == L'[') && server.find(L'@') == server.npos && end - at <= 1000)
+            found.push_back({UINT32(at), UINT32(end - at)});
+        at = end - 1;
+    }
+    return found;
+}
+// Handed to Windows as an address, which gives it to the default browser; no command is put together here.
+void OpenWebLink(const std::wstring& address) {
+    const auto links = LinksIn(address);
+    if (links.size() == 1 && !links[0].at && links[0].length == address.size()) ShellOpenQuietly(address.c_str());
+}
+struct { std::wstring address; D2D1_RECT_F at{}; } linkUnder;  // the one under the pointer, shown in full when the panel is drawn
+void DrawNoteText(const std::wstring& s, const D2D1_RECT_F& r, float size, Col ink) {
+    const auto links = LinksIn(s);
+    auto l = links.empty() ? nullptr : KeptLayout(s, size, 450, r.right - r.left, r.bottom - r.top, true);
+    ComPtr<ID2D1SolidColorBrush> mark;
+    if (l) G.dc->CreateSolidColorBrush(T.primary.d2d(), &mark);
+    std::wstring open;
+    if (mark) for (auto& link : links) {
+        DWRITE_HIT_TEST_METRICS part[24];
+        UINT32 n = 0;
+        if (FAILED(l->HitTestTextRange(link.at, link.length, r.left, r.top, part, 24, &n))) n = 0;  // on more than 24 lines: it stays a text
+        bool over = false, press = false;
+        for (UINT32 i = 0; i < n; ++i) {
+            const auto box = R(part[i].left, part[i].top, part[i].width, part[i].height);
+            if (Hover(box)) { over = true; linkUnder = {s.substr(link.at, link.length), box}; }
+            press |= Reached(box, g_cur->in.px / g_cur->zoom, g_cur->in.py / g_cur->zoom);
+        }
+        if (over) g_cur->hand = true;
+        // Pressed and let go on the same address.
+        if (press && SB.clearing.empty()) for (UINT32 i = 0; i < n; ++i)
+            if (Clicked(R(part[i].left, part[i].top, part[i].width, part[i].height))) { open = s.substr(link.at, link.length); break; }
+        l->SetDrawingEffect(mark.Get(), {link.at, link.length});
+        l->SetUnderline(over, {link.at, link.length});
+    }
+    Text(s, r, size, ink, 450, 0, true);
+    if (mark) {  // the layout is kept and used for measuring too
+        l->SetDrawingEffect(nullptr, {0, UINT32(s.size())});
+        l->SetUnderline(FALSE, {0, UINT32(s.size())});
+    }
+    if (!open.empty()) OpenWebLink(open);
+}
+// The whole address, over everything else in the panel, before it is clicked.
+void DrawLinkUnder(const D2D1_RECT_F& panel) {
+    const auto [address, at] = std::exchange(linkUnder, {});
+    if (address.empty()) return;
+    const float w = std::min(panel.right - panel.left - 24, TextW(address, 12) + 26);
+    auto l = Layout(address, 12, 450, w - 24, 10000, true);
+    DWRITE_TEXT_METRICS m{};
+    if (!l) return;
+    l->SetWordWrapping(DWRITE_WORD_WRAPPING_EMERGENCY_BREAK);  // an address has few places to break at, and none of it may be missing
+    l->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR);
+    l->GetMetrics(&m);
+    const float h = m.height + 16;
+    const float x = std::clamp(at.left, panel.left + 12, std::max(panel.left + 12, panel.right - 12 - w));
+    const float below = at.bottom + 6, y = below + h <= panel.bottom - 6 ? below : std::max(panel.top + 6, at.top - 6 - h);
+    const auto box = R(x, y, w, h);
+    Fill(R(x - 1, y + 2, w + 2, h + 1), 11, T.shadow.alpha(.3f));
+    Fill(box, 10, T.layer4);
+    Stroke(box, 10, T.outlineVariant);
+    G.brush->SetColor(T.onLayer2.d2d());
+    G.dc->DrawTextLayout({x + 12, y + 8}, l.Get(), G.brush.Get(), D2D1_DRAW_TEXT_OPTIONS_NONE);
+}
+
 float DrawNoteGroup(
 const NoteGroup& g, float x, float y, float w, bool measureOnly, D2D1_RECT_F viewport = {}) {
     const float pad = 10, iconS = 38;
@@ -20399,7 +20509,7 @@ const NoteGroup& g, float x, float y, float w, bool measureOnly, D2D1_RECT_F vie
         yy+=4;
         if (!n->body.empty()) {
             float bh = TextH(n->body, 13, 450, tw);
-            Text(n->body, R(tx, yy, tw, bh + 2), 13, T.subtext, 450, 0, true);
+            DrawNoteText(n->body, R(tx, yy, tw, bh + 2), 13, T.subtext);
             yy += bh + 4;
         }
         DrawNoteActions(n,tx,yy,tw);
@@ -20432,7 +20542,7 @@ const NoteGroup& g, float x, float y, float w, bool measureOnly, D2D1_RECT_F vie
             for (auto it=b.items.rbegin();it!=b.items.rend();++it) {
                 auto* n=*it;
                 float mh=(n->body.empty()?18:TextH(n->body,13,450,bw))+6;
-                Text(n->body.empty()?L"…":n->body,R(bxs,yy,bw,mh),13,T.subtext,450,0,true);
+                DrawNoteText(n->body.empty()?L"…":n->body,R(bxs,yy,bw,mh),13,T.subtext);
                 yy+=mh;
             }
             DrawNoteActions(b.items[0],bxs,yy,bw);
@@ -21259,6 +21369,7 @@ void DrawSidebar(Surface& s) {
     DrawBottomGroup(bottom);
     G.dc->PopAxisAlignedClip();
     }
+    DrawLinkUnder(panel);
 
     for (UINT k : s.in.keys)
         if (k == VK_ESCAPE) {
@@ -24913,6 +25024,8 @@ struct SettingsState {
     int tile = -1;                     // the marked one, -1: the chosen one
     std::vector<std::wstring> groups;  // those on the page, from the last picture
     float toCome = 0;                  // how far the page is still to scroll
+    float limit = 0;                   // how far it can be scrolled, from the last picture
+    float grip = -1;                   // where the scroll bar's thumb is held, from its upper end; -1: it is not
 } SS;
 
 void OpenSettings() {
@@ -26318,20 +26431,23 @@ float DrawTrayEditor(float x,float y,float w,D2D1_RECT_F panel) {
     }
     return top+height+12-y;
 }
-void ChoiceCard(float x,float y,float w,const CItem& it){
-    bool split=std::wstring_view(it.key)==L"revealParts";
-    bool second=split?C.parts:C.push;
-    Fill(R(x,y,w,54),15,T.layer2);
-    Icon(it.icon,x+23,y+27,19,T.primary);
-    Text(split?(second?L"Reveal sections separately":L"Reveal the whole bar"):
-        (second?L"Move windows":L"Overlay windows"),R(x+44,y,w-157,54),15,T.onLayer1,550);
+// Two ways to do one thing, side by side. Where a language needs more room they stand one below the other.
+float ChoiceCard(float x,float y,float w,const CItem& it){
+    const bool split=std::wstring_view(it.key)==L"revealParts",second=split?C.parts:C.push;
+    const wchar_t* words[]={split?L"Reveal the whole bar":L"Overlay windows",split?L"Reveal sections separately":L"Move windows"};
+    const float half=(w-54)/2;
+    const bool wide=std::max(TextW(words[0],14,600),TextW(words[1],14,600))<=half-20;
+    const float h=wide?54:96;
+    Fill(R(x,y,w,h),15,T.layer2);
+    Icon(it.icon,x+23,y+h/2,19,T.primary);
     for(int j=0;j<2;j++){
-        auto box=R(x+w-102+j*47,y+8,43,38);
-        bool sel=second==bool(j);
+        auto box=wide?R(x+44+j*(half+4),y+8,half,38):R(x+44,y+8+j*42,w-52,38);
+        const bool sel=second==bool(j);
         auto fg=sel?T.onPrimaryContainer:T.onLayer1;
         if(Button(box,14,sel?T.primaryContainer:T.layer1,fg)&&!sel)Change(it,j?L"1":L"0");
-        Text(j?L"2":L"1",box,16,fg,600,1);
+        Text(words[j],R(box.left+8,box.top,box.right-box.left-16,38),14,fg,sel?600:500,1);
     }
+    return h+8;
 }
 void PositionCards(float x,float y,float w,const CItem& it){
     float step=(w+8)/4;
@@ -28322,7 +28438,7 @@ float DrawItem(const CItem& it, float cx, float y, float cw, D2D1_RECT_F panel) 
         return h;
     }
     if (key == L"barEdge") { PositionCards(cx, y, cw, it); return 104; }
-    if (key == L"revealParts" || key == L"pushWindows") { ChoiceCard(cx, y, cw, it); return 62; }
+    if (key == L"revealParts" || key == L"pushWindows") return ChoiceCard(cx, y, cw, it);
     if (key == L"mouseMove") return DrawHeldRow(it, L"moveMods", cx, y, cw);
     if (key == L"mouseResize") return DrawHeldRow(it, L"resizeMods", cx, y, cw);
     if (key == L"wheelWorkspaces") return DrawHeldRow(it, L"wheelMods", cx, y, cw);
@@ -28448,6 +28564,38 @@ float DrawSearchResults(float cx, float y, float cw, D2D1_RECT_F panel) {
     }
     if (goPage) GoToSection(*goPage, *goSection);
     return y - y0;
+}
+// The page's own scroll bar, in the free strip beside the rows. It is asked before the rows are, so that letting go of it
+// over one of them does not press it. The room it knows is that of the last picture.
+struct PageBar { D2D1_RECT_F strip; float high, thumb; };
+PageBar PageBarOf(const D2D1_RECT_F& panel) {
+    const float high = panel.bottom - panel.top - 20, view = panel.bottom - panel.top;
+    return {{panel.right - 16, panel.top + 10, panel.right, panel.bottom - 10}, high, std::max(36.f, high * view / (view + SS.limit))};
+}
+void HoldPageBar(const D2D1_RECT_F& panel) {
+    auto& in = In();
+    if (SS.limit <= 0 || (!in.down && !in.click)) { SS.grip = -1; return; }
+    const auto bar = PageBarOf(panel);
+    const float way = bar.high - bar.thumb;
+    if (SS.grip < 0) {
+        if (!In(bar.strip, in.px, in.py)) return;
+        CommitEdit();
+        const float at = in.py - bar.strip.top - way * std::clamp(SS.scroll / SS.limit, 0.f, 1.f);
+        SS.grip = at >= 0 && at <= bar.thumb ? at : bar.thumb / 2;  // beside the thumb: it comes to the pointer
+    }
+    SS.scroll = std::clamp(((in.click ? in.cy : in.y) - SS.grip - bar.strip.top) / way, 0.f, 1.f) * SS.limit;
+    SnapAnim(Key("set-scroll"), SS.scroll);
+    if (in.click) { in.click = false; SS.grip = -1; }
+    g_frameWanted = true;
+}
+void DrawPageBar(const D2D1_RECT_F& panel, float scrolled) {
+    if (SS.limit <= 0) return;
+    const auto bar = PageBarOf(panel);
+    const bool hot = SS.grip >= 0 || Hover(bar.strip);
+    if (hot) g_cur->hand = true;
+    const float w = Animate(Key("set-bar"), hot ? 7.f : 4.f, 150, kEmphDecel);
+    const float top = bar.strip.top + (bar.high - bar.thumb) * std::clamp(scrolled / SS.limit, 0.f, 1.f);
+    Fill(R(panel.right - 8 - w / 2, top, w, bar.thumb), w / 2, T.primary.alpha(hot ? .9f : .6f));
 }
 void DrawSettings(Surface& s) {
     float t = Animate(Key("settings"), SS.open ? 1.f : 0.f, SS.open ? 350.f : 150.f, SS.open ? kExprDefault : kEmphAccel);
@@ -28579,8 +28727,20 @@ void DrawSettings(Surface& s) {
     float cw = std::min(620.f, panel.right - panel.left - 48);
     float cx = panel.left + (panel.right - panel.left - cw) / 2;
     const CPage& page = pages[SS.page];
+    HoldPageBar(panel);
     G.dc->PushAxisAlignedClip(panel, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
     const float scrolled = Animate(Key("set-scroll"), SS.scroll, 220, kEmphDecel);
+    // While there is more below, the last rows fade out; the fade leaves through the lower edge as the end comes up.
+    ComPtr<ID2D1Layer> fade;
+    if (const float more = SS.limit - scrolled; more > .5f) {
+        constexpr float deep = 34;
+        D2D1_GRADIENT_STOP g[] = {{0, {0, 0, 0, 1}}, {1, {0, 0, 0, 0}}};
+        ComPtr<ID2D1LinearGradientBrush> b;
+        const float from = panel.bottom - std::min(more, deep);
+        if (auto* stops = KeptStops(g, 2); stops && SUCCEEDED(G.dc->CreateLinearGradientBrush({{0, from}, {0, from + deep}}, stops, &b)) && SUCCEEDED(G.dc->CreateLayer(&fade)))
+            G.dc->PushLayer(D2D1::LayerParameters(panel, nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1::IdentityMatrix(), 1, b.Get()), fade.Get());
+        else fade.Reset();
+    }
     SS.toCome = SS.scroll - scrolled;
     float y0 = panel.top + 20 - scrolled, y = y0;
     AK.shown = PK.shown = KR.shown = false;
@@ -28632,13 +28792,18 @@ void DrawSettings(Surface& s) {
             y += 18;
         }
     }
+    if (fade) G.dc->PopLayer();
     G.dc->PopAxisAlignedClip();
     if (!AK.shown) AK.picking = false;
     if (!PK.shown) PK.picking = false;
     if (!KR.id.empty() && !KR.shown) StopRecording();  // another page or section is shown
     float contentH = y - y0 + 20, viewH = panel.bottom - panel.top;
     if (float wh = WheelIn(panel)) SS.scroll -= wh * 80;
-    SS.scroll = std::clamp(SS.scroll, 0.f, std::max(0.f, contentH - viewH));
+    const float limit = std::max(0.f, contentH - viewH);
+    if (std::abs(limit - SS.limit) > .5f) g_frameWanted = true;  // the bar and the fade go by it
+    SS.limit = limit;
+    SS.scroll = std::clamp(SS.scroll, 0.f, limit);
+    DrawPageBar(panel, scrolled);
     G.dc->PopLayer();
     G.dc->SetTransform(D2D1::Matrix3x2F::Identity());
     for (UINT k : s.in.keys)
@@ -32558,7 +32723,13 @@ void ColorResources(const Look* l){
     PF_LOG(L"Task Manager: %d resources",found);
 }
 // The strip with the page title and the commands takes its brush from a dictionary inside each page.
-const SharedMessage TaskStrip{L"PebbleShell.Tasks.Strip.v1"};
+const SharedMessage TaskStrip{L"PebbleShell.Tasks.Strip.v2"};
+// Two copies of this code can be in one Task Manager: this mod and the program made of it, whose helper outlives it.
+// A message of ours carries this address and passes the other copy by; the window belongs to whoever colored it first.
+// (Up to r7 each copy swallowed the other's message, asked again without end and had the whole window themed anew.)
+LPARAM Tag(){return LPARAM(&mainWindow);}
+constexpr wchar_t kOwner[]=L"PebbleShell.Tasks.Owner";
+bool OthersWindow(HWND h){HANDLE p=GetPropW(h,kOwner);return p && p!=HANDLE(Tag());}
 std::mutex freshLock;
 auto& fresh=*new std::vector<InstanceHandle>;  // grids that arrived before their page was put together
 auto& freshDiag=*new winrt::com_ptr<IXamlDiagnostics>;
@@ -32581,7 +32752,7 @@ void StripNotice(IXamlDiagnostics* diag,const ParentChildRelation&,const VisualE
     std::lock_guard g(freshLock);
     freshDiag.copy_from(diag);
     fresh.push_back(v.Handle);
-    if(fresh.size()==1)PostMessageW(mainWindow,TaskStrip,0,0);
+    if(fresh.size()==1)PostMessageW(mainWindow,TaskStrip,0,Tag());
 }
 void TakeStrips(){
     std::vector<InstanceHandle> list;winrt::com_ptr<IXamlDiagnostics> diag;
@@ -32601,7 +32772,7 @@ void TakeStrips(){
     }catch(...){}
     PF_LOG(L"grids %zu strips %zu",list.size(),strips.size());
 }
-const SharedMessage TaskRefresh{L"PebbleShell.Tasks.Refresh.v1"};
+const SharedMessage TaskRefresh{L"PebbleShell.Tasks.Refresh.v2"};  // wp 1: only what was not there the last time
 std::atomic<bool> colored{};     // the application object existed and its brushes were set
 std::atomic<int> backdrop{int(DWMSBT_MAINWINDOW)};  // what Task Manager itself asked for
 decltype(&DwmSetWindowAttribute) taskAttr0;
@@ -32617,9 +32788,12 @@ bool SameMode(HWND h,const Look& l){
     BOOL dark=FALSE;
     return FAILED(DwmGetWindowAttribute(h,DWMWA_USE_IMMERSIVE_DARK_MODE,&dark,sizeof(dark)))||(dark!=FALSE)==l.dark;
 }
+void TaskResources(const Look* l){
+    try{if(UX::Application::Current()){ColorResources(l);colored=true;}PaintStrips(l);}catch(...){PF_LOG(L"Task Manager resources %08lX",(unsigned long)winrt::to_hresult());}
+}
 void TaskApply(HWND h,const Look* l){
     taskOn=l!=nullptr;
-    try{if(UX::Application::Current()){ColorResources(l);colored=true;}PaintStrips(l);}catch(...){PF_LOG(L"Task Manager resources %08lX",(unsigned long)winrt::to_hresult());}
+    TaskResources(l);
     const COLORREF caption=DWMWA_COLOR_DEFAULT;
     int kind=l?int(DWMSBT_NONE):backdrop.load();
     taskAttr0(h,DWMWA_SYSTEMBACKDROP_TYPE,&kind,sizeof(kind));
@@ -32631,7 +32805,7 @@ void TaskApply(HWND h,const Look* l){
     RedrawWindow(h,nullptr,nullptr,RDW_INVALIDATE|RDW_ERASE|RDW_FRAME|RDW_ALLCHILDREN);
 }
 // Transparent mode. Task Manager usually runs as administrator, where the shell cannot reach its window.
-const SharedMessage TaskGlass{L"PebbleShell.Tasks.Glass.v1"};
+const SharedMessage TaskGlass{L"PebbleShell.Tasks.Glass.v2"};
 std::atomic<DWORD> glass{};  // focused percent | others << 8, 0 = off
 bool glassOurs=false;
 void PaintGlass(HWND h,bool front){
@@ -32655,17 +32829,19 @@ void TaskForget(){
     freshDiag=nullptr;
 }
 LRESULT TaskProcedure(HWND h,UINT msg,WPARAM& wp,LPARAM lp,DWORD_PTR,bool& on){
-    if(msg==TaskRefresh){
-        const Look* now=stopping?nullptr:styled.load();
+    if(msg==TaskRefresh && lp==Tag()){
+        const Look* now=stopping||OthersWindow(h)?nullptr:styled.load();
         Look l;
-        if(now)l=*now;
-        if(now||taskOn)TaskApply(h,now?&l:nullptr);
+        if(now){l=*now;SetPropW(h,kOwner,HANDLE(Tag()));}
+        if(now && taskOn && wp)TaskResources(&l);
+        else if(now||taskOn)TaskApply(h,now?&l:nullptr);
+        if(!now && !OthersWindow(h))RemovePropW(h,kOwner);
         if(stopping)TaskForget();
         return 0;
     }
-    if(msg==TaskGlass){PaintGlass(h,GetForegroundWindow()==h);return 0;}
+    if(msg==TaskGlass && lp==Tag()){PaintGlass(h,GetForegroundWindow()==h);return 0;}
     if(msg==WM_ACTIVATE)PaintGlass(h,LOWORD(wp)!=WA_INACTIVE);
-    if(msg==TaskStrip){if(!windowGone)TakeStrips();PaintStrips(taskOn && !stopping?styled.load():nullptr);return 0;}
+    if(msg==TaskStrip && lp==Tag()){if(!windowGone)TakeStrips();PaintStrips(taskOn && !stopping?styled.load():nullptr);return 0;}
     if(msg==WM_DESTROY){
         windowGone=true;
         taskOn=false;
@@ -32685,7 +32861,7 @@ HWND WINAPI TaskCreate(DWORD ex,LPCWSTR cls,LPCWSTR name,DWORD style,int x,int y
     bool top=!stopping && !mainWindow && UINT_PTR(cls)>0xffff && !_wcsicmp(cls,L"TaskManagerWindow");
     if(top){std::lock_guard g(threadLock);styledThreads.insert(GetCurrentThreadId());}
     HWND made=taskCreate0(ex,cls,name,style,x,y,w,h,parent,menu,inst,param);
-    if(top && made && !mainWindow){Adopt(made);PF_LOG(L"window adopted at creation");PostMessageW(made,TaskRefresh,0,0);}
+    if(top && made && !mainWindow){Adopt(made);PF_LOG(L"window adopted at creation");PostMessageW(made,TaskRefresh,0,Tag());}
     return made;
 }
 using CreateInBand_t=HWND(WINAPI*)(DWORD,LPCWSTR,LPCWSTR,DWORD,int,int,int,int,HWND,HMENU,HINSTANCE,LPVOID,DWORD);
@@ -32695,7 +32871,7 @@ HWND WINAPI TaskBand(DWORD ex,LPCWSTR cls,LPCWSTR name,DWORD style,int x,int y,i
     bool top=!stopping && !mainWindow && !parent && UINT_PTR(cls)>0xffff && !_wcsicmp(cls,L"TaskManagerWindow");
     if(top){std::lock_guard g(threadLock);styledThreads.insert(GetCurrentThreadId());}
     HWND made=taskBand0(ex,cls,name,style,x,y,w,h,parent,menu,inst,param,band);
-    if(top && made && !mainWindow && Class(made,L"TaskManagerWindow")){Adopt(made);PF_LOG(L"window adopted at creation, band");PostMessageW(made,TaskRefresh,0,0);}
+    if(top && made && !mainWindow && Class(made,L"TaskManagerWindow")){Adopt(made);PF_LOG(L"window adopted at creation, band");PostMessageW(made,TaskRefresh,0,Tag());}
     return made;
 }
 BOOL CALLBACK FindTask(HWND h,LPARAM l){
@@ -32721,7 +32897,7 @@ void TaskSync(){
     Look l=on?Derive(c):Look{};
     static const ULONGLONG start=GetTickCount64();
     // A new window calls itself light until it has read its own setting, and the charts keep the first colors they get.
-    if(on && (mainWindow && !SameMode(mainWindow,l)||!colored && AppsDark()!=l.dark && GetTickCount64()-start<3000)){on=false;l={};}
+    if(on && (mainWindow && (!SameMode(mainWindow,l)||OthersWindow(mainWindow))||!colored && AppsDark()!=l.dark && GetTickCount64()-start<3000)){on=false;l={};}
     bool changed=on!=lastOn||(on && memcmp(&l,&last,sizeof(l)));
     if(changed){
         last=l;lastOn=on;
@@ -32738,9 +32914,9 @@ void TaskSync(){
     if(mainWindow){
         auto prop=UINT_PTR(GetPropW(FindWindowW(L"PebbleShellMsg",nullptr),L"WP.Glass"));
         DWORD want=prop>1 && prop<=0x10000?DWORD(prop-1):0;
-        if(glass.exchange(want)!=want)PostMessageW(mainWindow,TaskGlass,0,0);
+        if(glass.exchange(want)!=want)PostMessageW(mainWindow,TaskGlass,0,Tag());
     }
-    if((changed||(on && !colored)) && mainWindow)PostMessageW(mainWindow,TaskRefresh,0,0);
+    if((changed||(on && !colored)) && mainWindow)PostMessageW(mainWindow,TaskRefresh,!changed,Tag());
 }
 // The usage columns are one strong color blended over the row at a strength that follows the load.
 decltype(&PatBlt) patBlt0;
@@ -32796,15 +32972,15 @@ void TaskRestore(){
     styled=nullptr;PublishLook(nullptr);
     disconnect();
     if(mainWindow && IsWindow(mainWindow)){
-        SendMessageW(mainWindow,TaskRefresh,0,0);  // has to arrive, as in File Explorer
-        SendMessageTimeoutW(mainWindow,TaskGlass,0,0,SMTO_ABORTIFHUNG,2000,nullptr);
+        SendMessageW(mainWindow,TaskRefresh,0,Tag());  // has to arrive, as in File Explorer
+        SendMessageTimeoutW(mainWindow,TaskGlass,0,Tag(),SMTO_ABORTIFHUNG,2000,nullptr);
         PebbleStay::Undress(mainWindow,TaskProcedure);
     }
 }
 HANDLE taskThread=nullptr,taskStop=nullptr;
 DWORD WINAPI TaskThread(LPVOID){
     // Often while the window comes up in its colors; a switched off theme has nothing to hurry for.
-    do TaskSync();while(WaitForSingleObject(taskStop,mainWindow && (colored||!Current().flags)?1000:100)==WAIT_TIMEOUT);
+    do TaskSync();while(WaitForSingleObject(taskStop,mainWindow && (colored||!Current().flags||OthersWindow(mainWindow))?1000:100)==WAIT_TIMEOUT);
     return 0;
 }
 void TaskStart(){
@@ -39450,8 +39626,16 @@ void SyncCorners() {
 struct { HWND hwnd = nullptr, from = nullptr; ULONGLONG until = 0; int tries = 0; bool quiet = false; } frontSoon;
 QuietFocus quietFocus;
 // The window the pointer came into, seen by the mouse hook, when Windows was allowed to give it the focus.
-struct { std::atomic<HWND> to{nullptr}, last{nullptr}; std::atomic<ULONGLONG> at{0}, lastAt{0}; std::atomic<bool> open{false}; } crossing;  // last: also when it has gone on
-bool FromPointer(HWND fg) { return fg && fg == crossing.last && GetTickCount64() - crossing.lastAt < 300; }
+// last: also when it has gone on. before: the other one, at an edge it goes to and fro.
+struct {
+    std::atomic<HWND> to{nullptr}, last{nullptr}, before{nullptr};
+    std::atomic<ULONGLONG> at{0}, lastAt{0}, beforeAt{0};
+    std::atomic<bool> open{false};
+} crossing;
+bool FromPointer(HWND fg) {
+    const ULONGLONG now = GetTickCount64();
+    return fg && ((fg == crossing.last && now - crossing.lastAt < 300) || (fg == crossing.before && now - crossing.beforeAt < 300));
+}
 constexpr ULONGLONG kQuietWait = 80;  // so long Windows may take
 constexpr UINT_PTR TIMER_FRONT = 13;
 HWND FrontWindow() { return frontSoon.hwnd && GetTickCount64() < frontSoon.until ? frontSoon.hwnd : GetForegroundWindow(); }
@@ -39676,8 +39860,9 @@ void FocusQuietly(HWND h) {
     focusNotes.raised++;
     ForceForeground(h);
 }
-void StopQuietly() {
-    quietFocus.Set(false);
+void StopQuietly(const unsigned* seen = nullptr) {  // seen: what is to end, not what came after it
+    if (seen) quietFocus.Off(*seen);
+    else quietFocus.Set(false);
     if (frontSoon.quiet) {
         frontSoon = {};
         KillTimer(g_hwnd, TIMER_FRONT);
@@ -39688,13 +39873,14 @@ void StopQuietly() {
 void FrontDue() {
     const HWND h = frontSoon.hwnd, now = GetForegroundWindow();
     if (frontSoon.quiet) {
+        const unsigned seen = quietFocus.Turn();
         const bool waiting = h && now != h && now == frontSoon.from && IsWindowVisible(h);
         if (waiting && quietFocus.on && crossing.to == h && GetTickCount64() - crossing.at < kQuietWait) return;
         POINT pt;
         GetCursorPos(&pt);
         HWND under = WindowFromPoint(pt);
-        if (waiting) quietFocus.Set(false);
-        else quietFocus.Arrived();
+        if (waiting) quietFocus.Off(seen);
+        else if (crossing.to == h) quietFocus.Arrived(seen);
         frontSoon.quiet = false;
         if (waiting && under && GetAncestor(under, GA_ROOT) == h) {
             crossing.open = false;
@@ -43810,12 +43996,13 @@ void InitWorld() {
 void FollowSeen();
 void OnForeground(HWND h) {
     LookAtOrderSoon(h);
-    if (FromPointer(h) && h == GetForegroundWindow() && crossing.open.exchange(false)) {
+    const unsigned seen = quietFocus.Turn();
+    if (FromPointer(h) && h == crossing.last && h == GetForegroundWindow() && crossing.open.exchange(false)) {
         const int took = int(GetTickCount64() - crossing.lastAt);
         focusNotes.quiet++;
         focusNotes.took += took;
         focusNotes.tookMost = std::max<int>(focusNotes.tookMost, took);
-        if (h == crossing.to) quietFocus.Arrived();
+        if (h == crossing.to) quietFocus.Arrived(seen);
     }
     FollowSeen();
     if (h != frontSoon.hwnd) frontSoon.hwnd = nullptr;
@@ -44492,7 +44679,11 @@ bool Occupied(HWND fg) {
 }
 void FfcTick() {
     // Whatever ends this look without a wish for another window also ends one that is still under way.
-    struct Leave { bool keep = false; ~Leave() { if (!keep && (quietFocus.on || frontSoon.quiet)) StopQuietly(); } } leave;
+    struct Leave {
+        unsigned seen = quietFocus.Turn();
+        bool keep = false;
+        ~Leave() { if (!keep && (quietFocus.on || frontSoon.quiet)) StopQuietly(&seen); }
+    } leave;
     if (g_paused || slide.outgoing || !S.focusFollowsCursor || NativeFullscreen(GetForegroundWindow())) return;
     if ((GetAsyncKeyState(VK_LBUTTON) | GetAsyncKeyState(VK_RBUTTON) |
          GetAsyncKeyState(VK_MBUTTON)) &
@@ -44507,7 +44698,10 @@ void FfcTick() {
     HWND h = WindowFromPoint(pt);
     h = h ? GetAncestor(h, GA_ROOT) : nullptr;
     if (frontSoon.quiet && h && h == frontSoon.hwnd) { leave.keep = true; return; }  // under way
-    if (Rested(follow, pt)) return;
+    // The pointer came into it and Windows was given leave a moment ago: that is a move, even if the news of the window before
+    // arrives only now and is taken down with the pointer where it is.
+    const bool came = h && quietFocus.on && crossing.to == h && GetTickCount64() - crossing.at < kQuietWait;
+    if (!came && Rested(follow, pt)) return;
     if (!h) return;
     Node* n = FindNode(h);
     if (!n || n->hiddenByWm || !IsDisplayed(n->ws)) return;
@@ -45076,7 +45270,10 @@ void Cross(POINT pt) {
     if (h == last) return;
     last = h;
     const HWND fg = GetForegroundWindow();
-    bool may = h && h != fg && !followHeld && !hkDrag && IsWindowEnabled(h) &&
+    // It has the focus, but the window the pointer was in a moment ago is about to get it: then it has to be given back.
+    const HWND soon = crossing.to;
+    const bool back = h && h == fg && soon && soon != h && crossing.open && GetTickCount64() - crossing.at < kQuietWait;
+    bool may = h && (h != fg || back) && !followHeld && !hkDrag && IsWindowEnabled(h) &&
                !((GetAsyncKeyState(VK_LBUTTON) | GetAsyncKeyState(VK_RBUTTON) | GetAsyncKeyState(VK_MBUTTON)) & 0x8000);
     if (may) {
         std::unique_lock guard(g_snapLock, std::try_to_lock);
@@ -45085,18 +45282,24 @@ void Cross(POINT pt) {
             if (n.hwnd == h) to = n.shown && !n.elevated;
             if (n.hwnd == fg) from = !n.elevated;
         }
+        else last = nullptr;  // the list is just being changed: the next move asks again
         may = from && to;
     }
     if (may) {
         std::unique_lock guard(followLock, std::try_to_lock);
         // A focus that the window manager has not seen yet: only if it came from the pointer too.
-        may = guard && (follow.front == fg ? !(follow.given && Rested(follow, pt)) : FromPointer(fg));
+        may = guard && (back ? true : follow.front == fg ? !(follow.given && Rested(follow, pt)) : FromPointer(fg));
     }
     may = may && !Occupied(fg);
     crossing.to = may ? h : nullptr;
     crossing.at = GetTickCount64();
-    if (may) { crossing.last = h; crossing.lastAt = crossing.at.load(); crossing.open = true; }
-    quietFocus.Set(may);
+    if (may) {
+        if (crossing.last != h) { crossing.before = crossing.last.load(); crossing.beforeAt = crossing.lastAt.load(); }
+        crossing.last = h;
+        crossing.lastAt = crossing.at.load();
+        crossing.open = true;
+    }
+    quietFocus.Cross(may);
 }
 void RebuildSnapshot() {
     std::vector<NodeSnap> s;
@@ -45434,12 +45637,29 @@ struct TrayNid32 {  // NOTIFYICONDATAW with 32-bit handles, as sent to the taskb
     DWORD hBalloonIcon;
 };
 struct TrayData32 { DWORD dwSignature, dwMessage; TrayNid32 nid; };
-struct TrayIcon { HWND hwnd; UINT id; UINT msg; HICON icon; UINT version; GUID guid; bool hidden; };
-std::vector<TrayIcon> trayIcons;
+struct TrayIcon { HWND hwnd; UINT id; UINT msg; HICON icon; UINT version; GUID guid; bool hidden; HICON theirs; bool copied; };
+std::vector<TrayIcon> trayIcons, traySnapshot;
 std::mutex trayLock;
+// The picture a program sends is only good while its message is being answered: some (Claude among them) destroy it right
+// after. So a copy is kept, as the taskbar does. A replaced one stays for some seconds, since the shell may be reading it.
+struct OldPicture { HICON icon; ULONGLONG at; };
+std::vector<OldPicture> trayOld;  // under trayLock, as everything here
+void TrayOldAway(bool all=false) {
+    const ULONGLONG now=GetTickCount64();
+    while(!trayOld.empty() && (all||trayOld.size()>64||now-trayOld.front().at>5000)) {
+        DestroyIcon(trayOld.front().icon);
+        trayOld.erase(trayOld.begin());
+    }
+}
+void TrayLetGo(const TrayIcon& t) { if(t.copied && t.icon) trayOld.push_back({t.icon,GetTickCount64()}); }
+void TrayLetAllGo() {
+    for(auto& t:trayIcons) TrayLetGo(t);
+    trayIcons.clear();
+    traySnapshot.clear();
+}
+ULONGLONG trayCalled=0;  // when the programs were asked to register their icons once more
 std::atomic<HWND> trayWnd{nullptr};
 
-std::vector<TrayIcon> traySnapshot;
 struct { DWORD hwnd{}, id{}; LPARAM at{}; ULONGLONG until{}; } trayAsked;  // the icon last clicked on Pebble's bar, and where
 void TrayUpdate(DWORD op, const TrayNid32& n) {
     std::lock_guard<std::mutex> l(trayLock);
@@ -45448,7 +45668,8 @@ void TrayUpdate(DWORD op, const TrayNid32& n) {
         return byGuid ? IsEqualGUID(t.guid,n.guidItem) : (t.hwnd==(HWND)(ULONG_PTR)n.hWnd && t.id==n.uID);
     };
     auto it=std::find_if(trayIcons.begin(),trayIcons.end(),same);
-    if(op==NIM_DELETE){ if(it!=trayIcons.end()) trayIcons.erase(it); return; }
+    TrayOldAway();
+    if(op==NIM_DELETE){ if(it!=trayIcons.end()) { TrayLetGo(*it); trayIcons.erase(it); } return; }
     if(op!=NIM_ADD && op!=NIM_MODIFY && op!=NIM_SETVERSION) return;
     if(it==trayIcons.end()){
         if(op!=NIM_ADD && op!=NIM_MODIFY) return;
@@ -45457,7 +45678,15 @@ void TrayUpdate(DWORD op, const TrayNid32& n) {
     }
     if(n.hWnd) it->hwnd=(HWND)(ULONG_PTR)n.hWnd;
     if(n.uFlags & NIF_MESSAGE) it->msg=n.uCallbackMessage;
-    if((n.uFlags & NIF_ICON) && n.hIcon) it->icon=(HICON)(ULONG_PTR)n.hIcon;
+    if(const HICON theirs=(n.uFlags & NIF_ICON)?(HICON)(ULONG_PTR)n.hIcon:nullptr; theirs && (theirs!=it->theirs||!it->icon)) {
+        const HICON copy=CopyIcon(theirs);
+        if(copy||!it->icon) {
+            TrayLetGo(*it);
+            it->icon=copy?copy:theirs;
+            it->copied=copy!=nullptr;
+            it->theirs=theirs;
+        }
+    }
     if(n.uFlags & NIF_STATE) it->hidden=(n.dwState & n.dwStateMask & NIS_HIDDEN)!=0;
     if(op==NIM_SETVERSION) it->version=n.uVersion;
 }
@@ -45466,7 +45695,8 @@ LRESULT TrayHookProc(HWND h,UINT msg,WPARAM& wp,LPARAM lp,DWORD_PTR,bool& on){
     if (msg >= 0xC000 && msg == TrayQueryMessage()) {
         std::lock_guard lock(trayLock);
         if (wp == 20) {
-            std::erase_if(trayIcons, [](const TrayIcon& t) { return !IsWindow(t.hwnd); });
+            std::erase_if(trayIcons, [](const TrayIcon& t) { if (IsWindow(t.hwnd)) return false; TrayLetGo(t); return true; });
+            TrayOldAway();
             traySnapshot.clear();
             for (const auto& t : trayIcons)
                 if (!t.hidden && t.icon && traySnapshot.size() < 64) traySnapshot.push_back(t);
@@ -45491,15 +45721,20 @@ LRESULT TrayHookProc(HWND h,UINT msg,WPARAM& wp,LPARAM lp,DWORD_PTR,bool& on){
         HWND expected = h;
         if (trayWnd.compare_exchange_strong(expected, nullptr)) {
             std::lock_guard<std::mutex> lock(trayLock);
-            trayIcons.clear();
-            traySnapshot.clear();
+            TrayLetAllGo();
         }
     } else if (msg == WM_COPYDATA) {
         auto* cd=(COPYDATASTRUCT*)lp;
         if(cd && cd->lpData && cd->dwData==3 && cd->cbData>=24) {  // Shell_NotifyIconGetRect: 1 asks for the corner, 2 for the size
             auto* d=(const DWORD*)cd->lpData;
             std::lock_guard<std::mutex> l(trayLock);
-            if(d[0]==0x34753423 && GetTickCount64()<trayAsked.until && d[4]==trayAsked.hwnd && d[5]==trayAsked.id) {
+            // An icon is asked for by its window and number, or by its GUID alone.
+            bool ours=d[4]==trayAsked.hwnd && d[5]==trayAsked.id;
+            if(GUID g{}; !ours && !d[4] && cd->cbData>=40) {
+                memcpy(&g,d+6,sizeof(g));
+                for(auto& t:trayIcons) ours|=(DWORD)(ULONG_PTR)t.hwnd==trayAsked.hwnd && t.id==trayAsked.id && !IsEqualGUID(g,GUID{}) && IsEqualGUID(t.guid,g);
+            }
+            if(d[0]==0x34753423 && GetTickCount64()<trayAsked.until && ours) {
                 if(d[1]==1) return trayAsked.at;
                 if(d[1]==2) return MAKELRESULT(24,24);
             }
@@ -45510,6 +45745,19 @@ LRESULT TrayHookProc(HWND h,UINT msg,WPARAM& wp,LPARAM lp,DWORD_PTR,bool& on){
                 TrayNid32 n{};
                 memcpy(&n,&d->nid,std::min<size_t>(sizeof(n),cd->cbData-sizeof(DWORD)*2));
                 TrayUpdate(d->dwMessage,n);
+                // Asked by TrayStart, programs register an icon the taskbar already has. It says no, and some leave it at
+                // that: Windows' own Bluetooth icon then never tells how it wants its clicks, took the ones it got from
+                // here for others, and opened its menu in the corner of the screen. An icon that is there is a yes.
+                if(d->dwMessage==NIM_ADD && trayCalled && GetTickCount64()-trayCalled<60000) {
+                    const LRESULT added=DefSubclassProc(h,msg,wp,lp);
+                    if(added) return added;
+                    std::vector<BYTE> again((BYTE*)cd->lpData,(BYTE*)cd->lpData+cd->cbData);
+                    auto* a=(TrayData32*)again.data();
+                    a->dwMessage=NIM_MODIFY;
+                    a->nid.uFlags&=~DWORD(NIF_INFO);
+                    COPYDATASTRUCT same{cd->dwData,cd->cbData,again.data()};
+                    return DefSubclassProc(h,msg,wp,(LPARAM)&same);
+                }
             }
         }
     }
@@ -45530,6 +45778,7 @@ void TrayStart() {
     if (trayWnd.load() != h) return;
     // Ask every application to register its icons again, as after an explorer restart.
     UINT created=RegisterWindowMessageW(L"TaskbarCreated");
+    trayCalled=GetTickCount64();
     if(created) PostMessageW(HWND_BROADCAST,created,0,0);
 }
 
@@ -45540,8 +45789,8 @@ void TrayStop() {
     if (h && GetWindowThreadProcessId(h, &pid) && pid == GetCurrentProcessId())
         PebbleStay::Undress(h,TrayHookProc);
     std::lock_guard<std::mutex> l(trayLock);
-    traySnapshot.clear();
-    trayIcons.clear();
+    TrayLetAllGo();
+    TrayOldAway(true);
 }
 
 #if PEBBLE_SHELL
