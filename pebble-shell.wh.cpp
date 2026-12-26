@@ -13737,6 +13737,28 @@ void LaunchTerminal() {
 #endif
     ShellExecuteW(nullptr, L"open", t->path.c_str(), args.empty() ? nullptr : args.c_str(), home[0] ? home : nullptr, SW_SHOWNORMAL);
 }
+// How the chosen terminal is told to run a program and stay open. Empty: it cannot be told (WSL runs Linux programs).
+std::wstring TerminalArgs(const std::wstring& id, const std::wstring& program) {
+    const std::wstring quoted = L"\"" + program + L"\"";
+    if (id == L"wt") return L"new-tab -- " + quoted;
+    if (id == L"pwsh" || id == L"powershell") {
+        std::wstring safe;  // a quote inside a path is written twice there
+        for (wchar_t c : program) safe += c == L'\'' ? L"''" : std::wstring(1, c);
+        return L"-NoExit -Command \"& '" + safe + L"'\"";
+    }
+    if (id == L"cmd") return L"/k \"" + quoted + L"\"";
+    if (id == L"wezterm") return L"start -- " + quoted;
+    if (id == L"alacritty") return L"-e " + quoted;
+    return {};
+}
+void RunInTerminal(const std::wstring& program) {
+    const TermInfo* t = ChosenTerminal();
+    std::wstring path = t ? t->path : L"", args = t ? TerminalArgs(t->id, program) : L"";
+    if (args.empty()) { path = L"cmd.exe"; args = TerminalArgs(L"cmd", program); }
+    wchar_t home[MAX_PATH]{};
+    GetEnvironmentVariableW(L"USERPROFILE", home, MAX_PATH);
+    ShellExecuteW(nullptr, L"open", path.c_str(), args.c_str(), home[0] ? home : nullptr, SW_SHOWNORMAL);
+}
 #endif
 
 bool BarButton(D2D1_RECT_F r, float radius, Col base, Col on) {
@@ -14566,6 +14588,19 @@ float PinRowsWidth() {
 
 // Resolve installed apps and logos between frames, including Store packages.
 ComPtr<ID2D1Bitmap> aiIcon[AiCount];
+constexpr UINT WM_OPEN_AI = WM_APP + 395;
+void OpenAi(int i);
+std::wstring aiPlace[AiCount];  // where it was found: an app, or a program for the command line
+bool AiForTerminal(const std::wstring& place) {
+    const auto p = Lower(place);
+    return p.ends_with(L"\\.local\\bin\\claude.exe") || p.ends_with(L"\\.local\\bin\\codex.exe") || p.ends_with(L"\\agy\\bin\\agy.exe");
+}
+// Whether a window belongs to it, by its program. The same names are used for the command line, but that has no window of its own.
+bool AiWindow(int i, const std::wstring& program) {
+    const auto p = Lower(program), exe = p.substr(p.rfind(L'\\') + 1);
+    if (AiForTerminal(p)) return false;
+    return i == AiCodex ? exe == L"codex.exe" || exe == L"chatgpt.exe" : i == AiClaude ? exe == L"claude.exe" : exe == L"antigravity.exe" || exe == L"antigravity ide.exe";
+}
 #if PEBBLE_SHELL
 void DetectAiApps() {
     if (!AnyBar(BAi)) { aiMask=0; return; }
@@ -14604,6 +14639,7 @@ void DetectAiApps() {
     }
     unsigned mask=0;
     for (int i=0;i<AiCount;++i) {
+        aiPlace[i]=item[i];
         aiIcon[i].Reset();
         if (item[i].empty()) continue;
         mask|=1u<<i;
@@ -14644,7 +14680,10 @@ D2D1_RECT_F DrawAiStrip(float right,float cy,float space,int mon,int& hot,float&
     for (int i=0;i<AiCount;++i) if (mask&(1u<<i)) {
         auto hit=R(x,cy-height/2,pitch,height);
         bool over=Hover(hit);
-        if (over) {hot=i;anchor=hit;}
+        if (over) {hot=i;anchor=hit;g_cur->hand=true;}
+#if PEBBLE_SHELL
+        if (Clicked(hit)) PostMessageW(g_msgWnd,WM_OPEN_AI,i,0);
+#endif
         float hover=Animate(Key("ai-hot",i,mon),over?1.f:0.f,160);
         float cx=x+pitch/2, rad=(12.5f+hover)*scale;
         int used=std::max(AiUsed(i,0),AiUsed(i,1));
@@ -18664,6 +18703,7 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_APP + 333:  // WM_AUDIO_SWITCH: a device switch or list asked for by drawing code
             OnAudioSwitch(wp, lp);
             return 0;
+        case WM_OPEN_AI: OpenAi((int)wp); return 0;
         case WM_APP + 332:  // WM_APP_MENU: an app's right-click menu in the search results
             OnAppMenu(wp, lp);
             return 0;
@@ -25731,6 +25771,29 @@ void AltActivate(HWND h) {
     if (g_tiling.wnd && IsWindow(g_tiling.wnd)) { PostMessageW(g_tiling.wnd, WM_APP + 176, (WPARAM)h, 0); return; }
     if (IsIconic(h)) PebbleWindow::Restore(h);
     ForceForeground(h);
+}
+// Its window if there is one, the last used first; else it is started.
+HWND FindAiWindow(int i) {
+    struct Look { int i; HWND found; } look{i, nullptr};
+    EnumWindows([](HWND h, LPARAM p) WINAPI -> BOOL {
+        auto& l = *(Look*)p;
+        // Hidden ones as well: a window of another workspace is hidden, and the window manager brings it back.
+        DWORD_PTR known = 0;
+        const bool there = IsWindowVisible(h) || (AiWindow(l.i, ProcessPath(h)) && g_tiling.wnd && SendMessageTimeoutW(g_tiling.wnd, WM_APP + 178, (WPARAM)h, 0, SMTO_ABORTIFHUNG, 100, &known) && known);
+        if (!there || GetWindow(h, GW_OWNER) || (GetWindowLongW(h, GWL_EXSTYLE) & WS_EX_TOOLWINDOW) || !GetWindowTextLengthW(h) || !AiWindow(l.i, ProcessPath(h))) return TRUE;
+        l.found = h;
+        return FALSE;
+    }, (LPARAM)&look);
+    return look.found;
+}
+void OpenAi(int i) {
+    if (i < 0 || i >= AiCount || aiPlace[i].empty()) return;
+    if (HWND h = FindAiWindow(i)) { AltActivate(h); return; }
+    if (AiForTerminal(aiPlace[i])) { RunInTerminal(aiPlace[i]); return; }
+    Work([place = aiPlace[i]] {
+        if (place.starts_with(L"shell:")) Launch(L"explorer.exe", L"\"" + place + L"\"");
+        else ShellExecuteW(nullptr, L"open", place.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    });
 }
 // ---- the apps pinned to the bar
 void SavePins() {
