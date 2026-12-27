@@ -120,6 +120,7 @@ bar and follow its layout and scale, independent of the Windows taskbar.
 - A hidden bar does not come up over the buttons of a window, nor while a mouse button is held.
 - Bar > The open apps show: the minimized windows only, or every open app like a taskbar.
 - A dock can hold the pinned and open apps at the bottom edge while the bar is at another one (Bar > Dock, off by default).
+  Point at an open app there for live previews of its windows: a click brings one to the front, its cross closes it.
   It hides under windows or they leave it room. It cannot be used together with Windows' own taskbar.
 - Appearance > Ready looks sets the shell up like a Mac, like Windows or like Hyprland with one click. **Back to how it was**
   takes back everything the look has set.
@@ -641,6 +642,14 @@ Licensed under GPL-3.0.
   $options:
   - "on": "On"
   - "off": "Off"
+- dockPreview: true
+  $name: The dock shows previews of an app's windows
+  $name:tr: Dock, uygulamanın pencere önizlemelerini gösterir
+  $description: When the pointer rests on an open app, pinned or not. A click on a preview brings that window to the front.
+  $description:tr: İmleç açık bir uygulamanın üstünde durunca, sabitlenmiş olsun olmasın. Bir önizlemeye tıklayınca o pencere öne gelir.
+- dockPreviewClose: true
+  $name: A cross on these previews closes the window
+  $name:tr: Bu önizlemelerdeki X pencereyi kapatır
 - dockBar: false
   $name: Show the apps of the dock on the bar too
   $name:tr: Dock'taki uygulamalar çubukta da dursun
@@ -4287,6 +4296,11 @@ The pinned and open apps move from the bar to the dock.|Die angehefteten und off
 The bar is at the bottom. A dock is only possible while it is at another edge.|Die Leiste ist unten. Ein Dock geht nur, wenn sie an einem anderen Rand ist.|La barre est en bas. Un dock n'est possible que si elle est sur un autre bord.|Çubuk altta. Dock yalnızca çubuk başka bir kenardayken açılabilir.|任务栏在底部。只有当它位于其他边缘时才能使用程序坞。|バーが下端にあります。ドックはバーが別の端にあるときだけ使えます。|바가 아래쪽에 있습니다. 바가 다른 가장자리에 있을 때만 독을 쓸 수 있습니다.|La barra está abajo. El dock solo es posible si está en otro borde.|La barra è in basso. Il dock è possibile solo se è su un altro bordo.|Панель внизу. Док возможен, только когда она у другого края.|बार नीचे है। डॉक तभी संभव है जब बार किसी और किनारे पर हो।|A barra está embaixo. A dock só é possível com ela em outra borda.
 Windows' taskbar and the dock cannot be used at the same time|Windows-Taskleiste und Dock gehen nicht gleichzeitig|La barre des tâches Windows et le dock ne peuvent pas être utilisés ensemble|Windows'un taskbar'ıyla dock aynı anda kullanılamaz|Windows 任务栏和程序坞不能同时使用|Windows のタスクバーとドックは同時に使えません|Windows 작업 표시줄과 독은 함께 쓸 수 없습니다|La barra de tareas de Windows y el dock no pueden usarse a la vez|La barra delle applicazioni di Windows e il dock non possono essere usati insieme|Панель задач Windows и док нельзя использовать одновременно|Windows का टास्कबार और डॉक एक साथ नहीं चल सकते|A barra de tarefas do Windows e a dock não podem ser usadas ao mesmo tempo
 The dock is off, the bar is at the bottom now|Das Dock ist aus, die Leiste ist jetzt unten|Le dock est désactivé, la barre est maintenant en bas|Dock kapandı, çubuk artık altta|程序坞已关闭，任务栏现在在底部|バーが下端になったため、ドックはオフです|바가 아래쪽으로 와서 독이 꺼졌습니다|El dock está desactivado, la barra está ahora abajo|Il dock è spento, la barra ora è in basso|Док выключен, панель теперь внизу|डॉक बंद है, बार अब नीचे है|A dock está desligada, a barra agora está embaixo
+Pin to the dock|Ans Dock anheften|Épingler au dock|Dock'a sabitle|固定到程序坞|ドックにピン留め|독에 고정|Anclar al dock|Blocca sul dock|Закрепить в доке|डॉक पर पिन करें|Fixar na dock
+Pin apps and files to the dock|Apps und Dateien ans Dock heften|Épingler des applis et fichiers au dock|Dock'a uygulama ve dosya sabitle|将应用和文件固定到程序坞|アプリやファイルをドックにピン留め|앱과 파일을 독에 고정|Anclar apps y archivos al dock|Blocca app e file sul dock|Закрепить приложения и файлы в доке|ऐप और फ़ाइलें डॉक पर पिन करें|Fixar apps e arquivos na dock
+Click opens an app or brings it to the front, a right click shows more. You can also drop a file or shortcut on the dock, or right-click an app in the search.|Ein Klick öffnet eine App oder holt sie nach vorn, ein Rechtsklick zeigt mehr. Du kannst auch eine Datei oder Verknüpfung auf dem Dock ablegen oder eine App in der Suche mit rechts anklicken.|Un clic ouvre une appli ou la met au premier plan, un clic droit en montre plus. Vous pouvez aussi déposer un fichier ou un raccourci sur le dock, ou faire un clic droit sur une appli dans la recherche.|Tıklayınca uygulama açılır ya da öne gelir, sağ tık diğer seçenekleri gösterir. Bir dosyayı veya kısayolu dock'un üstüne bırakabilir ya da aramada bir uygulamaya sağ tıklayabilirsin.|单击可打开应用或将其置于最前，右键单击显示更多。也可以将文件或快捷方式拖放到程序坞上，或在搜索中右键单击应用。|クリックでアプリを開くか前面に出し、右クリックでその他を表示します。ファイルやショートカットをドックにドロップしたり、検索でアプリを右クリックしたりもできます。|클릭하면 앱을 열거나 앞으로 가져오고, 오른쪽 클릭하면 더 많은 항목이 나옵니다. 파일이나 바로 가기를 독에 놓거나 검색에서 앱을 오른쪽 클릭할 수도 있습니다.|Un clic abre una app o la trae al frente; el clic derecho muestra más. También puedes soltar un archivo o acceso directo en el dock, o hacer clic derecho en una app en la búsqueda.|Un clic apre un'app o la porta in primo piano, il clic destro mostra altro. Puoi anche trascinare un file o un collegamento sul dock, o fare clic destro su un'app nella ricerca.|Щелчок открывает приложение или выводит его вперёд, правый щелчок показывает больше. Можно также перетащить файл или ярлык на док или щёлкнуть приложение в поиске правой кнопкой.|क्लिक से ऐप खुलता है या सामने आता है, राइट-क्लिक से और विकल्प दिखते हैं। फ़ाइल या शॉर्टकट को डॉक पर छोड़ भी सकते हैं, या खोज में ऐप पर राइट-क्लिक कर सकते हैं।|Um clique abre um app ou o traz para a frente; o clique direito mostra mais. Você também pode soltar um arquivo ou atalho na dock, ou clicar com o botão direito em um app na busca.
+Previews of an app's windows|Vorschau der Fenster einer App|Aperçus des fenêtres d'une appli|Uygulamanın pencere önizlemeleri|应用窗口的预览|アプリのウィンドウのプレビュー|앱 창 미리 보기|Vistas previas de las ventanas de una app|Anteprime delle finestre di un'app|Предпросмотр окон приложения|ऐप की विंडो के प्रीव्यू|Prévias das janelas de um app
+A cross on them closes the window|Ein Kreuz darauf schließt das Fenster|Une croix dessus ferme la fenêtre|Üstlerindeki X pencereyi kapatır|预览上的叉号可关闭窗口|プレビューの×でウィンドウを閉じる|미리 보기의 X로 창 닫기|Una cruz en ellas cierra la ventana|Una croce su di esse chiude la finestra|Крестик на них закрывает окно|उन पर बना क्रॉस विंडो बंद करता है|Um X nelas fecha a janela
 Remove from the dock|Aus dem Dock entfernen|Retirer du dock|Dock'tan kaldır|从程序坞移除|ドックから外す|독에서 제거|Quitar del dock|Rimuovi dal dock|Убрать из дока|डॉक से हटाएँ|Remover da dock
 Ready looks|Fertige Looks|Styles prêts à l'emploi|Hazır görünümler|预设外观|用意された見た目|준비된 모습|Aspectos listos|Aspetti pronti|Готовые виды|तैयार रूप|Visuais prontos
 One click sets the bar, the windows and what belongs to them. Each part can be changed afterwards.|Ein Klick stellt Leiste, Fenster und Zubehör ein. Danach lässt sich alles einzeln ändern.|Un clic règle la barre, les fenêtres et ce qui va avec. Tout peut être modifié ensuite.|Tek tık çubuğu, pencereleri ve bunlara ait ayarları kurar. Sonra her parçasını değiştirebilirsin.|单击一次即可设置任务栏、窗口及相关内容。之后每个部分都可以更改。|1回のクリックでバーやウィンドウなどをまとめて設定します。後からそれぞれ変更できます。|한 번 클릭하면 바와 창, 관련 항목이 설정됩니다. 이후 각 부분을 바꿀 수 있습니다.|Un clic ajusta la barra, las ventanas y lo que les corresponde. Después se puede cambiar cada parte.|Un clic imposta la barra, le finestre e ciò che ne fa parte. Poi puoi cambiare ogni parte.|Один щелчок настраивает панель, окна и всё, что к ним относится. Потом можно изменить любую часть.|एक क्लिक से बार, विंडो और उनसे जुड़ी चीज़ें सेट हो जाती हैं। बाद में हर हिस्सा बदला जा सकता है।|Um clique define a barra, as janelas e o que faz parte delas. Depois dá para mudar cada parte.
@@ -9206,7 +9220,7 @@ struct Config {
     bool iconFilled = false;
     std::wstring font = L"Segoe UI Variable Text";
     std::wstring edge=L"top";
-    bool dock=false,dockDodge=true,dockGrow=true,dockBar=false;  // see DockOn
+    bool dock=false,dockDodge=true,dockGrow=true,dockPeek=true,dockPeekClose=true,dockBar=false;  // see DockOn
     bool autoHide=false, parts=false, push=false;
     std::wstring barStyle = L"hug", panelStyle = L"float";  // as chosen
     std::wstring barLook = L"hug", panelLook = L"float";    // as drawn: see SetLooks
@@ -9527,6 +9541,8 @@ void LoadConfig() {
     c.dock = BoolSetting(L"dock", false);
     c.dockDodge = Setting(L"dockHide", L"windows") != L"never";
     c.dockGrow = Setting(L"dockGrow", L"on") != L"off";
+    c.dockPeek = BoolSetting(L"dockPreview", true);
+    c.dockPeekClose = BoolSetting(L"dockPreviewClose", true);
     c.dockBar = BoolSetting(L"dockBar", false);
     c.screenCorners = BoolSetting(L"screenCorners", true);
     c.glassPointer = Setting(L"glassPointer", L"off");
@@ -12836,7 +12852,7 @@ namespace {
 // Shell state shared by the drawing code
 // ============================================================================
 
-enum class PopKind { None, Resources, Media, Clock, Battery, Clipboard, Calculator, TaskPreview, TaskMenu, AiUsagePanel, Tray, Options, PinName, PinMenu, WindowList };
+enum class PopKind { None, Resources, Media, Clock, Battery, Clipboard, Calculator, TaskPreview, TaskMenu, AiUsagePanel, Tray, Options, PinName, PinMenu, WindowList, Peek };
 
 struct ShellState {
     AiUsage usage[AiCount];
@@ -14379,6 +14395,12 @@ int MiniMon(HMONITOR home) {
     return main>=0?main:first;
 }
 bool MiniOn(const MiniTask& t,int mon) { return (!C.minimizedOwn || g_mons.size()<2 || MiniMon(t.home)==mon) && !PinHas(t.hwnd,mon); }
+// Above the dock: previews of all windows of an open app, pinned or not. Without previews the name of the app.
+unsigned peekTask=0,peekPin=0,peekTaskHover=0,peekPinHover=0;
+int peekQuietMon=-1;
+unsigned peekQuiet=0;  // an open app that was clicked: nothing opens for it until the pointer has left
+int peekFrom=0;        // how many rows it is scrolled
+constexpr float kPeekWide=232,kPeekHigh=138,kPeekHead=34,kPeekPad=8,kPeekEdge=6,kPeekStep=kPeekWide+2*kPeekPad,kPeekRow=kPeekHead+kPeekHigh+kPeekPad;
 #if PEBBLE_SHELL
 HTHUMBNAIL miniThumb{};
 unsigned thumbTask{};
@@ -14410,7 +14432,7 @@ DWORD MiniOwner(HWND h) {
 }
 #endif
 void CloseMini() {
-    if (S.popKind != PopKind::TaskPreview && S.popKind != PopKind::TaskMenu && S.popKind != PopKind::WindowList) return;
+    if (S.popKind != PopKind::TaskPreview && S.popKind != PopKind::TaskMenu && S.popKind != PopKind::WindowList && S.popKind != PopKind::Peek) return;
     S.popPinned = false;
     S.popClosing = true;
     if (g_popup) g_popup->dirty = true;
@@ -14515,8 +14537,8 @@ bool PollMiniTasks() {
     }
     if (changed) {
         if (!MiniById(miniHover) && S.hoverKind==PopKind::TaskPreview) S.hoverKind=PopKind::None;
-        if (!MiniById(miniPopup)) CloseMini();
-        if (g_popup && (S.popKind==PopKind::TaskPreview || S.popKind==PopKind::TaskMenu || S.popKind==PopKind::WindowList)) g_popup->dirty=true;
+        if ((S.popKind==PopKind::TaskPreview || S.popKind==PopKind::TaskMenu) && !MiniById(miniPopup)) CloseMini();
+        if (g_popup && (S.popKind==PopKind::TaskPreview || S.popKind==PopKind::TaskMenu || S.popKind==PopKind::WindowList || S.popKind==PopKind::Peek)) g_popup->dirty=true;
         if (miniTasks.empty()) miniOffsets.clear();
     }
     return changed;
@@ -14557,7 +14579,7 @@ void RestoreWindow(HWND h,bool whole) {
 void RunListPick() {
     const HWND h=std::exchange(listPick,nullptr);
     if (!h || !MiniOwner(h)) return;
-    if (listClose) PostMessageW(h,WM_CLOSE,0,0);
+    if (listClose) { if (!PostMessageW(h,WM_CLOSE,0,0)) ShowMessage(L"Cannot close window",{}); }  // that of an administrator refuses
     else if (IsIconic(h)) RestoreWindow(h,false);
     else AltActivate(h);
 }
@@ -14700,7 +14722,7 @@ void DrawMiniStrip(Surface& s,float x,float cy,int slots,unsigned& hot,D2D1_RECT
 
 void SavePins();
 void ClosePinPopup() {
-    if (S.popKind!=PopKind::PinMenu && S.popKind!=PopKind::PinName) return;
+    if (S.popKind!=PopKind::PinMenu && S.popKind!=PopKind::PinName && S.popKind!=PopKind::Peek) return;
     S.popPinned=false;
     S.popClosing=true;
     if (g_popup) g_popup->dirty=true;
@@ -15719,6 +15741,41 @@ int TrayColumns(int n) {
     if (C.trayPanel || ZoneOf(BTray, S.popMon) != 1) return std::clamp(n, 3, 5);
     return Vertical() ? std::clamp(n, 1, 12) : (n + 11) / 12 + !n;
 }
+// The windows it shows. Each keeps its place: the lists of the apps have the one used last first, and that changes with every click.
+std::vector<HWND> PeekWindows() {
+    static std::map<HWND,unsigned> place;
+    static unsigned next=0;
+    std::vector<HWND> all;
+    if (auto* t=peekTask?MiniById(peekTask):nullptr) all=t->windows;
+    else if (auto* p=peekPin?PinByKey(peekPin):nullptr) all=p->windows;
+    std::erase_if(place,[](auto& p) { return !IsWindow(p.first); });
+    for (auto it=all.rbegin();it!=all.rend();++it) if (!place.contains(*it)) {  // a question takes the place of the window that asks it
+        const HWND owner=GetWindow(*it,GW_OWNER);
+        const unsigned at=owner && place.contains(owner)?place[owner]:++next;
+        place[*it]=at;
+    }
+    std::stable_sort(all.begin(),all.end(),[](HWND a,HWND b) { return place[a]<place[b]; });
+    return all;
+}
+std::wstring PeekName() {
+    if (auto* t=peekTask?MiniById(peekTask):nullptr) return t->app;
+    auto* p=peekPin?PinByKey(peekPin):nullptr;
+    return p?p->name:L"";
+}
+// Side by side, then in rows, as many as the display has room for. The wheel shows the rest.
+struct PeekGrid { int cols=1,rows=1,all=1; };
+PeekGrid PeekGridOf(int count) {
+    PeekGrid g;
+    if (S.popMon<0 || S.popMon>=(int)g_mons.size()) return g;
+    const auto& mon=g_mons[S.popMon];
+    const float k=96/mon.dpi/PopupZoom();
+    const int most=std::max(1,int(((mon.rc.right-mon.rc.left)*k-20-2*kPeekEdge)/kPeekStep));
+    const int tall=std::clamp(int(((mon.rc.bottom-mon.rc.top)*k*.72f-20-2*kPeekEdge)/kPeekRow),1,3);
+    g.cols=std::clamp(count,1,most);
+    g.all=std::max(1,(count+g.cols-1)/g.cols);
+    g.rows=std::min(g.all,tall);
+    return g;
+}
 D2D1_SIZE_F PopupSize(PopKind k) {
     if (k == PopKind::Options) return OptionPopupSize();
     switch (k) {
@@ -15739,6 +15796,11 @@ D2D1_SIZE_F PopupSize(PopKind k) {
         case PopKind::TaskPreview: return {320, 224};
         case PopKind::TaskMenu: return {254, 302};
         case PopKind::WindowList: return {330, 68.f + 40 * std::clamp((int)ListedWindows().size(), 1, kListMost)};
+        case PopKind::Peek: {
+            if (!C.dockPeek) return {std::ceil(std::min(320.f,TextW(PeekName(),13,550)+1))+26,34};
+            const auto g=PeekGridOf((int)PeekWindows().size());
+            return {g.cols*kPeekStep+2*kPeekEdge,g.rows*kPeekRow+2*kPeekEdge};
+        }
         case PopKind::AiUsagePanel: return {256,168};
         case PopKind::PinName: {
             auto* p=PinByKey(pinPopup);
@@ -15893,7 +15955,7 @@ void DrawMiniPanel(D2D1_RECT_F box) {
         {L"Maximize",ic::fullscreen,MiniAction::Maximize},
         {t->windows.size()>1?L"Close all windows":L"Close",ic::close,MiniAction::Close},
         {L"Open file location",ic::open_with,MiniAction::Location},
-        {L"Pin to Pebble's bar",ic::keep,MiniAction::Pin},
+        {DockOn()?L"Pin to the dock":L"Pin to Pebble's bar",ic::keep,MiniAction::Pin},
         {L"End task",ic::delete_,MiniAction::End}
     };
     for (auto& item:items) {
@@ -15958,6 +16020,88 @@ void DrawWindowList(D2D1_RECT_F box) {
         return;
     }
 }
+bool popFading=false;  // what was shown before is drawn once more, see DrawLastPopup
+// Which of its windows was closed here, and where the panel stands since then.
+struct PeekStand {
+    unsigned task=0,pin=0;
+    std::vector<HWND> windows;
+    HWND closing=nullptr;
+    double asked=0,changed=0;
+    int column=0;
+    bool moved=false,held=false;
+    LONG left=0;
+    POINT at{};
+} peekStand;
+struct PeekThumb { HTHUMBNAIL id=nullptr; double since=0,asked=0; int seen=0; SIZE source{}; RECT at{}; };
+std::map<HWND,PeekThumb> peekThumbs;
+void DropPeekThumbs() {
+    for (auto& [h,t]:peekThumbs) if (t.id) DwmUnregisterThumbnail(t.id);
+    peekThumbs.clear();
+}
+D2D1_RECT_F PeekTile(int i,int cols) { return R(kPeekEdge+(i%cols)*kPeekStep,kPeekEdge+(i/cols)*kPeekRow,kPeekStep,kPeekRow); }  // on the panel
+// The cross is beside the title: the picture is laid over the panel by Windows, and nothing could be drawn on it.
+void DrawPeek(D2D1_RECT_F box) {
+    if (!C.dockPeek) { Text(PeekName(),R(box.left+13,box.top,box.right-box.left-26,box.bottom-box.top),13,T.onLayer0,550,1); return; }
+    const auto windows=PeekWindows();
+    if (windows.empty()) {
+        if (S.popKind==PopKind::Peek && !S.popClosing && !popFading) { S.popPinned=false; S.popClosing=true; g_frameWanted=true; }
+        return;
+    }
+    auto* t=peekTask?MiniById(peekTask):nullptr;
+    auto* p=peekPin?PinByKey(peekPin):nullptr;
+    auto icon=[&](float x,float y,float size,float alpha) { if (t) DrawMiniIcon(*t,x,y,size,alpha); else if (p) DrawPinIcon(*p,x,y,size,alpha); };
+    const auto g=PeekGridOf((int)windows.size());
+    const auto& in=g_cur->in;
+    const float zoom=g_cur->zoom;
+    if (!popFading) {
+        if (const float wheel=g.all>g.rows?WheelIn(box):0) peekFrom+=wheel<0?1:-1;
+        peekFrom=std::clamp(peekFrom,0,g.all-g.rows);
+    }
+    const int first=peekFrom*g.cols,last=std::min((int)windows.size(),first+g.rows*g.cols);
+    for (int i=first;i<last;++i) {
+        const HWND h=windows[i];
+        auto tile=PeekTile(i-first,g.cols);
+        tile={tile.left+box.left,tile.top+box.top,tile.right+box.left,tile.bottom+box.top};
+        const auto cross=R(tile.right-kPeekPad-26,tile.top+4,26,26),picture=R(tile.left+kPeekPad,tile.top+kPeekHead,kPeekWide,kPeekHigh);
+        const bool over=Hover(tile),front=h==S.activeWnd,small=IsIconic(h)!=0;
+        const float hover=Animate(Key("peek-hot",(int64_t)(UINT_PTR)h),over?1.f:0.f,130);
+        const auto back=R(tile.left+2,tile.top+2,kPeekStep-4,kPeekRow-4);
+        if (front) Fill(back,12,T.secondaryContainer);
+        Fill(back,12,T.primary.alpha(.14f*hover));
+        const Col ink=front?T.onSecondaryContainer:T.onLayer0;
+        icon(tile.left+kPeekPad+10,tile.top+17,18,1);
+        wchar_t title[256]{};
+        InternalGetWindowText(h,title,256);  // asks the window nothing: it may hang
+        Text(title[0]?std::wstring(title):PeekName(),R(tile.left+kPeekPad+26,tile.top,kPeekWide-26-(C.dockPeekClose?30:4),kPeekHead),13,ink.alpha(small?.75f:1),front?600:500);
+        const auto thumb=peekThumbs.find(h);
+        const bool covered=thumb!=peekThumbs.end() && thumb->second.id && thumb->second.seen>=255;
+        Fill(picture,8,T.layer1);
+        if (!covered) icon((picture.left+picture.right)/2,(picture.top+picture.bottom)/2,48,small?.6f:1);
+        if (over) g_cur->hand=true;
+        bool shut=false;
+        if (C.dockPeekClose) {
+            const bool on=Hover(cross);
+            if (on) Fill(cross,13,T.error.alpha(.18f));
+            Icon(ic::close,(cross.left+cross.right)/2,(cross.top+cross.bottom)/2,16,on?T.error:ink.alpha(.55f+.45f*hover));
+            shut=Clicked(cross) || MiddleClicked(tile);
+        }
+        const bool pressed=C.dockPeekClose && In(cross,in.px/zoom,in.py/zoom);  // on the cross, and let go beside it
+        if (!shut && (!Clicked(tile) || pressed)) continue;
+        const double now=NowMs();
+        // A double click neither asks twice nor reaches the window that has moved up.
+        if (shut && ((peekStand.closing==h && now-peekStand.asked<800) || now-peekStand.changed<300)) return;
+        listPick=h;
+        listClose=shut;
+        PostMessageW(g_msgWnd,WM_LIST_PICK,0,0);
+        if (shut) { peekStand.closing=h; peekStand.asked=now; peekStand.column=(i-first)%g.cols; }
+        else { CloseMini(); S.hoverKind=PopKind::None; }
+        return;
+    }
+    if (g.all>g.rows) {  // how far it is scrolled
+        const float high=box.bottom-box.top-24,part=high*g.rows/g.all;
+        Fill(R(box.right-5,box.top+12+(high-part)*peekFrom/(g.all-g.rows),3,part),1.5f,T.onLayer0.alpha(.35f));
+    }
+}
 void DrawPinPanel(D2D1_RECT_F box) {
     auto* p=PinByKey(pinPopup);
     const bool name=S.popKind==PopKind::PinName;
@@ -15999,6 +16143,7 @@ PopupPick PickNow() {
     if (p.kind==PopKind::TaskPreview || p.kind==PopKind::TaskMenu) p.mini=miniPopup;
     if (p.kind==PopKind::PinName || p.kind==PopKind::PinMenu) p.pin=pinPopup;
     if (p.kind==PopKind::WindowList) { p.mini=listTask; p.pin=listPin; }
+    if (p.kind==PopKind::Peek) { p.mini=peekTask; p.pin=peekPin; }
     return p;
 }
 struct PopupSlide {
@@ -16078,7 +16223,83 @@ void SyncMiniThumb() {
     else { miniThumb=thumb; g_popup->dirty=true; }
 }
 
+// The pictures of its windows. They stay while one of them is closed; the rest only moves up.
+void SyncPeekThumbs() {
+    const double now=NowMs();
+    if (!g_popup || !g_popup->shown || S.popKind!=PopKind::Peek || S.popClosing || popSlide.on || !C.dockPeek || (!g_noAnimations && now-S.popOpened<350)) {
+        if (!peekThumbs.empty()) DropPeekThumbs();
+        return;
+    }
+    const auto windows=PeekWindows();
+    const auto g=PeekGridOf((int)windows.size());
+    const int first=std::clamp(peekFrom,0,g.all-g.rows)*g.cols,last=std::min((int)windows.size(),first+g.rows*g.cols);
+    std::erase_if(peekThumbs,[&](auto& t) {
+        const int i=int(std::find(windows.begin(),windows.end(),t.first)-windows.begin());
+        if (i>=first && i<last && IsWindow(t.first) && IsWindowVisible(t.first)) return false;
+        if (t.second.id) DwmUnregisterThumbnail(t.second.id);
+        g_popup->dirty=true;
+        return true;
+    });
+    const float z=g_popup->dpi/96.f*PopupZoom();
+    const float x0=popSlide.to[0]-g_popup->rc.left,y0=popSlide.to[1]-g_popup->rc.top;
+    for (int i=first;i<last;++i) {
+        const HWND h=windows[i];
+        if (!IsWindowVisible(h)) continue;  // on another workspace: its icon
+        auto& t=peekThumbs[h];
+        if (!t.id && t.asked && now-t.asked<1000) continue;
+        if (!t.id) {
+            t.since=now;
+            t.seen=0;
+            t.at={};
+            if (FAILED(DwmRegisterThumbnail(g_popup->hwnd,h,&t.id))) t.id=nullptr;
+        }
+        if (t.id && (!t.asked || now-t.asked>=500) && (FAILED(DwmQueryThumbnailSourceSize(t.id,&t.source)) || t.source.cx<8 || t.source.cy<8)) {
+            DwmUnregisterThumbnail(t.id);
+            t.id=nullptr;
+            g_popup->dirty=true;
+        }
+        if (!t.asked || now-t.asked>=500) t.asked=now;
+        if (!t.id) continue;
+        const auto tile=PeekTile(i-first,g.cols);
+        const float scale=std::min({(kPeekWide-4)/t.source.cx,(kPeekHigh-4)/t.source.cy,1/z})*z;
+        const LONG w=std::max(1L,LONG(t.source.cx*scale)),high=std::max(1L,LONG(t.source.cy*scale));
+        const LONG x=LONG(x0+(tile.left+kPeekPad+kPeekWide/2)*z)-w/2,y=LONG(y0+(tile.top+kPeekHead+kPeekHigh/2)*z)-high/2;
+        const RECT at{x,y,x+w,y+high};
+        const int seen=g_noAnimations?255:std::clamp(int((now-t.since)*255/140),0,255);
+        if (EqualRect(&at,&t.at) && seen==t.seen) continue;
+        t.at=at;
+        t.seen=seen;
+        DWM_THUMBNAIL_PROPERTIES props{};
+        props.dwFlags=DWM_TNP_RECTDESTINATION|DWM_TNP_VISIBLE|DWM_TNP_OPACITY;
+        props.rcDestination=at;
+        props.fVisible=TRUE;
+        props.opacity=BYTE(seen);
+        if (FAILED(DwmUpdateThumbnailProperties(t.id,&props))) { DwmUnregisterThumbnail(t.id); t.id=nullptr; }
+        g_popup->dirty=true;
+    }
+}
+// Where the panel begins, in pixels: above the icon. After a cross the next window comes under the pointer.
+LONG PeekLeft(LONG middle,LONG wide,const RECT& area,float step,bool anew) {
+    auto& p=peekStand;
+    const auto windows=PeekWindows();
+    if (anew || p.task!=peekTask || p.pin!=peekPin) p={peekTask,peekPin,windows};
+    else if (windows!=p.windows) {
+        if (p.closing && std::find(windows.begin(),windows.end(),p.closing)==windows.end()) {
+            p.left+=LONG(std::lround((p.column-std::min(p.column,PeekGridOf((int)windows.size()).cols-1))*step));
+            p.moved=p.held=true;
+            GetCursorPos(&p.at);
+            p.closing=nullptr;
+        }
+        p.windows=windows;
+        p.changed=NowMs();
+        if (g_popup) g_popup->dirty=true;
+    }
+    if (!p.moved) p.left=middle;
+    return p.left=std::clamp(p.left,area.left,std::max(area.left,area.right-wide));
+}
+
 float PopupRound(PopKind k) {
+    if (k==PopKind::Peek) return C.dockPeek?16.f:12.f;
     switch (k) {
         case PopKind::AiUsagePanel: case PopKind::TaskPreview: case PopKind::TaskMenu: case PopKind::PinMenu: case PopKind::WindowList: return 16;
         case PopKind::Resources: case PopKind::Clock: case PopKind::Battery: case PopKind::PinName: return 12;
@@ -16089,6 +16310,8 @@ void DrawPopupContent(D2D1_RECT_F box) {
     if (S.popKind==PopKind::AiUsagePanel) DrawAiPanel(box);
     else if (S.popKind==PopKind::TaskPreview || S.popKind==PopKind::TaskMenu) {
         DrawMiniPanel(box);
+    } else if (S.popKind==PopKind::Peek) {
+        DrawPeek(box);
     } else if (S.popKind==PopKind::WindowList) {
         DrawWindowList(box);
     } else if (S.popKind==PopKind::PinName || S.popKind==PopKind::PinMenu) {
@@ -16151,9 +16374,12 @@ void DrawLastPopup(Surface& s,D2D1_RECT_F box) {
         if (p.kind==PopKind::TaskPreview || p.kind==PopKind::TaskMenu) miniPopup=p.mini;
         if (p.kind==PopKind::PinName || p.kind==PopKind::PinMenu) pinPopup=p.pin;
         if (p.kind==PopKind::WindowList) { listTask=p.mini; listPin=p.pin; }
+        if (p.kind==PopKind::Peek) { peekTask=p.mini; peekPin=p.pin; }
     };
     use(was);
+    popFading=true;
     DrawPopupContent(box);
+    popFading=false;
     use(now);
     s.in=in;
     s.hand=hand;
@@ -16245,6 +16471,7 @@ bool TakeDrags(HWND bar);
 
 void BuildSurfaces() {
     DropMiniThumb();
+    DropPeekThumbs();
     for (auto& m : g_ms) {
         DestroySurface(m.bar);
         DestroySurface(m.dock);
@@ -16671,6 +16898,7 @@ void DrawDock(Surface& s) {
         if (leaving || moving) continue;
         s.dragHits.push_back({hit,it.task?DragTask:DragPin,it.task?it.task->id:it.pin->key});
         if (it.pin && !pinDrag && (in.down || in.click) && In(hit,in.px,in.py)) { pinDrag=it.pin->key; pinMon=s.mon; pinDock=true; }
+        if (it.task && (in.click || in.rclick) && In(hit,in.cx,in.cy)) { peekQuiet=it.task->id; peekQuietMon=s.mon; }
         if (it.task) MiniClicks(*it.task,s.mon,hit,hit);
         else PinClicks(*it.pin,s.mon,hit,hit);
     }
@@ -16687,13 +16915,17 @@ void DrawDock(Surface& s) {
     }
     if (pinQuiet && pinMon==s.mon && pinDock && hoveredPin!=pinQuiet) pinQuiet=0;
 
+    if (peekQuiet && peekQuietMon==s.mon && hoveredTask!=peekQuiet) peekQuiet=0;
+
     // names and previews open above it
     PopKind kind=PopKind::None;
     if (gone || (barDrag.bar && barDrag.bar==s.hwnd)) {
-    } else if (C.hoverTasks && hoveredTask) {
-        if (miniHover!=hoveredTask) S.hoverSince=now;
-        miniHover=hoveredTask;
-        kind=PopKind::TaskPreview;
+    } else if (auto* open=hoveredPin && C.dockPeek?PinByKey(hoveredPin):nullptr;
+               (hoveredTask && hoveredTask!=peekQuiet) || (open && !open->windows.empty() && hoveredPin!=pinQuiet)) {
+        if (peekTaskHover!=hoveredTask || peekPinHover!=hoveredPin) S.hoverSince=now;
+        peekTaskHover=hoveredTask;
+        peekPinHover=hoveredPin;
+        kind=PopKind::Peek;
     } else if (hoveredPin && hoveredPin!=pinQuiet) {
         if (pinHover!=hoveredPin) S.hoverSince=now;
         pinHover=hoveredPin;
@@ -16769,13 +17001,14 @@ void PlacePopup() {
     LONG left=Vertical()?(Dock()==2?area.left:area.right-pw):std::clamp(area.left+LONG(std::lround(x*sc)),area.left,area.right-pw);
     LONG top=Vertical()?std::clamp(area.top+LONG(std::lround((cx-h/2)*sc)),area.top,area.bottom-ph):
         Dock()==1?area.bottom-ph:area.top;
+    static bool atDock=false;  // from the bar to the dock it does not slide, it opens there
+    const bool anew=!g_popup->shown || g_popup->mon!=S.popMon || g_popup->dpi!=mon.dpi || atDock!=S.popDock;
+    atDock=S.popDock;
+    if (S.popKind==PopKind::Peek) left=PeekLeft(left,pw,area,kPeekStep*z*sc,anew || popSlide.shown.kind!=PopKind::Peek);
     const RECT r{left,top,left+pw,top+ph};
     const float edge=10*z*sc;  // the room for its shadow
     const D2D1_RECT_F box{r.left+edge,r.top+edge,r.right-edge,r.bottom-edge};
     const auto pick=PickNow();
-    static bool atDock=false;  // from the bar to the dock it does not slide, it opens there
-    const bool anew=!g_popup->shown || g_popup->mon!=S.popMon || g_popup->dpi!=mon.dpi || atDock!=S.popDock;
-    atDock=S.popDock;
     if (anew || r.left<g_popup->rc.left || r.top<g_popup->rc.top || r.right>g_popup->rc.right || r.bottom>g_popup->rc.bottom) {
         if (!g_popup->shown) { SnapAnim(Key("pop-open"), 0); SnapAnim(Key("pop-move"), 0); }
         if (IsGlass(C.panelLook)) TakeShot(S.popMon);
@@ -16832,11 +17065,18 @@ void PlacePopup() {
 void StepPopups() {
     double now = NowMs();
     bool overPopup = g_popup && g_popup->shown && g_popup->in.inside;
+    if (S.popKind == PopKind::Peek && peekStand.held) {  // a window was closed with the cross, and the panel is lower now: it waits for the pointer
+        POINT p{};
+        GetCursorPos(&p);
+        peekStand.held = std::abs(p.x - peekStand.at.x) < 6 && std::abs(p.y - peekStand.at.y) < 6;
+        overPopup |= peekStand.held;
+    }
     if (S.hoverKind != PopKind::None) {
         bool same = S.popKind == S.hoverKind && S.popMon == S.hoverMon && S.popDock == S.hoverDock && !S.popClosing &&
                     (S.hoverKind!=PopKind::AiUsagePanel || aiPopup==aiHover) &&
                     (S.hoverKind!=PopKind::TaskPreview || miniPopup==miniHover) &&
-                    (S.hoverKind!=PopKind::PinName || pinPopup==pinHover);
+                    (S.hoverKind!=PopKind::PinName || pinPopup==pinHover) &&
+                    (S.hoverKind!=PopKind::Peek || (peekTask==peekTaskHover && peekPin==peekPinHover));
         const bool open = S.popKind != PopKind::None;
         if (!same && !S.popPinned && now - S.hoverSince > (open ? 50 : 150)) {
             if (S.popKind == PopKind::None) { SnapAnim(Key("pop-open"), 0); SnapAnim(Key("pop-move"), 0); }
@@ -16844,6 +17084,7 @@ void StepPopups() {
             if (S.popKind==PopKind::TaskPreview) miniPopup=miniHover;
             if (S.popKind==PopKind::PinName) pinPopup=pinHover;
             if (S.popKind==PopKind::AiUsagePanel) aiPopup=aiHover;
+            if (S.popKind==PopKind::Peek) { peekTask=peekTaskHover; peekPin=peekPinHover; peekFrom=0; }
             S.popMon = S.hoverMon;
             S.popDock = S.hoverDock;
             S.popAnchor = S.hoverAnchor;
@@ -16861,6 +17102,7 @@ void StepPopups() {
     }
     PlacePopup();
     SyncMiniThumb();
+    SyncPeekThumbs();
 }
 
 // ============================================================================
@@ -19045,7 +19287,7 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 }
                 static int checkApps=0;
                 if (++checkApps>=300) {checkApps=0; DetectAiApps();}
-                if ((S.popKind==PopKind::AiUsagePanel || S.popKind==PopKind::WindowList) && g_popup) g_popup->dirty=true;
+                if ((S.popKind==PopKind::AiUsagePanel || S.popKind==PopKind::WindowList || S.popKind==PopKind::Peek) && g_popup) g_popup->dirty=true;
                 SYSTEMTIME t;
                 GetLocalTime(&t);
                 S.now = t;
@@ -24585,7 +24827,7 @@ bool BuildAppMenu(const AppEntry& app) {
                t.find(L"kald\x131r") != std::wstring::npos;
     });
     if (!hasUninstall) AM.items.push_back({0, Tr(L"Uninstall"), L"uninstall"});
-    AM.items.insert(AM.items.begin() + !AM.items.empty(), {kPinItem, Tr(PinIndex(app.parsing) < 0 ? L"Pin to Pebble's bar" : L"Remove from the bar"), L"pin"});
+    AM.items.insert(AM.items.begin() + !AM.items.empty(), {kPinItem, Tr(PinIndex(app.parsing) < 0 ? (DockOn() ? L"Pin to the dock" : L"Pin to Pebble's bar") : DockOn() ? L"Remove from the dock" : L"Remove from the bar"), L"pin"});
     AM.open = !AM.items.empty();
     if (!AM.open) CloseAppMenu();
     return AM.open;
@@ -26559,7 +26801,7 @@ bool PollPins() {
         p.windows = std::move(now[i]);
         p.front = front;
     }
-    if (changed && S.popKind == PopKind::WindowList && g_popup) g_popup->dirty = true;
+    if (changed && (S.popKind == PopKind::WindowList || S.popKind == PopKind::Peek) && g_popup) g_popup->dirty = true;
     return changed;
 }
 void StartPin(const PinnedApp& p) {
@@ -27414,6 +27656,8 @@ const std::vector<CPage>& Pages() {
                 {L"dock", CT::Switch, L"A dock at the bottom edge", ic::apps},
                 {L"dockHide", CT::Chips, L"When a window comes over it", nullptr, {{L"windows", L"Hide, come back at the edge"}, {L"never", L"Stay, windows leave it room"}}},
                 {L"dockGrow", CT::Chips, L"Icons grow under the pointer", nullptr, {{L"on", L"On"}, {L"off", L"Off"}}},
+                {L"dockPreview", CT::Switch, L"Previews of an app's windows", ic::picture_in_picture},
+                {L"dockPreviewClose", CT::Switch, L"A cross on them closes the window", ic::close},
                 {L"dockBar", CT::Switch, L"Its apps on the bar as well", ic::apps},
                 {L"dockNote", CT::Note, L"The pinned and open apps move from the bar to the dock.", nullptr},
                 {L"dockBottom", CT::Note, L"The bar is at the bottom. A dock is only possible while it is at another edge.", nullptr},
@@ -27760,6 +28004,8 @@ std::wstring CurrentValue(const wchar_t* key) {
     if (k == L"dock") return b(DockOn());
     if (k == L"dockHide") return C.dockDodge ? L"windows" : L"never";
     if (k == L"dockGrow") return C.dockGrow ? L"on" : L"off";
+    if (k == L"dockPreview") return b(C.dockPeek);
+    if (k == L"dockPreviewClose") return b(C.dockPeekClose);
     if (k == L"dockBar") return b(C.dockBar);
     if (k == L"showLeftSection") return b(C.showLeft);
     if (k == L"floatingTaskbar") return b(C.floatingTaskbar);
@@ -28524,7 +28770,8 @@ float DrawAppKeysRow(float x, float y, float w) {
 // ---- the apps pinned to the bar: their order, and more of them
 float DrawPinnedApps(float x, float y, float w) {
     const float y0 = y;
-    const std::wstring hint = Tr(L"Click opens an app or brings it to the front, a right click shows more. You can also drop a file or shortcut on the bar, or right-click an app in the search.");
+    const std::wstring hint = Tr(DockOn() ? L"Click opens an app or brings it to the front, a right click shows more. You can also drop a file or shortcut on the dock, or right-click an app in the search."
+                                          : L"Click opens an app or brings it to the front, a right click shows more. You can also drop a file or shortcut on the bar, or right-click an app in the search.");
     const float hh = TextH(hint, 13, 450, w - 8);
     Text(hint, R(x + 4, y, w - 8, hh + 2), 13, T.subtext, 450, 0, true);
     y += hh + 10;
@@ -30784,6 +31031,8 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"dock", L"dock alt mac uygulama sabit açık simge"},
         {L"dockHide", L"dock gizle pencere yer"},
         {L"dockGrow", L"dock simge büyü"},
+        {L"dockPreview", L"dock pencere önizleme preview hover"},
+        {L"dockPreviewClose", L"dock önizleme kapat çarpı x close"},
         {L"dockBar", L"dock çubuk uygulama"},
         {L"trayPanel", L"tepsi gizli simgeler tray icons"},
         {L"tray:icons", L"tepsi simge ikon gizle sabitle sürükle hide pin tray"},
@@ -30815,7 +31064,7 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"showKeys", L"kısayol listesi düğme button"},
         {L"showLanguage", L"klavye giriş dili düğme button keyboard ime"},
         {L"showDesktop", L"masaüstü göster pencere küçült düğme button minimize win+d"},
-        {L"bar:pins", L"sabitle iğnele uygulama dosya görev çubuğu pin taskbar shortcut kısayol"},
+        {L"bar:pins", L"sabitle iğnele uygulama dosya görev çubuğu pin taskbar shortcut kısayol dock"},
         {L"showRandomTheme", L"rastgele tema renk düğme button random"},
         {L"themeButton", L"rastgele sıralı tema renk random order"},
         {L"bar:order", L"çubuk sıra düzen yer layout order"},
@@ -30957,6 +31206,7 @@ bool ItemUseful(const CItem& it) {
     if (k == L"glassPointer") return IsGlass(C.barLook) || IsGlass(C.panelLook);
     if (k == L"dock") return C.edge != L"bottom";
     if (k == L"dockBottom") return C.edge == L"bottom";
+    if (k == L"dockPreviewClose") return DockOn() && C.dockPeek;
     if (k.starts_with(L"dock")) return DockOn();
     if (k == L"minimizedOn") return C.floatingTaskbar && AnyBar(BTasks) && g_mons.size() > 1;
     if (k == L"wallpaperAll") return C.wallpaper != L"off" && g_mons.size() > 1;
@@ -32067,7 +32317,7 @@ float DrawSearchResults(float cx, float y, float cw, D2D1_RECT_F panel) {
                     if (Button(r, 14, T.layer2, T.onLayer2)) { goPage = &page; goSection = &section; }
                     if (it.icon) Icon(it.icon, cx + 24, y + 23, 19, T.primary);
                     else Icon(ic::keyboard, cx + 24, y + 23, 19, T.primary);
-                    Text(it.label, R(cx + 46, y, cw - 90, 46), 15, T.onLayer2, 550);
+                    Text(DockOn() && std::wstring_view(it.key) == L"bar:pins" ? L"Pin apps and files to the dock" : it.label, R(cx + 46, y, cw - 90, 46), 15, T.onLayer2, 550);
                     Icon(ic::chevron_right, cx + cw - 24, y + 23, 20, T.subtext);
                     y += 54;
                 } else y += DrawItem(it, cx, y, cw, panel);
@@ -32579,6 +32829,7 @@ void UiMain() {
     if (S.keepAwake) SetKeepAwake(false);
     if (timer) CloseHandle(timer);
     DropMiniThumb();
+    DropPeekThumbs();
     miniTasks.clear();
     for (auto& icon:aiIcon) icon.Reset();
     AltHide();
