@@ -3112,6 +3112,10 @@ inline std::mutex lock;
 [[clang::no_destroy]] inline std::shared_ptr<const All> now;
 inline void Tell(std::shared_ptr<const All> all) { std::lock_guard g(lock); now = std::move(all); }
 inline std::shared_ptr<const All> Told() { std::lock_guard g(lock); return now; }
+// Between two states: windows are away that are about to come, or not yet in their place. Set by the window manager before it
+// hides the first one, and taken back when all are there. What lies where in between says nothing about the end.
+enum Between { Still, Places, Rooms };  // Rooms: another workspace or page comes
+inline std::atomic<int> between{Still};
 }
 // Window groups: several windows in one place, one of them is seen. The window manager keeps them and tells the shell, which
 // draws the notch and the strip on them.
@@ -18247,6 +18251,7 @@ struct DockPlace {
     bool covered=false;   // a window lies on that
     RECT part{};          // of its window, open to the pointer
     double touched=0;     // the pointer came to the edge while it was hidden
+    double freed=0;       // first seen free since then
 };
 std::map<int,DockPlace> g_docks;  // by display
 bool LookDocks() {  // after windows have changed
@@ -18265,7 +18270,19 @@ bool LookDocks() {  // after windows have changed
             l.found=IntersectRect(&both,&r,&l.sheet)!=FALSE;
             return !l.found;
         },(LPARAM)&look);
-        if (look.found!=d.covered) { d.covered=look.found; g_ms[i].dock->dirty=changed=true; }
+        // Only the end of a change counts: the window manager asks for another look when it is over. And free is only what is still
+        // free at the next look, a window may just have closed whose neighbor takes the place.
+        const int between=PebbleRooms::between;
+        const double now=NowMs();
+        if (look.found==d.covered || between==PebbleRooms::Rooms || (between && !look.found)) { d.freed=0; continue; }
+        if (!look.found && (!d.freed || now-d.freed<50)) {
+            if (!d.freed) d.freed=now;
+            RequestRefresh(WindowsChanged);
+            continue;
+        }
+        d.freed=0;
+        d.covered=look.found;
+        g_ms[i].dock->dirty=changed=true;
     }
     return changed;
 }
@@ -47876,6 +47893,29 @@ void EndDragGlide() {  // the windows take their last size, then the pictures go
     }
 }
 
+// See PebbleRooms::between.
+double betweenSince=0;
+void Between(int what) {
+    if (PebbleRooms::between<what) PebbleRooms::between=what;
+    betweenSince=FrameNow();
+}
+void LookIfOver() {
+    if (!PebbleRooms::between) return;
+    const double since=FrameNow()-betweenSince;
+    // A window that never comes or refuses its size does not keep the rest waiting for ever.
+    if (since<2000) {
+        if (slide.outgoing || movingFrames || !glides.empty() || since<30) return;
+        for (auto& m:g_mons) if (m->active && !WindowsVisible(m->active)) return;
+        if (since<700) for (auto* n:g_wins) {
+            if (n->state!=State::Tiling || !n->ws || !IsDisplayed(n->ws) || n->hiddenByWm || Tucked(n) || IsRectEmpty(&n->rect)) continue;
+            const RECT at=VisibleRect(n->hwnd);
+            if (std::abs(at.right-n->rect.right)>24 || std::abs(at.bottom-n->rect.bottom)>24 || std::abs(at.left-n->rect.left)>24 || std::abs(at.top-n->rect.top)>24) return;
+        }
+    }
+    PebbleRooms::between=PebbleRooms::Still;
+    RequestRefresh(WindowsChanged);
+}
+
 double skipSlideUntil=0;
 void EndSlide() {
     if (!slide.outgoing) return;
@@ -47960,6 +48000,7 @@ void ShowWsOn(Workspace* ws, Monitor* m, bool animate) {
     for(auto* n:g_wins) if(n->animStart && n->ws==m->active) n->animStart=0;
     Workspace* old = m->active;
     if (old == ws) return;
+    Between(PebbleRooms::Rooms);
     if (animate && !S.noSlides) {
         if(FrameNow()>=skipSlideUntil) StartSlide(m,ws);
         else skipSlideUntil=FrameNow()+125;
@@ -49849,6 +49890,7 @@ void TurnPage(Group* g, Node* to, bool focus, bool leaving) {
         from->hasFloatRect = true;
     }
     from->animStart = to->animStart = 0;
+    if (seen) Between(PebbleRooms::Rooms);
     std::erase_if(leavingPages, [&](auto& l) { return l.window == b || l.window == a; });
     to->ws = ws;
     to->state = from->state;
@@ -50716,6 +50758,7 @@ void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj,
     stirred = GetTickCount64();
     if (ev == EVENT_OBJECT_CREATE) { OpenPlainly(h, false); return; }
     if (ev == EVENT_OBJECT_SHOW || ev == EVENT_OBJECT_UNCLOAKED) OpenPlainly(h, true);
+    if ((ev == EVENT_OBJECT_HIDE || ev == EVENT_OBJECT_DESTROY || ev == EVENT_SYSTEM_MINIMIZESTART || ev == EVENT_SYSTEM_MINIMIZEEND) && FindNode(h)) Between(PebbleRooms::Places);
     static std::set<HWND> clipping;
     if (ev == EVENT_OBJECT_HIDE || ev == EVENT_OBJECT_DESTROY) {
         GoneFromPictures(h);
@@ -52941,6 +52984,7 @@ DWORD WINAPI WmThread(LPVOID) {
     for (;;) {
         RebuildSnapshot();  // what the mouse hook thread decides from
         double due=PumpFrames();
+        LookIfOver();
         DWORD count=1,timeout=INFINITE;
         if(due) {
             double remaining=std::max(0.,due-FrameNow());
@@ -52949,6 +52993,7 @@ DWORD WINAPI WmThread(LPVOID) {
             if(waits[1] && SetWaitableTimer(waits[1],&rel,0,nullptr,nullptr,FALSE)) count=2;
             else timeout=DWORD(std::ceil(remaining));
         }
+        if(PebbleRooms::between) timeout=std::min<DWORD>(timeout,16);
         DWORD r=MsgWaitForMultipleObjectsEx(count,waits,timeout,QS_ALLINPUT,MWMO_INPUTAVAILABLE);
 
 
