@@ -13466,6 +13466,7 @@ void TakeShot(int mon) {         // before a panel covers it
     Shoot(g_mons[mon].rc, shot);
     if (shot.soft) g_shots[mon] = std::move(shot);
 }
+const Behind* NotchBehind(const Surface& s);
 void ChooseBehind(const Surface& s) {
     g_back = nullptr;
     if ((s.kind == Kind::Bar || s.kind == Kind::Dock) && IsGlass(C.barLook)) {
@@ -13486,7 +13487,7 @@ void ChooseBehind(const Surface& s) {
         if (it != g_shots.end()) g_back = &it->second;
     } else if ((s.kind == Kind::Osd || s.kind == Kind::Picker) && IsGlass(C.panelLook)) {
         g_back = s.kind == Kind::Osd ? &g_osdShot : &g_pickerShot;
-    }
+    } else if (s.kind == kGroupKind) g_back = NotchBehind(s);
 }
 void DropGlass();
 void AskForDesk() {  // of the window manager, which has it anyway for the blur
@@ -13777,7 +13778,7 @@ void GlassSheet(const D2D1_RECT_F& given, float radius) {
         }
         // the tint: from the theme, just enough to read on
         const Col tint = T.dark ? Mix(T.primaryContainer, Col{.04f, .04f, .055f, 1}, .22f) : Mix(T.primaryContainer, Col{1, 1, 1, 1}, .18f);
-        const bool brief = g_cur->kind == Kind::Osd || g_cur->kind == Kind::Picker;  // seen for a moment, often over a white page
+        const bool brief = g_cur->kind == Kind::Osd || g_cur->kind == Kind::Picker || g_cur->kind == kGroupKind;  // seen for a moment, often over a white page
         Fill(r, 0, tint.alpha(!T.dark ? .60f : brief ? .64f : .42f));
     } else Fill(r, 0, T.background);
     {  // light from above
@@ -34687,6 +34688,22 @@ void DrawSurface(Surface& s) {
 // ============================================================================
 
 constexpr float kNotchW = 60, kNotchH = 7, kNotchRoom = 11, kStripH = 46, kStripEdge = 8;  // the edge: 3 for the shadow
+// How it looks. With pills on the bar it is a dot that grows into a pill like those of the bar: the same function draws it, with the
+// same height and scale. Otherwise it is a notch that hangs from the edge, in the shape and stuff of the panels.
+struct NotchLook {
+    bool pill = PillBar();
+    std::wstring stuff = pill ? C.barLook : C.panelLook;
+    float scale = pill ? BarScale() : 1, high = pill ? Hb() - 8 : kStripH;
+    bool names = C.groupLabels == L"names";
+    bool Glass() const { return IsGlass(stuff); }
+    float Step() const { return pill ? 34 : 42; }    // an icon
+    float Gap() const { return pill ? 0 : 4; }       // between two
+    float Rim() const { return pill ? 0 : Glass() ? 9 : 3; }  // beside and below the strip, for its shadow
+    float Pad() const { return pill ? 5 : kStripEdge - 3 + Rim(); }  // at both ends
+    float Cross() const { return pill ? 30 : 34; }
+    float Side() const { return pill ? 8 : 0; }      // free around a pill
+    bool operator==(const NotchLook&) const = default;
+};
 struct NotchPage { HWND window; std::wstring name; ComPtr<ID2D1Bitmap> icon; float wide; };
 struct Notch {
     int number = 0;
@@ -34699,6 +34716,9 @@ struct Notch {
     HWND held = nullptr;               // the button went down on this one
     std::vector<NotchPage> pages;
     float room = 0;                    // of the strip
+    NotchLook look;
+    Behind behind;                     // what lies below it, for glass, while it is open
+    double shootAt = 0;                // when that is taken again: another page has come
 };
 std::vector<Notch> g_notches;
 Surface* g_groupAsk;
@@ -34706,6 +34726,26 @@ double g_groupAskUntil = 0;   // 0: it stays until it is told to go
 Notch* NotchOf(const Surface& s) {
     for (auto& n : g_notches) if (n.s == &s) return &n;
     return nullptr;
+}
+const Behind* NotchBehind(const Surface& s) {
+    Notch* n = NotchOf(s);
+    return n && n->look.Glass() && n->behind.soft ? &n->behind : nullptr;
+}
+// The window below, without the notch itself in the picture. It stays on the display meanwhile.
+void ShootNotch(Notch& n) {
+    n.shootAt = 0;
+    if (!n.look.Glass() || !n.s || !n.group.shown) return;
+#ifndef WP_TEST
+    constexpr DWORD kNotInPictures = 0x11;  // WDA_EXCLUDEFROMCAPTURE
+    const float sc = n.group.dpi / 96.f * n.look.scale;
+    const LONG mid = (n.group.at.left + n.group.at.right) / 2, half = LONG((n.room / 2 + 40) * sc);
+    const RECT r{mid - half, n.group.at.top, mid + half, n.group.at.top + LONG((n.look.high + 50) * sc)};
+    const bool apart = SetWindowDisplayAffinity(n.s->hwnd, kNotInPictures) != FALSE;
+    if (apart) DwmFlush();
+    Shoot(r, n.behind);
+    if (apart) SetWindowDisplayAffinity(n.s->hwnd, WDA_NONE);
+#endif
+    n.s->dirty = true;
 }
 // Its window right over the group's. What else belongs to that one, its border for example, may lie between them.
 void LayNotch(HWND notch, HWND front) {
@@ -34728,17 +34768,17 @@ void ReadPages(Notch& n) {
         same[name]++;
         n.pages.push_back({h, name, WindowIcon(h), 0});
     }
-    const bool names = C.groupLabels == L"names";
+    const bool names = n.look.names;
     for (auto& p : n.pages) {
         if (same[p.name] > 1) {  // two of the same app: what is in them
             wchar_t text[256]{};
             InternalGetWindowText(p.window, text, 256);
             if (text[0]) p.name = text;
         }
-        p.wide = names ? std::clamp(std::ceil(TextW(p.name, 14, 600)) + 26, 56.f, 190.f) : 42.f;
+        p.wide = names ? std::clamp(std::ceil(TextW(p.name, 14, 600)) + 26, 56.f, 190.f) : n.look.Step();
     }
-    n.room = 2 * kStripEdge + 38;
-    for (auto& p : n.pages) n.room += p.wide + 4;
+    n.room = 2 * n.look.Pad() + n.look.Cross() + n.look.Gap();
+    for (auto& p : n.pages) n.room += p.wide + n.look.Gap();
 }
 void PlaceNotch(Notch& n) {
     if (!n.s) return;
@@ -34747,14 +34787,17 @@ void PlaceNotch(Notch& n) {
         if (n.s->shown) Hide(n.s);
         n.open = n.wide = false;
         n.held = nullptr;
+        n.behind = {};
         return;
     }
-    const float sc = g.dpi / 96.f, most = std::max(kNotchW, (g.at.right - g.at.left) / sc - 8);
-    const LONG w = LONG(std::lround((n.wide ? std::clamp(n.room, kNotchW, most) : kNotchW) * sc)), h = LONG(std::lround((n.wide ? kStripH : kNotchRoom) * sc));
+    // Closed it takes the same small part of the window in every look.
+    const auto& k = n.look;
+    const float dpi = g.dpi * k.scale, sc = (n.wide ? dpi : g.dpi) / 96.f, side = 2 * k.Side(), most = std::max(kNotchW, (g.at.right - g.at.left) / sc - 8);
+    const LONG w = LONG(std::lround((n.wide ? std::clamp(n.room + side, kNotchW, most) : kNotchW) * sc)), h = LONG(std::lround((n.wide ? k.high + side + k.Rim() - (k.pill ? 0 : 3) : kNotchRoom) * sc));
     const LONG x = (g.at.left + g.at.right - w) / 2;
     const RECT r{x, g.at.top, x + w, g.at.top + h};
-    if (!n.s->shown || !EqualRect(&r, &n.s->rc) || n.s->dpi != float(g.dpi)) {
-        TakePlace(*n.s, r, float(g.dpi));
+    if (!n.s->shown || !EqualRect(&r, &n.s->rc) || n.s->dpi != dpi) {
+        TakePlace(*n.s, r, dpi);
         for (size_t i = 0; i < g_mons.size(); i++) if (g_mons[i].hm == g.on) n.s->mon = (int)i;
 #ifndef WP_TEST
         SetWindowPos(n.s->hwnd, nullptr, r.left, r.top, w, h, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW);
@@ -34788,7 +34831,10 @@ void OnGroups() {
         }
         const bool other = it->group.all != g.all || it->group.front != g.front;
         it->group = g;
-        if (other && it->s) { it->s->dirty = true; if (it->wide) ReadPages(*it); }
+        if (other && it->s) {
+            it->s->dirty = true;
+            if (it->wide) { ReadPages(*it); it->shootAt = NowMs() + 150; }  // when the other page has drawn itself
+        }
         if (g.flash != it->flash) {  // after another page has come it shows for a moment where one is
             it->flash = g.flash;
             if (const ULONGLONG t = GetTickCount64(); g.flash > t) it->until = NowMs() + double(g.flash - t);
@@ -34802,6 +34848,13 @@ void StepNotches() {
     const double now = NowMs();
     for (auto& n : g_notches) {
         if (!n.s || !n.s->shown) continue;
+        if (const NotchLook look; !(look == n.look)) {  // changed in Settings, maybe while it is open
+            n.look = look;
+            if (n.wide) { ReadPages(n); ShootNotch(n); }
+            PlaceNotch(n);
+            n.s->dirty = true;
+        }
+        if (n.shootAt && n.wide && now >= n.shootAt) ShootNotch(n);
         const bool in = n.s->in.inside;
         if (in) { if (!n.cameAt) n.cameAt = now; n.leftAt = 0; }
         else { n.cameAt = 0; if (!n.leftAt) n.leftAt = now; }
@@ -34809,7 +34862,7 @@ void StepNotches() {
         if (want && !n.open) {
             n.open = true;
             ReadPages(n);
-            if (!n.wide) { n.wide = true; SnapAnim(Key("notch", n.number), 0); PlaceNotch(n); }
+            if (!n.wide) { ShootNotch(n); n.wide = true; SnapAnim(Key("notch", n.number), 0); PlaceNotch(n); }
             n.s->dirty = true;
         } else if (!want && n.open) {
             n.open = false;
@@ -34817,6 +34870,7 @@ void StepNotches() {
         } else if (!n.open && n.wide && !n.s->dirty) {  // it has closed
             n.wide = false;
             n.pages.clear();
+            n.behind = {};
             PlaceNotch(n);
         }
     }
@@ -34833,48 +34887,67 @@ void DrawNotch(Surface& s) {
     if (n->open && now < n->until) WakeIn(n->until - now + 1);
     if (n->open && !s.in.inside) WakeIn(std::max(1., 261 - (now - n->leftAt)));
     if (!n->open && n->wide) { WakeIn(1); }
-    const float W = s.W(), w = kNotchW - 8 + (W - kNotchW + 2) * t, h = kNotchH + (kStripH - 2 - kNotchH) * t, x = (W - w) / 2;
-    const float round = 5 + 11 * t;
-    // It hangs from the upper edge of the window: only its lower corners are round.
-    G.dc->PushAxisAlignedClip(R(0, 0, W, s.H()), D2D1_ANTIALIAS_MODE_ALIASED);
-    const auto body = R(x, -round, w, h + round);
-    for (int i = 2; i >= 1; i--) Fill(R(body.left - i, body.top, w + 2 * i, h + round + i), round + i, T.shadow.alpha(.10f));
-    Fill(body, round, T.layer0);
-    Stroke(body, round, T.outlineVariant);
-    if (t < .6f) {  // how many there are, and which one is seen
-        const float a = 1 - t / .6f, step = std::min(9.f, (kNotchW - 22) / std::max<size_t>(1, n->group.all.size()));
-        for (size_t i = 0; i < n->group.all.size(); i++) {
-            const bool on = n->group.all[i] == n->group.front;
-            const float cx = W / 2 + (i - (n->group.all.size() - 1) / 2.f) * step;
-            if (on) Fill(R(cx - 3.5f, 1.8f, 7, 3), 1.5f, T.primary.alpha(a));
-            else Circle(cx, 3.3f, 1.5f, T.onLayer0.alpha(.45f * a));
+    if (n->wide && n->shootAt) WakeIn(std::max(1., n->shootAt - now + 1));
+    const auto& k = n->look;
+    const OnGlass colors(k.Glass());
+    const float W = s.W(), free = k.Side(), full = W - 2 * free;
+    if (k.pill) {  // a dot grows into a pill of the bar and floats: nothing holds it to the edge
+        const float dot = 9, y = kNotchRoom / 2 / k.scale, w = dot + (full - dot) * t, h = dot + (k.high - dot) * t, cy = y + (free + k.high / 2 - y) * t;
+        Group(R(W / 2 - w / 2, cy - h / 2, w, h));
+        if (t < .5f) Circle(W / 2, cy, 2.5f, T.primary.alpha(1 - 2 * t));
+    } else {
+        const float w = kNotchW - 8 + (W - 2 * k.Rim() - kNotchW + 8) * t, h = kNotchH + (kStripH - 2 - kNotchH) * t, x = (W - w) / 2;
+        const bool square = k.stuff == L"rect" || k.stuff == L"rectGlass";
+        const float round = square ? 3 + 3 * t : 5 + 11 * t;
+        // It hangs from the upper edge of the window: only its lower corners are round.
+        G.dc->PushAxisAlignedClip(R(0, 0, W, s.H()), D2D1_ANTIALIAS_MODE_ALIASED);
+        const auto body = R(x, -round, w, h + round);
+        if (k.Glass() && n->wide && g_back) GlassSheet(body, round);
+        else {
+            const float thin = k.Glass() ? .62f : k.stuff == L"transparent" ? kThin : 1;
+            for (int i = 2; i >= 1; i--) Fill(R(body.left - i, body.top, w + 2 * i, h + round + i), round + i, T.shadow.alpha(.10f * thin));
+            Fill(body, round, T.layer0.alpha(thin));
+            Stroke(body, round, T.outlineVariant);
         }
+        if (t < .6f) {  // how many there are, and which one is seen
+            const float a = 1 - t / .6f, step = std::min(9.f, (kNotchW - 22) / std::max<size_t>(1, n->group.all.size()));
+            for (size_t i = 0; i < n->group.all.size(); i++) {
+                const bool on = n->group.all[i] == n->group.front;
+                const float cx = W / 2 + (i - (n->group.all.size() - 1) / 2.f) * step;
+                if (on) Fill(R(cx - 3.5f, 1.8f, 7, 3), 1.5f, T.primary.alpha(a));
+                else Circle(cx, 3.3f, 1.5f, T.onLayer0.alpha(.45f * a));
+            }
+        }
+        G.dc->PopAxisAlignedClip();
     }
     if (t > .35f && !n->pages.empty()) {
         const float a = (t - .35f) / .65f;
-        const bool names = C.groupLabels == L"names";
-        float squeeze = 1;
-        if (n->room > W) squeeze = std::max(.2f, (W - 2 * kStripEdge - 38 - 4 * n->pages.size()) / (n->room - 2 * kStripEdge - 38 - 4 * n->pages.size()));
+        const float seen = k.pill ? 9 + (full - 9) * t : W;  // nothing beside a pill that still grows
+        G.dc->PushAxisAlignedClip(R(W / 2 - seen / 2, 0, seen, s.H()), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+        const bool names = k.names;
+        const float fixed = 2 * k.Pad() + k.Cross() + k.Gap() * (n->pages.size() + 1);
+        const float squeeze = n->room > full ? std::max(.2f, (full - fixed) / (n->room - fixed)) : 1;
         auto& in = s.in;
-        float px = kStripEdge;
-        const float top = 4, high = kStripH - 12;
+        float px = free + k.Pad();
+        const float high = k.pill ? k.high - 2 : kStripH - 12, top = k.pill ? free + 1 : 4, round = k.pill ? high / 2 : 11;
         HWND chosen = nullptr;
         for (auto& p : n->pages) {
             const auto r = R(px, top, p.wide * squeeze, high);
-            px = r.right + 4;
+            px = r.right + k.Gap();
             const bool on = p.window == n->group.front, hov = Hover(r);
             if (hov) s.hand = true;
             const float lit = Animate(Key("notch-on", (int64_t)(UINT_PTR)p.window), on ? 1.f : 0.f, 200);
-            if (lit > .01f) Fill(r, 11, T.primaryContainer.alpha(lit * a));
-            if (hov && !on) Fill(r, 11, T.onLayer0.alpha(.09f * a));
+            const auto spot = R(r.left + (k.pill ? 2 : 0), r.top + (k.pill ? 1 : 0), r.right - r.left - (k.pill ? 4 : 0), high - (k.pill ? 2 : 0));
+            if (lit > .01f) Fill(spot, round, T.primaryContainer.alpha(lit * a));
+            if (hov && !on) Fill(spot, round, T.onLayer0.alpha(.09f * a));
             if (names) Text(p.name, R(r.left + 9, r.top, r.right - r.left - 18, high), 14, (on ? T.onPrimaryContainer : T.onLayer0).alpha(a), on ? 650 : 500, 1);
             else {
-                const float size = std::min(24.f, r.right - r.left - 6), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+                const float size = std::min(k.pill ? 21.f : 24.f, r.right - r.left - 6), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
                 if (p.icon) Image(p.icon.Get(), R(cx - size / 2, cy - size / 2, size, size), 0, a * (on || hov ? 1.f : .82f), false);
                 else Icon(ic::apps, cx, cy, size - 2, T.onLayer0.alpha(a));
             }
             if (in.down && !n->held && In(r, in.px, in.py)) n->held = p.window;
-            if (n->held == p.window && in.down && (in.y > kStripH + 6 || in.y < -14 || in.x < -14 || in.x > W + 14)) {
+            if (n->held == p.window && in.down && (in.y > s.H() + (k.pill ? 0 : 6) || in.y < -14 || in.x < -14 || in.x > W + 14)) {
                 // Out of the strip with it: from here on it is a window that is being dragged, and the window manager's.
                 n->held = nullptr;
                 n->until = 0;
@@ -34887,15 +34960,15 @@ void DrawNotch(Surface& s) {
             }
             if (Clicked(r)) chosen = p.window;
         }
-        const auto cross = R(W - kStripEdge - 34, top, 34, high);
+        const auto cross = R(W - free - k.Pad() - k.Cross(), top, k.Cross(), high);
         const bool hot = Hover(cross);
-        if (hot) { s.hand = true; Fill(cross, 11, T.error.alpha(.16f * a)); }
+        if (hot) { s.hand = true; Fill(cross, round, T.error.alpha(.16f * a)); }
         Icon(ic::close, (cross.left + cross.right) / 2, (cross.top + cross.bottom) / 2, 18, (hot ? T.error : T.onLayer0).alpha(a * (hot ? 1.f : .7f)));
         if (Clicked(cross)) DoGroup(n->group.front, PebbleGroups::Dissolve);
         else if (chosen && chosen != n->group.front) DoGroup(chosen, PebbleGroups::Show);
         if (!in.down) n->held = nullptr;
+        G.dc->PopAxisAlignedClip();
     }
-    G.dc->PopAxisAlignedClip();
 }
 
 // ---- the question at the top while everything else is dark, and why there was none
@@ -45669,6 +45742,7 @@ void SyncRings() {
         if (!PlaceRing(*it, n, rgb)) it->Hide();
     }
     for (auto& g : spare) g.Drop();
+    SyncGroups();  // their notches begin where the border ends
 }
 void MoveRing(HWND h) {
     for (auto& g : rings) if (g.target == h) {
@@ -50316,6 +50390,9 @@ void SyncGroups() {
                             !(n->state == State::Fullscreen && !n->wide && !S.padded) && !Carried(n->hwnd) && !slide.outgoing && !GlideUp(n->ws->mon->h) &&
                             IsWindowVisible(n->hwnd) && !IsIconic(n->hwnd);
                 if (one.shown) one.at = VisibleRect(n->hwnd);
+                // The thick border lies a little on the window, all of it at the edge of a display. The notch begins below it.
+                if (one.shown) for (auto& ring : rings) if (ring.target == n->hwnd && IsWindowVisible(ring.part[0]))
+                    one.at.top = std::max(one.at.top, ring.at.top + ring.px);
             }
         }
         next.push_back(std::move(one));
