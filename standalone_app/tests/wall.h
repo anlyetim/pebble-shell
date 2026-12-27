@@ -14,8 +14,8 @@ static void Wallpaper(const std::wstring& what, HANDLE& p, DWORD& pid, HWND& t, 
     const auto ini = File(L"advanced.ini");
     auto changes = [] { return atoi(File(L"wall-count.txt").c_str()); };
     Say(!changes() && !WallFiles(), "off at first: nothing is set and no picture is made");
-    Set("wallpaper = dunes\nwallpaperAll = 1\n"); Say(Until(OursShown, 30000), "a design is chosen: both displays get a picture"); Sleep(2500); Say(WallFiles() == 3 && Has(L"wall-position.txt", "4"), "two pictures of the size of each display, and a copy of the old one that is only in Windows");
-    auto first = File(L"wall-1.txt"); Set("palette = forest\n"); Say(Until([&] { return OursShown() && File(L"wall-1.txt") != first; }, 30000), "another theme: another picture"); Sleep(2500); Say(WallFiles() == 3, "the ones before it are deleted");
+    Set("wallpaper = dunes\nwallpaperAll = 1\n"); Say(Until(OursShown, 30000), "a design is chosen: both displays get a picture"); Sleep(2500); Say(WallFiles() >= 3 && Has(L"wall-position.txt", "4"), "two pictures of the size of each display, and a copy of the old one that is only in Windows");
+    auto first = File(L"wall-1.txt"); Set("palette = forest\n"); Say(Until([&] { return OursShown() && File(L"wall-1.txt") != first; }, 30000), "another theme: another picture"); Sleep(2500); Say(WallFiles() >= 5, "the ones before it stay for the next time");
     first = File(L"wall-1.txt"); int n = changes(); Say(close() && OursShown() && File(L"wall-1.txt") == first, "the app closes: the wallpaper stays");
     p = Shell(&pid, &t); Sleep(5000); Say(File(L"wall-1.txt") == first && changes() == n, "it starts again: nothing is made or set anew");
     PostMessageW(Msg(), WM_APP + 390, 100, 17); WaitForSingleObject(p, 20000); Say(Until(WallBack, 15000), "a crash: the guard puts the old ones back"); Sleep(1500);

@@ -332,7 +332,9 @@ inline void ReturnTerminal(const Places& p, const wstring& folder) {
 #ifndef PEBBLE_TEST
     if (!p.testRoot.empty()) return;
 #endif
-    if (folder.empty() || (all.find("\ns\tterminal.") == all.npos && all.find("\ns\twallpaperMemory\t") == all.npos)) return;
+    // Wallpapers are made ahead, also before one was ever chosen: then only their folder tells.
+    const bool pictures = GetFileAttributesW((p.DataFolder() + L"\\Wallpapers").c_str()) != INVALID_FILE_ATTRIBUTES;
+    if (folder.empty() || (!pictures && all.find("\ns\tterminal.") == all.npos && all.find("\ns\twallpaperMemory\t") == all.npos)) return;
     wstring exe = folder + L"\\" PEBBLE_EXE, line = L"\"" + exe + L"\" --put-back";
     STARTUPINFOW si{sizeof(si)};
     PROCESS_INFORMATION pi{};

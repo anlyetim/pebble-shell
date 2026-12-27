@@ -20,20 +20,24 @@
 
 - Ekranın istediğin kenarında, üçü cam dokuz biçimde çubuk; diğer programların tepsi simgeleriyle. Bölümlerini ve düğmelerini sürükleyerek yerleştirirsin
 - Çubuğa sabitlenen uygulamalar, dosyalar ve kısayollar; istersen görev çubuğu gibi tüm açık uygulamalar. Bir şeyi açık bir uygulamanın üstüne sürükleyince penceresi öne gelir
+- Alt kenarda, çubuğun yanında, açık uygulamaların ve kendi sabitlediklerinin durduğu bir dock: üstüne gelince uygulamanın pencereleri görünür ve çarpıyla kapanır, küçültülen pencereler ona iner (başta kapalı)
+- Tek tıkla hazır görünümler ve tek tıkla geri dönüş: Mac gibi, Windows gibi ya da Hyprland gibi
 - Düğme olarak ya da çubuğun ucunda şerit olarak masaüstünü göster; cam biçimlerde imleci izleyen bir ışık ya da cam damlası (hepsi başta kapalı)
 - Tıklayarak seçilen saat ve tarih: saniye, 12 ya da 24 saat, haftanın günü, yıl ve dahası
 - Çubuğun biçimini alan ya da ayrı seçilen bildirim merkezi ve küçük paneller
 - Akıcı hareket eden döşemeli ya da serbest pencereler, ince ya da kalın kenarlık, çalışma alanları ve Alt+Tab; büyütülen pencerede boşluklar, kenarlık ve çubuk yerinde kalır
 - Saydam pencereler, istersen arkaları bulanık; aktif olmayan pencereleri karartma
 - Seçtiğin tuş (Win, Ctrl, Alt ya da Shift) basılıyken fareyle taşıma, boyutlandırma ve çalışma alanı değiştirme; Win+X ve Win+Z imlecin altındaki pencereyi taşır ya da boyutlandırır; Win+V pano geçmişini açar
+- Gizli pencere (scratchpad): Win+Y ile her şeyin üstüne gelen ve yine kaybolan tek bir pencere; Win+Shift+Y öndeki pencereyi oraya gönderir
 - Çalışma alanları ve paneller için Win + fare tekerleği ile üç ve dört parmaklı touchpad hareketleri
 - Uygulamaları kısa adlarıyla da bulan arama (lol, vscode, ps); Çalıştır, emoji ve pano panelleri
-- Hızlı ayarlar, takvim, yapılacaklar ve zamanlayıcılarla yan panel; Pebble'ın kendi bildirim kartları
+- Hızlı ayarlar, takvim, yapılacaklar ve zamanlayıcılarla yan panel; Pebble'ın kendi bildirim kartları, istersen bildirimler Windows'a kalır
+- Ses çubuğuna sağ tıklayınca her uygulamanın kendi sesi; bir AI halkasına tıklayınca o yapay zekâ açılır
 - Dosya Gezgini, eski pencereler, mesaj kutuları, Aç ve Kaydet, kayarak açılan sağ tık menüleri, Windows'un Ayarlar uygulaması ve Görev Yöneticisi Pebble'ın renklerinde; açarsan Terminal, PowerShell ve cmd de
-- Müzik, sistem yükü, oturum ekranı, Caps, Num ve Scroll Lock göstergesi, giriş dili düğmesi, dokuz renk şeması, birlikte gelen dört yazı tipi, dört simge paketi ve 12 dil
+- Müzik, sistem yükü, oturum ekranı, Caps, Num ve Scroll Lock göstergesi, giriş dili düğmesi, on renk şeması (KATANA yeni), kendi yaptığın temalar ve duvar kâğıdından renkler, birlikte gelen beş yazı tipi, yedi simge paketi ve 12 dil
 - Temanın renklerinde kendi duvar kâğıtları ya da senin seçtiğin bir resim (başta kapalı)
 
-Bu sürüm **v1.0.1r7**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) ile aynı.
+Bu sürüm **v1.0.2**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) ile aynı.
 
 ## Uygulama mı, mod mu?
 
@@ -67,12 +71,13 @@ Moddan mı geçiyorsun? Orada **Ayarlar > Hakkında > Yedek** bölümünden ayar
 - Programları renklendirmek için iki küçük yardımcı, Pebble'ın renklendirme kütüphanesini o programların içine yükler; Windhawk da mod için aynısını yapar. Oyunlara ve hile korumalı programlara dokunulmaz. Pebble Shell kapanınca ya da çökünce programlar eski renklerine döner.
 - Görev Yöneticisi yönetici olarak çalışır. Onu renklendirmek için **Ayarlar > Sistem uygulamaları > Görev Yöneticisi'ne eriş** anahtarını aç: Windows bir kez sorar ve bir zamanlanmış görev kurulur. Pebble Shell kaldırılınca o da kaldırılır.
 - Touchpad hareketleri başta kapalıdır (**Ayarlar > Touchpad**). Açıkken Windows'un aynı parmaklar için kendi hareketleri kapanır; Pebble Shell kapanınca, çökünce ya da kaldırılınca geri gelir.
-- Win+X, Win+Z ve Win+V, Windows'un kendi kısayollarının yerine geçer. Geri vermek için **Ayarlar > Kısayollar**'dan değiştir ya da boşalt; kabuğun pano geçmişi kapalıyken Win+V zaten Windows'undur.
+- Win+X, Win+Z ve Win+V, Windows'un kendi kısayollarının yerine geçer. Geri vermek için **Ayarlar > Kısayollar**'dan değiştir ya da boşalt, Win+Y ve Win+Shift+Y için de öyle; kabuğun pano geçmişi kapalıyken Win+V zaten Windows'undur.
 - **Ayarlar > Sistem uygulamaları > Terminal, PowerShell ve cmd temayı izlesin** başta kapalıdır. Terminal'in ayar dosyasını, eski konsol penceresinin renklerini ve PowerShell'in başlangıç dosyasını değiştirir. Kapatınca, Pebble Shell kapanınca, çökünce ya da kaldırılınca hepsi eski haline döner.
 - Cam; pil tasarrufunda, uzak bağlantıda ve Windows'un saydamlık efektleri kapalıyken düz renk olur. Cam ve bulanıklık iki ekranla, uygulamada ayrıca gerçek Wallpaper Engine ile denenmedi.
 - League of Legends'a dokunulmaması amaçlanıyor, ama gerçek oyunla denenmedi.
-- Duvar kâğıdı Pebble Shell kapanınca yerinde kalır. Eskisi, bu özelliği kapatınca, bir çökmeden sonra ve Pebble Shell'i kaldırınca geri gelir. Resimler `%LOCALAPPDATA%\PebbleShell\Wallpapers` klasöründedir. Boya tasarımı, Pebble'ın duvar kâğıdı açıkken burada her ekran boyutu için en fazla 13 MB saklar. Uygulamada gerçek masaüstünde denenmedi.
-- Windows görev çubuğu varsayılan olarak gizlenir; tepsi simgeleri çubukta durur.
+- Duvar kâğıdı Pebble Shell kapanınca yerinde kalır. Eskisi, bu özelliği kapatınca, bir çökmeden sonra ve Pebble Shell'i kaldırınca geri gelir. Resimler `%LOCALAPPDATA%\PebbleShell\Wallpapers` klasöründedir. En çok 40 MB'ı hazır tutulur; Boya tasarımı ayrıca Full HD ekran için yaklaşık 5 MB, 4K için 18 MB yer kaplar. Pebble Shell kaldırılınca silinirler. Uygulamada gerçek masaüstünde denenmedi.
+- Windows görev çubuğu varsayılan olarak gizlenir; tepsi simgeleri çubukta durur. Dock, görev çubuğuyla birlikte ya da çubuk alttayken kullanılamaz.
+- **Ayarlar > Bildirimler > Gösteren** bildirimleri Windows'a geri verir: Pebble kart göstermez, bildirimleri okumaz ve Windows'un rahatsız etme ayarına dokunmaz. Yalnızca yeni Pebble Shell sürümü yine kendi kartıyla haber verilir. Bu ve dock; canlı önizlemeleri ve ona inen pencerelerle birlikte, uygulamada gerçek masaüstünde denenmedi.
 - Yönetici olarak çalışan pencereler taşınamaz ve gizlenemez. Böyle bir pencere öndeyken kısayollar çalışmaz. Düğmeleri de kendinde kalır: gizli çubuk onların üstüne gelmez.
 - Ayarlar `%LOCALAPPDATA%\PebbleShell` klasöründe durur. Kurulu bir uygulamaya ait olmayan bir kısayolu sabitlersen oradaki `Pins` klasörüne kopyası konur, böylece ilkini silebilirsin. Çubuktan kaldırınca kopya da silinir. Telemetri yoktur.
 
@@ -91,7 +96,7 @@ Dosyalar imzasız ve uygulama diğer programlara kod yüklediği için SmartScre
 (Get-FileHash .\PebbleShellAppSetup.exe).Hash
 ```
 
-SHA-256: `bcb0157d0c7d27586e0935a33f724d578d9a5ce591f0a91621b9847fa8787df0`
+SHA-256: `81187daa95213fcb6a19092146cf7096a7f5ac16bce16900bac5c23ebfd0fedf`
 
 ## Kendin derle
 
@@ -103,4 +108,4 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) dosyasını okur, [src/patches.txt](src/patches.txt) içindeki küçük değişiklikleri uygular ve `out` klasörüne yazar: `PebbleShell.exe`, iki yardımcı, iki kütüphane ve hepsini taşıyan `PebbleShellAppSetup.exe`. Yukarıdaki indirme, bu depodaki modla bu şekilde derlendi.
 
-Lisans: [GPL-3.0](../LICENSE). Kancalar için [MinHook](third_party/minhook/LICENSE.txt) kullanılır. [Simgeler](third_party/icons/LICENSE.txt) Material Symbols (Apache 2.0), Ionicons, Phosphor ve Fluent System Icons (MIT). Kurulum penceresinin görünüşü [Pebble Shell Windhawk Installer](../installer/README.tr.md)'dan gelir. Emeği geçen herkese [teşekkürler](../README.tr.md#teşekkürler).
+Lisans: [GPL-3.0](../LICENSE). Kancalar için [MinHook](third_party/minhook/LICENSE.txt) kullanılır. [Simgeler](third_party/icons/LICENSE.txt) Material Symbols (Apache 2.0), Ionicons, Phosphor, Fluent System Icons, Tabler ve Pixelarticons (MIT). Kurulum penceresinin görünüşü [Pebble Shell Windhawk Installer](../installer/README.tr.md)'dan gelir. Emeği geçen herkese [teşekkürler](../README.tr.md#teşekkürler).

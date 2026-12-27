@@ -172,7 +172,7 @@ Not set|Nicht festgelegt|
 @@@ replace
     SetPropW(g_msgWnd, L"WP.DndSound", (HANDLE)(UINT_PTR)(C.dndSilence ? 2 : 1));
     ApplyDndSound();
-    PebbleApp::MirrorDnd(g_dnd);
+    PebbleApp::MirrorDnd(Quiet());  // not while the notifications are Windows' own: then its switch is not ours either
 @@@ end
 
 @@@ the XAML symbol hooks compile in both bitnesses (32-bit simply finds nothing)
@@ -351,9 +351,9 @@ std::mutex lock;
 
 @@@ a card of the app's own, for updates
 @@@ find
-enum class Kind { Bar, Corner, Popup, Sidebar, Overview, Session, Osd, Picker, Settings, Run, AltTab, Emoji };
+enum class Kind { Bar, Corner, Popup, Sidebar, Overview, Session, Osd, Picker, Settings, Run, AltTab, Emoji, Dock };
 @@@ replace
-enum class Kind { Bar, Corner, Popup, Sidebar, Overview, Session, Osd, Picker, Settings, Run, AltTab, Emoji, Notice };
+enum class Kind { Bar, Corner, Popup, Sidebar, Overview, Session, Osd, Picker, Settings, Run, AltTab, Emoji, Dock, Notice };
 @@@ end
 
 @@@ drawn by src/app/update.cpp

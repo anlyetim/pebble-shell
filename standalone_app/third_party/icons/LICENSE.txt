@@ -3,6 +3,8 @@ Icons inside Pebble Shell, as fonts that hold only the signs the shell uses.
 Ionicons 8.1.1: Copyright (c) 2015-present Ionic (http://ionic.io/)
 Phosphor Icons: Copyright (c) 2020-2021 Phosphor Icons
 Fluent System Icons: Copyright (c) 2020 Microsoft Corporation
+Tabler Icons 3.62.0: Copyright (c) 2020-2026 Paweł Kuna
+Pixelarticons 2.4.2: Copyright (c) 2019 Gerrit Halfmann
 
 MIT License
 
@@ -16,4 +18,4 @@ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FO
 WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
-Material Symbols Rounded: Apache License 2.0, Google (https://github.com/google/material-design-icons)
+Material Symbols Rounded and Sharp: Apache License 2.0, Google (https://github.com/google/material-design-icons)
