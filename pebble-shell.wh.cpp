@@ -3115,9 +3115,13 @@ inline std::atomic<DWORD> thread{0};
 inline std::atomic<bool> stop{false};
 inline HANDLE running = nullptr;
 struct Pane { HWND window; RECT at; };
+// A window gets no mouse outside its region: over the lit windows, that are cut out of the dark, a click would go into the
+// program there. So a second pane lies under each, whole and too faint to be seen, and takes what falls through.
+constexpr BYTE kFaint = 1;
 struct State {
     Job job;
-    std::vector<Pane> panes;
+    std::vector<Pane> panes, nets;
+    UINT pressed = 0;  // a button that went down here: only then its release counts
     HWND lit = nullptr;
     POINT pointer{-1, -1};
     int level = 0;
@@ -3144,7 +3148,7 @@ inline void Light(HWND h) {
 inline void End(HWND chosen, bool away = false) {
     if (now->over) return;
     now->over = true;
-    for (auto& p : now->panes) ShowWindow(p.window, SW_HIDE);  // before anything else happens
+    for (auto* all : {&now->panes, &now->nets}) for (auto& p : *all) ShowWindow(p.window, SW_HIDE);  // before anything else happens
     PostMessageW(now->job.owner, PebbleGroups::kChosen, (WPARAM)chosen, away);
     PostQuitMessage(0);
 }
@@ -3210,13 +3214,22 @@ inline LRESULT CALLBACK Proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (HWND under = Under(pt); under || !first) Light(under);
             return 0;
         }
+        case WM_LBUTTONDOWN: case WM_RBUTTONDOWN:
+            now->pressed = msg;
+            now->touched = GetTickCount64();
+            return 0;
         case WM_LBUTTONUP: {
+            if (std::exchange(now->pressed, 0) != WM_LBUTTONDOWN) return 0;
             POINT pt{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
             ClientToScreen(h, &pt);
             End(Under(pt));
             return 0;
         }
-        case WM_RBUTTONUP: End(nullptr); return 0;
+        case WM_RBUTTONUP:
+            if (std::exchange(now->pressed, 0) == WM_RBUTTONDOWN) End(nullptr);
+            return 0;
+        case WM_XBUTTONDOWN: case WM_XBUTTONUP: return TRUE;  // Windows would make "back" of it for the program in front
+        case WM_MBUTTONDOWN: case WM_MBUTTONUP: case WM_MOUSEWHEEL: case WM_MOUSEHWHEEL: return 0;
         case WM_KEYDOWN: case WM_SYSKEYDOWN: Key(wp); return 0;
         case WM_CLOSE: case WM_DISPLAYCHANGE: case WM_ENDSESSION: End(nullptr); return 0;
         case WM_ACTIVATE:
@@ -3269,16 +3282,18 @@ inline DWORD WINAPI Run(LPVOID p) {
     RegisterClassW(&wc);
     std::vector<RECT> displays;
     EnumDisplayMonitors(nullptr, nullptr, [](HMONITOR, HDC, LPRECT r, LPARAM out) CALLBACK -> BOOL { ((std::vector<RECT>*)out)->push_back(*r); return TRUE; }, (LPARAM)&displays);
-    for (auto& r : displays)
-        if (HWND h = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW, kClass, L"Pebble Shell", WS_POPUP, r.left, r.top, r.right - r.left, r.bottom - r.top, nullptr, nullptr, wc.hInstance, nullptr)) {
-            SetLayeredWindowAttributes(h, 0, 0, LWA_ALPHA);
-            state.panes.push_back({h, r});
-        }
+    for (auto* all : {&state.nets, &state.panes})  // the nets first: the dark lies over them
+        for (auto& r : displays)
+            if (HWND h = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW, kClass, L"Pebble Shell", WS_POPUP, r.left, r.top, r.right - r.left, r.bottom - r.top, nullptr, nullptr, wc.hInstance, nullptr)) {
+                SetLayeredWindowAttributes(h, 0, all == &state.nets ? kFaint : 0, LWA_ALPHA);
+                all->push_back({h, r});
+            }
     Cut();
     HWND main = nullptr;
     RECT first{};
     GetWindowRect(state.job.first, &first);
     const POINT mid{(first.left + first.right) / 2, (first.top + first.bottom) / 2};
+    for (auto& net : state.nets) ShowWindow(net.window, SW_SHOWNOACTIVATE);
     for (auto& pane : state.panes) {
         ShowWindow(pane.window, SW_SHOWNOACTIVATE);
         if (!main || PtInRect(&pane.at, mid)) main = pane.window;
@@ -3295,7 +3310,7 @@ inline DWORD WINAPI Run(LPVOID p) {
         }
     } else End(nullptr);
     state.over = true;
-    for (auto& pane : state.panes) DestroyWindow(pane.window);
+    for (auto* all : {&state.panes, &state.nets}) for (auto& pane : *all) DestroyWindow(pane.window);
     for (auto& [h, region] : state.job.seen) DeleteObject(region);
     now = nullptr;
     UnregisterClassW(kClass, wc.hInstance);
