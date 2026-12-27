@@ -4765,6 +4765,37 @@ A bar that hides|Eine Leiste, die sich verbirgt|Une barre qui se cache|Gizlenen 
 Windows' taskbar|Windows-Taskleiste|Barre des tâches Windows|Windows görev çubuğu|Windows 任务栏|Windows のタスクバー|Windows 작업 표시줄|Barra de tareas de Windows|Barra delle applicazioni di Windows|Панель задач Windows|Windows का टास्कबार|Barra de tarefas do Windows
 Colors, wallpaper, icons and font.|Farben, Hintergrund, Symbole und Schrift.|Couleurs, fond, icônes et police.|Renkler, duvar kâğıdı, simgeler ve yazı tipi.|颜色、壁纸、图标和字体。|色、壁紙、アイコン、フォント。|색, 배경, 아이콘, 글꼴.|Colores, fondo, iconos y letra.|Colori, sfondo, icone e carattere.|Цвета, обои, значки и шрифт.|रंग, वॉलपेपर, आइकन और फ़ॉन्ट।|Cores, papel de parede, ícones e fonte.
 This part shows|Dieser Teil zeigt|Cette partie montre|Bu bölümde görünen|此部件显示|この部分の表示|이 항목의 표시|Esta parte muestra|Questa parte mostra|Эта часть показывает|यह हिस्सा दिखाए|Esta parte mostra
+Normal|Normal|Normale|Normal|普通|標準|보통|Normal|Normale|Обычно|सामान्य|Normal
+Slow|Langsam|Lente|Yavaş|慢|ゆっくり|느리게|Lento|Lenta|Медленно|धीमा|Lento
+Own times|Eigene Zeiten|Durées propres|Kendi sürelerin|自定义时间|自分の時間|직접 정한 시간|Tiempos propios|Tempi propri|Свои значения|अपने समय|Tempos próprios
+No border|Kein Rahmen|Sans bordure|Kenarlık yok|无边框|枠なし|테두리 없음|Sin borde|Nessun bordo|Без рамки|कोई बॉर्डर नहीं|Sem borda
+Border around the window in use|Rahmen um das aktive Fenster|Bordure de la fenêtre active|Kullanılan pencerenin kenarlığı|当前窗口的边框|使用中のウィンドウの枠|사용 중인 창의 테두리|Borde de la ventana en uso|Bordo della finestra in uso|Рамка активного окна|इस्तेमाल हो रही विंडो का बॉर्डर|Borda da janela em uso
+Motion of windows|Bewegung der Fenster|Mouvement des fenêtres|Pencerelerin hareketi|窗口动画|ウィンドウの動き|창의 움직임|Movimiento de las ventanas|Movimento delle finestre|Движение окон|विंडो की गति|Movimento das janelas
+Space between and around windows (px)|Abstand zwischen und um Fenster (px)|Espace entre et autour des fenêtres (px)|Pencerelerin arası ve çevresi (px)|窗口之间和周围的间距 (px)|ウィンドウの間と周りの余白 (px)|창 사이와 둘레의 간격 (px)|Espacio entre y alrededor de las ventanas (px)|Spazio tra e intorno alle finestre (px)|Отступ между окнами и вокруг (px)|विंडो के बीच और चारों ओर जगह (px)|Espaço entre e em volta das janelas (px)
+One number for both|Eine Zahl für beides|Un seul nombre pour les deux|İkisi için tek sayı|两者使用同一数值|両方を同じ値に|둘을 같은 값으로|Un número para ambos|Un numero per entrambi|Одно число для обоих|दोनों के लिए एक संख्या|Um número para os dois
+Set them apart|Einzeln einstellen|Régler séparément|Ayrı ayrı ayarla|分别设置|別々に設定|따로 설정|Ajustar por separado|Imposta separatamente|Задать отдельно|अलग-अलग सेट करें|Ajustar separadamente
+Its corners (px, 0 is square)|Seine Ecken (px, 0 ist eckig)|Ses coins (px, 0 : carrés)|Köşeleri (px, 0 düz)|其圆角 (px，0 为直角)|角の丸み (px、0で直角)|모서리 (px, 0은 직각)|Sus esquinas (px, 0 es recto)|I suoi angoli (px, 0 è retto)|Его углы (px, 0 — прямые)|इसके कोने (px, 0 = सीधे)|Cantos (px, 0 é reto)
+Frame rate|Bildrate|Images par seconde|Kare hızı|帧率|フレームレート|프레임 속도|Fotogramas por segundo|Fotogrammi al secondo|Частота кадров|फ़्रेम दर|Taxa de quadros
+Like the display|Wie der Bildschirm|Comme l'écran|Ekranla aynı|与显示器相同|ディスプレイに合わせる|디스플레이와 같게|Como la pantalla|Come lo schermo|Как у экрана|डिस्प्ले जैसी|Igual à tela
+Its button|Seine Taste|Son bouton|Düğmesi|其按钮|ボタン|버튼|Su botón|Il suo pulsante|Его кнопка|इसका बटन|O botão dela
+Hiding|Verbergen|Masquage|Gizlenme|隐藏|隠れ方|숨기기|Ocultar|Nascondersi|Скрытие|छिपना|Ocultação
+Icons and previews|Symbole und Vorschau|Icônes et aperçus|Simgeler ve önizlemeler|图标和预览|アイコンとプレビュー|아이콘과 미리 보기|Iconos y vistas previas|Icone e anteprime|Значки и предпросмотр|आइकन और प्रीव्यू|Ícones e prévias
+Border and motion|Rahmen und Bewegung|Bordure et mouvement|Kenarlık ve hareket|边框和动画|枠と動き|테두리와 움직임|Borde y movimiento|Bordo e movimento|Рамка и движение|बॉर्डर और गति|Borda e movimento
+Fullscreen and new windows|Vollbild und neue Fenster|Plein écran et nouvelles fenêtres|Tam ekran ve yeni pencereler|全屏和新窗口|全画面と新しいウィンドウ|전체 화면과 새 창|Pantalla completa y ventanas nuevas|Schermo intero e nuove finestre|Полный экран и новые окна|पूरी स्क्रीन और नई विंडो|Tela cheia e janelas novas
+How windows are arranged, framed and moved.|Wie Fenster angeordnet, gerahmt und bewegt werden.|Disposition, bordure et mouvement des fenêtres.|Pencerelerin düzeni, kenarlığı ve hareketi.|窗口的排列、边框和动画。|ウィンドウの並べ方、枠、動き。|창의 배치, 테두리, 움직임.|Cómo se ordenan, enmarcan y mueven las ventanas.|Come si dispongono, incorniciano e muovono le finestre.|Расположение, рамка и движение окон.|विंडो की व्यवस्था, बॉर्डर और गति।|Como as janelas são organizadas, emolduradas e movidas.
+Workspaces, the search and the Windows key.|Arbeitsbereiche, die Suche und die Windows-Taste.|Espaces, recherche et touche Windows.|Çalışma alanları, arama ve Windows tuşu.|工作区、搜索和 Windows 键。|ワークスペース、検索、Windows キー。|작업 공간, 검색, Windows 키.|Espacios, la búsqueda y la tecla Windows.|Aree di lavoro, ricerca e tasto Windows.|Рабочие столы, поиск и клавиша Windows.|कार्यस्थान, खोज और Windows कुंजी।|Áreas de trabalho, busca e tecla Windows.
+Files in the search|Dateien in der Suche|Fichiers dans la recherche|Aramada dosyalar|搜索中的文件|検索でのファイル|검색의 파일|Archivos en la búsqueda|File nella ricerca|Файлы в поиске|खोज में फ़ाइलें|Arquivos na busca
+Behind them|Dahinter|Derrière|Arkaları|它们的背景|その背景|그 뒤|Detrás|Dietro|Позади них|इनके पीछे|Atrás delas
+Alerts and tools|Meldungen und Tools|Alertes et outils|Bildirim ve araçlar|通知和工具|通知とツール|알림과 도구|Avisos y herramientas|Avvisi e strumenti|Уведомления, средства|सूचनाएँ और टूल|Avisos e ferramentas
+Notifications, night light, keep awake and the focus timer.|Benachrichtigungen, Nachtlicht, Wachhalten und Fokus-Timer.|Notifications, éclairage nocturne, veille et minuteur.|Bildirimler, gece ışığı, uyanık tutma ve odak zamanlayıcısı.|通知、夜间模式、保持唤醒和专注计时器。|通知、夜間モード、スリープ防止、集中タイマー。|알림, 야간 모드, 절전 방지, 집중 타이머.|Notificaciones, luz nocturna, mantener activo y temporizador.|Notifiche, luce notturna, resta attivo e timer.|Уведомления, ночной свет, режим без сна и таймер.|सूचनाएँ, नाइट लाइट, जागृत रखना और फ़ोकस टाइमर।|Notificações, luz noturna, manter ativo e temporizador.
+Cards|Karten|Cartes|Kartlar|卡片|カード|카드|Tarjetas|Schede|Карточки|कार्ड|Cartões
+Night light and focus timer|Nachtlicht und Fokus-Timer|Éclairage nocturne et minuteur|Gece ışığı ve odak zamanlayıcısı|夜间模式和专注计时器|夜間モードと集中タイマー|야간 모드와 집중 타이머|Luz nocturna y temporizador|Luce notturna e timer|Ночной свет и таймер|नाइट लाइट और फ़ोकस टाइमर|Luz noturna e temporizador
+Keys and mouse|Tasten und Maus|Touches et souris|Tuşlar ve fare|按键和鼠标|キーとマウス|키와 마우스|Teclas y ratón|Tasti e mouse|Клавиши и мышь|कुंजियाँ और माउस|Teclas e mouse
+Shortcuts, mouse, touchpad and Alt+Tab. Click a field and press the keys.|Kürzel, Maus, Touchpad und Alt+Tab. Feld anklicken und Tasten drücken.|Raccourcis, souris, pavé tactile et Alt+Tab. Cliquez sur un champ et appuyez.|Kısayollar, fare, touchpad ve Alt+Tab. Bir alana tıklayıp tuşlara bas.|快捷键、鼠标、触摸板和 Alt+Tab。单击字段并按键。|ショートカット、マウス、タッチパッド、Alt+Tab。欄をクリックしてキーを押します。|단축키, 마우스, 터치패드, Alt+Tab. 칸을 클릭하고 키를 누르세요.|Atajos, ratón, panel táctil y Alt+Tab. Haz clic y pulsa las teclas.|Scorciatoie, mouse, touchpad e Alt+Tab. Clicca un campo e premi i tasti.|Сочетания, мышь, тачпад и Alt+Tab. Щёлкните поле и нажмите клавиши.|शॉर्टकट, माउस, टचपैड और Alt+Tab। फ़ील्ड पर क्लिक करके कुंजियाँ दबाएँ।|Atalhos, mouse, touchpad e Alt+Tab. Clique em um campo e pressione as teclas.
+Alt+Tab in detail|Alt+Tab im Einzelnen|Alt+Tab en détail|Alt+Tab ayrıntıları|Alt+Tab 详细设置|Alt+Tab の詳細|Alt+Tab 자세히|Alt+Tab en detalle|Alt+Tab in dettaglio|Alt+Tab подробно|Alt+Tab विस्तार से|Alt+Tab em detalhe
+Keys that hold a window|Tasten, die ein Fenster halten|Touches qui tiennent une fenêtre|Pencereyi tutan tuşlar|按住窗口的按键|ウィンドウをつかむキー|창을 잡는 키|Teclas que sujetan una ventana|Tasti che tengono una finestra|Клавиши, удерживающие окно|विंडो पकड़ने वाली कुंजियाँ|Teclas que seguram uma janela
+Windows of the system|Fenster des Systems|Fenêtres du système|Sistem pencereleri|系统窗口|システムのウィンドウ|시스템 창|Ventanas del sistema|Finestre del sistema|Окна системы|सिस्टम की विंडो|Janelas do sistema
+Pins|Angeheftet|Épinglées|Sabitlenenler|固定|ピン留め|고정|Ancladas|Fissate|Закреплённые|पिन किए|Fixados
 Show the dock|Dock anzeigen|Afficher le dock|Dock'u göster|显示程序坞|ドックを表示|독 표시|Mostrar el dock|Mostra il dock|Показывать док|डॉक दिखाएँ|Mostrar a dock
 Size of the dock (%)|Größe des Docks (%)|Taille du dock (%)|Dock'un boyutu (%)|程序坞大小（%）|ドックのサイズ（%）|독 크기(%)|Tamaño del dock (%)|Dimensione del dock (%)|Размер дока (%)|डॉक का आकार (%)|Tamanho da dock (%)
 Your apps at another edge of the screen.|Deine Apps an einem anderen Rand des Bildschirms.|Vos applis sur un autre bord de l'écran.|Uygulamaların ekranın başka bir kenarında.|您的应用，位于屏幕的另一边缘。|画面の別の端に並ぶアプリ。|화면의 다른 가장자리에 있는 앱.|Tus apps en otro borde de la pantalla.|Le tue app su un altro bordo dello schermo.|Ваши приложения у другого края экрана.|स्क्रीन के दूसरे किनारे पर आपके ऐप।|Seus apps em outra borda da tela.
@@ -24484,7 +24515,8 @@ int OptionStepper(float right, float cy, float width, const std::wstring& value,
     Icon(ic::chevron_right, plus.left + b / 2, cy, 18, T.onLayer2.alpha(a));
     return step;
 }
-void DrawOptions(int kind, float x, float y, float w) {
+constexpr float kOptHead = 36;
+void DrawOptions(int kind, float x, float y, float w, bool head_ = true) {  // head_: with its name and switch at the top
     struct Head { const wchar_t* icon; const wchar_t* title; bool on; };
     Head head{};
     switch (kind) {
@@ -24497,8 +24529,9 @@ void DrawOptions(int kind, float x, float y, float w) {
         default: return;
     }
     const float left = x + 16, right = x + w - 14;
-    Icon(head.icon, left + 9, y + 23, 20, T.primary);
-    std::wstring title = Tr(head.title);
+    if (!head_) y -= kOptHead;
+    if (head_) Icon(head.icon, left + 9, y + 23, 20, T.primary);
+    std::wstring title = head_ ? Tr(head.title) : L"";
     if (kind == OptAwake && S.keepAwake && OP.awakeUntil)
         title += Fmt(L" · %d min left", std::max(1, (int)std::ceil((OP.awakeUntil - NowMs()) / 60000)));
     Text(title, R(left + 28, y + 11, right - 56 - left - 28, 24), 14, T.onLayer1, 600);
@@ -24516,7 +24549,7 @@ void DrawOptions(int kind, float x, float y, float w) {
         }
         return;
     }
-    if (OptionSwitch(right, y + 23, head.on, kind * 10)) {
+    if (head_ && OptionSwitch(right, y + 23, head.on, kind * 10)) {
         switch (kind) {
             case OptBluetooth: ToggleRadio(false); break;
             case OptMic: RequestAudio(4); break;
@@ -29447,6 +29480,7 @@ struct CSection {
 };
 // Where on its page a section is: at first sight, under More, with a part of the bar (kPart and the part), or only in the search.
 constexpr int kMore = 1, kBySearch = 9, kPart = 20;
+constexpr int kHidden = 10;  // nowhere: its value is chosen together with others, see Joined. It is still saved and exported by its own name
 struct CPage { const wchar_t* name; const wchar_t* icon; std::vector<CSection> sections; const wchar_t* hint = L""; };
 
 const std::vector<CPage>& Pages() {
@@ -29482,7 +29516,7 @@ const std::vector<CPage>& Pages() {
             {L"Displays", ic::monitor, {
                 {L"wallpaperAll", CT::Switch, L"Also on the other displays", ic::monitor},
                 {L"screenCorners", CT::Switch, L"Round the corners of the screen", ic::fullscreen},
-                {L"frameRate", CT::Spin, L"Frame rate of the shell (0 = monitor)", ic::graphic_eq, {}, 0, 360, 10},
+                {L"frameRate", CT::Spin, L"Frame rate", ic::graphic_eq, {{L"0", L"Like the display"}, {L"60", L"60"}, {L"90", L"90"}, {L"120", L"120"}, {L"144", L"144"}, {L"240", L"240"}}, 0, 360, 10},
                 {L"wallpaperNote", CT::Note, L"Each display gets a picture of its own size, in the colors of the shell. Turned off, the wallpaper you had comes back. While Wallpaper Engine or a similar program shows its own, this one waits.", nullptr},
             }, kMore},
         }, L"Colors, wallpaper, icons and font."},
@@ -29590,44 +29624,40 @@ const std::vector<CPage>& Pages() {
                 {L"dock", CT::Switch, L"Show the dock", ic::apps},
                 {L"dockEdge", CT::Chips, L"Where it is", nullptr, {{L"top",L"Top"},{L"bottom",L"Bottom"},{L"left",L"Left"},{L"right",L"Right"}}},
                 {L"dockSize", CT::Spin, L"Size of the dock (%)", ic::open_with, {}, 60, 150, 10},
-                {L"dockLogo", CT::Switch, L"A button in it opens the search", ic::search},
-                {L"dockIcon", CT::Chips, L"The button's icon", nullptr, {{L"pebble", L"Pebble"}, {L"windows", L"Windows"}, {L"launchpad", L"Launchpad"}}},
                 {L"dockApps", CT::Chips, L"Open apps it shows", nullptr, {{L"room", L"Of this workspace"}, {L"display", L"Of this display"}, {L"all", L"All"}}},
-                {L"dockHide", CT::Chips, L"When a window comes over it", nullptr, {{L"windows", L"Hide, come back at the edge"}, {L"never", L"Stay, windows leave it room"}}},
-                {L"dockGrow", CT::Chips, L"Icons grow under the pointer", nullptr, {{L"on", L"On"}, {L"off", L"Off"}}},
-                {L"dockPreview", CT::Switch, L"Previews of an app's windows", ic::picture_in_picture},
-                {L"dockPreviewClose", CT::Switch, L"A cross on them closes the window", ic::close},
                 {L"dockNote", CT::Note, L"Open apps go to the dock, and windows shrink into it. The bar shows the search button and the window title instead. Dock and bar have pinned apps of their own.", nullptr},
             }},
             {L"Pinned apps", ic::keep, {
                 {L"dock:pins", CT::Custom, L"Pin apps and files to the dock or the bar", ic::keep},
-            }},
+            }, 0, true},
+            {L"Its button", ic::search, {
+                {L"dockLogo", CT::Switch, L"A button in it opens the search", ic::search},
+                {L"dockIcon", CT::Chips, L"The button's icon", nullptr, {{L"pebble", L"Pebble"}, {L"windows", L"Windows"}, {L"launchpad", L"Launchpad"}}},
+            }, kMore},
+            {L"Hiding", ic::dock_to_right, {
+                {L"dockHide", CT::Chips, L"When a window comes over it", nullptr, {{L"windows", L"Hide, come back at the edge"}, {L"never", L"Stay, windows leave it room"}}},
+            }, kMore},
+            {L"Icons and previews", ic::picture_in_picture, {
+                {L"dockGrow", CT::Chips, L"Icons grow under the pointer", nullptr, {{L"on", L"On"}, {L"off", L"Off"}}},
+                {L"dockPreview", CT::Switch, L"Previews of an app's windows", ic::picture_in_picture},
+                {L"dockPreviewClose", CT::Switch, L"A cross on them closes the window", ic::close},
+            }, kMore},
         }, L"Your apps at another edge of the screen."},
         {L"Windows", ic::picture_in_picture, {
             {L"Arrangement", ic::grid_view, {
                 {L"windowMode", CT::Chips, L"How windows are placed", nullptr, {{L"tiling", L"Tiling (arranged)"}, {L"floating", L"Floating (Windows default)"}}},
-                {L"innerGap", CT::Spin, L"Space between windows (px)", ic::open_with, {}, 0, 80, 2},
-                {L"outerGap", CT::Spin, L"Space at the screen edges (px)", ic::fullscreen, {}, 0, 80, 2},
-                {L"fullscreenMode", CT::Chips, L"Fullscreen (Win+F)", nullptr, {{L"autoHide", L"Covers the bar"}, {L"padded", L"Leaves the bar visible"}}},
-                {L"openAtPointer", CT::Switch, L"New windows open where the pointer is", ic::open_with},
-                {L"floatNonResizable", CT::Switch, L"Leave windows that can't be resized floating", ic::picture_in_picture},
-                {L"floatsOnTop", CT::Switch, L"Keep floating windows above tiled ones", ic::picture_in_picture},
+                {L"join:gap", CT::Spin, L"Space between and around windows (px)", ic::open_with, {}, 0, 80, 2},
             }},
-            {L"Focus and border", ic::check_circle, {
-                {L"focusBorders", CT::Switch, L"Border around the focused window", ic::check_circle},
-                {L"inactiveBorders", CT::Switch, L"Border around the others", ic::grid_view},
-                {L"borderStyle", CT::Chips, L"Border thickness", nullptr, {{L"thin", L"Thin"}, {L"thick", L"Thick"}}},
-                {L"borderWidth", CT::Spin, L"Thickness of the thick border (px)", ic::open_with, {}, 2, 16, 1},
-                {L"dimInactive", CT::Spin, L"Darken windows without the focus (%)", ic::dark_mode, {}, 0, 30, 1},
-                {L"focusFollowsCursor", CT::Switch, L"Focus the window under the pointer", ic::open_with},
-                {L"cursorFollowsFocus", CT::Switch, L"Move the pointer to the focused window", ic::open_with},
+            {L"Border and motion", ic::check_circle, {
+                {L"join:border", CT::Chips, L"Border around the window in use", nullptr, {{L"none", L"No border"}, {L"thin", L"Thin"}, {L"2", L"2"}, {L"4", L"4"}, {L"6", L"6"}, {L"8", L"8"}, {L"12", L"12"}, {L"16", L"16"}}},
+                {L"join:motion", CT::Chips, L"Motion of windows", nullptr, {{L"off", L"Off"}, {L"quick", L"Quick"}, {L"normal", L"Normal"}, {L"slow", L"Slow"}, {L"own", L"Own times"}}},
             }},
             {L"Window groups", ic::grid_view, {
                 {L"groupKey", CT::Key, L"Group two windows", ic::grid_view},
                 {L"groupLabels", CT::Chips, L"Apps of a group are shown as", nullptr, {{L"icons", L"Icons"}, {L"names", L"Names"}}},
                 {L"groupWheel", CT::Switch, L"Win + wheel turns the page of a group", ic::swap_horiz},
                 {L"groupNote", CT::Note, L"Several windows in one place. Rest the pointer on the notch to see them all: a click opens one, dragging takes it out, the cross ends the group. Win+Left and Win+Right turn the page.", nullptr},
-            }},
+            }, 0, true},
             {L"Transparent windows", ic::picture_in_picture, {
                 {L"transparentMode", CT::Switch, L"See through windows", ic::picture_in_picture},
                 {L"focusedOpacity", CT::Spin, L"Focused window (%)", ic::check_circle, {}, 30, 100, 5},
@@ -29635,21 +29665,29 @@ const std::vector<CPage>& Pages() {
                 {L"transparentBlur", CT::Switch, L"Blur what is behind them", ic::grid_view},
                 {L"opaqueApps", CT::Text, L"Apps that stay solid (vlc.exe, ...)", nullptr},
                 {L"glassNote", CT::Note, L"Videos and games stay solid.", nullptr},
-            }},
+            }, 0, true},
+            {L"Fullscreen and new windows", ic::fullscreen, {
+                {L"fullscreenMode", CT::Chips, L"Fullscreen (Win+F)", nullptr, {{L"autoHide", L"Covers the bar"}, {L"padded", L"Leaves the bar visible"}}},
+                {L"openAtPointer", CT::Switch, L"New windows open where the pointer is", ic::open_with},
+                {L"floatNonResizable", CT::Switch, L"Leave windows that can't be resized floating", ic::picture_in_picture},
+                {L"floatsOnTop", CT::Switch, L"Keep floating windows above tiled ones", ic::picture_in_picture},
+            }, kMore},
+            {L"Focus", ic::check_circle, {
+                {L"inactiveBorders", CT::Switch, L"Border around the others", ic::grid_view},
+                {L"dimInactive", CT::Spin, L"Darken windows without the focus (%)", ic::dark_mode, {}, 0, 30, 1},
+                {L"focusFollowsCursor", CT::Switch, L"Focus the window under the pointer", ic::open_with},
+                {L"cursorFollowsFocus", CT::Switch, L"Move the pointer to the focused window", ic::open_with},
+            }, kMore},
+            {L"While dragging", ic::open_with, {
+                {L"showDropHint", CT::Switch, L"Show where a dragged window will land", ic::grid_view},
+                {L"join:drop", CT::Spin, L"Its corners (px, 0 is square)", ic::tune, {}, 0, 80, 2},
+            }, kMore},
             {L"Games", ic::auto_awesome, {
                 {L"leaveGames", CT::Switch, L"Leave games alone", ic::check_circle},
                 {L"games:apps", CT::Custom, L"Which apps are games", ic::apps},
                 {L"gameNote", CT::Note, L"Games are found by themselves. They are never arranged or resized, and the bar stays hidden while one fills the screen.", nullptr},
-            }, 0, true},
-            {L"While dragging", ic::open_with, {
-                {L"showDropHint", CT::Switch, L"Show where a dragged window will land", ic::grid_view},
-                {L"squareDropHint", CT::Switch, L"Square corners", ic::dashboard},
-                {L"dropRadius", CT::Spin, L"Corner radius (px)", ic::tune, {}, 1, 80, 1},
-            }, 0, true},
-            {L"Animations", ic::timer, {
-                {L"smoothResize", CT::Switch, L"Smooth window motion", ic::auto_awesome},
-                {L"disableWindowAnimations", CT::Switch, L"No window animations", ic::auto_awesome},
-                {L"disableWorkspaceSlides", CT::Switch, L"No sliding between workspaces", ic::swap_horiz},
+            }, kMore, true},
+            {L"Own times", ic::timer, {
                 {L"layoutCurve", CT::Chips, L"Motion when rearranging", nullptr, {{L"material", L"Standard"}, {L"quick", L"Quick"}, {L"smooth", L"Smooth"}, {L"easeIn", L"Slow start"}, {L"easeOut", L"Slow end"}, {L"easeInOut", L"Slow start and end"}, {L"linear", L"Even"}, {L"spring", L"Springy"}}},
                 {L"closeMs", CT::Spin, L"Closing a window (ms)", ic::timer, {}, 20, 2000, 20},
                 {L"layoutMs", CT::Spin, L"Rearranging (ms)", ic::timer, {}, 20, 2000, 20},
@@ -29659,63 +29697,73 @@ const std::vector<CPage>& Pages() {
                 {L"liftMs", CT::Spin, L"Picking a window up (ms)", ic::timer, {}, 20, 2000, 20},
                 {L"slideMs", CT::Spin, L"Switching workspace (ms)", ic::timer, {}, 20, 2000, 20},
                 {L"fadeMs", CT::Spin, L"End of that switch (ms)", ic::timer, {}, 20, 2000, 10},
+            }, kMore, true},
+            {L"", nullptr, {
+                {L"innerGap", CT::Spin, L"Space between windows (px)", ic::open_with, {}, 0, 80, 2},
+                {L"outerGap", CT::Spin, L"Space at the screen edges (px)", ic::fullscreen, {}, 0, 80, 2},
+                {L"focusBorders", CT::Switch, L"Border around the focused window", ic::check_circle},
+                {L"borderStyle", CT::Chips, L"Border thickness", nullptr, {{L"thin", L"Thin"}, {L"thick", L"Thick"}}},
+                {L"borderWidth", CT::Spin, L"Thickness of the thick border (px)", ic::open_with, {}, 2, 16, 1},
+                {L"smoothResize", CT::Switch, L"Smooth window motion", ic::auto_awesome},
+                {L"disableWindowAnimations", CT::Switch, L"No window animations", ic::auto_awesome},
+                {L"disableWorkspaceSlides", CT::Switch, L"No sliding between workspaces", ic::swap_horiz},
+                {L"squareDropHint", CT::Switch, L"Square corners", ic::dashboard},
+                {L"dropRadius", CT::Spin, L"Corner radius (px)", ic::tune, {}, 1, 80, 1},
                 {L"frameHz", CT::Spin, L"Frame rate (0 = monitor)", ic::graphic_eq, {}, 0, 360, 10},
-            }, 0, true},
-        }, L"How windows are arranged, focused and animated."},
-        {L"Alt+Tab", ic::swap_horiz, {
-            {L"Look", ic::palette, {
-                {L"altTab", CT::Chips, L"Alt+Tab opens", ic::swap_horiz, {{L"native", L"Windows' own"}, {L"windows", L"Like Windows"}, {L"grid", L"Grid"}, {L"thumbnails", L"Thumbnails"}, {L"list", L"List"}, {L"icons", L"Icons"}, {L"panorama", L"Panorama"}}},
-                {L"altTabSize", CT::Spin, L"Size (%)", ic::open_with, {}, 60, 140, 5},
-                {L"altTabBackdrop", CT::Chips, L"Behind it", nullptr, {{L"none", L"Nothing"}, {L"dim", L"Darker"}, {L"blur", L"Blurred"}}},
-            }},
-            {L"Windows in it", ic::apps, {
-                {L"altTabWindows", CT::Chips, L"Show", nullptr, {{L"screen", L"Windows on the screens"}, {L"monitor", L"Only this monitor"}, {L"all", L"Every workspace"}}},
-                {L"altTabExclude", CT::Text, L"Apps to leave out (vlc.exe, ...)", nullptr},
-            }},
-            {L"Behavior", ic::tune, {
-                {L"altTabMonitor", CT::Chips, L"It opens on", nullptr, {{L"pointer", L"The monitor with the pointer"}, {L"active", L"The monitor in use"}}},
-                {L"altTabDelay", CT::Spin, L"Wait before it shows (ms)", ic::timer, {}, 0, 500, 20},
-                {L"altTabClose", CT::Switch, L"Close windows from it", ic::close},
-                {L"altTabNote", CT::Note, L"Tab goes on, Shift+Tab goes back. Arrow keys and the mouse wheel work too. Delete, the middle button or the X closes a window, Esc cancels. Ctrl+Alt+Tab keeps it open.", nullptr},
-            }},
-        }, L"How the window switcher looks and what it lists."},
+            }, kHidden},
+        }, L"How windows are arranged, framed and moved."},
         {L"Workspaces", ic::grid_view, {
-            {L"Search and the Windows key", ic::search, {
-                {L"replaceStart", CT::Switch, L"Replace the Windows Start menu", ic::keyboard},
-                {L"splitSearch", CT::Switch, L"Search and workspaces open", ic::search, {{L"0", L"Together, on one screen"}, {L"1", L"Separately"}}},
-                {L"winKeyOpens", CT::Chips, L"The Windows key opens", nullptr, {{L"search", L"Search"}, {L"workspaces", L"Workspaces"}}},
-                {L"overviewBlur", CT::Switch, L"Blur what is behind search and workspaces", ic::grid_view},
-                {L"fileSearch", CT::Switch, L"Find files too", ic::search},
-                {L"fileFolders", CT::Text, L"More folders to search (C:\\Work; ...)", nullptr},
-                {L"fileNote", CT::Note, L"Files are found by name in your own folder and on your other drives, without Windows' search service.", nullptr},
-            }},
             {L"", nullptr, {
                 {L"ws:editor", CT::Custom, L"Layout of each workspace and monitor", ic::grid_view},
             }},
             {L"Apps with their own workspace", ic::apps, {
                 {L"ws:apps", CT::Custom, L"Which workspace an app opens on", ic::apps},
                 {L"appWorkspaceFollow", CT::Switch, L"Go there when it opens", ic::swap_horiz},
+            }, 0, true},
+            {L"Search and the Windows key", ic::search, {
+                {L"replaceStart", CT::Switch, L"Replace the Windows Start menu", ic::keyboard},
+                {L"splitSearch", CT::Switch, L"Search and workspaces open", ic::search, {{L"0", L"Together, on one screen"}, {L"1", L"Separately"}}},
+                {L"winKeyOpens", CT::Chips, L"The Windows key opens", nullptr, {{L"search", L"Search"}, {L"workspaces", L"Workspaces"}}},
             }},
-        }, L"The search and workspace screens, and the layout of each workspace."},
-        {L"Notifications", ic::notifications, {
-            {L"Shown by", ic::notifications, {
-                {L"notifications", CT::Chips, L"Shown by", nullptr, {{L"pebble", L"Pebble"}, {L"windows", L"Windows"}}},
+            {L"Files in the search", ic::search, {
+                {L"fileSearch", CT::Switch, L"Find files too", ic::search},
+                {L"fileFolders", CT::Text, L"More folders to search (C:\\Work; ...)", nullptr},
+                {L"fileNote", CT::Note, L"Files are found by name in your own folder and on your other drives, without Windows' search service.", nullptr},
+            }, kMore},
+            {L"Behind them", ic::wallpaper, {
+                {L"overviewBlur", CT::Switch, L"Blur what is behind search and workspaces", ic::grid_view},
+            }, kMore},
+        }, L"Workspaces, the search and the Windows key."},
+        {L"Alerts and tools", ic::notifications, {
+            {L"Notifications", ic::notifications, {
+                {L"notifications", CT::Chips, L"Shown by", nullptr, {{L"pebble", L"Pebble"}, {L"windows", L"Windows' own"}}},
                 {L"notificationsNote", CT::Note, L"With Windows, Pebble shows no cards, reads no notifications and has no list of them. What follows below is for Pebble's own.", nullptr},
-            }},
-            {L"Pop-ups", ic::notifications_active, {
                 {L"notificationCorner", CT::Chips, L"Corner", nullptr, {{L"topRight",L"Top right"},{L"topLeft",L"Top left"},{L"bottomRight",L"Bottom right"},{L"bottomLeft",L"Bottom left"}}},
-                {L"notificationSize", CT::Spin, L"Size (%)", ic::open_with, {}, 50, 150, 5},
-                {L"remoteAvatars", CT::Switch, L"Download profile pictures from the internet", ic::notifications},
-                {L"lockKeys", CT::Switch, L"Show Caps, Num and Scroll Lock when they change", ic::keyboard},
-                {L"previewCard", CT::Preview, L"Show an example", ic::notifications_active},
             }},
+            {L"Night light", ic::nightlight, {
+                {L"opt:night", CT::Custom, L"Night light and its hours", ic::nightlight},
+            }, 0, true},
+            {L"Keep awake", ic::coffee, {
+                {L"opt:awake", CT::Custom, L"Keep the computer awake", ic::coffee},
+            }, 0, true},
             {L"Do not disturb", ic::do_not_disturb_on, {
                 {L"dndSilence", CT::Switch, L"Do not disturb also silences sounds", ic::do_not_disturb_on},
                 {L"quietApps", CT::Text, L"Apps it silences", nullptr},
                 {L"dndNote", CT::Note, L"Middle click on the notification button turns do not disturb on or off. It is the shell's own, not Windows': with the switch above off, Windows may still play notification sounds.", nullptr},
-            }},
-        }, L"Pop-ups and do not disturb."},
-        {L"Shortcuts", ic::keyboard, {
+            }, kMore},
+            {L"Cards", ic::notifications_active, {
+                {L"notificationSize", CT::Spin, L"Size (%)", ic::open_with, {}, 50, 150, 5},
+                {L"remoteAvatars", CT::Switch, L"Download profile pictures from the internet", ic::notifications},
+                {L"lockKeys", CT::Switch, L"Show Caps, Num and Scroll Lock when they change", ic::keyboard},
+                {L"previewCard", CT::Preview, L"Show an example", ic::notifications_active},
+            }, kMore},
+            {L"Night light and focus timer", ic::timer, {
+                {L"nightLightKelvin", CT::Spin, L"Warmth (K, lower is warmer)", ic::nightlight, {}, 1900, 6500, 100},
+                {L"pomodoroMinutes", CT::Spin, L"Focus time (minutes)", ic::timer, {}, 1, 180, 1},
+                {L"breakMinutes", CT::Spin, L"Break (minutes)", ic::coffee, {}, 1, 60, 1},
+            }, kMore},
+        }, L"Notifications, night light, keep awake and the focus timer."},
+        {L"Keys and mouse", ic::keyboard, {
             {L"Panels", ic::dashboard, {
                 {L"overviewShortcut", CT::Key, L"Workspaces", ic::grid_view},
                 {L"searchShortcut", CT::Key, L"Search", ic::search},
@@ -29731,9 +29779,16 @@ const std::vector<CPage>& Pages() {
                 {L"mouseMove", CT::Switch, L"Drag a window with the left button", ic::open_with},
                 {L"mouseResize", CT::Switch, L"Resize a window with the right button", ic::fullscreen},
                 {L"wheelWorkspaces", CT::Switch, L"Change the workspace with the wheel", ic::grid_view},
-                {L"moveKey", CT::Key, L"Hold to move a window", ic::open_with},
-                {L"resizeKey", CT::Key, L"Hold to resize a window", ic::fullscreen},
-                {L"dragNote", CT::Note, L"Hold the keys and move the pointer, no mouse button is needed. While a program running as administrator is in front, Windows passes no keys to the shell.", nullptr},
+            }, 0, true},
+            {L"Touchpad", ic::open_with, {
+                {L"gestures", CT::Switch, L"Touchpad gestures", ic::open_with},
+                {L"gestureReverse", CT::Switch, L"Reverse left and right", ic::swap_horiz},
+                {L"gestureWindows", CT::Switch, L"Turn off Windows' own swipes for these fingers", ic::desktop_windows},
+                {L"gesture:state", CT::Custom, L"Windows' touchpad settings", ic::settings},
+            }, 0, true},
+            {L"Alt+Tab", ic::swap_horiz, {
+                {L"altTab", CT::Chips, L"Alt+Tab opens", ic::swap_horiz, {{L"native", L"Windows' own"}, {L"windows", L"Like Windows"}, {L"grid", L"Grid"}, {L"thumbnails", L"Thumbnails"}, {L"list", L"List"}, {L"icons", L"Icons"}, {L"panorama", L"Panorama"}}},
+                {L"altTabNote", CT::Note, L"Tab goes on, Shift+Tab goes back. Arrow keys and the mouse wheel work too. Delete, the middle button or the X closes a window, Esc cancels. Ctrl+Alt+Tab keeps it open.", nullptr},
             }, 0, true},
             {L"Close, fullscreen, minimize", ic::picture_in_picture, {
                 {L"keys:windows", CT::Keys, L"Close, fullscreen and other window shortcuts", nullptr},
@@ -29762,69 +29817,59 @@ const std::vector<CPage>& Pages() {
             {L"Tiling", ic::tune, {
                 {L"keys:tiling", CT::Keys, L"Tiling shortcuts", nullptr},
             }, 0, true},
-        }, L"Click a field and press the keys."},
-        {L"Touchpad", ic::open_with, {
-            {L"", nullptr, {
-                {L"gestures", CT::Switch, L"Touchpad gestures", ic::open_with},
-                {L"gestureReverse", CT::Switch, L"Reverse left and right", ic::swap_horiz},
-                {L"gestureWindows", CT::Switch, L"Turn off Windows' own swipes for these fingers", ic::desktop_windows},
-                {L"gesture:state", CT::Custom, L"Windows' touchpad settings", ic::settings},
-            }},
             {L"Three fingers", ic::open_with, {
                 {L"gesture3side", CT::Chips, L"Left and right", nullptr, {{L"none", L"Off"}, {L"workspaces", L"Change the workspace"}}},
                 {L"gesture3up", CT::Chips, L"Up from below", nullptr, {{L"none", L"Off"}, {L"workspaces", L"Workspaces panel"}, {L"notifications", L"Notification panel"}}},
                 {L"gesture3down", CT::Chips, L"Down from above", nullptr, {{L"none", L"Off"}, {L"workspaces", L"Workspaces panel"}, {L"notifications", L"Notification panel"}}},
-            }},
+            }, kMore},
             {L"Four fingers", ic::open_with, {
                 {L"gesture4side", CT::Chips, L"Left and right", nullptr, {{L"none", L"Off"}, {L"workspaces", L"Change the workspace"}}},
                 {L"gesture4up", CT::Chips, L"Up from below", nullptr, {{L"none", L"Off"}, {L"workspaces", L"Workspaces panel"}, {L"notifications", L"Notification panel"}}},
                 {L"gesture4down", CT::Chips, L"Down from above", nullptr, {{L"none", L"Off"}, {L"workspaces", L"Workspaces panel"}, {L"notifications", L"Notification panel"}}},
-            }},
-        }, L"Swipes with three and four fingers."},
+            }, kMore},
+            {L"Alt+Tab in detail", ic::swap_horiz, {
+                {L"altTabSize", CT::Spin, L"Size (%)", ic::open_with, {}, 60, 140, 5},
+                {L"altTabBackdrop", CT::Chips, L"Behind it", nullptr, {{L"none", L"Nothing"}, {L"dim", L"Darker"}, {L"blur", L"Blurred"}}},
+                {L"altTabWindows", CT::Chips, L"Show", nullptr, {{L"screen", L"Windows on the screens"}, {L"monitor", L"Only this monitor"}, {L"all", L"Every workspace"}}},
+                {L"altTabExclude", CT::Text, L"Apps to leave out (vlc.exe, ...)", nullptr},
+                {L"altTabMonitor", CT::Chips, L"It opens on", nullptr, {{L"pointer", L"The monitor with the pointer"}, {L"active", L"The monitor in use"}}},
+                {L"altTabDelay", CT::Spin, L"Wait before it shows (ms)", ic::timer, {}, 0, 500, 20},
+                {L"altTabClose", CT::Switch, L"Close windows from it", ic::close},
+            }, kMore},
+            {L"Keys that hold a window", ic::keyboard, {
+                {L"moveKey", CT::Key, L"Hold to move a window", ic::open_with},
+                {L"resizeKey", CT::Key, L"Hold to resize a window", ic::fullscreen},
+                {L"dragNote", CT::Note, L"Hold the keys and move the pointer, no mouse button is needed. While a program running as administrator is in front, Windows passes no keys to the shell.", nullptr},
+            }, kMore},
+        }, L"Shortcuts, mouse, touchpad and Alt+Tab. Click a field and press the keys."},
         {L"System apps", ic::apps, {
             {L"", nullptr, {
-                {L"explorer:sample", CT::Custom, L"", ic::apps},
+                {L"explorerEnabled",CT::Switch,L"Theme File Explorer",ic::palette},
+                {L"classicMenu",CT::Switch,L"Classic right-click menu, themed",ic::checklist},
+                {L"terminalTheme",CT::Switch,L"Theme Terminal, PowerShell and cmd",ic::palette},
+                {L"terminalNote",CT::Note,L"New windows open without tabs and title bar, with a small close button and a command line in the theme's color. Their settings and PowerShell's start file are changed for this and put back when it is turned off. Turn it off before you remove the mod.",nullptr},
+                {L"runPanel", CT::Switch, L"Replace Windows' Run window (Win+R)", ic::keyboard},
+                {L"emojiPanel", CT::Switch, L"Replace Windows' emoji panel (Win+.)", ic::auto_awesome},
             }},
             {L"File Explorer", ic::apps, {
-                {L"explorerEnabled",CT::Switch,L"Theme File Explorer",ic::palette},
                 {L"folderIcons",CT::Switch,L"Folder icons in the theme color",ic::widgets},
-                {L"classicMenu",CT::Switch,L"Classic right-click menu, themed",ic::checklist},
                 {L"explorerMotion",CT::Switch,L"Animate the header",ic::auto_awesome},
-            }},
-            {L"Windows and menus", ic::desktop_windows, {
+                {L"menuMotion",CT::Switch,L"Animate right-click menus",ic::auto_awesome},
+            }, kMore},
+            {L"Windows of the system", ic::desktop_windows, {
                 {L"taskManager",CT::Switch,L"Theme Task Manager",ic::palette},
                 {L"settingsApp", CT::Switch, L"Theme the Settings app", ic::palette},
                 {L"copyWindow",CT::Switch,L"Theme the copy and move window",ic::checklist},
                 {L"explorerDialogs",CT::Switch,L"Theme questions and warnings",ic::warning},
-                {L"menuMotion",CT::Switch,L"Animate right-click menus",ic::auto_awesome},
-            }},
-            {L"Run window and emoji panel", ic::keyboard, {
-                {L"runPanel", CT::Switch, L"Replace Windows' Run window (Win+R)", ic::keyboard},
                 {L"runPosition", CT::Chips, L"Where it opens", nullptr, {{L"top",L"Top"},{L"center",L"Center"},{L"bottom",L"Bottom"},{L"topLeft",L"Top left"},{L"topRight",L"Top right"},{L"bottomLeft",L"Bottom left"},{L"bottomRight",L"Bottom right"}}},
-                {L"emojiPanel", CT::Switch, L"Replace Windows' emoji panel (Win+.)", ic::auto_awesome},
-            }},
-            {L"Windows Terminal", ic::terminal, {
-                {L"terminalTheme",CT::Switch,L"Theme Terminal, PowerShell and cmd",ic::palette},
-                {L"terminalNote",CT::Note,L"New windows open without tabs and title bar, with a small close button and a command line in the theme's color. Their settings and PowerShell's start file are changed for this and put back when it is turned off. Turn it off before you remove the mod.",nullptr},
-            }},
+            }, kMore},
             {L"Older windows", ic::desktop_windows, {
                 {L"oldMenus", CT::Switch, L"Right-click menus of programs", ic::checklist},
                 {L"oldDialogs", CT::Switch, L"Message boxes and small windows", ic::warning},
                 {L"oldFiles", CT::Switch, L"Open and Save windows", ic::apps},
                 {L"oldTools", CT::Switch, L"Control Panel, Registry Editor, Notepad, ...", ic::widgets},
-            }},
+            }, kMore},
         }, L"Windows' own apps in the shell's colors."},
-        {L"Tools", ic::timer, {
-            {L"Night light", ic::nightlight, {
-                {L"nightLightKelvin", CT::Spin, L"Warmth (K, lower is warmer)", ic::nightlight, {}, 1900, 6500, 100},
-                {L"opt:night", CT::Custom, L"Night light and its hours", ic::nightlight},
-            }},
-            {L"Keep awake and focus timer", ic::coffee, {
-                {L"opt:awake", CT::Custom, L"Keep the computer awake", ic::coffee},
-                {L"pomodoroMinutes", CT::Spin, L"Focus time (minutes)", ic::timer, {}, 1, 180, 1},
-                {L"breakMinutes", CT::Spin, L"Break (minutes)", ic::coffee, {}, 1, 60, 1},
-            }},
-        }, L"Night light, keep awake and the focus timer."},
         {L"About", ic::info, {
             {L"", nullptr, {
                 {L"about", CT::Custom, L"About Pebble Shell, open in Windhawk", ic::info},
@@ -29844,8 +29889,10 @@ const CItem* FindItem(std::wstring_view key){
 std::wstring TileValue(const std::wstring& k);
 
 // Current values come from the loaded config (reading Windhawk on every frame is too slow).
+std::wstring Joined(std::wstring_view key);
 std::wstring CurrentValue(const wchar_t* key) {
     std::wstring k = key;
+    if (k.starts_with(L"join:")) return Joined(k);
     auto b = [](bool v) { return std::wstring(v ? L"1" : L"0"); };
     auto i = [](int v) { return std::to_wstring(v); };
     if (k == L"palette") return C.palette;
@@ -30002,7 +30049,54 @@ void ApplyConfigChange() {
 bool KeysTaken(const std::wstring& combo);
 // Windhawk keeps numbers and texts apart.
 bool StoredAsNumber(const CItem& it) { return (it.type == CT::Switch || it.type == CT::Spin) && std::wstring_view(it.key) != L"dimInactive"; }
+// Several settings chosen as one. Their own values stay what they are, so profiles, Windhawk and earlier versions know them.
+struct Motion { const wchar_t* key; int usual; };
+constexpr Motion kMotions[] = {{L"closeMs", 160}, {L"layoutMs", 240}, {L"swapMs", 240}, {L"fullMs", 260}, {L"floatingMs", 230}, {L"liftMs", 180}, {L"slideMs", 260}, {L"fadeMs", 90}};
+int MotionAt(const Motion& m, std::wstring_view pace) { return pace == L"quick" ? m.usual * 6 / 100 * 10 : pace == L"slow" ? m.usual * 16 / 100 * 10 : m.usual; }
+bool IsJoined(std::wstring_view key) { return key.starts_with(L"join:"); }
+std::wstring Joined(std::wstring_view key) {
+    auto on = [](const wchar_t* k) { return TileValue(k) == L"1"; };
+    if (key == L"join:gap") return TileValue(L"innerGap");
+    if (key == L"join:border") return !on(L"focusBorders") ? L"none" : TileValue(L"borderStyle") == L"thick" ? TileValue(L"borderWidth") : L"thin";
+    if (key == L"join:drop") return on(L"squareDropHint") ? L"0" : TileValue(L"dropRadius");
+    if (key == L"join:motion") {
+        if (on(L"disableWindowAnimations") && on(L"disableWorkspaceSlides")) return L"off";
+        if (on(L"disableWindowAnimations") || on(L"disableWorkspaceSlides") || !on(L"smoothResize")) return L"own";
+        for (auto pace : {L"normal", L"quick", L"slow"})
+            if (std::all_of(std::begin(kMotions), std::end(kMotions), [&](auto& m) { return _wtoi(TileValue(m.key).c_str()) == MotionAt(m, pace); })) return pace;
+        return L"own";
+    }
+    return L"";
+}
+void ShowOwnTimes();
+void ChangeJoined(std::wstring_view key, const std::wstring& v) {
+    auto put = [](const wchar_t* k, const std::wstring& value) { SetOverride(k, value, k != std::wstring_view(L"borderStyle")); };
+    if (key == L"join:gap") { put(L"innerGap", v); put(L"outerGap", v); }
+    if (key == L"join:border") {
+        put(L"focusBorders", v == L"none" ? L"0" : L"1");
+        if (v != L"none") put(L"borderStyle", v == L"thin" ? L"thin" : L"thick");
+        if (_wtoi(v.c_str()) > 0) put(L"borderWidth", v);
+    }
+    if (key == L"join:drop") {
+        put(L"squareDropHint", v == L"0" ? L"1" : L"0");
+        if (v != L"0") put(L"dropRadius", v);
+    }
+    if (key == L"join:motion") {
+        if (v == L"own") {  // nothing changes, the single times are shown
+            ShowOwnTimes();
+            return;
+        }
+        put(L"disableWindowAnimations", v == L"off" ? L"1" : L"0");
+        put(L"disableWorkspaceSlides", v == L"off" ? L"1" : L"0");
+        if (v != L"off") {
+            put(L"smoothResize", L"1");
+            for (auto& m : kMotions) put(m.key, std::to_wstring(MotionAt(m, v)));
+        }
+    }
+    ApplyConfigChange();
+}
 void Change(const CItem& it, const std::wstring& v) {
+    if (IsJoined(it.key)) return ChangeJoined(it.key, v);
     // The dock and Windows' taskbar cannot be used together, and the dock and the bar cannot share an edge.
     const std::wstring_view what = it.key;
     if (what == L"dock" && v == L"1" && !C.hideTaskbar) { ShowMessage(L"Windows' taskbar and the dock cannot be used at the same time"); return; }
@@ -30017,6 +30111,7 @@ void Change(const CItem& it, const std::wstring& v) {
     }
     if (what == L"dockEdge" && v == C.edge) return;
     SetOverride(it.key, v, StoredAsNumber(it));
+    if (what == L"frameRate") SetOverride(L"frameHz", v, true);  // of the shell and of the windows: one number
     // Two screens need two ways in. Win+Tab for the workspaces, unless there is a shortcut already.
     if (std::wstring_view(it.key) == L"splitSearch" && v == L"1" && !ParseCombo(C.overviewKey).vk && !KeysTaken(L"Win+Tab"))
         SetOverride(L"overviewShortcut", L"Win+Tab", false);
@@ -30086,6 +30181,11 @@ struct SettingsState {
     float limit = 0;                   // how far it can be scrolled, from the last picture
     float grip = -1;                   // where the scroll bar's thumb is held, from its upper end; -1: it is not
 } SS;
+void ShowOwnTimes() {
+    SS.more = true;
+    SS.expanded = SS.jump = L"Own times";
+    g_frameWanted = true;
+}
 
 void OpenSettings() {
     if (!g_settings) g_settings = CreateSurface(Kind::Settings, 0, false, true);
@@ -31028,10 +31128,10 @@ const PartInfo& PartOf(int id) {
     static const PartInfo parts[]={
         {L"Open apps",ic::apps,L"showLeftSection",L"hoverTasks",0},{L"AI usage",ic::auto_awesome,L"showAiUsage",L"hoverAi",1},
         {L"Resources",ic::memory,L"showResources",L"hoverResources",1},{L"Music",ic::music_note,L"showMedia",L"hoverMedia",1},
-        {L"Workspaces",ic::grid_view,nullptr,nullptr,1},{L"Clock & timer",ic::schedule,nullptr,L"hoverClock",1},
+        {L"Workspaces",ic::grid_view,nullptr,nullptr,1},{L"Clock",ic::schedule,nullptr,L"hoverClock",1},
         {L"Quick buttons",ic::widgets,nullptr,nullptr,1},{L"Battery",ic::bolt,L"showBattery",L"hoverBattery",1},
         {L"Tray",ic::chevron_left,nullptr,nullptr,2},{L"Status icons",ic::notifications,nullptr,nullptr,2},
-        {L"Pinned apps",ic::keep,nullptr,nullptr,0},{L"Weather",ic::light_mode,L"showWeather",L"hoverWeather",1}};
+        {L"Pins",ic::keep,nullptr,nullptr,0},{L"Weather",ic::light_mode,L"showWeather",L"hoverWeather",1}};
     return parts[id];
 }
 unsigned ShownTools(bool simple);
@@ -31100,11 +31200,10 @@ bool HasPartSettings(int part) {
     const auto* sec=PartSettings(part);
     return sec && std::any_of(sec->items.begin(),sec->items.end(),ItemUseful);
 }
-float DrawPartSettings(int part,const wchar_t* name,const wchar_t* icon,float x,float y,float w,D2D1_RECT_F panel,float from) {
+float DrawPartSettings(int part,const wchar_t* name,const wchar_t* icon,float x,float y,float w,D2D1_RECT_F panel,float room) {  // room: kept free at the end
     static std::map<int,float> kept;  // how high each was in the last picture: the card behind it is drawn first
     const float high=kept.contains(part)?kept[part]:120;
     if (SS.jump==kPartJump) { SS.scroll=std::max(0.f,SS.scroll+y-panel.top-120); SS.jump.clear(); g_frameWanted=true; }
-    (void)from;
     Fill(R(x,y,w,high),16,T.layer0);
     Stroke(R(x,y,w,high),16,T.primary.alpha(.55f));
     Icon(icon,x+24,y+24,19,T.primary);
@@ -31114,7 +31213,7 @@ float DrawPartSettings(int part,const wchar_t* name,const wchar_t* icon,float x,
     Icon(ic::close,x+w-26,y+24,17,T.subtext);
     float at=y+52;
     for (auto& it:PartSettings(part)->items) if (ItemUseful(it)) at+=DrawItem(it,x+16,at,w-32,panel);
-    at+=6;
+    at+=6+room;
     if (std::abs(at-y-high)>.5f) { kept[part]=at-y; g_frameWanted=true; }
     return at-y+16;
 }
@@ -31170,18 +31269,20 @@ float DrawBarEditor(float x,float y,float w,D2D1_RECT_F panel) {
     auto symbol=[&](int id) { return id>=kTool?kQuick[id-kTool].icon:id==BTasks && !AppsOnBar()?ic::search:PartOf(id).icon; };
     struct Place { int id; D2D1_RECT_F r; };
     std::vector<Place> places;
-    const float cw=(w-24)/3,step=42;
+    const float cw=(w-24)/3,step=38;
     size_t most=2;
     for (auto& z:now.zone) most=std::max(most,z.size());
-    const float top=y+34,height=(most+1)*step+12;
-    auto cell=[&](int z,int i){return R(x+z*(cw+12)+6,top+6+i*step,cw-12,37);};
+    // As high as the fullest one, with a little more to drop something at its end.
+    const float top=y+34,height=most*step+(layoutDrag>=0 && layoutDrag<kTool?step:0)+18;
+    auto cell=[&](int z,int i){return R(x+z*(cw+12)+6,top+6+i*step,cw-12,34);};
     // chips one after another, on as many lines as they need
-    auto flow=[&](const std::vector<int>& ids,float fy) {
-        float fx=x+8,line=fy+7;
+    auto flow=[&](const std::vector<int>& ids,float fy,float in_=0) {  // in_: further in, on a card
+        const float from=x+8+in_,to=x+w-8-in_;
+        float fx=from,line=fy+6;
         for (int id:ids) {
-            const float iw=std::min(w-16,TextW(label(id),13,500)+48);
-            if (fx>x+8 && fx+iw>x+w-8) { fx=x+8; line+=step; }
-            places.push_back({id,R(fx,line,iw,36)});
+            const float iw=std::min(to-from,TextW(label(id),13,500)+48);
+            if (fx>from && fx+iw>to) { fx=from; line+=step; }
+            places.push_back({id,R(fx,line,iw,34)});
             fx+=iw+6;
         }
         return line+step+2-fy;
@@ -31189,21 +31290,48 @@ float DrawBarEditor(float x,float y,float w,D2D1_RECT_F panel) {
     for (int z=0;z<3;++z) for (int i=0;i<(int)now.zone[z].size();++i) places.push_back({now.zone[z][i],cell(z,i)});
     // The settings of one part, right below the columns. They are drawn first: what follows has to know how high they are.
     if (SS.part>=0 && (!HasPartSettings(SS.part) || std::find(pool.begin(),pool.end(),SS.part)!=pool.end())) SS.part=-1;
-    float opened=0;
-    if (SS.part>=0 && layoutDrag<0) opened=DrawPartSettings(SS.part,label(SS.part),symbol(SS.part),x,top+height+10,w,panel,y0);
+    // The quick buttons stand there with theirs.
+    float opened=0,onY=0,onH=0,offY=0,offH=0;
+    const bool parts=layoutDrag>=0 && layoutDrag<kTool;  // a part is on its way: the card makes room for where it may go
+    const bool buttons=SS.part==BTools && !parts;
+    if (SS.part>=0 && !parts) {
+        auto lines=[&](const std::vector<int>& ids) {  // how high flow makes them
+            float fx=x+24,high=step+9;
+            for (int id:ids) {
+                const float iw=std::min(w-48,TextW(label(id),13,500)+48);
+                if (fx>x+24 && fx+iw>x+w-24) { fx=x+24; high+=step; }
+                fx+=iw+6;
+            }
+            return high;
+        };
+        onH=lines(toolsOn);
+        offH=lines(toolsOff);
+        const float room=buttons?onH+offH+86:0;
+        opened=DrawPartSettings(SS.part,label(SS.part),symbol(SS.part),x,top+height+10,w,panel,room);
+        if (buttons) {
+            onY=top+height+opened-room+26;
+            offY=onY+onH+34;
+            flow(toolsOn,onY,16);
+            flow(toolsOff,offY,16);
+        }
+    }
     const float poolY=top+height+opened+34,poolH=flow(pool,poolY);
-    const float onY=poolY+poolH+72,onH=flow(toolsOn,onY);
-    const float offY=onY+onH+34,offH=flow(toolsOff,offY);
-    const D2D1_RECT_F boxes[]={R(x,top,cw,height),R(x+cw+12,top,cw,height),R(x+2*(cw+12),top,cw,height),R(x,poolY,w,poolH),R(x,onY,w,onH),R(x,offY,w,offH)};
+    const D2D1_RECT_F boxes[]={R(x,top,cw,height),R(x+cw+12,top,cw,height),R(x+2*(cw+12),top,cw,height),R(x,poolY,w,poolH),
+        buttons?R(x+16,onY,w-32,onH):R(-9999,-9999,1,1),buttons?R(x+16,offY,w-32,offH):R(-9999,-9999,1,1)};
     // the small buttons at the end of a part on the bar
     auto knobs=[&](int id,const D2D1_RECT_F& r) {
         std::vector<std::pair<int,D2D1_RECT_F>> k;  // 1 preview, 2 settings
         if (id>=kTool || std::find(pool.begin(),pool.end(),id)!=pool.end()) return k;
         float at=r.right-32;
-        if (HasPartSettings(id)) { k.push_back({2,R(at,r.top+4,28,28)}); at-=29; }
-        if (PartOf(id).hover && (id!=BTasks || AppsOnBar())) { k.push_back({1,R(at,r.top+4,28,28)}); at-=29; }
+        if (HasPartSettings(id)) { k.push_back({2,R(at,(r.top+r.bottom)/2-14,28,28)}); at-=29; }
+        if (PartOf(id).hover && (id!=BTasks || AppsOnBar())) { k.push_back({1,R(at,(r.top+r.bottom)/2-14,28,28)}); at-=29; }
         return k;
     };
+    float nameSize=13;  // the same for all parts: the longest name has to fit
+    for (int z=0;z<3;++z) for (int id:now.zone[z]) {
+        const float has=cw-12-35-(HasPartSettings(id)?32:6),needs=TextW(label(id),13,500)+1;
+        nameSize=std::max(11.f,std::min(nameSize,std::floor(26*has/needs)/2));
+    }
     auto row=[&](const D2D1_RECT_F& r,int id,bool raised) {
         const Col fg=raised?T.onPrimaryContainer:T.onLayer1;
         const bool pill=id>=kTool || std::find(pool.begin(),pool.end(),id)!=pool.end();
@@ -31212,10 +31340,17 @@ float DrawBarEditor(float x,float y,float w,D2D1_RECT_F panel) {
         if (raised) Stroke(r,round,T.primary);
         const float mid=(r.top+r.bottom)/2;
         auto k=knobs(id,r);
+        const bool here=!raised && Hover(r);
+        // The eye is only there under the pointer, or closed when the preview is off. The gear always is.
+        const bool blind=!pill && PartOf(id).hover && CurrentValue(PartOf(id).hover)!=L"1";
         Icon(symbol(id),r.left+19,mid,17,raised?fg:T.primary);
-        Text(label(id),R(r.left+35,r.top,(k.empty()?r.right-6:k.back().second.left)-r.left-35,r.bottom-r.top),13,fg,500);
+        float end=r.right-6;
+        for (auto& [kind,at]:k) if (kind==2 || blind) end=std::min(end,at.left);
+        Text(label(id),R(r.left+35,r.top,end-r.left-35,r.bottom-r.top),pill?13:nameSize,fg,500);
         for (auto& [kind,at]:k) {
+            if (kind==1 && !here && !blind) continue;
             const bool over=!raised && Hover(at);
+            if (kind==1 && here && !blind) Fill(R(at.left-6,r.top+3,34,r.bottom-r.top-6),8,T.layer3);  // over the end of a long name
             if (over) Fill(at,14,T.onLayer1.alpha(.1f));
             const float mx=(at.left+at.right)/2;
             if (kind==2) {
@@ -31269,9 +31404,8 @@ float DrawBarEditor(float x,float y,float w,D2D1_RECT_F panel) {
     }
     // boxes
     const wchar_t* names[]={columns[0],columns[1],columns[2],L"Not on the bar",L"On the bar",L"Not on the bar"};
-    Text(L"Quick buttons",R(x+2,onY-66,w,28),17,T.onLayer1,600);
-    Text(L"Click a button or drag it.",R(x+2,onY-66,w-6,28),13,T.subtext,450,2);
-    for (int b=0;b<6;++b) {
+    if (buttons) Text(L"Click a button or drag it.",R(x+20,onY-31,w-44,26),13,T.subtext,450,2);
+    for (int b=0;b<(buttons?6:4);++b) {
         Fill(boxes[b],14,T.layer0);
         Stroke(boxes[b],14,b==dst?T.primary:T.outlineVariant);
         Text(names[b],R(boxes[b].left+4,boxes[b].top-31,boxes[b].right-boxes[b].left-8,26),14,b==dst?T.primary:T.onLayer1,600);
@@ -31291,14 +31425,14 @@ float DrawBarEditor(float x,float y,float w,D2D1_RECT_F panel) {
             auto r=cell(z,k++);
             if (id==layoutDrag) { draw(id,r); continue; }
             const float yy=Animate(Key("order-y",id,editBar),r.top-top,150,kEmphDecel);
-            draw(id,R(r.left,top+yy,cw-12,37));
+            draw(id,R(r.left,top+yy,cw-12,34));
         }
         if (!k) Text(L"Drop here",R(boxes[z].left,top+12,cw,32),13,T.subtext,500,1);
     }
     for (auto& p:places) if (p.id>=kTool || std::find(pool.begin(),pool.end(),p.id)!=pool.end()) draw(p.id,p.r);
     if (pool.empty()) Text(L"Drop here",boxes[3],13,T.subtext,500,1);
-    if (toolsOn.empty()) Text(L"Drop here",boxes[4],13,T.subtext,500,1);
-    if (toolsOff.empty()) Text(L"Drop here",boxes[5],13,T.subtext,500,1);
+    if (buttons && toolsOn.empty()) Text(L"Drop here",boxes[4],13,T.subtext,500,1);
+    if (buttons && toolsOff.empty()) Text(L"Drop here",boxes[5],13,T.subtext,500,1);
     if (layoutDrag>=0) {
         g_cur->hand=true;
         const int id=layoutDrag;
@@ -31315,13 +31449,13 @@ float DrawBarEditor(float x,float y,float w,D2D1_RECT_F panel) {
             if (my<panel.top+24) SS.scroll-=5;
             if (my>panel.bottom-24) SS.scroll+=5;
             const float gw=tool || off?TextW(label(id),13,500)+48:cw-12;
-            auto ghost=R(mx-gw/2,my-18,gw,37);
+            auto ghost=R(mx-gw/2,my-17,gw,34);
             Fill(R(ghost.left,ghost.top+4,gw,37),10,T.shadow.alpha(.22f));
             row(ghost,id,true);
         }
         g_frameWanted=true;
     }
-    return offY+offH+14-y0;
+    return poolY+poolH+14-y0;
 }
 // Tiles of the same size to choose from. draw(i, tile, color) shows what is on one. Returns the one that was taken, or -1.
 struct TileGrid {
@@ -32319,7 +32453,7 @@ bool Allowed(const CItem& item,const std::wstring& v){
 std::map<std::wstring,CItem> ProfileFields(){
     std::map<std::wstring,CItem> fields;
     for(auto& page:Pages())for(auto& section:page.sections)for(auto& it:section.items)
-        if(it.type!=CT::Preview && it.type!=CT::Note && it.type!=CT::Keys && it.type!=CT::Custom)fields.emplace(it.key,it);
+        if(!IsJoined(it.key) && it.type!=CT::Preview && it.type!=CT::Note && it.type!=CT::Keys && it.type!=CT::Custom)fields.emplace(it.key,it);
     fields.emplace(L"floatingTaskbar",CItem{L"floatingTaskbar",CT::Switch,L"",nullptr});  // chosen with the button of showLeftSection
     for(auto k:{L"gameApps",L"gameNever"})fields.emplace(k,CItem{k,CT::Text,L"",nullptr});  // chosen in the list of apps
     for(auto k:{L"moveMods",L"resizeMods",L"wheelMods"})fields.emplace(k,CItem{k,CT::Text,L"",nullptr});  // below the switches they belong to
@@ -32956,7 +33090,7 @@ void OpenShortcutSettings() {
     CloseOverview();
     auto pages = Pages();
     for (int i = 0; i < (int)pages.size(); i++)
-        if (std::wstring_view(pages[i].name) == L"Shortcuts") SS.page = i;
+        if (std::wstring_view(pages[i].name) == L"Keys and mouse") SS.page = i;
     SS.scroll = 0;
     SS.more = false;
     SS.part = -1;
@@ -33307,6 +33441,10 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"menuMotion", L"sağ tık menü animasyon context menu animation"},
         {L"gestures", L"touchpad trackpad parmak hareket kaydırma swipe laptop dokunmatik"},
         {L"games:apps", L"oyun game exe uygulama riot league"},
+        {L"join:border", L"kenarlık çerçeve kalın ince kalınlık border thickness thick thin frame"},
+        {L"join:gap", L"boşluk aralık iç dış kenar gap inner outer space"},
+        {L"join:motion", L"animasyon hareket yavaş hızlı süre kapalı pürüzsüz animation motion slide speed smooth ms"},
+        {L"join:drop", L"sürükle bırak önizleme köşe yuvarlak düz drop preview corner radius square"},
         {L"borderStyle", L"kenarlık çerçeve kalın ince border thick"},
         {L"borderWidth", L"kenarlık çerçeve kalınlık border"},
         {L"smoothResize", L"pürüzsüz akıcı boyutlandırma animasyon smooth resize"},
@@ -33338,7 +33476,7 @@ bool ItemUseful(const CItem& it) {
     if (k == L"revealParts") return C.autoHide && PillBar();
     if (k == L"pushWindows") return C.autoHide;
     if (k == L"winKeyOpens" || k == L"searchShortcut") return C.splitSearch;
-    if (k == L"classicMenu" || k == L"folderIcons" || k == L"explorerMotion" || k == L"explorer:sample") return C.explorerEnabled;
+    if (k == L"classicMenu" || k == L"folderIcons" || k == L"explorerMotion") return C.explorerEnabled;
 #ifdef WP_STANDALONE
     if (k == L"transparentMode" || k == L"terminalTheme" || k == L"terminalNote") return false;  // only the mod has them
 #endif
@@ -34352,6 +34490,33 @@ float DrawItem(const CItem& it, float cx, float y, float cw, D2D1_RECT_F panel) 
         if (pressed) Change(kind, apps ? L"0" : L"1");
         return h;
     }
+    if (key == L"join:gap") {  // one number for both, unless they differ or are taken apart
+        static bool apart = false;
+        const bool differ = TileValue(L"innerGap") != TileValue(L"outerGap");
+        const bool two = apart || differ;
+        static const CItem inner{L"innerGap", CT::Spin, L"Space between windows (px)", ic::open_with, {}, 0, 80, 2}, outer{L"outerGap", CT::Spin, L"Space at the screen edges (px)", ic::fullscreen, {}, 0, 80, 2};
+        float h = two ? DrawSpinRow(inner, cx, y, cw) : DrawSpinRow(it, cx, y, cw);
+        if (two) h += DrawSpinRow(outer, cx, y + h, cw);
+        const std::wstring word = Tr(two ? L"One number for both" : L"Set them apart");
+        const auto r = R(cx + 34, y + h, TextW(word, 13, 550) + 24, 28);
+        if (Button(r, 14, Col{0, 0, 0, 0}, T.primary)) {
+            apart = !two;
+            if (two && differ) ChangeJoined(L"join:gap", TileValue(L"innerGap"));
+            g_frameWanted = true;
+        }
+        Text(word, r, 13, T.primary, 550, 1);
+        return h + 38;
+    }
+    if (key == L"frameRate" || key == L"join:border") {  // a number that is not in the list is one of the choices too
+        static std::map<std::wstring, std::wstring> kept;
+        CItem all = it;
+        const std::wstring now = CurrentValue(it.key);
+        if (std::none_of(all.opts.begin(), all.opts.end(), [&](auto& o) { return now == o.value; })) {
+            const wchar_t* own = kept.try_emplace(now, now).first->second.c_str();
+            all.opts.push_back({own, own});
+        }
+        return DrawChipsRow(all, cx, y, cw);
+    }
     if (key == L"weather:place") return DrawWeatherPlace(cx, y, cw);
     if (key == L"barEdge") return PositionCards(cx, y, cw, it);
     if (key == L"dockIcon") {  // as they look in the dock, with the icon pack of now
@@ -34393,11 +34558,11 @@ float DrawItem(const CItem& it, float cx, float y, float cw, D2D1_RECT_F panel) 
     if (key == L"bar:pins" || key == L"dock:pins") return DrawPinnedApps(cx, y, cw);
     if (key == L"backup") return ProfileEditor(cx, y, cw);
     if (key == L"about") return AboutPage(cx, y, cw);
-    if (key == L"explorer:sample") { ExplorerSample(cx, y, cw, FolderChoice(g_wearing, C.folderIcons)); return 158; }
     if (int kind = key == L"opt:night" ? OptNight : key == L"opt:theme" ? OptTheme : key == L"opt:awake" ? OptAwake : 0) {
-        float h = OptionHeight(kind);
+        const bool head = kind != OptTheme;
+        const float h = OptionHeight(kind) - (head ? 0 : kOptHead);
         Fill(R(cx, y, cw, h), 16, T.layer0);
-        DrawOptions(kind, cx, y, cw);
+        DrawOptions(kind, cx, y, cw, head);
         return h + 8;
     }
     switch (it.type) {
@@ -34436,6 +34601,10 @@ void GoToSection(const CPage& page, const CSection& section) {
     CommitEdit();
     const int at = has(Pages());
     if (at < 0) return;
+    if (std::none_of(section.items.begin(), section.items.end(), ItemUseful)) {  // not there while something is off: to where that is turned on
+        for (auto [gone, instead] : {std::pair(L"A bar that hides", L"Where it is"), std::pair(L"Three fingers", L"Touchpad"), std::pair(L"Four fingers", L"Touchpad")})
+            if (section.title == std::wstring_view(gone)) for (auto& other : page.sections) if (other.title == std::wstring_view(instead)) return GoToSection(page, other);
+    }
     SS.page = at;
     SS.more = section.tab == kMore;
     SS.part = section.tab >= kPart ? section.tab - kPart : -1;
@@ -34469,7 +34638,7 @@ float DrawSearchResults(float cx, float y, float cw, D2D1_RECT_F panel) {
             bool head = false;
             for (auto& it : section.items) {
                 std::wstring_view key = it.key;
-                if (it.type == CT::Note || key == L"explorer:sample" || !SettingMatches(page, section, it, query)) continue;
+                if (it.type == CT::Note || section.tab == kHidden || !SettingMatches(page, section, it, query)) continue;
                 if ((key == L"winKeyOpens" || key == L"searchShortcut") && !C.splitSearch) continue;
                 found++;
                 if (!head) {
@@ -34541,16 +34710,24 @@ std::wstring WallpaperChosen() {
     for (auto& look : PebbleWall::kLooks) if (C.wallpaper == look.id) return Tr(look.name);
     return Tr(L"Your own picture");
 }
-std::wstring ChosenOf(const CItem& it) {
+std::wstring ChosenOf(const CSection& sec) {
+    const CItem& it = sec.items[0];
     const std::wstring_view k = it.key;
     if (k == L"looks") {
         for (auto& l : StartLooks()) if (LookIsOn(l)) return Tr(l.name);
         return L"";
     }
-    const std::wstring now = CurrentValue(it.key);
     if (k == L"wallpaper") return WallpaperChosen();
+    if (k == L"opt:night") return Tr(S.nightLight ? L"On" : L"Off");
+    if (k == L"opt:awake") return Tr(S.keepAwake ? L"On" : L"Off");
+    if (k == L"groupKey") return CurrentValue(it.key);
+    // A switch that the rest hangs on, or the only one there.
+    const bool leads = sec.items.size() == 1 || k == L"transparentMode" || k == L"leaveGames" || k == L"gestures" || k == L"altTab";
+    if (!leads || it.type == CT::Custom || it.type == CT::Keys) return L"";
+    const std::wstring now = CurrentValue(it.key);
     for (auto& o : it.opts) if (now == o.value) return Tr(o.label);
-    return it.opts.empty() && it.type != CT::Custom ? now : L"";
+    if (it.type == CT::Switch) return Tr(now == L"1" ? L"On" : L"Off");
+    return it.opts.empty() ? now : L"";
 }
 void DrawSettings(Surface& s) {
     float t = Animate(Key("settings"), SS.open ? 1.f : 0.f, SS.open ? 350.f : 150.f, SS.open ? kExprDefault : kEmphAccel);
@@ -34587,7 +34764,7 @@ void DrawSettings(Surface& s) {
     if (Button(close, 18, Col{0, 0, 0, 0}, T.onLayer0)) CloseSettings();
     Icon(ic::close, close.left + 18, close.top + 18, 20, T.onLayer0);
     // left: search, simple or advanced, pages
-    const float railX = 16;
+    constexpr float railX = 16, kRail = 184;
     float ry = 70;
     if (SS.editKey.empty() && !AK.picking && !PK.picking && !WX.picking && KR.id.empty()) {
         if (std::erase(s.in.keys, VK_TAB) && !SS.groups.empty()) {
@@ -34612,12 +34789,12 @@ void DrawSettings(Surface& s) {
             if (escape && !SS.search.empty()) { SS.search.clear(); SS.escUsed = true; }
         }
         if (SS.search != before) { SS.scroll = 0; SnapAnim(Key("set-scroll"), 0); }
-        D2D1_RECT_F field = R(railX, ry, 150, 42);
+        D2D1_RECT_F field = R(railX, ry, kRail, 42);
         bool used = !SS.search.empty();
         Fill(field, 21, used ? T.secondaryContainer : T.layer2);
         if (typing) Stroke(field, 21, used ? T.primary : T.outlineVariant, used ? 1.5f : 1.f);
         Icon(ic::search, field.left + 21, ry + 21, 19, used ? T.onSecondaryContainer : T.subtext);
-        EditDraw(SS.search, R(field.left + 38, ry, used ? 78.f : 104.f, 42), 14, used ? T.onSecondaryContainer : T.onLayer2, typing, L"Search", T.subtext, 500);
+        EditDraw(SS.search, R(field.left + 38, ry, kRail - (used ? 72.f : 46.f), 42), 14, used ? T.onSecondaryContainer : T.onLayer2, typing, L"Search", T.subtext, 500);
         if (used) {
             D2D1_RECT_F clear = R(field.right - 34, ry + 6, 30, 30);
             if (Button(clear, 15, Col{0, 0, 0, 0}, T.onSecondaryContainer)) { SS.search.clear(); SS.scroll = 0; }
@@ -34631,10 +34808,10 @@ void DrawSettings(Surface& s) {
     const bool searching=!Trim(SS.search).empty();
     float navStep=std::min(50.f,(H-ry-10)/pages.size());
     for (size_t i = 0; i < pages.size(); i++) {
-        D2D1_RECT_F item = R(railX, ry, 150, navStep-4);
+        D2D1_RECT_F item = R(railX, ry, kRail, navStep-4);
         bool sel = SS.page == (int)i && !searching;
         float a = Animate(Key("nav", (int64_t)i), sel ? 1.f : 0.f, 300, kExprFast);
-        if (a > 0.02f) Fill(R(item.left + 75 * (1 - a), item.top, 150 * a, navStep-4), 24, T.secondaryContainer);
+        if (a > 0.02f) Fill(R(item.left + kRail / 2 * (1 - a), item.top, kRail * a, navStep-4), 24, T.secondaryContainer);
         if (Hover(item)) {
             g_cur->hand = true;
             if (!sel) Fill(item, 24, T.onLayer0.alpha(0.06f));
@@ -34652,11 +34829,11 @@ void DrawSettings(Surface& s) {
         }
         Col fg = sel ? T.onSecondaryContainer : T.onLayer0;
         Icon(pages[i].icon, item.left + 24, item.top + (navStep-4)/2, 21, fg, sel);
-        Text(pages[i].name, R(item.left + 44, item.top, 104, navStep-4), 15, fg, sel ? 600 : 450);
+        Text(pages[i].name, R(item.left + 44, item.top, kRail - 52, navStep-4), 15, fg, sel ? 600 : 450);
         ry += navStep;
     }
     // content panel
-    D2D1_RECT_F panel = {railX + 150 + 16, 64, W - 16, H - 16};
+    D2D1_RECT_F panel = {railX + kRail + 16, 64, W - 16, H - 16};
     Fill(panel, 17, T.layer1);
     float cw = std::min(620.f, panel.right - panel.left - 48);
     float cx = panel.left + (panel.right - panel.left - cw) / 2;
@@ -34698,7 +34875,7 @@ void DrawSettings(Surface& s) {
                         CommitEdit(); SS.expanded = expanded ? L"" : sec.title; g_frameWanted = true;
                     }
                     Icon(sec.icon, cx + 24, y + 25, 19, T.primary);
-                    const std::wstring now = expanded ? L"" : ChosenOf(sec.items[0]);
+                    const std::wstring now = expanded ? L"" : ChosenOf(sec);
                     const float room = std::min(TextW(now, 13, 500) + 2, cw * .45f);
                     Text(sec.title, R(cx + 48, y, cw - 100 - room, 50), 16, T.onLayer1, 550);
                     if (!now.empty()) Text(now, R(cx + cw - 46 - room, y, room, 50), 13, T.subtext, 500, 2);
