@@ -13440,10 +13440,19 @@ struct Behind {
     }
 };
 Behind g_deskBehind;
+void MirrorOver(uint32_t* px, int w, int h, RECT r) {
+    const RECT all{0, 0, w, h};
+    if (!IntersectRect(&r, &r, &all) || r.bottom >= h) return;
+    for (LONG y = r.top; y < r.bottom; y++) {
+        const LONG from = std::min<LONG>(h - 1, 2 * r.bottom - 1 - y);
+        memcpy(px + size_t(y) * w + r.left, px + size_t(from) * w + r.left, size_t(r.right - r.left) * 4);
+    }
+}
 std::map<int, Behind> g_shots;   // by display, while a panel is open there
 Behind g_osdShot, g_pickerShot;  // the same for an indicator and the color picker, while they are shown
 const Behind* g_back = nullptr;  // of the surface that is being drawn
-void Shoot(const RECT& rc, Behind& into) {
+// own: something of ours that is already there. It is not to be seen in the picture: what is below it is mirrored into its place.
+void Shoot(const RECT& rc, Behind& into, const RECT* own = nullptr) {
     const int w = rc.right - rc.left, h = rc.bottom - rc.top;
     HDC screen = GetDC(nullptr), mem = CreateCompatibleDC(screen);
     BITMAPINFO bi{};
@@ -13454,6 +13463,7 @@ void Shoot(const RECT& rc, Behind& into) {
         const bool ok = BitBlt(mem, 0, 0, w, h, screen, rc.left, rc.top, SRCCOPY | CAPTUREBLT);
         GdiFlush();
         SelectObject(mem, old);
+        if (ok && own) MirrorOver((uint32_t*)bits, w, h, {own->left - rc.left, own->top - rc.top, own->right - rc.left, own->bottom - rc.top});
         if (ok) {
             PebbleBehind::Picture p;
             p.at = rc;
@@ -18351,8 +18361,12 @@ bool LookDocks() {  // after windows have changed
         },(LPARAM)&look);
         // Only the end of a change counts: the window manager asks for another look when it is over. And free is only what is still
         // free at the next look, a window may just have closed whose neighbor takes the place.
-        const int between=PebbleRooms::between;
+        static double since=0;
         const double now=NowMs();
+        int between=PebbleRooms::between;
+        if (!between) since=0;
+        else if (!since) since=now;
+        else if (now-since>3000) between=PebbleRooms::Still;  // no change takes that long: the window manager is stuck or gone
         if (look.found==d.covered || between==PebbleRooms::Rooms || (between && !look.found)) { d.freed=0; continue; }
         if (!look.found && (!d.freed || now-d.freed<50)) {
             if (!d.freed) d.freed=now;
@@ -34745,19 +34759,16 @@ const Behind* NotchBehind(const Surface& s) {
     Notch* n = NotchOf(s);
     return n && n->look.Glass() && n->behind.soft ? &n->behind : nullptr;
 }
-// The window below, without the notch itself in the picture. It stays on the display meanwhile.
+// What lies below it. Taken before it opens, and again when another page has come while it is open.
 void ShootNotch(Notch& n) {
     n.shootAt = 0;
-    if (!n.look.Glass() || !n.s || !n.group.shown) return;
-#ifndef WP_TEST
-    constexpr DWORD kNotInPictures = 0x11;  // WDA_EXCLUDEFROMCAPTURE
+    if (!n.look.Glass() || !n.s || !n.s->shown) return;
     const float sc = n.group.dpi / 96.f * n.look.scale;
-    const LONG mid = (n.group.at.left + n.group.at.right) / 2, half = LONG((n.room / 2 + 40) * sc);
-    const RECT r{mid - half, n.group.at.top, mid + half, n.group.at.top + LONG((n.look.high + 50) * sc)};
-    const bool apart = SetWindowDisplayAffinity(n.s->hwnd, kNotInPictures) != FALSE;
-    if (apart) DwmFlush();
-    Shoot(r, n.behind);
-    if (apart) SetWindowDisplayAffinity(n.s->hwnd, WDA_NONE);
+    const RECT own = n.s->rc;
+    const LONG mid = (own.left + own.right) / 2, half = LONG((n.room / 2 + 40) * sc);
+    const RECT r{mid - half, own.top, mid + half, own.top + std::max(LONG((n.look.high + 50) * sc), 2 * (own.bottom - own.top) + 8)};
+#ifndef WP_TEST
+    Shoot(r, n.behind, &own);
 #endif
     n.s->dirty = true;
 }
@@ -34905,9 +34916,11 @@ void DrawNotch(Surface& s) {
     const auto& k = n->look;
     const OnGlass colors(k.Glass());
     const float W = s.W(), free = k.Side(), full = W - 2 * free;
+    D2D1_RECT_F inside = R(0, 0, W, s.H());  // what is on it stays in there
     if (k.pill) {  // a dot grows into a pill of the bar and floats: nothing holds it to the edge
         const float dot = 9, y = kNotchRoom / 2 / k.scale, w = dot + (full - dot) * t, h = dot + (k.high - dot) * t, cy = y + (free + k.high / 2 - y) * t;
-        Group(R(W / 2 - w / 2, cy - h / 2, w, h));
+        inside = R(W / 2 - w / 2, cy - h / 2, w, h);
+        Group(inside);
         if (t < .5f) Circle(W / 2, cy, 2.5f, T.primary.alpha(1 - 2 * t));
     } else {
         const float w = kNotchW - 8 + (W - 2 * k.Rim() - kNotchW + 8) * t, h = kNotchH + (kStripH - 2 - kNotchH) * t, x = (W - w) / 2;
@@ -34936,8 +34949,13 @@ void DrawNotch(Surface& s) {
     }
     if (t > .35f && !n->pages.empty()) {
         const float a = (t - .35f) / .65f;
-        const float seen = k.pill ? 9 + (full - 9) * t : W;  // nothing beside a pill that still grows
-        G.dc->PushAxisAlignedClip(R(W / 2 - seen / 2, 0, seen, s.H()), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+        const bool growing = k.pill && t < .999f;  // its ends are round
+        if (growing) {
+            const float half = (inside.bottom - inside.top) / 2;
+            ComPtr<ID2D1RoundedRectangleGeometry> shape;
+            G.factory->CreateRoundedRectangleGeometry({inside, half, half}, &shape);
+            G.dc->PushLayer(D2D1::LayerParameters(inside, shape.Get()), nullptr);
+        } else G.dc->PushAxisAlignedClip(inside, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
         const bool names = k.names;
         const float fixed = 2 * k.Pad() + k.Cross() + k.Gap() * (n->pages.size() + 1);
         const float squeeze = n->room > full ? std::max(.2f, (full - fixed) / (n->room - fixed)) : 1;
@@ -34981,7 +34999,7 @@ void DrawNotch(Surface& s) {
         if (Clicked(cross)) DoGroup(n->group.front, PebbleGroups::Dissolve);
         else if (chosen && chosen != n->group.front) DoGroup(chosen, PebbleGroups::Show);
         if (!in.down) n->held = nullptr;
-        G.dc->PopAxisAlignedClip();
+        if (growing) G.dc->PopLayer(); else G.dc->PopAxisAlignedClip();
     }
 }
 
@@ -53139,6 +53157,10 @@ double PumpFrames() {
 }
 
 DWORD WINAPI WmThread(LPVOID) {
+    struct Settled {  // whatever ends this thread, nobody waits for a change it was in
+        Settled() { PebbleRooms::between = PebbleRooms::Still; }
+        ~Settled() { PebbleRooms::between = PebbleRooms::Still; }
+    } settled;
     SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     if (!S.noSlides) gpu.Init();
