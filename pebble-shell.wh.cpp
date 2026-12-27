@@ -1286,6 +1286,11 @@ Licensed under GPL-3.0.
   $options:tr:
   - icons: Simge
   - names: Ad
+- groupWheel: true
+  $name: Win + mouse wheel turns the page of a group
+  $name:tr: Win + tekerlek grupta sayfa değiştirir
+  $description: Off, it changes the workspace there as well.
+  $description:tr: Kapalıyken orada da çalışma alanını değiştirir.
 - innerGap: 10
   $name: Gap between windows (px)
   $name:tr: İç boşluk (px)
@@ -4282,7 +4287,7 @@ Window groups|Fenstergruppen|Groupes de fenêtres|Pencere grupları|窗口组|�
 Group two windows|Zwei Fenster gruppieren|Grouper deux fenêtres|İki pencereyi grupla|将两个窗口分组|2つのウィンドウをまとめる|창 두 개 묶기|Agrupar dos ventanas|Raggruppa due finestre|Сгруппировать два окна|दो विंडो का समूह बनाएँ|Agrupar duas janelas
 Apps of a group are shown as|Apps einer Gruppe als|Applis d'un groupe affichées par|Gruptaki uygulamalar|组内应用显示为|グループのアプリの表示|그룹의 앱 표시|Apps de un grupo como|App di un gruppo come|Приложения группы|समूह के ऐप ऐसे दिखें|Apps de um grupo como
 Names|Namen|Noms|Ad|名称|名前|이름|Nombres|Nomi|Названия|नाम|Nomes
-Several windows in one place. Rest the pointer on the notch to see them all: a click opens one, dragging takes it out, the cross ends the group. Win + wheel, Win+Left and Win+Right turn the page.|Mehrere Fenster an einem Platz. Zeige auf die Kerbe, um alle zu sehen: Ein Klick öffnet eins, Ziehen nimmt es heraus, das Kreuz löst die Gruppe auf. Win + Mausrad, Win+Links und Win+Rechts blättern.|Plusieurs fenêtres à une seule place. Pointez l'encoche pour toutes les voir : un clic en ouvre une, la glisser la sort, la croix défait le groupe. Win + molette, Win+Gauche et Win+Droite changent de page.|Tek yerde birkaç pencere. Hepsini görmek için imleci çentiğe getir: tıklayınca açılır, sürükleyince gruptan çıkar, X grubu dağıtır. Win + tekerlek, Win+Sol ve Win+Sağ sayfa değiştirir.|多个窗口共用一个位置。将指针停在凹口上即可看到全部：点击打开，拖动取出，叉号解散该组。Win + 滚轮、Win+左 和 Win+右 可切换。|1つの場所に複数のウィンドウ。切り欠きにポインターを置くとすべて表示されます。クリックで開き、ドラッグで外し、×でグループを解除します。Win + ホイール、Win+左、Win+右で切り替えます。|한 자리에 여러 창을 둡니다. 노치에 포인터를 올리면 모두 보입니다. 클릭하면 열리고, 끌면 빠지며, X는 그룹을 해제합니다. Win + 휠, Win+왼쪽, Win+오른쪽으로 넘깁니다.|Varias ventanas en un solo sitio. Apunta a la muesca para verlas todas: un clic abre una, arrastrarla la saca y la cruz deshace el grupo. Win + rueda, Win+Izquierda y Win+Derecha pasan de una a otra.|Più finestre in un solo posto. Punta la tacca per vederle tutte: un clic ne apre una, trascinarla la toglie, la croce scioglie il gruppo. Win + rotella, Win+Sinistra e Win+Destra cambiano pagina.|Несколько окон на одном месте. Наведите указатель на выступ, чтобы увидеть все: щелчок открывает окно, перетаскивание вынимает его, крестик распускает группу. Win + колесо, Win+Влево и Win+Вправо листают.|एक ही जगह कई विंडो। सभी देखने के लिए पॉइंटर को नॉच पर रखें: क्लिक से खुलती है, खींचने से बाहर आती है, क्रॉस समूह हटाता है। Win + व्हील, Win+बायाँ और Win+दायाँ से बदलें।|Várias janelas em um só lugar. Aponte para o entalhe para ver todas: um clique abre uma, arrastar a tira do grupo e o X desfaz o grupo. Win + roda, Win+Esquerda e Win+Direita mudam de página.
+Several windows in one place. Rest the pointer on the notch to see them all: a click opens one, dragging takes it out, the cross ends the group. Win+Left and Win+Right turn the page.|Mehrere Fenster an einem Platz. Zeige auf die Kerbe, um alle zu sehen: Ein Klick öffnet eins, Ziehen nimmt es heraus, das Kreuz löst die Gruppe auf. Win+Links und Win+Rechts blättern.|Plusieurs fenêtres à une seule place. Pointez l'encoche pour toutes les voir : un clic en ouvre une, la glisser la sort, la croix défait le groupe. Win+Gauche et Win+Droite changent de page.|Tek yerde birkaç pencere. Hepsini görmek için imleci çentiğe getir: tıklayınca açılır, sürükleyince gruptan çıkar, X grubu dağıtır. Win+Sol ve Win+Sağ sayfa değiştirir.|多个窗口共用一个位置。将指针停在凹口上即可看到全部：点击打开，拖动取出，叉号解散该组。Win+左 和 Win+右 可切换。|1つの場所に複数のウィンドウ。切り欠きにポインターを置くとすべて表示されます。クリックで開き、ドラッグで外し、×でグループを解除します。Win+左、Win+右で切り替えます。|한 자리에 여러 창을 둡니다. 노치에 포인터를 올리면 모두 보입니다. 클릭하면 열리고, 끌면 빠지며, X는 그룹을 해제합니다. Win+왼쪽, Win+오른쪽으로 넘깁니다.|Varias ventanas en un solo sitio. Apunta a la muesca para verlas todas: un clic abre una, arrastrarla la saca y la cruz deshace el grupo. Win+Izquierda y Win+Derecha pasan de una a otra.|Più finestre in un solo posto. Punta la tacca per vederle tutte: un clic ne apre una, trascinarla la toglie, la croce scioglie il gruppo. Win+Sinistra e Win+Destra cambiano pagina.|Несколько окон на одном месте. Наведите указатель на выступ, чтобы увидеть все: щелчок открывает окно, перетаскивание вынимает его, крестик распускает группу. Win+Влево и Win+Вправо листают.|एक ही जगह कई विंडो। सभी देखने के लिए पॉइंटर को नॉच पर रखें: क्लिक से खुलती है, खींचने से बाहर आती है, क्रॉस समूह हटाता है। Win+बायाँ और Win+दायाँ से बदलें।|Várias janelas em um só lugar. Aponte para o entalhe para ver todas: um clique abre uma, arrastar a tira do grupo e o X desfaz o grupo. Win+Esquerda e Win+Direita mudam de página.
 Choose the second window for the group|Wähle das zweite Fenster der Gruppe|Choisissez la deuxième fenêtre du groupe|Grubun ikinci penceresini seç|选择该组的第二个窗口|グループの2つ目のウィンドウを選択|그룹의 두 번째 창을 선택하세요|Elige la segunda ventana del grupo|Scegli la seconda finestra del gruppo|Выберите второе окно группы|समूह की दूसरी विंडो चुनें|Escolha a segunda janela do grupo
 Click it, or use the arrow keys and Enter. Esc cancels.|Klicke es an oder nimm Pfeiltasten und Eingabe. Esc bricht ab.|Cliquez dessus, ou flèches et Entrée. Échap annule.|Tıkla ya da ok tuşları ve Enter'ı kullan. Esc vazgeçer.|点击它，或使用方向键和 Enter。Esc 取消。|クリックするか、矢印キーと Enter で選びます。Esc でキャンセル。|클릭하거나 화살표 키와 Enter를 사용하세요. Esc로 취소합니다.|Haz clic en ella o usa las flechas e Intro. Esc cancela.|Fai clic, oppure usa le frecce e Invio. Esc annulla.|Щёлкните его или используйте стрелки и Enter. Esc — отмена.|उस पर क्लिक करें, या तीर कुंजियाँ और Enter दबाएँ। Esc से रद्द होगा।|Clique nela ou use as setas e Enter. Esc cancela.
 Choose a window first|Wähle zuerst ein Fenster|Choisissez d'abord une fenêtre|Önce bir pencere seç|请先选择一个窗口|先にウィンドウを選択してください|먼저 창을 선택하세요|Elige antes una ventana|Scegli prima una finestra|Сначала выберите окно|पहले एक विंडो चुनें|Escolha uma janela primeiro
@@ -4743,6 +4748,7 @@ Open apps it shows|Gezeigte offene Apps|Applis ouvertes affichées|Gösterdiği 
 Of this workspace|Dieses Arbeitsbereichs|De cet espace|Bu çalışma alanınınkiler|当前工作区的|このワークスペース|이 작업 공간|De este espacio|Di quest'area|Этого рабочего стола|इस कार्यस्थान के|Deste espaço
 Of this display|Dieses Bildschirms|De cet écran|Bu ekranınkiler|当前显示器的|このディスプレイ|이 디스플레이|De esta pantalla|Di questo schermo|Этого экрана|इस डिस्प्ले के|Desta tela
 All|Alle|Toutes|Hepsi|全部|すべて|모두|Todas|Tutte|Все|सभी|Todos
+Win + wheel turns the page of a group|Win + Mausrad blättert in einer Gruppe|Win + molette change de page dans un groupe|Win + tekerlek grupta sayfa değiştirir|Win + 滚轮切换组内窗口|Win + ホイールでグループ内を切り替え|Win + 휠로 그룹에서 넘기기|Win + rueda pasa de página en un grupo|Win + rotella cambia pagina in un gruppo|Win + колесо листает группу|Win + व्हील से समूह में पन्ना बदलें|Win + roda muda de página em um grupo
 Show the dock|Dock anzeigen|Afficher le dock|Dock'u göster|显示程序坞|ドックを表示|독 표시|Mostrar el dock|Mostra il dock|Показывать док|डॉक दिखाएँ|Mostrar a dock
 Size of the dock (%)|Größe des Docks (%)|Taille du dock (%)|Dock'un boyutu (%)|程序坞大小（%）|ドックのサイズ（%）|독 크기(%)|Tamaño del dock (%)|Dimensione del dock (%)|Размер дока (%)|डॉक का आकार (%)|Tamanho da dock (%)
 Your apps at another edge of the screen.|Deine Apps an einem anderen Rand des Bildschirms.|Vos applis sur un autre bord de l'écran.|Uygulamaların ekranın başka bir kenarında.|您的应用，位于屏幕的另一边缘。|画面の別の端に並ぶアプリ。|화면의 다른 가장자리에 있는 앱.|Tus apps en otro borde de la pantalla.|Le tue app su un altro bordo dello schermo.|Ваши приложения у другого края экрана.|स्क्रीन के दूसरे किनारे पर आपके ऐप।|Seus apps em outra borda da tela.
@@ -29528,6 +29534,12 @@ const std::vector<CPage>& Pages() {
                 {L"focusFollowsCursor", CT::Switch, L"Focus the window under the pointer", ic::open_with},
                 {L"cursorFollowsFocus", CT::Switch, L"Move the pointer to the focused window", ic::open_with},
             }},
+            {L"Window groups", ic::grid_view, {
+                {L"groupKey", CT::Key, L"Group two windows", ic::grid_view},
+                {L"groupLabels", CT::Chips, L"Apps of a group are shown as", nullptr, {{L"icons", L"Icons"}, {L"names", L"Names"}}},
+                {L"groupWheel", CT::Switch, L"Win + wheel turns the page of a group", ic::swap_horiz},
+                {L"groupNote", CT::Note, L"Several windows in one place. Rest the pointer on the notch to see them all: a click opens one, dragging takes it out, the cross ends the group. Win+Left and Win+Right turn the page.", nullptr},
+            }},
             {L"Transparent windows", ic::picture_in_picture, {
                 {L"transparentMode", CT::Switch, L"See through windows", ic::picture_in_picture},
                 {L"focusedOpacity", CT::Spin, L"Focused window (%)", ic::check_circle, {}, 30, 100, 5},
@@ -29652,11 +29664,6 @@ const std::vector<CPage>& Pages() {
             }, 0, true},
             {L"Change the layout", ic::dashboard, {
                 {L"keys:layouts", CT::Keys, L"Layout shortcuts", nullptr},
-            }, 0, true},
-            {L"Window groups", ic::grid_view, {
-                {L"groupKey", CT::Key, L"Group two windows", ic::grid_view},
-                {L"groupLabels", CT::Chips, L"Apps of a group are shown as", nullptr, {{L"icons", L"Icons"}, {L"names", L"Names"}}},
-                {L"groupNote", CT::Note, L"Several windows in one place. Rest the pointer on the notch to see them all: a click opens one, dragging takes it out, the cross ends the group. Win + wheel, Win+Left and Win+Right turn the page.", nullptr},
             }, 0, true},
             {L"Scratchpad", ic::widgets, {
                 {L"scratchKey", CT::Key, L"Show / hide scratchpad", ic::widgets},
@@ -30225,7 +30232,7 @@ bool TileIntKey(const std::wstring& k) {
         L"innerGap", L"outerGap", L"squareDropHint", L"dropRadius", L"showDropHint", L"frameHz",
         L"closeMs", L"layoutMs", L"swapMs", L"fullMs", L"floatingMs", L"liftMs", L"slideMs",
         L"fadeMs", L"disableWindowAnimations", L"disableWorkspaceSlides", L"focusBorders", L"inactiveBorders", L"focusFollowsCursor", L"floatsOnTop", L"cursorFollowsFocus",
-        L"mouseMove", L"mouseResize", L"wheelWorkspaces", L"smoothResize", L"borderWidth",
+        L"mouseMove", L"mouseResize", L"wheelWorkspaces", L"groupWheel", L"smoothResize", L"borderWidth",
         L"floatNonResizable", L"leaveGames", L"openAtPointer", L"appWorkspaceFollow", L"transparentBlur"};
     return keys.count(k) > 0;
 }
@@ -32784,7 +32791,7 @@ std::vector<SheetCard> SheetCards() {
         add(group, L"Group two windows", keys);
         add(group, L"Previous app of the group", L"Win+Left");
         add(group, L"Next app of the group", L"Win+Right");
-        if (TileValue(L"wheelWorkspaces") == L"1") {
+        if (TileValue(L"wheelWorkspaces") == L"1" && TileValue(L"groupWheel") == L"1") {
             std::vector<std::wstring> caps;
             for (auto& [bit, name] : kHeldKeys) if (HeldKeys(TileValue(L"wheelMods")) & bit) caps.push_back(name);
             caps.push_back(Tr(L"Mouse wheel"));
@@ -33136,6 +33143,7 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"resizeKey", L"kısayol tuş pencere boyutlandır win+z"},
         {L"groupKey", L"grup pencere birleştir sekme group tabs win+g kısayol tuş xbox game bar"},
         {L"groupLabels", L"grup simge ad isim çentik şerit group notch strip"},
+        {L"groupWheel", L"grup tekerlek sayfa çevir win wheel page shortcuts kısayol"},
         {L"groupNote", L"grup pencere birleştir sekme"},
         {L"scratchKey", L"kısayol tuş gizli pencere scratchpad göster win+y"},
         {L"scratchSendKey", L"kısayol tuş gizli pencere scratchpad gönder"},
@@ -33240,6 +33248,7 @@ bool ItemUseful(const CItem& it) {
     if (k == L"runPosition") return C.runPanel;
     if (k == L"clipboardShortcut") return C.showClipboard;
     if (k.starts_with(L"gesture") && k != L"gestures" && k != L"gesture:state") return C.gestures;
+    if (k == L"groupWheel") return TileValue(L"wheelWorkspaces") == L"1";
     if (k == L"borderStyle") return TileValue(L"focusBorders") == L"1";
     if (k == L"borderWidth") return TileValue(L"focusBorders") == L"1" && TileValue(L"borderStyle") == L"thick";
     if (k == L"layoutCurve" || k == L"smoothResize") return TileValue(L"disableWindowAnimations") != L"1";
@@ -43751,7 +43760,7 @@ struct Settings {
     bool focusFollowsCursor = false, cursorFollowsFocus = false, floatsOnTop = true;
     std::wstring games;     // the lists of what is one and what is not, to see a change
     int borderPx = 0;       // the thick border; 0: only Windows' own thin one
-    bool smooth = true, wheel = true;
+    bool smooth = true, wheel = true, wheelPages = true;  // wheelPages: on a group it turns its pages
     bool floatAll = false;  // windowMode: floating: every window keeps the place Windows gives it
     bool floatNonResizable = true, leaveGames = true, openAtPointer = true, homeFollow = true;
     std::map<std::wstring, std::wstring> homes;  // app -> workspace
@@ -44176,6 +44185,7 @@ void LoadSettings() {
     s.borders = TileInt(L"focusBorders") != 0;
     s.mouseMove = TileInt(L"mouseMove") != 0;
     s.wheel = TileInt(L"wheelWorkspaces") != 0;
+    s.wheelPages = TileInt(L"groupWheel") != 0;
     s.moveMods = ::HeldKeys(GetStr(L"moveMods"));
     s.resizeMods = ::HeldKeys(GetStr(L"resizeMods"));
     s.wheelMods = ::HeldKeys(GetStr(L"wheelMods"));
@@ -52419,7 +52429,7 @@ void OnCornerClick(POINT pt) {
 void WheelWorkspace(int by, POINT pt) {
     Monitor* m = MonFromPt(pt);
     if (!m || !by || g_paused || drag.hwnd || g_msHwnd || PebbleDark::thread) return;
-    if (!groups.empty()) {  // on a group it turns the page
+    if (!groups.empty() && S.wheelPages) {  // on a group it turns the page
         HWND under = WindowFromPoint(pt);
         under = under ? GetAncestor(under, GA_ROOT) : nullptr;
         if (HWND front = PebbleGroups::FrontOf(under)) under = front;
