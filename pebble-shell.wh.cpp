@@ -42599,6 +42599,7 @@ Node* GroupFront(Group* g);
 void TurnPage(Group* g, Node* to, bool focus, bool leaving = false);
 Node* LeaveGroup(Node* n);
 void Dissolve(Group* g);
+void ForgetAway();
 void SyncGroups();
 void StopChoosing();
 int NeedW(Node* n);
@@ -47732,6 +47733,7 @@ void Sweep() {
             dead.push_back(n->hwnd);
     }
     for (HWND h : dead) Unmanage(h);
+    if (!groups.empty()) ForgetAway();
     // A window of a hidden workspace that stayed on screen (a late show request) is hidden again.
     for (Node* n : g_wins)
         if (n->hiddenByWm && now - n->visTick > 1000 && IsWindowVisible(n->hwnd) && GetForegroundWindow() != n->hwnd) {
@@ -48939,6 +48941,18 @@ Node* LeaveGroup(Node* n) {
     else g->flash = GetTickCount64() + 1100;
     return front == n ? nullptr : front;
 }
+// Who is away comes back only while it waits for that among the pending windows. One that was closed or hidden meanwhile, or is an
+// ordinary window again without the group, is no page any more, and a group of one is none.
+void ForgetAway() {
+    for (size_t i = 0; i < groups.size();) {
+        Group* g = groups[i].get();
+        std::erase_if(g->away, [](HWND h) {
+            return !IsWindow(h) || !IsWindowVisible(h) || std::none_of(pendingWindows.begin(), pendingWindows.end(), [h](auto& p) { return p.hwnd == h; });
+        });
+        if (g->all.size() + g->away.size() < 2) Dissolve(g);  // takes it out of the list
+        else i++;
+    }
+}
 // Among the pages of a group, after the one that is seen.
 void Tuck(Node* n, Group* g, Node* front) {
     Workspace* src = n->ws;
@@ -49747,6 +49761,7 @@ void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj,
         }
         case EVENT_OBJECT_DESTROY:
             Unmanage(h);
+            if (!groups.empty()) ForgetAway();  // it may have been fullscreen, and no window of ours just then
             g_ignored.erase(
                 std::remove(g_ignored.begin(), g_ignored.end(), h),
                 g_ignored.end());
@@ -51108,7 +51123,10 @@ void OnDragBegin(HWND h, POINT pt, bool resize) {
 // Taken out of its group by its name or icon: it hangs on the pointer by its title bar and is dropped like any other window.
 void CarryOut(Node* n) {
     if (!NodeAlive(n) || !IsDisplayed(n->ws)) return;
-    if (!(GetAsyncKeyState(VK_LBUTTON) & 0x8000)) {  // the button is up already
+    if (!glides.empty()) TickMotion(true);
+    // Windows is asked for the button itself, and those can be swapped.
+    auto held = [] { return (GetAsyncKeyState(GetSystemMetrics(SM_SWAPBUTTON) ? VK_RBUTTON : VK_LBUTTON) & 0x8000) != 0; };
+    if (!held()) {  // it is up already
         FocusNode(n);
         return;
     }
@@ -51116,11 +51134,12 @@ void CarryOut(Node* n) {
     GetCursorPos(&pt);
     const RECT own = n->state == State::Floating ? n->floatRect : n->rect;
     const int w = std::max(NeedW(n), RW(own) * 7 / 10), h = std::max(NeedH(n), RH(own) * 7 / 10), grip = MulDiv(16, n->ws->mon->dpi, 96);
-    if (!glides.empty()) TickMotion(true);
     drag = {n->hwnd, pt, pt, pt, {pt.x - w / 2, pt.y - grip, pt.x - w / 2 + w, pt.y - grip + h}, false};
     keyDrag = hkResize = false;
     hkDrag = true;
     DragFrame(true);
+    // Let go before the hook knew of the drag: it did not take that release for the end of it.
+    if (!held() && hkDrag.exchange(false)) PostMessageW(g_hwnd, WM_DRAG_END, 0, MAKELPARAM((short)pt.x, (short)pt.y));
 }
 void OnDragEnd(POINT pt) {
     if (!drag.hwnd || drag.ending) return;
@@ -51615,7 +51634,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                     PebbleRooms::Room r{_wtoi(ws->name.c_str()),ws->mon?int(MonIndex(ws->mon)):std::max(0,ws->bind),int(ws->focus.size()),IsDisplayed(ws.get())};
                     r.full=r.shown && ((ws->mon && ws->mon==filled) || CoversBar(ws.get()));
                     for(size_t k=0;k<std::min<size_t>(12,ws->focus.size());k++)r.windows.push_back(ws->focus[k]->hwnd);
-                    for(auto& g:groups) if(Node* f=GroupFront(g.get()); f && f->ws==ws.get()) {
+                    for(auto& g:groups) if(Node* f=GroupFront(g.get()); f && f->ws==ws.get() && g->all.size()>1) {
                         PebbleRooms::Group one{g->number,f->hwnd,{},g->all};
                         for(HWND w:g->all) if(w!=f->hwnd) one.hidden.push_back(w);
                         r.groups.push_back(std::move(one));
