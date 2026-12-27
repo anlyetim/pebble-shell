@@ -9174,8 +9174,10 @@ HWND LowestOverlay() {
     return lowest;
 }
 
+float g_fitDue = 0;  // the scale Settings is to take once the picture that is being drawn is done, see FitSettings
 // Where a surface is, its scale, and a picture of that size.
 void TakePlace(Surface& s, RECT r, float dpi) {
+    if (s.kind == Kind::Settings) g_fitDue = 0;
     s.rc = r;
     if (s.dpi != dpi) {
         s.dpi = dpi;
@@ -18785,10 +18787,10 @@ RECT DisplayWithScale(HWND h, UINT dpi) {
 // Settings is the one surface that can be dragged, also to a display with another scale. The window, its scale and its
 // picture change together, and it is drawn at once: while it is dragged Windows runs the loop, and RenderDue has to wait.
 bool RenderSurface(Surface& s);
-constexpr UINT WM_SETTINGS_FIT = WM_APP + 1;  // later, after the picture that is being drawn; wParam: the scale, 0: as it is
+constexpr UINT WM_SETTINGS_FIT = WM_APP + 1;  // from RenderSurface, when g_fitDue has waited for it
 void FitSettings(Surface& s, RECT r, float dpi) {
-    if (g_cur) {  // a dialog that drawing has opened lets messages in
-        PostMessageW(s.hwnd, WM_SETTINGS_FIT, dpi == s.dpi ? 0 : (WPARAM)dpi, 0);
+    if (g_cur) {  // a dialog that drawing has opened lets messages in. Not posted from here: it would come again and again
+        g_fitDue = dpi;
         return;
     }
     const HMONITOR hm = MonitorFromRect(&r, MONITOR_DEFAULTTONEAREST);
@@ -18903,7 +18905,7 @@ LRESULT CALLBACK SurfaceProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_DPICHANGED: {
             if (s->kind != Kind::Settings) break;
             const float dpi = LOWORD(wp);
-            if (!s->shown || dpi == s->dpi) return 0;  // OpenSettings is placing it and knows the scale
+            if (!s->shown || (dpi == s->dpi && !g_fitDue)) return 0;  // OpenSettings is placing it and knows the scale
             const RECT r = *(const RECT*)lp;
             FitSettings(*s, r, dpi);
             SetWindowPos(h, nullptr, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
@@ -18911,12 +18913,12 @@ LRESULT CALLBACK SurfaceProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         }
         case WM_WINDOWPOSCHANGED:  // whatever size Windows gives it, the picture has the same
             if (RECT r; s->kind == Kind::Settings && s->shown && GetWindowRect(h, &r)) {
-                if (r.right - r.left != s->pw || r.bottom - r.top != s->ph) FitSettings(*s, r, s->dpi);
+                if (r.right - r.left != s->pw || r.bottom - r.top != s->ph) FitSettings(*s, r, g_fitDue ? g_fitDue : s->dpi);
                 else s->rc = r;
             }
             break;
         case WM_SETTINGS_FIT:
-            if (RECT r; s->kind == Kind::Settings && s->shown && GetWindowRect(h, &r)) FitSettings(*s, r, wp ? (float)wp : s->dpi);
+            if (RECT r; g_fitDue && s->kind == Kind::Settings && s->shown && GetWindowRect(h, &r)) FitSettings(*s, r, g_fitDue);
             return 0;
         case WM_ERASEBKGND:
             return 1;
@@ -19651,6 +19653,7 @@ void RedirectStart(HWND h) {
 
 void DrawSurface(Surface& s);
 
+extern Surface* g_settings;
 bool RenderSurface(Surface& s) {
     if (!s.target) return false;
     g_cur = &s;
@@ -19691,6 +19694,7 @@ bool RenderSurface(Surface& s) {
     if (s.chain) s.chain->Present(0, 0);
 #endif
     g_cur = nullptr;
+    if (g_fitDue && g_settings) PostMessageW(g_settings->hwnd, WM_SETTINGS_FIT, 0, 0);
     return SUCCEEDED(hr);
 }
 
