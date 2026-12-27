@@ -127,7 +127,7 @@ bar and follow its layout and scale, independent of the Windows taskbar.
 - Appearance > Ready looks sets the shell up like a Mac, like Windows or like Hyprland with one click. **Back to how it was**
   takes back everything the look has set.
 - Bar > Layout > Resources: rings, or larger with only numbers, and which of RAM, CPU and swap are shown.
-- **The weather on the bar is the only thing here that asks the internet by itself.** It is off until you turn it on in
+- **The weather on the bar asks the internet by itself.** It is off until you turn it on in
   Bar > Layout > Weather, and nothing is asked before you have chosen a place. Then [Open-Meteo.com](https://open-meteo.com/) is asked
   every 20 minutes over HTTPS with the coordinates of that place, rounded to about 1 km. While you look for a place it
   gets your text, the country and the language. Your place is never guessed, and it is not in exported settings. Like every website it sees your IP
@@ -9678,7 +9678,7 @@ struct Config {
     bool showResources = true, showMedia = true;
     bool plainResources = false;  // name and number, larger, instead of the rings
     std::wstring resourceParts = L"all";
-    bool showWeather = false, hoverWeather = true, fahrenheit = false;  // the first thing here that asks the internet by itself: off
+    bool showWeather = false, hoverWeather = true, fahrenheit = false;  // it asks the internet: off from the start
     bool showScreenshot = true, showPicker = true, showTheme = true, showRandom = true, showKeys = true, showBattery = true;
     bool showMic = true, showVolume = true, showClipboard = true, showCalculator = true, showTerminal = true, showLanguage = true, showDesktop = false;
     std::wstring terminal;     // id of the terminal the bar button opens (empty: the first one found)
@@ -14875,7 +14875,7 @@ std::vector<Entry> Unpack(const std::string& all) {
 }  // namespace PebbleJson
 // JSON END
 #endif
-// ---- the weather. The only thing here that asks the internet by itself: off until it is turned on, and without a place there is
+// ---- the weather. It asks the internet by itself: off until it is turned on, and without a place there is
 // nothing to ask. A thread of its own does it, so nothing waits for an answer. What is sent: the coordinates of the chosen place,
 // rounded to about a kilometer, and while a place is being looked for its text, the country and the language of the shell.
 // The answers come from outside: they are cut off at a size, every value has to make sense, and names lose what cannot be seen.

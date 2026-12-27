@@ -37,8 +37,9 @@ Change the theme: bar, panels and wallpaper follow
 | **Search**<br>Apps, files, calculations and commands<br>from one box. | **Notification center**<br>Messages grouped by app, quick settings,<br>calendar, tasks and timers. |
 | **One theme everywhere**<br>Ten color schemes, dark and light, among them KATANA:<br>black or white with blood red, and Pebble as a ninja.<br>File Explorer, menus and system apps follow. | **12 languages**<br>The shell follows the language of Windows,<br>or uses the one you pick. |
 | **Wallpapers**<br>Ten designs in the colors of your theme,<br>or a picture of your own. | **Icons and fonts**<br>Seven icon packs, most of them line or filled, and five fonts,<br>chosen by looking at them. |
-| **Dock**<br>Open apps and pinned ones of its own at the bottom edge,<br>with live previews of their windows. Windows shrink into it.<br>Off until you turn it on. | **Ready looks**<br>Like a Mac, like Windows or like Hyprland<br>with one click, and one click back. |
+| **Dock**<br>Open apps and pinned ones of its own at any edge the bar is not at,<br>in the size you like, with live previews of their windows. Windows shrink into it.<br>Off until you turn it on. | **Ready looks**<br>Like a Mac, like Windows or like Hyprland<br>with one click, and one click back. |
 | **Window groups**<br>Win+G puts windows into one place, like tabs.<br>A small notch shows them all. | **Clipboard history**<br>Win+V, the arrow keys and Enter,<br>or the mouse. |
+| **Weather**<br>Of a place you choose, on the bar. Off until you turn it on.<br>[Weather data by Open-Meteo.com](https://open-meteo.com/), places by [GeoNames](https://www.geonames.org/). | **Resources**<br>RAM, CPU and swap as rings,<br>or larger with only numbers. |
 | **Your own colors**<br>Make a scheme, name it, save it, and give it<br>to others as a small text file. | **Colors from the wallpaper**<br>From Wallpaper Engine, your own picture,<br>or the wallpaper of Windows. |
 
 <br>
