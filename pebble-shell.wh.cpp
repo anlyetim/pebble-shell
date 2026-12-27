@@ -4796,6 +4796,7 @@ Alt+Tab in detail|Alt+Tab im Einzelnen|Alt+Tab en détail|Alt+Tab ayrıntıları
 Keys that hold a window|Tasten, die ein Fenster halten|Touches qui tiennent une fenêtre|Pencereyi tutan tuşlar|按住窗口的按键|ウィンドウをつかむキー|창을 잡는 키|Teclas que sujetan una ventana|Tasti che tengono una finestra|Клавиши, удерживающие окно|विंडो पकड़ने वाली कुंजियाँ|Teclas que seguram uma janela
 Windows of the system|Fenster des Systems|Fenêtres du système|Sistem pencereleri|系统窗口|システムのウィンドウ|시스템 창|Ventanas del sistema|Finestre del sistema|Окна системы|सिस्टम की विंडो|Janelas do sistema
 Pins|Angeheftet|Épinglées|Sabitlenenler|固定|ピン留め|고정|Ancladas|Fissate|Закреплённые|पिन किए|Fixados
+Run window|Ausführen-Fenster|Fenêtre Exécuter|Çalıştır penceresi|运行窗口|「ファイル名を指定して実行」|실행 창|Ventana Ejecutar|Finestra Esegui|Окно «Выполнить»|रन विंडो|Janela Executar
 Show the dock|Dock anzeigen|Afficher le dock|Dock'u göster|显示程序坞|ドックを表示|독 표시|Mostrar el dock|Mostra il dock|Показывать док|डॉक दिखाएँ|Mostrar a dock
 Size of the dock (%)|Größe des Docks (%)|Taille du dock (%)|Dock'un boyutu (%)|程序坞大小（%）|ドックのサイズ（%）|독 크기(%)|Tamaño del dock (%)|Dimensione del dock (%)|Размер дока (%)|डॉक का आकार (%)|Tamanho da dock (%)
 Your apps at another edge of the screen.|Deine Apps an einem anderen Rand des Bildschirms.|Vos applis sur un autre bord de l'écran.|Uygulamaların ekranın başka bir kenarında.|您的应用，位于屏幕的另一边缘。|画面の別の端に並ぶアプリ。|화면의 다른 가장자리에 있는 앱.|Tus apps en otro borde de la pantalla.|Le tue app su un altro bordo dello schermo.|Ваши приложения у другого края экрана.|स्क्रीन के दूसरे किनारे पर आपके ऐप।|Seus apps em outra borda da tela.
@@ -29861,6 +29862,8 @@ const std::vector<CPage>& Pages() {
                 {L"settingsApp", CT::Switch, L"Theme the Settings app", ic::palette},
                 {L"copyWindow",CT::Switch,L"Theme the copy and move window",ic::checklist},
                 {L"explorerDialogs",CT::Switch,L"Theme questions and warnings",ic::warning},
+            }, kMore},
+            {L"Run window", ic::keyboard, {
                 {L"runPosition", CT::Chips, L"Where it opens", nullptr, {{L"top",L"Top"},{L"center",L"Center"},{L"bottom",L"Bottom"},{L"topLeft",L"Top left"},{L"topRight",L"Top right"},{L"bottomLeft",L"Bottom left"},{L"bottomRight",L"Bottom right"}}},
             }, kMore},
             {L"Older windows", ic::desktop_windows, {
