@@ -4589,7 +4589,7 @@ Main bar|Hauptleiste|Barre principale|Ana çubuk|主栏|メインバー|기본 �
 Simple bar|Einfache Leiste|Barre simple|Basit çubuk|简单栏|シンプルバー|간단한 바|Barra simple|Barra semplice|Простая панель|सरल बार|Barra simples
 The other monitors show the full bar now.|Die anderen Bildschirme zeigen gerade die volle Leiste.|Les autres écrans affichent la barre complète.|Diğer monitörlerde şu an tam çubuk var.|其他显示器目前显示完整栏。|他のモニターは今フルバーです。|다른 모니터는 지금 전체 바입니다.|Los otros monitores muestran la barra completa.|Gli altri monitor mostrano la barra completa.|На других мониторах сейчас полная панель.|दूसरे मॉनिटर पर अभी पूरा बार है।|Os outros monitores mostram a barra completa.
 Use the simple bar|Einfache nutzen|Utiliser la simple|Basit çubuğu kullan|使用简单栏|シンプルを使う|간단한 바 사용|Usar la simple|Usa la semplice|Включить простую|सरल बार लगाएँ|Usar a simples
-Drag the parts to where they should be, or down to take them off the bar. The eye turns the preview that opens when you point at a part on or off.|Ziehe die Teile an ihren Platz oder nach unten, um sie von der Leiste zu nehmen. Das Auge schaltet die Vorschau beim Zeigen ein oder aus.|Glissez les éléments à leur place, ou vers le bas pour les retirer. L'œil active ou non l'aperçu au survol.|Bölümleri istediğin yere sürükle, çubuktan kaldırmak için aşağı bırak. Göz, üzerine gelince açılan önizlemeyi açar ya da kapatır.|将部件拖到所需位置，或拖到下方以从栏中移除。眼睛图标可开关指向时的预览。|部品を好きな場所へドラッグし、下に置くとバーから外れます。目のアイコンで、指したときのプレビューを切り替えます。|항목을 원하는 곳으로 끌거나 아래로 내려 바에서 빼세요. 눈 아이콘은 가리킬 때 열리는 미리보기를 켜고 끕니다.|Arrastra las partes a su sitio, o hacia abajo para quitarlas. El ojo activa o desactiva la vista previa al señalar.|Trascina le parti dove vuoi, o in basso per toglierle. L'occhio attiva o disattiva l'anteprima al passaggio.|Перетащите части на место или вниз, чтобы убрать их. Глаз включает и выключает просмотр при наведении.|हिस्सों को सही जगह खींचें, या हटाने के लिए नीचे लाएँ। आँख से पूर्वावलोकन चालू या बंद होता है।|Arraste as partes para o lugar certo, ou para baixo para tirá-las. O olho liga ou desliga a prévia ao apontar.
+Drag the parts to where they should be, or down to take them off the bar. The eye turns the preview that opens when you point at a part on or off. The gear opens its settings.|Ziehe die Teile an ihren Platz oder nach unten, um sie von der Leiste zu nehmen. Das Auge schaltet die Vorschau beim Zeigen ein oder aus. Das Zahnrad öffnet seine Einstellungen.|Glissez les éléments à leur place, ou vers le bas pour les retirer. L'œil active ou non l'aperçu au survol. La roue dentée ouvre ses réglages.|Bölümleri istediğin yere sürükle, çubuktan kaldırmak için aşağı bırak. Göz, üzerine gelince açılan önizlemeyi açar ya da kapatır. Dişli, ayarlarını açar.|将部件拖到所需位置，或拖到下方以从栏中移除。眼睛图标可开关指向时的预览。齿轮可打开其设置。|部品を好きな場所へドラッグし、下に置くとバーから外れます。目のアイコンで、指したときのプレビューを切り替えます。歯車でその設定を開きます。|항목을 원하는 곳으로 끌거나 아래로 내려 바에서 빼세요. 눈 아이콘은 가리킬 때 열리는 미리보기를 켜고 끕니다. 톱니바퀴는 해당 설정을 엽니다.|Arrastra las partes a su sitio, o hacia abajo para quitarlas. El ojo activa o desactiva la vista previa al señalar. El engranaje abre sus ajustes.|Trascina le parti dove vuoi, o in basso per toglierle. L'occhio attiva o disattiva l'anteprima al passaggio. L'ingranaggio apre le sue impostazioni.|Перетащите части на место или вниз, чтобы убрать их. Глаз включает и выключает просмотр при наведении. Шестерёнка открывает её настройки.|हिस्सों को सही जगह खींचें, या हटाने के लिए नीचे लाएँ। आँख से पूर्वावलोकन चालू या बंद होता है। गियर उसकी सेटिंग खोलता है।|Arraste as partes para o lugar certo, ou para baixo para tirá-las. O olho liga ou desliga a prévia ao apontar. A engrenagem abre os ajustes.
 Glass|Glas|Verre|Cam|玻璃|ガラス|유리|Cristal|Vetro|Стекло|काँच|Vidro
 What follows the pointer|Was dem Zeiger folgt|Ce qui suit le pointeur|İmleci izleyen|跟随指针的效果|ポインターを追うもの|포인터를 따라가는 효과|Qué sigue al puntero|Cosa segue il puntatore|Что следует за указателем|पॉइंटर के साथ क्या चले|O que segue o ponteiro
 Glow|Lichtschein|Lueur|Işık|光晕|光|빛|Resplandor|Bagliore|Свечение|चमक|Brilho
@@ -4756,6 +4756,15 @@ Of this display|Dieses Bildschirms|De cet écran|Bu ekranınkiler|当前显示�
 All|Alle|Toutes|Hepsi|全部|すべて|모두|Todas|Tutte|Все|सभी|Todos
 Win + wheel turns the page of a group|Win + Mausrad blättert in einer Gruppe|Win + molette change de page dans un groupe|Win + tekerlek grupta sayfa değiştirir|Win + 滚轮切换组内窗口|Win + ホイールでグループ内を切り替え|Win + 휠로 그룹에서 넘기기|Win + rueda pasa de página en un grupo|Win + rotella cambia pagina in un gruppo|Win + колесо листает группу|Win + व्हील से समूह में पन्ना बदलें|Win + roda muda de página em um grupo
 Also shown when no player is open|Auch zeigen, wenn kein Player offen ist|Aussi affiché sans lecteur ouvert|Çalar açık değilken de görünsün|没有播放器时也显示|プレーヤーがないときも表示|플레이어가 없을 때도 표시|Mostrar también sin reproductor abierto|Mostra anche senza lettore aperto|Показывать и без открытого плеера|कोई प्लेयर खुला न हो तब भी दिखाएँ|Mostrar também sem player aberto
+More|Mehr|Plus|Daha fazla|更多|その他|더 보기|Más|Altro|Ещё|और|Mais
+Sizes|Größen|Tailles|Boyutlar|大小|サイズ|크기|Tamaños|Dimensioni|Размеры|आकार|Tamanhos
+Displays|Bildschirme|Écrans|Ekranlar|显示器|ディスプレイ|디스플레이|Pantallas|Schermi|Экраны|डिस्प्ले|Telas
+Parts and buttons|Teile und Tasten|Éléments et boutons|Bölümler ve düğmeler|部件和按钮|部品とボタン|항목과 버튼|Partes y botones|Parti e pulsanti|Части и кнопки|हिस्से और बटन|Partes e botões
+Size and shape|Größe und Form|Taille et forme|Boyut ve biçim|大小和形状|サイズと形|크기와 모양|Tamaño y forma|Dimensione e forma|Размер и форма|आकार और रूप|Tamanho e forma
+A bar that hides|Eine Leiste, die sich verbirgt|Une barre qui se cache|Gizlenen çubuk|自动隐藏的栏|隠れるバー|숨는 바|Una barra que se oculta|Una barra che si nasconde|Скрывающаяся панель|छिपने वाला बार|Uma barra que se esconde
+Windows' taskbar|Windows-Taskleiste|Barre des tâches Windows|Windows görev çubuğu|Windows 任务栏|Windows のタスクバー|Windows 작업 표시줄|Barra de tareas de Windows|Barra delle applicazioni di Windows|Панель задач Windows|Windows का टास्कबार|Barra de tarefas do Windows
+Colors, wallpaper, icons and font.|Farben, Hintergrund, Symbole und Schrift.|Couleurs, fond, icônes et police.|Renkler, duvar kâğıdı, simgeler ve yazı tipi.|颜色、壁纸、图标和字体。|色、壁紙、アイコン、フォント。|색, 배경, 아이콘, 글꼴.|Colores, fondo, iconos y letra.|Colori, sfondo, icone e carattere.|Цвета, обои, значки и шрифт.|रंग, वॉलपेपर, आइकन और फ़ॉन्ट।|Cores, papel de parede, ícones e fonte.
+This part shows|Dieser Teil zeigt|Cette partie montre|Bu bölümde görünen|此部件显示|この部分の表示|이 항목의 표시|Esta parte muestra|Questa parte mostra|Эта часть показывает|यह हिस्सा दिखाए|Esta parte mostra
 Show the dock|Dock anzeigen|Afficher le dock|Dock'u göster|显示程序坞|ドックを表示|독 표시|Mostrar el dock|Mostra il dock|Показывать док|डॉक दिखाएँ|Mostrar a dock
 Size of the dock (%)|Größe des Docks (%)|Taille du dock (%)|Dock'un boyutu (%)|程序坞大小（%）|ドックのサイズ（%）|독 크기(%)|Tamaño del dock (%)|Dimensione del dock (%)|Размер дока (%)|डॉक का आकार (%)|Tamanho da dock (%)
 Your apps at another edge of the screen.|Deine Apps an einem anderen Rand des Bildschirms.|Vos applis sur un autre bord de l'écran.|Uygulamaların ekranın başka bir kenarında.|您的应用，位于屏幕的另一边缘。|画面の別の端に並ぶアプリ。|화면의 다른 가장자리에 있는 앱.|Tus apps en otro borde de la pantalla.|Le tue app su un altro bordo dello schermo.|Ваши приложения у другого края экрана.|स्क्रीन के दूसरे किनारे पर आपके ऐप।|Seus apps em outra borda da tela.
@@ -29433,105 +29442,121 @@ struct CSection {
     const wchar_t* title;  // empty: its content has its own
     const wchar_t* icon;
     std::vector<CItem> items;
-    int tab = 0;           // on the Bar page
+    int tab = 0;           // see kMore
     bool fold = false;     // closed until it is clicked
 };
-constexpr int kBySearch = 9;  // the tab of settings only the search shows
+// Where on its page a section is: at first sight, under More, with a part of the bar (kPart and the part), or only in the search.
+constexpr int kMore = 1, kBySearch = 9, kPart = 20;
 struct CPage { const wchar_t* name; const wchar_t* icon; std::vector<CSection> sections; const wchar_t* hint = L""; };
 
 const std::vector<CPage>& Pages() {
     static const std::vector<CPage> pages = {
-        {L"Appearance", ic::palette, {
+        {L"Look", ic::palette, {
             {L"Colors", ic::palette, {
                 {L"palette", CT::Chips, L"Color scheme", nullptr, {{L"orchid", L"Orchid"}, {L"ocean", L"Ocean"}, {L"forest", L"Forest"}, {L"sunset", L"Sunset"}, {L"rose", L"Rose"}, {L"teal", L"Teal"}, {L"crimson", L"Crimson"}, {L"monochrome", L"Monochrome"}, {L"amoled", L"AMOLED"}, {L"katana", L"KATANA"}, {L"wallpaper", L"Wallpaper"}}},
                 {L"theme", CT::Chips, L"Dark or light", nullptr, {{L"dark", L"Dark"}, {L"light", L"Light"}}},
-                {L"opt:theme", CT::Custom, L"Dark theme by the clock", ic::dark_mode},
             }},
+            {L"Wallpaper", ic::wallpaper, {
+                {L"wallpaper", CT::Custom, L"Wallpaper", ic::wallpaper},
+            }, 0, true},
+            {L"Icons", ic::auto_awesome, {
+                {L"iconStyle", CT::Chips, L"Icons", nullptr, {{L"rounded", L"Rounded"}, {L"roundedFilled", L"Rounded, filled"}, {L"ionicons", L"Ionicons"}, {L"ioniconsFilled", L"Ionicons, filled"}, {L"phosphor", L"Phosphor"}, {L"phosphorFilled", L"Phosphor, filled"}, {L"fluent", L"Fluent"}, {L"fluentFilled", L"Fluent, filled"}, {L"sharp", L"Sharp"}, {L"sharpFilled", L"Sharp, filled"}, {L"tabler", L"Tabler"}, {L"tablerFilled", L"Tabler, filled"}, {L"pixel", L"Pixel"}}},
+            }, 0, true},
+            {L"Font", ic::edit, {
+                {L"fontFamily", CT::Text, L"Font", nullptr},
+            }, 0, true},
             {L"Ready looks", ic::dashboard, {
                 {L"looks", CT::Custom, L"Ready looks", ic::dashboard},
-            }},
-            {L"Font and icons", ic::edit, {
-                {L"iconStyle", CT::Chips, L"Icons", nullptr, {{L"rounded", L"Rounded"}, {L"roundedFilled", L"Rounded, filled"}, {L"ionicons", L"Ionicons"}, {L"ioniconsFilled", L"Ionicons, filled"}, {L"phosphor", L"Phosphor"}, {L"phosphorFilled", L"Phosphor, filled"}, {L"fluent", L"Fluent"}, {L"fluentFilled", L"Fluent, filled"}, {L"sharp", L"Sharp"}, {L"sharpFilled", L"Sharp, filled"}, {L"tabler", L"Tabler"}, {L"tablerFilled", L"Tabler, filled"}, {L"pixel", L"Pixel"}}},
-                {L"fontFamily", CT::Text, L"Font", nullptr},
-                {L"screenCorners", CT::Switch, L"Round the corners of the screen", ic::fullscreen},
-            }},
-            {L"Panels", ic::open_with, {
+            }, 0, true},
+            {L"Language", ic::language, {
+                {L"language", CT::Chips, L"Language", nullptr, {{L"auto", L"Same as Windows"}, {L"en", L"English"}, {L"de", L"Deutsch"}, {L"fr", L"Français"}, {L"tr", L"Türkçe"}, {L"zh", L"简体中文"}, {L"ja", L"日本語"}, {L"ko", L"한국어"}, {L"es", L"Español"}, {L"it", L"Italiano"}, {L"ru", L"Русский"}, {L"hi", L"हिन्दी"}, {L"pt", L"Português (Brasil)"}}},
+            }, 0, true},
+            {L"Dark theme by the clock", ic::dark_mode, {
+                {L"opt:theme", CT::Custom, L"Dark theme by the clock", ic::dark_mode},
+            }, kMore},
+            {L"Sizes", ic::open_with, {
                 {L"panelScale", CT::Chips, L"Size of panels", nullptr, {{L"pct100",L"100%"},{L"pct90",L"90%"},{L"pct80",L"80%"},{L"pct70",L"70%"}}},
                 {L"popupScale", CT::Spin, L"Size of small pop-ups (%)", ic::open_with, {}, 50, 150, 5},
                 {L"sidebarWidth", CT::Spin, L"Width of the notification center", ic::dock_to_right, {}, 320, 700, 10},
-                {L"frameRate", CT::Spin, L"Frame rate of the shell (0 = monitor)", ic::graphic_eq, {}, 0, 360, 10},
-            }},
-            {L"Language", ic::language, {
-                {L"language", CT::Chips, L"Language", nullptr, {{L"auto", L"Same as Windows"}, {L"en", L"English"}, {L"de", L"Deutsch"}, {L"fr", L"Français"}, {L"tr", L"Türkçe"}, {L"zh", L"简体中文"}, {L"ja", L"日本語"}, {L"ko", L"한국어"}, {L"es", L"Español"}, {L"it", L"Italiano"}, {L"ru", L"Русский"}, {L"hi", L"हिन्दी"}, {L"pt", L"Português (Brasil)"}}},
-            }},
-        }, L"Colors, fonts and sizes."},
-        {L"Wallpaper", ic::wallpaper, {
-            {L"", nullptr, {
-                {L"wallpaper", CT::Custom, L"Wallpaper", ic::wallpaper},
+            }, kMore},
+            {L"Displays", ic::monitor, {
                 {L"wallpaperAll", CT::Switch, L"Also on the other displays", ic::monitor},
+                {L"screenCorners", CT::Switch, L"Round the corners of the screen", ic::fullscreen},
+                {L"frameRate", CT::Spin, L"Frame rate of the shell (0 = monitor)", ic::graphic_eq, {}, 0, 360, 10},
                 {L"wallpaperNote", CT::Note, L"Each display gets a picture of its own size, in the colors of the shell. Turned off, the wallpaper you had comes back. While Wallpaper Engine or a similar program shows its own, this one waits.", nullptr},
-            }},
-        }, L"Drawn by Pebble, or a picture of your own."},
+            }, kMore},
+        }, L"Colors, wallpaper, icons and font."},
         {L"Bar", ic::dashboard, {
             {L"Where it is", ic::monitor, {
                 {L"barEdge",CT::Chips,L"Bar position",nullptr,{{L"top",L"Top"},{L"bottom",L"Bottom"},{L"left",L"Left"},{L"right",L"Right"}}},
                 {L"autoHideBar",CT::Switch,L"Hide the bar until the pointer reaches the edge",ic::dashboard},
-                {L"revealParts",CT::Switch,L"Reveal sections independently",ic::widgets},
-                {L"pushWindows",CT::Switch,L"Move tiled windows",ic::grid_view},
-                {L"mainMonitor", CT::Chips, L"Main monitor (numbered left to right)", nullptr, {{L"system",L"Windows primary"}, {L"1",L"Monitor 1"}, {L"2",L"Monitor 2"}, {L"3",L"Monitor 3"}}},
-                {L"secondaryBar", CT::Chips, L"Bar on the other monitors", nullptr, {{L"full",L"Full"}, {L"simple",L"Simple"}}},
             }},
             {L"How it looks", ic::palette, {
                 {L"barStyle", CT::Chips, L"Shape", nullptr, {{L"hug",L"Hug"}, {L"float",L"Float"}, {L"rect",L"Rect"}, {L"simplePills",L"Pills"}, {L"pills",L"Pills (Modern)"}, {L"transparent",L"Transparent"}, {L"floatGlass",L"Float (Glass)"}, {L"rectGlass",L"Rect (Glass)"}, {L"pillsGlass",L"Pills (Glass)"}}},
+            }},
+            {L"Parts and buttons", ic::swap_horiz, {
+                {L"bar:order", CT::Custom, L"Parts and buttons of the bar", ic::swap_horiz},
+            }},
+            {L"Size and shape", ic::open_with, {
+                {L"barHeight", CT::Spin, L"Height", ic::open_with, {}, 28, 64, 2},
+                {L"barScale", CT::Chips, L"Size of its content", nullptr, {{L"pct100",L"100%"},{L"pct90",L"90%"},{L"pct80",L"80%"},{L"pct70",L"70%"}}},
                 {L"panelLink", CT::Switch, L"Panels match the bar", ic::swap_horiz},
                 {L"panelStyle", CT::Chips, L"Shape of the panels", nullptr, {{L"float",L"Float"}, {L"rect",L"Rect"}, {L"simplePills",L"Pills"}, {L"pills",L"Pills (Modern)"}, {L"transparent",L"Transparent"}, {L"floatGlass",L"Float (Glass)"}, {L"rectGlass",L"Rect (Glass)"}, {L"pillsGlass",L"Pills (Glass)"}}},
                 {L"glassPointer", CT::Chips, L"What follows the pointer", nullptr, {{L"off", L"Off"}, {L"light", L"Glow"}, {L"lens", L"Drop of glass"}}},
-                {L"barHeight", CT::Spin, L"Height", ic::open_with, {}, 28, 64, 2},
-                {L"barScale", CT::Chips, L"Size of its content", nullptr, {{L"pct100",L"100%"},{L"pct90",L"90%"},{L"pct80",L"80%"},{L"pct70",L"70%"}}},
-            }},
-            {L"Taskbar and tray", ic::apps, {
+            }, kMore},
+            {L"A bar that hides", ic::dashboard, {
+                {L"revealParts",CT::Switch,L"Reveal sections independently",ic::widgets},
+                {L"pushWindows",CT::Switch,L"Move tiled windows",ic::grid_view},
+            }, kMore},
+            {L"Displays", ic::monitor, {
+                {L"mainMonitor", CT::Chips, L"Main monitor (numbered left to right)", nullptr, {{L"system",L"Windows primary"}, {L"1",L"Monitor 1"}, {L"2",L"Monitor 2"}, {L"3",L"Monitor 3"}}},
+                {L"secondaryBar", CT::Chips, L"Bar on the other monitors", nullptr, {{L"full",L"Full"}, {L"simple",L"Simple"}}},
+            }, kMore},
+            {L"Windows' taskbar", ic::apps, {
                 {L"hideTaskbar", CT::Switch, L"Hide Windows' own taskbar", ic::picture_in_picture},
-                {L"trayPanel", CT::Switch, L"How the tray opens", ic::apps, {{L"0",L"Slide out"},{L"1",L"Open as a panel"}}},
-                {L"tray:icons", CT::Custom, L"Tray icons", ic::apps},
                 {L"desktopStrip", CT::Chips, L"Show desktop strip", nullptr, {{L"off",L"Off"},{L"left",L"Left"},{L"right",L"Right"}}},
-            }},
-            {L"", nullptr, {
-                {L"bar:order", CT::Custom, L"Parts and buttons of the bar", ic::swap_horiz},
-            }, 1},
+            }, kMore},
+            {L"Open apps", ic::apps, {
+                {L"floatingTaskbar", CT::Switch, L"This part shows", ic::apps, {{L"0", L"Search and title"}, {L"1", L"Open apps"}}},
+                {L"openApps", CT::Chips, L"The open apps show", nullptr, {{L"minimized", L"Minimized windows"}, {L"all", L"All windows"}}},
+                {L"minimizedOn", CT::Chips, L"Open apps on", nullptr, {{L"every", L"Every display"}, {L"own", L"The display where the window was"}}},
+            }, kPart + BTasks},
             {L"Pinned apps", ic::keep, {
                 {L"bar:pins", CT::Custom, L"Pin apps and files to the bar", ic::keep},
                 {L"pinsNote", CT::Note, L"With the dock on, its pinned apps and those of the bar are on the page Dock.", nullptr},
-            }, 1},
-            {L"Open apps and workspaces", ic::apps, {
-                {L"openApps", CT::Chips, L"The open apps show", nullptr, {{L"minimized", L"Minimized windows"}, {L"all", L"All windows"}}},
-                {L"minimizedOn", CT::Chips, L"Open apps on", nullptr, {{L"every", L"Every display"}, {L"own", L"The display where the window was"}}},
+            }, kPart + BPinned},
+            {L"Workspaces", ic::grid_view, {
                 {L"workspaceStyle", CT::Chips, L"How workspaces look", nullptr, {{L"icons", L"App icons"}, {L"numbers", L"Numbers"}, {L"roman", L"Roman"}, {L"dots", L"Dots"}}},
-            }, 1},
+            }, kPart + BSpaces},
             {L"Resources", ic::memory, {
                 {L"resourceLook", CT::Chips, L"How they look", nullptr, {{L"rings", L"Rings"}, {L"plain", L"Larger, only numbers"}}},
                 {L"resourceParts", CT::Chips, L"What is shown", nullptr, {{L"all", L"RAM, CPU and swap"}, {L"ramCpu", L"RAM and CPU"}, {L"ram", L"Only RAM"}}},
-            }, 1},
+            }, kPart + BStats},
             {L"Music", ic::music_note, {
                 {L"musicAlways", CT::Switch, L"Also shown when no player is open", ic::music_note},
-            }, 1},
+            }, kPart + BMusic},
             {L"Weather", ic::light_mode, {
-                {L"showWeather", CT::Switch, L"The weather on the bar", ic::light_mode},
                 {L"weather:place", CT::Custom, L"Place", ic::search},
                 {L"weatherUnit", CT::Chips, L"Temperatures in", nullptr, {{L"celsius", L"°C"}, {L"fahrenheit", L"°F"}}},
                 {L"weatherNote", CT::Note, L"From Open-Meteo.com, asked every 20 minutes over HTTPS with the coordinates of this place, rounded to about 1 km. While you look for a place it gets your text, the country and the language. Like every website it sees your IP address and may keep it for up to 90 days. Places: GeoNames.", nullptr},
-            }, 1},
+            }, kPart + BWeather},
             {L"Clock", ic::schedule, {
                 {L"timeFormat", CT::Text, L"Time", nullptr},
                 {L"dateFormat", CT::Text, L"Date", nullptr},
-            }, 1},
+            }, kPart + BClock},
             {L"Quick buttons", ic::widgets, {
                 {L"terminal", CT::Terminal, L"Which terminal opens", nullptr},
                 {L"themeButton", CT::Chips, L"\"Change colors\" picks", nullptr, {{L"random", L"Random ones"}, {L"inOrder", L"The next ones in order"}}},
-            }, 1},
+            }, kPart + BTools},
+            {L"Tray", ic::apps, {
+                {L"trayPanel", CT::Switch, L"How the tray opens", ic::apps, {{L"0",L"Slide out"},{L"1",L"Open as a panel"}}},
+                {L"tray:icons", CT::Custom, L"Tray icons", ic::apps},
+            }, kPart + BTray},
             // kBySearch: chosen in the layout above, and found by the search as switches.
             {L"Shown on the bar", ic::widgets, {
                 {L"showLeftSection", CT::Switch, L"Open apps", ic::apps},
                 {L"showResources", CT::Switch, L"CPU, memory and swap", ic::memory},
+                {L"showWeather", CT::Switch, L"The weather on the bar", ic::light_mode},
                 {L"showMedia", CT::Switch, L"Music", ic::music_note},
                 {L"showBattery", CT::Switch, L"Battery", ic::battery_full},
                 {L"showAiUsage", CT::Switch, L"AI usage", ic::auto_awesome},
@@ -29998,27 +30023,6 @@ void Change(const CItem& it, const std::wstring& v) {
     ApplyConfigChange();
 }
 
-// Simple shows the few that most people look for. All others are in Advanced, and the search finds them from both.
-const std::vector<CPage>& SimplePages() {
-    static const auto pages = [] {
-        auto few = Pages();
-        static const std::set<std::wstring_view> keep = {
-            L"palette", L"theme", L"looks", L"iconStyle", L"language", L"wallpaper", L"barEdge", L"autoHideBar", L"barStyle", L"bar:order", L"dock", L"dockEdge", L"dockSize", L"dockLogo", L"timeFormat", L"dateFormat",
-            L"windowMode", L"innerGap", L"outerGap", L"focusBorders", L"replaceStart", L"splitSearch", L"winKeyOpens", L"notificationCorner", L"about", L"backup"
-        };
-        for (auto& page : few) {
-            for (auto& section : page.sections) {
-                std::erase_if(section.items, [](const CItem& item) { return !keep.contains(item.key); });
-                section.fold = false;
-            }
-            std::erase_if(page.sections, [](const CSection& section) { return section.items.empty(); });
-        }
-        std::erase_if(few, [](const CPage& page) { return page.sections.empty(); });
-        return few;
-    }();
-    return pages;
-}
-std::vector<CPage> Navigation(bool advanced){ return advanced?Pages():SimplePages(); }
 int monitorRows=0;
 std::wstring MonitorKey(int i){return Fmt(L"monitors[%d]",i);}
 int MonitorRows(){
@@ -30061,12 +30065,15 @@ std::set<int> WorkspaceIds(){
 }
 
 Surface* g_settings;
+constexpr wchar_t kPartJump[] = L"*part", kMoreJump[] = L"*more";
 struct SettingsState {
-    int tab=0, wsId=-1;
+    int wsId = -1;
+    bool more = false;  // More is open on this page
+    int part = -1;      // the part of the bar whose settings are open in the editor
     std::wstring expanded;
     bool advanced = true, welcome = false, firstStep = false;  // firstStep: of the welcome
     int page = 0;
-    std::wstring search, jump;  // jump: the section to scroll to
+    std::wstring search, jump;  // jump: the section to scroll to, or kPartJump
     float scroll = 0;
     std::wstring editKey, editText;
     bool open = false;
@@ -31083,6 +31090,34 @@ void SetTool(bool simple,int i,bool on) {
         SetParts(simple,o);
     }
 }
+bool ItemUseful(const CItem& it);
+float DrawItem(const CItem& it, float cx, float y, float cw, D2D1_RECT_F panel);
+const CSection* PartSettings(int part) {
+    for (auto& page:Pages()) for (auto& sec:page.sections) if (sec.tab==kPart+part) return &sec;
+    return nullptr;
+}
+bool HasPartSettings(int part) {
+    const auto* sec=PartSettings(part);
+    return sec && std::any_of(sec->items.begin(),sec->items.end(),ItemUseful);
+}
+float DrawPartSettings(int part,const wchar_t* name,const wchar_t* icon,float x,float y,float w,D2D1_RECT_F panel,float from) {
+    static std::map<int,float> kept;  // how high each was in the last picture: the card behind it is drawn first
+    const float high=kept.contains(part)?kept[part]:120;
+    if (SS.jump==kPartJump) { SS.scroll=std::max(0.f,SS.scroll+y-panel.top-120); SS.jump.clear(); g_frameWanted=true; }
+    (void)from;
+    Fill(R(x,y,w,high),16,T.layer0);
+    Stroke(R(x,y,w,high),16,T.primary.alpha(.55f));
+    Icon(icon,x+24,y+24,19,T.primary);
+    Text(name,R(x+46,y+4,w-100,40),16,T.onLayer1,600);
+    const auto cross=R(x+w-42,y+8,32,32);
+    if (Button(cross,16,Col{0,0,0,0},T.onLayer1)) { CommitEdit(); SS.part=-1; g_frameWanted=true; }
+    Icon(ic::close,x+w-26,y+24,17,T.subtext);
+    float at=y+52;
+    for (auto& it:PartSettings(part)->items) if (ItemUseful(it)) at+=DrawItem(it,x+16,at,w-32,panel);
+    at+=6;
+    if (std::abs(at-y-high)>.5f) { kept[part]=at-y; g_frameWanted=true; }
+    return at-y+16;
+}
 float DrawBarEditor(float x,float y,float w,D2D1_RECT_F panel) {
     constexpr int kTool=100;
     auto& in=In();
@@ -31120,7 +31155,7 @@ float DrawBarEditor(float x,float y,float w,D2D1_RECT_F panel) {
         Text(word,use,13,T.onPrimary,600,1);
         y+=58;
     }
-    const std::wstring hint=Tr(L"Drag the parts to where they should be, or down to take them off the bar. The eye turns the preview that opens when you point at a part on or off.");
+    const std::wstring hint=Tr(L"Drag the parts to where they should be, or down to take them off the bar. The eye turns the preview that opens when you point at a part on or off. The gear opens its settings.");
     const float hh=TextH(hint,13,450,w-8);
     Text(hint,R(x+4,y,w-8,hh+2),13,T.subtext,450,0,true);
     y+=hh+10;
@@ -31152,17 +31187,21 @@ float DrawBarEditor(float x,float y,float w,D2D1_RECT_F panel) {
         return line+step+2-fy;
     };
     for (int z=0;z<3;++z) for (int i=0;i<(int)now.zone[z].size();++i) places.push_back({now.zone[z][i],cell(z,i)});
-    const float poolY=top+height+34,poolH=flow(pool,poolY);
+    // The settings of one part, right below the columns. They are drawn first: what follows has to know how high they are.
+    if (SS.part>=0 && (!HasPartSettings(SS.part) || std::find(pool.begin(),pool.end(),SS.part)!=pool.end())) SS.part=-1;
+    float opened=0;
+    if (SS.part>=0 && layoutDrag<0) opened=DrawPartSettings(SS.part,label(SS.part),symbol(SS.part),x,top+height+10,w,panel,y0);
+    const float poolY=top+height+opened+34,poolH=flow(pool,poolY);
     const float onY=poolY+poolH+72,onH=flow(toolsOn,onY);
     const float offY=onY+onH+34,offH=flow(toolsOff,offY);
     const D2D1_RECT_F boxes[]={R(x,top,cw,height),R(x+cw+12,top,cw,height),R(x+2*(cw+12),top,cw,height),R(x,poolY,w,poolH),R(x,onY,w,onH),R(x,offY,w,offH)};
     // the small buttons at the end of a part on the bar
     auto knobs=[&](int id,const D2D1_RECT_F& r) {
-        std::vector<std::pair<int,D2D1_RECT_F>> k;  // 1 preview, 2 open apps or search button
+        std::vector<std::pair<int,D2D1_RECT_F>> k;  // 1 preview, 2 settings
         if (id>=kTool || std::find(pool.begin(),pool.end(),id)!=pool.end()) return k;
         float at=r.right-32;
+        if (HasPartSettings(id)) { k.push_back({2,R(at,r.top+4,28,28)}); at-=29; }
         if (PartOf(id).hover && (id!=BTasks || AppsOnBar())) { k.push_back({1,R(at,r.top+4,28,28)}); at-=29; }
-        if (id==BTasks) k.push_back({2,R(at,r.top+4,28,28)});
         return k;
     };
     auto row=[&](const D2D1_RECT_F& r,int id,bool raised) {
@@ -31179,7 +31218,12 @@ float DrawBarEditor(float x,float y,float w,D2D1_RECT_F panel) {
             const bool over=!raised && Hover(at);
             if (over) Fill(at,14,T.onLayer1.alpha(.1f));
             const float mx=(at.left+at.right)/2;
-            if (kind==2) { Icon(ic::swap_horiz,mx,mid,17,fg); continue; }
+            if (kind==2) {
+                const bool open=SS.part==id;
+                if (open) Fill(at,14,T.primary);
+                Icon(ic::settings,mx,mid,16,open?T.onPrimary:raised?fg:T.onLayer1.alpha(.75f));
+                continue;
+            }
             const bool on=CurrentValue(PartOf(id).hover)==L"1";
             DrawEye(mx,mid,on?(raised?fg:T.primary):fg.alpha(.45f),on);
         }
@@ -31196,7 +31240,7 @@ float DrawBarEditor(float x,float y,float w,D2D1_RECT_F panel) {
             }
             if (small) {
                 if (click==1) if (auto* it=FindItem(PartOf(p.id).hover)) Change(*it,CurrentValue(it->key)==L"1"?L"0":L"1");
-                if (click==2) Change({L"floatingTaskbar",CT::Switch,L"",nullptr},C.floatingTaskbar?L"0":L"1");
+                if (click==2) { CommitEdit(); SS.part=SS.part==p.id?-1:p.id; }
                 if (in.click) in.click=false;
                 g_frameWanted=true;
                 break;
@@ -32457,7 +32501,7 @@ bool ImportProfile(const std::string& bytes,bool commit){
         SaveStates();  // the new schedules act within a second
     }
     if(local.contains(L"advancedSettings"))SS.advanced=local[L"advancedSettings"]==L"1";
-    SS.page=SS.tab=0; SS.scroll=0; SS.expanded.clear();
+    SS.page=0; SS.more=false; SS.part=-1; SS.scroll=0; SS.expanded.clear();
 #ifdef WP_TEST
     LoadConfig();
 #else
@@ -32910,11 +32954,12 @@ std::vector<SheetCard> SheetCards() {
 }
 void OpenShortcutSettings() {
     CloseOverview();
-    auto pages = Navigation(SS.advanced);
+    auto pages = Pages();
     for (int i = 0; i < (int)pages.size(); i++)
         if (std::wstring_view(pages[i].name) == L"Shortcuts") SS.page = i;
     SS.scroll = 0;
-    SS.tab = 0;
+    SS.more = false;
+    SS.part = -1;
     SS.expanded.clear();
     SS.search.clear();
     SS.welcome = false;
@@ -33076,6 +33121,7 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"language", L"dil lisan language sprache langue idioma lingua язык 语言 言語 언어 भाषा"},
         {L"palette", L"renk tema scheme color katana kırmızı siyah red black kendi own create new yeni import export içe dışa aktar duvar kağıdı wallpaper engine"},
         {L"wallpaper", L"duvar kağıdı kâğıdı arka plan masaüstü resim background desktop picture wallpaper"},
+        {L"floatingTaskbar", L"açık uygulamalar arama başlık düğme görev çubuğu search title open apps taskbar"},
         {L"openApps", L"açık uygulamalar pencere görev çubuğu liste hepsi tüm taskbar window list running all"},
         {L"minimizedOn", L"küçültülmüş simge durumu ekran uygulama simgesi minimized apps monitor taskbar"},
         {L"wallpaperAll", L"duvar kağıdı kâğıdı ekran wallpaper monitor"},
@@ -34331,7 +34377,7 @@ float DrawItem(const CItem& it, float cx, float y, float cw, D2D1_RECT_F panel) 
     if (key == L"mouseResize") return DrawHeldRow(it, L"resizeMods", cx, y, cw);
     if (key == L"wheelWorkspaces") return DrawHeldRow(it, L"wheelMods", cx, y, cw);
     if (key == L"altTab") return AltPicker(it, cx, y, cw);
-    if (key == L"trayPanel" || key == L"splitSearch") return DrawChipsRow(it, cx, y, cw);
+    if (key == L"trayPanel" || key == L"splitSearch" || key == L"floatingTaskbar") return DrawChipsRow(it, cx, y, cw);
     if (key == L"mainMonitor") {
         CItem dynamic = it;
         std::vector<std::wstring> ids;
@@ -34377,10 +34423,6 @@ float DrawItem(const CItem& it, float cx, float y, float cw, D2D1_RECT_F panel) 
 }
 // Whole pages and editors are only linked from the results.
 bool LinkOnly(const CItem& it) { return it.type == CT::Keys || (it.type == CT::Custom && !std::wstring_view(it.key).starts_with(L"opt:")); }
-const std::vector<CPage>& SettingsPages(bool advanced) {
-    static const auto simple = Navigation(false), detailed = Navigation(true);
-    return advanced ? detailed : simple;
-}
 // Goes to a section; to Advanced when Simple does not have it.
 void GoToSection(const CPage& page, const CSection& section) {
     auto has = [&](const std::vector<CPage>& pages) {
@@ -34392,17 +34434,13 @@ void GoToSection(const CPage& page, const CSection& section) {
         return -1;
     };
     CommitEdit();
-    int at = has(SettingsPages(SS.advanced));
-    if (at < 0) {
-        SS.advanced = true;
-        PostMessageW(g_msgWnd, WM_SAVE_PREFERENCES, 0, TRUE);
-        at = has(SettingsPages(true));
-    }
+    const int at = has(Pages());
     if (at < 0) return;
     SS.page = at;
-    SS.tab = section.tab == kBySearch ? 1 : section.tab;
+    SS.more = section.tab == kMore;
+    SS.part = section.tab >= kPart ? section.tab - kPart : -1;
     SS.expanded = section.fold ? section.title : L"";
-    SS.jump = section.tab == kBySearch ? L"" : section.title;
+    SS.jump = SS.part >= 0 ? kPartJump : section.tab == kBySearch ? L"Parts and buttons" : section.title;
     SS.search.clear();
     SS.scroll = 0;
     SnapAnim(Key("set-scroll"), 0);
@@ -34416,8 +34454,8 @@ void OnWeather(bool choose) {  // something new is known, or the place is to be 
     }
     SS.welcome = false;
     OpenSettings();
-    for (auto& page : SettingsPages(true)) for (auto& section : page.sections)
-        if (std::wstring_view(section.title) == L"Weather" && section.tab == 1) return GoToSection(page, section);
+    for (auto& page : Pages()) for (auto& section : page.sections)
+        if (std::wstring_view(section.title) == L"Weather" && section.tab == kPart + BWeather) return GoToSection(page, section);
 }
 float DrawSearchResults(float cx, float y, float cw, D2D1_RECT_F panel) {
     const float y0 = y;
@@ -34426,7 +34464,7 @@ float DrawSearchResults(float cx, float y, float cw, D2D1_RECT_F panel) {
     // Copies: a click below may change what is shown.
     const CPage* goPage = nullptr;
     const CSection* goSection = nullptr;
-    for (auto& page : SettingsPages(true))
+    for (auto& page : Pages())
         for (auto& section : page.sections) {
             bool head = false;
             for (auto& it : section.items) {
@@ -34496,6 +34534,23 @@ void DrawPageBar(const D2D1_RECT_F& panel, float scrolled) {
     const float w = Animate(Key("set-bar"), hot ? 7.f : 4.f, 150, kEmphDecel);
     const float top = bar.strip.top + (bar.high - bar.thumb) * std::clamp(scrolled / SS.limit, 0.f, 1.f);
     Fill(R(panel.right - 8 - w / 2, top, w, bar.thumb), w / 2, T.primary.alpha(hot ? .9f : .6f));
+}
+// What is chosen, for a line that is closed.
+std::wstring WallpaperChosen() {
+    if (C.wallpaper == L"off") return Tr(L"Off");
+    for (auto& look : PebbleWall::kLooks) if (C.wallpaper == look.id) return Tr(look.name);
+    return Tr(L"Your own picture");
+}
+std::wstring ChosenOf(const CItem& it) {
+    const std::wstring_view k = it.key;
+    if (k == L"looks") {
+        for (auto& l : StartLooks()) if (LookIsOn(l)) return Tr(l.name);
+        return L"";
+    }
+    const std::wstring now = CurrentValue(it.key);
+    if (k == L"wallpaper") return WallpaperChosen();
+    for (auto& o : it.opts) if (now == o.value) return Tr(o.label);
+    return it.opts.empty() && it.type != CT::Custom ? now : L"";
 }
 void DrawSettings(Surface& s) {
     float t = Animate(Key("settings"), SS.open ? 1.f : 0.f, SS.open ? 350.f : 150.f, SS.open ? kExprDefault : kEmphAccel);
@@ -34571,29 +34626,7 @@ void DrawSettings(Surface& s) {
         if (Clicked(field)) CommitEdit();
     }
     ry += 52;
-    Fill(R(railX,ry,150,36),18,T.layer1);
-    for (int i=0; i<2; ++i) {
-        auto rect=R(railX+(i?68:2),ry+2,i?80:66,32);
-        bool selected = SS.advanced == (i!=0);
-        Col fg = selected ? T.onSecondaryContainer : T.onLayer1;
-        if (Button(rect,16,selected ? T.secondaryContainer : Col{0,0,0,0},fg) && !selected) {
-            CommitEdit();
-            layoutDrag=-1;
-            // Both have the same pages: stay on this one.
-            std::wstring_view here=SettingsPages(SS.advanced)[std::clamp(SS.page,0,int(SettingsPages(SS.advanced).size())-1)].name;
-            SS.advanced=i!=0;
-            SS.page=0;
-            for (size_t k=0;k<SettingsPages(SS.advanced).size();++k) if (SettingsPages(SS.advanced)[k].name==here) SS.page=int(k);
-            SS.expanded.clear();
-            SS.scroll=0;
-            SnapAnim(Key("set-scroll"),0);
-            PostMessageW(g_msgWnd, WM_SAVE_PREFERENCES, 0, SS.advanced);
-            g_frameWanted=true;
-        }
-        Text(i ? L"Advanced" : L"Simple",rect,13,fg,selected ? 600 : 450,1);
-    }
-    ry += 46;
-    auto& pages=SettingsPages(SS.advanced);
+    auto& pages=Pages();
     if(SS.page>=int(pages.size()))SS.page=0;
     const bool searching=!Trim(SS.search).empty();
     float navStep=std::min(50.f,(H-ry-10)/pages.size());
@@ -34610,7 +34643,8 @@ void DrawSettings(Surface& s) {
             CommitEdit();
             SS.search.clear();
             SS.page=int(i);
-            SS.tab=0;
+            SS.more=false;
+            SS.part=-1;
             SS.expanded.clear();
             SS.jump.clear();
             SS.scroll=0;
@@ -34649,47 +34683,61 @@ void DrawSettings(Surface& s) {
         Text(page.name, R(cx, y - 2, cw, 34), 24, T.onLayer1, 650);
         if (page.hint[0]) Text(page.hint, R(cx, y + 30, cw, 22), 14, T.subtext);
         y += page.hint[0] ? 66 : 48;
-        if (std::wstring_view(page.name) == L"Bar") {
-            const std::array labels{L"General", L"Layout"};
-            float step = cw / labels.size();
-            Fill(R(cx, y, cw, 46), 17, T.layer0);
-            for (int i = 0; i < (int)labels.size(); i++) {
-                auto r = R(cx + step * i + 3, y + 4, step - 6, 38);
-                bool active = SS.tab == i;
-                auto fg = active ? T.onPrimaryContainer : T.onLayer1;
-                if (layoutDrag < 0 && Button(r, 14, active ? T.primaryContainer : T.layer0, fg)) {
-                    CommitEdit(); SS.tab = i; SS.expanded.clear(); SS.scroll = 0; g_frameWanted = true;
+        auto show = [&](int tab) {
+            for (auto& sec : page.sections) {
+                if (sec.tab != tab || std::none_of(sec.items.begin(), sec.items.end(), ItemUseful)) continue;
+                if (!SS.jump.empty() && SS.jump == sec.title) {
+                    SS.scroll = std::max(0.f, y - y0 - 12);
+                    SS.jump.clear();
+                    g_frameWanted = true;
                 }
-                Text(labels[i], r, 14, fg, 550, 1);
+                if (sec.fold) {  // a line that says what is chosen, and opens
+                    const auto header = R(cx, y, cw, 50);
+                    const bool expanded = SS.expanded == sec.title;
+                    if (Button(header, 14, T.layer2, T.onLayer1)) {
+                        CommitEdit(); SS.expanded = expanded ? L"" : sec.title; g_frameWanted = true;
+                    }
+                    Icon(sec.icon, cx + 24, y + 25, 19, T.primary);
+                    const std::wstring now = expanded ? L"" : ChosenOf(sec.items[0]);
+                    const float room = std::min(TextW(now, 13, 500) + 2, cw * .45f);
+                    Text(sec.title, R(cx + 48, y, cw - 100 - room, 50), 16, T.onLayer1, 550);
+                    if (!now.empty()) Text(now, R(cx + cw - 46 - room, y, room, 50), 13, T.subtext, 500, 2);
+                    Icon(expanded ? ic::expand_less : ic::expand_more, cx + cw - 24, y + 25, 22, T.primary);
+                    y += 58;
+                    if (!expanded) continue;
+                    y += 4;
+                } else if (sec.title[0]) {
+                    Icon(sec.icon, cx + 12, y + 16, 21, T.primary);
+                    Text(sec.title, R(cx + 32, y, cw, 32), 18, T.onLayer1, 600);
+                    y += 40;
+                }
+                for (auto& it : sec.items) if (ItemUseful(it)) y += DrawItem(it, cx, y, cw, panel);
+                y += 18;
             }
-            y += 66;
-        }
-        for (auto& sec : page.sections) {
-            if (sec.tab != SS.tab) continue;
-            if (sec.title[0] && std::none_of(sec.items.begin(), sec.items.end(), ItemUseful)) continue;
-            if (!SS.jump.empty() && SS.jump == sec.title) {
-                SS.scroll = std::max(0.f, y - y0 - 12);
-                SS.jump.clear();
+        };
+        show(0);
+        std::wstring rest;  // what is under More, so that nobody has to open it to know
+        for (auto& sec : page.sections) if (sec.tab == kMore && std::any_of(sec.items.begin(), sec.items.end(), ItemUseful)) rest += (rest.empty() ? L"" : L"  ·  ") + std::wstring(Tr(sec.title));
+        if (!rest.empty()) {
+            y += 8;
+            const auto header = R(cx, y, cw, 58);
+            if (Button(header, 18, SS.more ? T.secondaryContainer : T.layer2, SS.more ? T.onSecondaryContainer : T.onLayer1)) {
+                CommitEdit();
+                SS.more = !SS.more;
+                if (SS.more) SS.jump = kMoreJump;
                 g_frameWanted = true;
             }
-            if (sec.fold) {
-                auto header = R(cx, y, cw, 46);
-                bool expanded = SS.expanded == sec.title;
-                if (Button(header, 14, T.layer2, T.onLayer1)) {
-                    CommitEdit(); SS.expanded = expanded ? L"" : sec.title; g_frameWanted = true;
-                }
-                Icon(sec.icon, cx + 24, y + 23, 19, T.primary);
-                Text(sec.title, R(cx + 48, y, cw - 92, 46), 16, T.onLayer1, 550);
-                Icon(expanded ? ic::expand_less : ic::expand_more, cx + cw - 24, y + 23, 22, T.primary);
-                y += 54;
-                if (!expanded) continue;
-            } else if (sec.title[0]) {
-                Icon(sec.icon, cx + 12, y + 16, 21, T.primary);
-                Text(sec.title, R(cx + 32, y, cw, 32), 18, T.onLayer1, 600);
-                y += 40;
+            const Col fg = SS.more ? T.onSecondaryContainer : T.onLayer1;
+            Icon(ic::tune, cx + 24, y + 29, 20, SS.more ? fg : T.primary);
+            Text(L"More", R(cx + 48, y + 8, cw - 100, 24), 16, fg, 600);
+            Text(rest, R(cx + 48, y + 31, cw - 100, 18), 12, SS.more ? fg.alpha(.8f) : T.subtext);
+            Icon(SS.more ? ic::expand_less : ic::expand_more, cx + cw - 24, y + 29, 22, SS.more ? fg : T.primary);
+            if (SS.jump == kMoreJump) {
+                SS.scroll = std::max(0.f, y - y0 - 12);
+                SS.jump.clear();
             }
-            for (auto& it : sec.items) if (ItemUseful(it)) y += DrawItem(it, cx, y, cw, panel);
-            y += 18;
+            y += 76;
+            if (SS.more) show(kMore);
         }
     }
     if (fade) G.dc->PopLayer();
