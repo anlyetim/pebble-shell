@@ -20273,6 +20273,7 @@ RECT DisplayWithScale(HWND h, UINT dpi) {
 // picture change together, and it is drawn at once: while it is dragged Windows runs the loop, and RenderDue has to wait.
 bool RenderSurface(Surface& s);
 constexpr UINT WM_SETTINGS_FIT = WM_APP + 1;  // from RenderSurface, when g_fitDue has waited for it
+float SettingsBelow();
 void FitSettings(Surface& s, RECT r, float dpi) {
     if (g_cur) {  // a dialog that drawing has opened lets messages in. Not posted from here: it would come again and again
         g_fitDue = dpi;
@@ -20281,7 +20282,9 @@ void FitSettings(Surface& s, RECT r, float dpi) {
     const HMONITOR hm = MonitorFromRect(&r, MONITOR_DEFAULTTONEAREST);
     for (size_t i = 0; i < g_mons.size(); i++) if (g_mons[i].hm == hm) s.mon = (int)i;
     TakePlace(s, r, dpi);
+    const float was = SettingsBelow();
     if (!RenderSurface(s)) s.dirty = true;  // RenderDue sees to a lost device
+    else if (std::abs(SettingsBelow() - was) > .5f) RenderSurface(s);  // the fade at the lower edge goes by what is below it, which only a picture tells
 }
 
 void PinDropped(HDROP drop, bool dock);
@@ -30193,6 +30196,7 @@ struct SettingsState {
     float limit = 0;                   // how far it can be scrolled, from the last picture
     float grip = -1;                   // where the scroll bar's thumb is held, from its upper end; -1: it is not
 } SS;
+float SettingsBelow() { return SS.limit; }  // how far the page can be scrolled
 void ShowOwnTimes() {
     SS.more = true;
     SS.expanded = SS.jump = L"Own times";
