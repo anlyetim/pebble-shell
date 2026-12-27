@@ -54,7 +54,7 @@ bool Busy() {
 }
 // Whether a card may come up, by the rules the other cards follow.
 bool CardAllowed() {
-    if (g_dnd || Busy()) return false;
+    if (::Quiet() || Busy()) return false;  // not g_dnd: left over from before, it would hold the card back for ever
 #ifdef PEBBLE_TEST
     return WindowsQuiet() == kQuietOff;
 #else

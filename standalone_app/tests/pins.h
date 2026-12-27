@@ -30,7 +30,9 @@ static void Pins(HANDLE& p, DWORD& pid, HWND& t) {
     move(700); Sleep(300); click(x1); Say(Until([&] { return IsIconic(w) != 0; }, 4000), "another click minimizes it"); Sleep(500); Say(state().others == 1, "minimized it is still only at its pinned icon");
     click(x1); Say(Until([&] { return !IsIconic(w); }, 4000), "and the next brings it back");
     o1 = find(100); Say(o1 > 0, "the open app is still there"); HWND f1 = (HWND)Cmd(204); front(f1); told("the samples in front");
-    printf("      window %p, minimized %d\n", (void*)f1, IsIconic(f1)); Sleep(500); click(o1); Sleep(300); printf("      then %p\n", (void*)Cmd(204)); Say(Until([&] { return (HWND)Cmd(204) != f1; }, 4000), "the next click goes to its next window");
+    printf("      window %p, minimized %d\n", (void*)f1, IsIconic(f1)); Sleep(500); click(o1); Sleep(600); Say((Cmd(100, 168) & 255) == 14 && (HWND)Cmd(204) == f1, "the next click lists its windows"); keep(L"2", L"windows.png");
+    { HWND list = (HWND)Cmd(100, 165); const DWORD o = (DWORD)Cmd(206); const LPARAM l = MAKELPARAM(LOWORD(o) + 100 * sc / 100, HIWORD(o) + 117 * sc / 100); PostMessageW(list, WM_LBUTTONDOWN, 0, l); Sleep(40); PostMessageW(list, WM_LBUTTONUP, 0, l); }
+    Say(Until([&] { return (HWND)Cmd(204) != f1; }, 4000), "one chosen there comes to the front"); Say(Until([&] { return (Cmd(100, 168) & 255) != 14; }, 3000), "  and the list goes"); printf("      then %p\n", (void*)Cmd(204));
     move(o1); Sleep(1200); keep(L"2", L"preview.png");
     click(o1, true); Sleep(600); Say((Cmd(100, 168) & 255) == 8, "a right click opens its menu"); keep(L"2", L"menu-open.png"); click(o1, true); Sleep(400);
     click(x1, true); Sleep(600); Say((Cmd(100, 168) & 255) == 13, "and that of a pinned one"); keep(L"2", L"menu-pin.png");

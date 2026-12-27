@@ -418,6 +418,34 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
         }
         case 163: { std::wstring all; for (auto& p : pins) all += p.id + L"|" + p.name + L"|" + p.app + L"|" + p.exe + L"\n"; std::wstring open; for (auto& t : miniTasks) open += t.group + L" | " + t.app + L" | " + t.title + L" | " + std::to_wstring(t.windows.size()) + L"\n"; auto o = Utf8(open); TestWorld::Put(TestWorld::File(L"open.txt"), o.data(), o.size()); auto s = Utf8(all); TestWorld::Put(TestWorld::File(L"pins.txt"), s.data(), s.size()); return LRESULT(pins.size()); }
         case 164: return (LRESULT)g_ms[0].bar->hwnd;
+        case 180: return !g_ms.empty() && g_ms[0].dock && g_ms[0].dock->shown ? (LRESULT)g_ms[0].dock->hwnd : 0;
+        case 181: case 182: case 183: UseLook(StartLooks()[v - 181]); return LookIsOn(StartLooks()[v - 181]);  // like a Mac, like Windows, like Hyprland
+        case 184: UndoLook(); return LookUndo().empty();
+        case 185: return CardAllowed();
+        case 187: return MAKELONG(PinView(false).size(), PinView(true).size());  // how many pins the bar shows, and the dock
+        case 188: {  // where the window in front of the list goes when it is minimized, as Windows asks for it: the middle of that place
+            if (!shrinkHook || miniTasks.empty()) return 0;
+            Shrink ask{miniTasks[0].hwnd, {}};
+            if (!SendMessageW(shrinkHook, RegisterWindowMessageW(L"SHELLHOOK"), HSHELL_GETMINRECT, (LPARAM)&ask)) return 0;
+            return MAKELONG((ask.rc.Left + ask.rc.Right) / 2, (ask.rc.Top + ask.rc.Bottom) / 2);
+        }
+        case 189: {  // the pointer on the first open app of the dock; true when its previews are asked for
+            if (g_ms.empty() || !g_ms[0].dock) return 0;
+            auto& d = *g_ms[0].dock;
+            RenderSurface(d);
+            for (auto& hit : d.dragHits) if (hit.what == DragTask) {
+                d.in.inside = true;
+                d.in.x = (hit.box.left + hit.box.right) / 2;
+                d.in.y = (hit.box.top + hit.box.bottom) / 2;
+                RenderSurface(d);
+                d.dirty = true;
+                return S.hoverKind == PopKind::Peek;
+            }
+            return 0;
+        }
+        case 191: { if (g_ms.empty() || !g_ms[0].dock) return -1; auto& d = *g_ms[0].dock; return LRESULT(d.reveal * 100) | (g_docks[0].covered ? 256 : 0) | (C.dockDodge ? 512 : 0) | LRESULT(d.dragHits.size()) << 12; }  // how much of the dock is there, whether a window lies on it, whether it hides then, its icons
+        case 190: { std::string f; return ReadAll(TestWorld::File(L"pin.txt"), f) && PinFile(Wide(f), true); }  // pinned to the dock
+        case 186: PebbleWall::g_idle = [](bool) { return true; }; PebbleWall::Warm(WallpaperOrder()); return 1;  // the page with the wallpapers is open
         case 165: return (LRESULT)(g_popup && g_popup->shown ? g_popup->hwnd : nullptr);
         case 166: if (!SS.open) OpenSettings(); SS.welcome = false; SS.page = 2; SS.tab = 1; SS.scroll = 1000; if (g_settings) g_settings->dirty = true; return (LRESULT)(g_settings ? g_settings->hwnd : nullptr);
         case 167: if (!g_appsLoaded) LoadApps(); PK.picking = !PK.picking; if (g_settings) g_settings->dirty = true; return LRESULT(g_apps.size());

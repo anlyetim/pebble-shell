@@ -20,20 +20,24 @@ Everything the [Windhawk mod](../README.md) has:
 
 - The bar, on any edge and in nine shapes, three of them glass, with other programs' tray icons; you drag its parts and buttons where you want them
 - Apps, files and shortcuts pinned to the bar; it can also show every open app, like a taskbar. Drag something onto an open app and its window comes to the front
+- A dock at the bottom edge with your open apps and pins of its own, beside the bar: point at an app to see its windows and close them with a cross, and windows shrink into it (off at first)
+- Ready looks with one click, and one click back: like a Mac, like Windows or like Hyprland
 - Show desktop, as a button or as a strip at the end of the bar, and a light or a drop of glass that follows the pointer on glass shapes (all off at first)
 - Clock and date put together by clicking: seconds, 12 or 24 hours, weekday, year and more
 - Notification center and small panels in the shape of the bar, or in one of their own
 - Tiling or floating windows with smooth motion, thin or thick borders, workspaces and Alt+Tab; a maximized window keeps the gaps, the border and the bar
 - Transparent windows, with a blur behind them if you like, and darker windows without the focus
 - Drag, resize and change workspaces with the mouse while you hold Win, Ctrl, Alt or Shift, as you choose; Win+X and Win+Z move or resize the window under the pointer; Win+V opens the clipboard history
+- A scratchpad: one window that comes over everything and goes away again, with Win+Y; Win+Shift+Y sends the window in front there
 - Win + mouse wheel, and three- and four-finger touchpad swipes, for workspaces and panels
 - Search that knows apps by their short names too (lol, vscode, ps), Run, emoji and clipboard panels
-- Side panel with quick settings, calendar, tasks and timers, and Pebble's own notification cards
+- Side panel with quick settings, calendar, tasks and timers, and Pebble's own notification cards, or leave notifications to Windows
+- The volume of each app, with a right-click on the volume slider; a click on an AI ring opens that AI
 - File Explorer, older windows, message boxes, Open and Save, right-click menus that slide open, Windows' Settings app and Task Manager in Pebble's colors, and Terminal, PowerShell and cmd too if you turn that on
-- Music, system load, session screen, a sign for Caps, Num and Scroll Lock, a button for the input language, nine color schemes, four included fonts, four icon packs and 12 languages
+- Music, system load, session screen, a sign for Caps, Num and Scroll Lock, a button for the input language, ten color schemes (KATANA is new), your own ones and colors from the wallpaper, five included fonts, seven icon packs and 12 languages
 - Wallpapers of its own in the colors of the theme, or a picture of yours (off at first)
 
-This is **v1.0.1r7**, the same version as [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) in this repository.
+This is **v1.0.2**, the same version as [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) in this repository.
 
 ## App or mod?
 
@@ -67,12 +71,13 @@ Coming from the mod? Export your settings there under **Settings > About > Backu
 - To color the programs, two small helpers load Pebble's coloring library into them, as Windhawk does for the mod. Games and anti-cheat programs are left alone. When Pebble Shell closes or crashes, the programs take their colors back.
 - Task Manager runs as administrator. To color it, turn on **Settings > System apps > Reach Task Manager**: Windows asks once and a scheduled task is set up. Removing Pebble Shell removes it.
 - Touchpad gestures are off at first (**Settings > Touchpad**). While they are on, Windows' own swipes for the same fingers are off; they come back when Pebble Shell closes, crashes or is removed.
-- Win+X, Win+Z and Win+V take the place of Windows' own. Change or empty them under **Settings > Shortcuts** to give them back; Win+V is Windows' while the shell's clipboard history is off.
+- Win+X, Win+Z and Win+V take the place of Windows' own. Change or empty them under **Settings > Shortcuts** to give them back, Win+Y and Win+Shift+Y too; Win+V is Windows' while the shell's clipboard history is off.
 - **Settings > System apps > Theme Terminal, PowerShell and cmd** is off at first. It changes Terminal's settings file, the colors of the old console window and PowerShell's start file. All of it is put back when you turn it off, and when Pebble Shell closes, crashes or is removed.
 - Glass turns solid with the battery saver, over a remote connection and without Windows' transparency effects. Glass and blur were not tried with two displays, and not with the real Wallpaper Engine in the app.
 - League of Legends is meant to be left alone, but this was not tried with the real game.
-- The wallpaper stays when Pebble Shell closes. The one you had comes back when you turn Pebble's off, after a crash and when you remove Pebble Shell. The pictures are in `%LOCALAPPDATA%\PebbleShell\Wallpapers`; the Paint design keeps up to 13 MB there for each size of display while Pebble's wallpaper is on. This was not tried on a real desktop with the app.
-- Windows' taskbar is hidden by default; its tray icons are in the bar.
+- The wallpaper stays when Pebble Shell closes. The one you had comes back when you turn Pebble's off, after a crash and when you remove Pebble Shell. The pictures are in `%LOCALAPPDATA%\PebbleShell\Wallpapers`; up to 40 MB of them are kept ready, and the Paint design needs about 5 MB more for a Full HD display and 18 MB for 4K. Removing Pebble Shell deletes them. This was not tried on a real desktop with the app.
+- Windows' taskbar is hidden by default; its tray icons are in the bar. The dock cannot be used together with it, nor while the bar is at the bottom.
+- **Settings > Notifications > Shown by** gives notifications back to Windows: Pebble then shows no cards, reads none and leaves Windows' do not disturb alone. Only news of a new Pebble Shell still comes as a card of its own. This and the dock, with its live previews and the shrinking windows, were not tried on a real desktop with the app.
 - Windows that run as administrator cannot be moved or hidden, and shortcuts do not work while one is in front. Such a window keeps its own buttons: a hidden bar does not come up over them.
 - Settings are kept in `%LOCALAPPDATA%\PebbleShell`. When you pin a shortcut that belongs to no installed app, a copy of it goes into the folder `Pins` there, so you may delete the first one. Taking it off the bar deletes the copy. There is no telemetry.
 
@@ -91,7 +96,7 @@ The files are not signed, and the app loads code into other programs, so SmartSc
 (Get-FileHash .\PebbleShellAppSetup.exe).Hash
 ```
 
-SHA-256: `bcb0157d0c7d27586e0935a33f724d578d9a5ce591f0a91621b9847fa8787df0`
+SHA-256: `81187daa95213fcb6a19092146cf7096a7f5ac16bce16900bac5c23ebfd0fedf`
 
 ## Build it yourself
 
@@ -103,4 +108,4 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 It reads [pebble-shell.wh.cpp](../pebble-shell.wh.cpp), applies the small changes in [src/patches.txt](src/patches.txt) and writes to `out`: `PebbleShell.exe`, the two helpers, the two libraries and `PebbleShellAppSetup.exe`, which carries them. The download above was built this way from the mod in this repository.
 
-License: [GPL-3.0](../LICENSE). Hooking uses [MinHook](third_party/minhook/LICENSE.txt). The [icons](third_party/icons/LICENSE.txt) are Material Symbols (Apache 2.0), Ionicons, Phosphor and Fluent System Icons (MIT). The setup's look comes from [Pebble Shell Windhawk Installer](../installer/README.md). [Thanks](../README.md#thanks) to everyone whose work helped.
+License: [GPL-3.0](../LICENSE). Hooking uses [MinHook](third_party/minhook/LICENSE.txt). The [icons](third_party/icons/LICENSE.txt) are Material Symbols (Apache 2.0), Ionicons, Phosphor, Fluent System Icons, Tabler and Pixelarticons (MIT). The setup's look comes from [Pebble Shell Windhawk Installer](../installer/README.md). [Thanks](../README.md#thanks) to everyone whose work helped.

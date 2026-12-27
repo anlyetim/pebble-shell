@@ -176,7 +176,7 @@ static int After(const wstring& newer) {
     Say(Shows(h, L"Update to Pebble Shell " + version) && Shows(h, V(L"Installed now: v1.0.1.")) && Text(GetDlgItem(h, 101)) == L"Update", V("the new setup offers the update from v1.0.1")); Shot(h, dir + V(L"\\update-from-v1.0.1.png"));
     const ULONGLONG began = GetTickCount64(); Press(h, 101); { const bool over = Until([&] { return Ended(h) && Shows(h, L"Done."); }, 30000); printf("      %s after %llu ms\n", over ? "done" : "not done", GetTickCount64() - began); Shot(h, dir + L"\\update-done.png"); Say(over && check(), "all five files are new; settings and start with Windows stayed"); } Press(h, 103); WaitForSingleObject(p, 5000); CloseHandle(p);
     exe = old; Run(L"--install --autostart"); exe = newer; Say(Run(L"--update") == 0 && check(), "the same without a window, as the app does it"); 
-    Over(L"v1.0.1r9", L"Go back to Pebble Shell ", L"v1.0.1r9", "over v1.0.1r9: says that it is newer"); Over(L"v1.0.1r10", L"Go back to Pebble Shell ", L"v1.0.1r10", "over v1.0.1r10 as well");
+    Over(L"v1.0.2r9", L"Go back to Pebble Shell ", L"v1.0.2r9", "over v1.0.2r9: says that it is newer"); Over(L"v1.0.2r10", L"Go back to Pebble Shell ", L"v1.0.2r10", "over v1.0.2r10 as well");
     Run(L"--remove"); RegDeleteTreeW(HKEY_CURRENT_USER, L"Software\\PebbleShellAppSetupTest"); printf("%s: %d failed\n", failed ? "FAILED" : "PASSED", failed); return failed;
 }
 static int Newest(const wstring& newer) {
@@ -287,7 +287,8 @@ int wmain(int argc, wchar_t** argv) {
     Over(version.c_str(), L"Reinstall Pebble Shell ", version.c_str(), "over the same version: reinstall");
     Over(L"v1.0r58", L"Update to Pebble Shell ", L"v1.0r58", "over v1.0r58: an update");
     Over(L"v1.0r9999", L"Update to Pebble Shell ", L"v1.0r9999", "over any v1.0rNN, whatever its number: an update");
-    Over(L"v1.0.1r9", L"Go back to Pebble Shell ", L"v1.0.1r9", "over v1.0.1r9, a later small update: says that it is newer");
+    Over(L"v1.0.1r7", L"Update to Pebble Shell ", L"v1.0.1r7", "over v1.0.1r7: an update");
+    Over(L"v1.0.2r9", L"Go back to Pebble Shell ", L"v1.0.2r9", "over v1.0.2r9, a later small update: says that it is newer");
     Over(L"v1.0.99", L"Go back to Pebble Shell ", L"v1.0.99", "over a newer one: says so");
     Over(L"v1.1.0", L"Go back to Pebble Shell ", L"v1.1.0", "over a newer second number: says so");
     RegSetKeyValueW(HKEY_CURRENT_USER, L"Software\\PebbleShellAppSetupTest\\Uninstall", L"DisplayVersion", REG_SZ, L"1.0", 8);
