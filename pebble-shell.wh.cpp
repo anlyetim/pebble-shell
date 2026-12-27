@@ -549,6 +549,26 @@ Licensed under GPL-3.0.
 - showResources: true
   $name: Show CPU, memory and swap
   $name:tr: CPU, bellek ve takas göster
+- resourceLook: rings
+  $name: How they look
+  $name:tr: Görünüşleri
+  $options:
+  - rings: Rings
+  - plain: Larger, only numbers
+  $options:tr:
+  - rings: Halkalar
+  - plain: Büyük, yalnız sayılar
+- resourceParts: all
+  $name: Which of them
+  $name:tr: Hangileri
+  $options:
+  - all: RAM, CPU and swap
+  - ramCpu: RAM and CPU
+  - ram: Only RAM
+  $options:tr:
+  - all: RAM, CPU ve takas
+  - ramCpu: RAM ve CPU
+  - ram: Yalnız RAM
 - showMedia: true
   $name: Show media
   $name:tr: Medyayı göster
@@ -4633,6 +4653,13 @@ A taskbar at the bottom, windows where you put them|Eine Taskleiste unten, Fenst
 Like Hyprland|Wie Hyprland|Comme Hyprland|Hyprland gibi|像 Hyprland|Hyprland のように|Hyprland처럼|Como Hyprland|Come Hyprland|Как Hyprland|Hyprland जैसा|Como o Hyprland
 Windows side by side, a bar of pills at the top|Fenster nebeneinander, oben eine Leiste aus Pillen|Fenêtres côte à côte, une barre de pastilles en haut|Pencereler yan yana, üstte parçalı bir çubuk|窗口并排，顶部是胶囊栏|ウィンドウを並べ、上にピル型のバー|창을 나란히, 위에는 알약 모양 바|Ventanas lado a lado, una barra de píldoras arriba|Finestre affiancate, una barra di pillole in alto|Окна рядом, сверху панель из капсул|विंडो साथ-साथ, ऊपर गोलियों वाला बार|Janelas lado a lado, uma barra de pílulas em cima
 Dock|Dock|Dock|Dock|程序坞|ドック|독|Dock|Dock|Док|डॉक|Dock
+How they look|Aussehen|Apparence|Görünüşleri|外观|見た目|모양|Aspecto|Aspetto|Как выглядят|कैसे दिखें|Aparência
+Rings|Ringe|Anneaux|Halkalar|圆环|リング|고리|Anillos|Anelli|Кольца|रिंग|Anéis
+Larger, only numbers|Größer, nur Zahlen|Plus grand, chiffres seuls|Büyük, yalnız sayılar|更大，仅数字|大きめ、数字のみ|더 크게, 숫자만|Más grande, solo números|Più grandi, solo numeri|Крупнее, только числа|बड़े, केवल अंक|Maior, só números
+What is shown|Was angezeigt wird|Ce qui est affiché|Gösterilenler|显示内容|表示する項目|표시할 항목|Qué se muestra|Cosa si vede|Что показывать|क्या दिखे|O que é mostrado
+RAM, CPU and swap|RAM, CPU und Auslagerung|RAM, CPU et swap|RAM, CPU ve takas|内存、CPU 和交换空间|RAM・CPU・スワップ|RAM, CPU, 스왑|RAM, CPU e intercambio|RAM, CPU e swap|ОЗУ, ЦП и подкачка|RAM, CPU और स्वैप|RAM, CPU e swap
+RAM and CPU|RAM und CPU|RAM et CPU|RAM ve CPU|内存和 CPU|RAM と CPU|RAM과 CPU|RAM y CPU|RAM e CPU|ОЗУ и ЦП|RAM और CPU|RAM e CPU
+Only RAM|Nur RAM|RAM seule|Yalnız RAM|仅内存|RAM のみ|RAM만|Solo RAM|Solo RAM|Только ОЗУ|केवल RAM|Só RAM
 Show the dock|Dock anzeigen|Afficher le dock|Dock'u göster|显示程序坞|ドックを表示|독 표시|Mostrar el dock|Mostra il dock|Показывать док|डॉक दिखाएँ|Mostrar a dock
 Size of the dock (%)|Größe des Docks (%)|Taille du dock (%)|Dock'un boyutu (%)|程序坞大小（%）|ドックのサイズ（%）|독 크기(%)|Tamaño del dock (%)|Dimensione del dock (%)|Размер дока (%)|डॉक का आकार (%)|Tamanho da dock (%)
 Pebble's icon in it opens the search|Pebbles Symbol darin öffnet die Suche|L'icône de Pebble y ouvre la recherche|İçindeki Pebble simgesi aramayı açar|其中的 Pebble 图标可打开搜索|中の Pebble アイコンで検索を開く|안의 Pebble 아이콘으로 검색 열기|El icono de Pebble en él abre la búsqueda|L'icona di Pebble al suo interno apre la ricerca|Значок Pebble в нём открывает поиск|इसमें Pebble का आइकन खोज खोलता है|O ícone do Pebble nela abre a busca
@@ -9598,6 +9625,8 @@ struct Config {
 
     std::wstring workspaceStyle = L"icons";
     bool showResources = true, showMedia = true;
+    bool plainResources = false;  // name and number, larger, instead of the rings
+    std::wstring resourceParts = L"all";
     bool showScreenshot = true, showPicker = true, showTheme = true, showRandom = true, showKeys = true, showBattery = true;
     bool showMic = true, showVolume = true, showClipboard = true, showCalculator = true, showTerminal = true, showLanguage = true, showDesktop = false;
     std::wstring terminal;     // id of the terminal the bar button opens (empty: the first one found)
@@ -9868,6 +9897,8 @@ void LoadConfig() {
 
     c.workspaceStyle = Setting(L"workspaceStyle", L"icons");
     c.showResources = BoolSetting(L"showResources", true);
+    c.plainResources = Setting(L"resourceLook", L"rings") == L"plain";
+    c.resourceParts = Setting(L"resourceParts", L"all");
     c.showMedia = BoolSetting(L"showMedia", true);
     c.showScreenshot = BoolSetting(L"showScreenshot", true);
     c.showPicker = BoolSetting(L"showPicker", true);
@@ -14408,6 +14439,40 @@ float ResourceItem(float x, float cy, const wchar_t* icon, float value, bool war
     return 22 + tw + 2;
 }
 
+// What of the resources is shown, in the order it stands on the bar.
+struct ResourcePart { const wchar_t* icon; const wchar_t* name; float value; };
+std::vector<ResourcePart> ResourceParts() {
+    std::vector<ResourcePart> parts{{ic::memory,L"RAM",g_stats.ram}};
+    if (C.resourceParts!=L"ram" && C.resourceParts!=L"ramCpu") parts.push_back({ic::swap_horiz,L"Swap",g_stats.swap});
+    if (C.resourceParts!=L"ram") parts.push_back({ic::planner_review,L"CPU",g_stats.cpu});
+    return parts;
+}
+constexpr float kPlainName=13,kPlainValue=18;
+float PlainWide(const wchar_t* name) { return Vertical()?38.f:std::ceil(TextW(Tr(name),kPlainName,600))+6+std::ceil(TextW(L"100%",kPlainValue,600)); }
+float ResourcesWide() {
+    float wide=10;
+    for (auto& p:ResourceParts()) wide+=C.plainResources?PlainWide(p.name)+10:ResourceWidth()+6;
+    return wide;
+}
+void DrawResources(float x,float cy) {
+    for (auto& p:ResourceParts()) {
+        const bool much=p.value>.9f;
+        if (!C.plainResources) { x+=ResourceItem(x,cy,p.icon,p.value,much)+6; continue; }
+        const float wide=PlainWide(p.name);
+        const std::wstring value=Fmt(L"%d",int(std::lround(p.value*100)));
+        const Col ink=much?T.error:T.onLayer1;
+        if (Vertical()) {  // the name over the number, both upright
+            Text(std::wstring(Tr(p.name)).substr(0,4),R(x+10-19,cy-9,38,18),10,much?T.error:T.subtext,600,1);
+            Text(value,R(x+25-19,cy-12,38,24),17,ink,600,1);
+        } else {
+            Text(p.name,R(x,cy-12,wide,24),kPlainName,much?T.error:T.subtext,600);
+            const float at=std::ceil(TextW(Tr(p.name),kPlainName,600))+6;
+            Text(value+L"%",R(x+at,cy-13,wide-at+4,26),kPlainValue,ink,600);  // what "100%" would need more is the room before the next
+        }
+        x+=wide+10;
+    }
+}
+
 const wchar_t* VolumeIcon() {
     if (g_audio.muted || g_audio.volume <= 0.001f) return ic::volume_off;
     if (g_audio.volume < 0.34f) return ic::volume_mute;
@@ -15700,7 +15765,7 @@ void DrawBar(Surface& s) {
     const auto onBar=PinView(false).size();
     plan.w[BPinned]=has(BPinned) && onBar?10+34.f*onBar:0;
     plan.w[BAi]=AiStripWidth(providers);
-    plan.w[BStats]=showRes?10+3*(ResourceWidth()+6):0;
+    plan.w[BStats]=showRes?ResourcesWide():0;
     plan.w[BMusic]=showMed?(Vertical()?36:212):0;
     plan.w[BSpaces]=showSpaces?wsW:0;
     plan.w[BClock]=showClock?(Vertical()?54:clockNeed)+timerW:0;
@@ -15726,10 +15791,7 @@ void DrawBar(Surface& s) {
     if (showRes) {
         D2D1_RECT_F rg0 = R(plan.x[BStats],gTop,plan.w[BStats],gH);
         Group(rg0);
-        float rx = rg0.left + 8;
-        rx += ResourceItem(rx, cy, ic::memory, g_stats.ram, g_stats.ram > 0.9f) + 6;
-        rx += ResourceItem(rx, cy, ic::swap_horiz, g_stats.swap, g_stats.swap > 0.9f) + 6;
-        rx += ResourceItem(rx, cy, ic::planner_review, g_stats.cpu, g_stats.cpu > 0.9f) + 6;
+        DrawResources(rg0.left + (C.plainResources ? 10.f : 8.f), cy);
         br.resources = rg0;
         if (Hover(rg0)) s.hand = true;
         if (Clicked(rg0)) PostMessageW(g_msgWnd, WM_APP + 342, 4, 0);  // Task Manager
@@ -28624,6 +28686,10 @@ const std::vector<CPage>& Pages() {
                 {L"minimizedOn", CT::Chips, L"Open apps on", nullptr, {{L"every", L"Every display"}, {L"own", L"The display where the window was"}}},
                 {L"workspaceStyle", CT::Chips, L"How workspaces look", nullptr, {{L"icons", L"App icons"}, {L"numbers", L"Numbers"}, {L"roman", L"Roman"}, {L"dots", L"Dots"}}},
             }, 1},
+            {L"Resources", ic::memory, {
+                {L"resourceLook", CT::Chips, L"How they look", nullptr, {{L"rings", L"Rings"}, {L"plain", L"Larger, only numbers"}}},
+                {L"resourceParts", CT::Chips, L"What is shown", nullptr, {{L"all", L"RAM, CPU and swap"}, {L"ramCpu", L"RAM and CPU"}, {L"ram", L"Only RAM"}}},
+            }, 1},
             {L"Clock", ic::schedule, {
                 {L"timeFormat", CT::Text, L"Time", nullptr},
                 {L"dateFormat", CT::Text, L"Date", nullptr},
@@ -28983,6 +29049,8 @@ std::wstring CurrentValue(const wchar_t* key) {
     if (k == L"showAiUsage") return b(C.showAi);
     if (k == L"overviewBlur") return b(C.overviewBlur);
     if (k == L"showResources") return b(C.showResources);
+    if (k == L"resourceLook") return C.plainResources ? L"plain" : L"rings";
+    if (k == L"resourceParts") return C.resourceParts == L"ram" || C.resourceParts == L"ramCpu" ? C.resourceParts : L"all";
     if (k == L"showMedia") return b(C.showMedia);
     if (k == L"showScreenshot") return b(C.showScreenshot);
     if (k == L"showPicker") return b(C.showPicker);
@@ -32069,6 +32137,8 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"showLeftSection", L"görev çubuğu taskbar uygulamalar başlık arama search button window title düğmesi pencere"},
         {L"showAiUsage", L"yapay zeka kullanım claude codex chatgpt"},
         {L"showResources", L"işlemci bellek ram cpu kaynak"},
+        {L"resourceLook", L"işlemci bellek ram cpu kaynak görünüm büyük sade basit simple large"},
+        {L"resourceParts", L"işlemci bellek ram cpu takas swap kaynak göster"},
         {L"showMedia", L"müzik medya media"},
         {L"showBattery", L"pil batarya"},
         {L"workspaceStyle", L"çalışma alanı numara roma simge workspace"},
@@ -32243,6 +32313,7 @@ bool ItemUseful(const CItem& it) {
     if (k.starts_with(L"dock")) return DockOn();
     if (k == L"minimizedOn") return (DockOn() || (AppsOnBar() && AnyBar(BTasks))) && g_mons.size() > 1;
     if (k == L"wallpaperAll") return C.wallpaper != L"off" && g_mons.size() > 1;
+    if (k == L"resourceLook" || k == L"resourceParts") return AnyBar(BStats);
     if (k == L"runPosition") return C.runPanel;
     if (k == L"clipboardShortcut") return C.showClipboard;
     if (k.starts_with(L"gesture") && k != L"gestures" && k != L"gesture:state") return C.gestures;
