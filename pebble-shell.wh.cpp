@@ -9174,8 +9174,8 @@ HWND LowestOverlay() {
     return lowest;
 }
 
-// Place in screen pixels and show without activation (unless asked).
-void Place(Surface& s, RECT r, float dpi, bool activate = false) {
+// Where a surface is, its scale, and a picture of that size.
+void TakePlace(Surface& s, RECT r, float dpi) {
     s.rc = r;
     if (s.dpi != dpi) {
         s.dpi = dpi;
@@ -9183,6 +9183,11 @@ void Place(Surface& s, RECT r, float dpi, bool activate = false) {
         s.pw = 0;
     }
     Resize(s, r.right - r.left, r.bottom - r.top);
+}
+
+// Place in screen pixels and show without activation (unless asked).
+void Place(Surface& s, RECT r, float dpi, bool activate = false) {
+    TakePlace(s, r, dpi);
 #ifndef WP_TEST
     const HWND overlay = LowestOverlay();
     SetWindowPos(s.hwnd, overlay ? overlay : HWND_TOPMOST, r.left, r.top, r.right - r.left, r.bottom - r.top,
@@ -18758,6 +18763,40 @@ void HandleOutsideClick(POINT pt) {
 // Window procedures
 // ============================================================================
 
+// The size of Settings on a display.
+SIZE SettingsSize(const RECT& screen, float dpi) {
+    const float sc = dpi / 96.f;
+    const float w = std::min(980.f, (screen.right - screen.left) / sc - 40), h = std::min(700.f, (screen.bottom - screen.top) / sc - 80);
+    return {(int)(w * sc), (int)(h * sc)};
+}
+// The display that Settings is coming to: one with this scale, the pointer's before the one it is on now.
+RECT DisplayWithScale(HWND h, UINT dpi) {
+    POINT pt{};
+    GetCursorPos(&pt);
+    MONITORINFO mi{sizeof(mi)};
+    for (HMONITOR hm : {MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST), MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST)}) {
+        UINT dx = 0, dy = 0;
+        if (SUCCEEDED(GetDpiForMonitor(hm, MDT_EFFECTIVE_DPI, &dx, &dy)) && dx == dpi && GetMonitorInfoW(hm, &mi)) return mi.rcMonitor;
+    }
+    for (auto& m : g_mons) if (m.dpi == (float)dpi) return m.rc;
+    GetMonitorInfoW(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mi);
+    return mi.rcMonitor;
+}
+// Settings is the one surface that can be dragged, also to a display with another scale. The window, its scale and its
+// picture change together, and it is drawn at once: while it is dragged Windows runs the loop, and RenderDue has to wait.
+bool RenderSurface(Surface& s);
+constexpr UINT WM_SETTINGS_FIT = WM_APP + 1;  // later, after the picture that is being drawn; wParam: the scale, 0: as it is
+void FitSettings(Surface& s, RECT r, float dpi) {
+    if (g_cur) {  // a dialog that drawing has opened lets messages in
+        PostMessageW(s.hwnd, WM_SETTINGS_FIT, dpi == s.dpi ? 0 : (WPARAM)dpi, 0);
+        return;
+    }
+    const HMONITOR hm = MonitorFromRect(&r, MONITOR_DEFAULTTONEAREST);
+    for (size_t i = 0; i < g_mons.size(); i++) if (g_mons[i].hm == hm) s.mon = (int)i;
+    TakePlace(s, r, dpi);
+    if (!RenderSurface(s)) s.dirty = true;  // RenderDue sees to a lost device
+}
+
 void PinDropped(HDROP drop, bool dock);
 LRESULT CALLBACK SurfaceProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     auto* s = (Surface*)GetWindowLongPtrW(h, GWLP_USERDATA);
@@ -18857,6 +18896,28 @@ LRESULT CALLBACK SurfaceProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 if (pt.y / sc < 56 && pt.x / sc < s->W() - 64) return HTCAPTION;
             }
             return HTCLIENT;
+        case WM_GETDPISCALEDSIZE:  // asked before it changes to another scale; without an answer the size is only multiplied
+            if (s->kind != Kind::Settings) break;
+            *(SIZE*)lp = SettingsSize(DisplayWithScale(h, (UINT)wp), (float)wp);
+            return TRUE;
+        case WM_DPICHANGED: {
+            if (s->kind != Kind::Settings) break;
+            const float dpi = LOWORD(wp);
+            if (!s->shown || dpi == s->dpi) return 0;  // OpenSettings is placing it and knows the scale
+            const RECT r = *(const RECT*)lp;
+            FitSettings(*s, r, dpi);
+            SetWindowPos(h, nullptr, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+            return 0;
+        }
+        case WM_WINDOWPOSCHANGED:  // whatever size Windows gives it, the picture has the same
+            if (RECT r; s->kind == Kind::Settings && s->shown && GetWindowRect(h, &r)) {
+                if (r.right - r.left != s->pw || r.bottom - r.top != s->ph) FitSettings(*s, r, s->dpi);
+                else s->rc = r;
+            }
+            break;
+        case WM_SETTINGS_FIT:
+            if (RECT r; s->kind == Kind::Settings && s->shown && GetWindowRect(h, &r)) FitSettings(*s, r, wp ? (float)wp : s->dpi);
+            return 0;
         case WM_ERASEBKGND:
             return 1;
     }
@@ -28427,9 +28488,7 @@ void OpenSettings() {
     if (!g_settings) return;
     int mon = MonUnderCursor();
     auto& m = g_mons[mon];
-    float sc = m.dpi / 96.f;
-    float w = std::min(980.f, (m.rc.right - m.rc.left) / sc - 40), h = std::min(700.f, (m.rc.bottom - m.rc.top) / sc - 80);
-    int pw = (int)(w * sc), ph = (int)(h * sc);
+    const auto [pw, ph] = SettingsSize(m.rc, m.dpi);
     RECT r{m.rc.left + (m.rc.right - m.rc.left - pw) / 2, m.rc.top + (m.rc.bottom - m.rc.top - ph) / 2, 0, 0};
     r.right = r.left + pw;
     r.bottom = r.top + ph;
