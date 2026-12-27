@@ -33,7 +33,7 @@
 // @exclude         consent.exe
 // @exclude         dwm.exe
 // @exclude         windhawk-x64-helper.exe
-// @compilerOptions -ld2d1 -ldwrite -ld3d11 -ldxgi -ldcomp -ldwmapi -lole32 -loleaut32 -luuid -lruntimeobject -lwindowsapp -lshcore -lshell32 -lshlwapi -luser32 -lgdi32 -ladvapi32 -lwindowscodecs -lpowrprof -lversion -ldxva2 -lwbemuuid -lwinmm -lcomctl32 -luxtheme -lgdiplus -ldelayimp -Os -Wl,--export-all-symbols,--delayload=d2d1.dll,--delayload=dwrite.dll,--delayload=d3d11.dll,--delayload=dcomp.dll,--delayload=oleaut32.dll,--delayload=shcore.dll,--delayload=shell32.dll,--delayload=powrprof.dll,--delayload=version.dll,--delayload=dxva2.dll,--delayload=winmm.dll,--delayload=gdiplus.dll,--delayload=shlwapi.dll
+// @compilerOptions -ld2d1 -ldwrite -ld3d11 -ldxgi -ldcomp -ldwmapi -lole32 -loleaut32 -luuid -lruntimeobject -lwindowsapp -lshcore -lshell32 -lshlwapi -luser32 -lgdi32 -ladvapi32 -lwindowscodecs -lpowrprof -lversion -ldxva2 -lwbemuuid -lwinmm -lcomctl32 -luxtheme -lgdiplus -lwinhttp -ldelayimp -Os -Wl,--export-all-symbols,--delayload=d2d1.dll,--delayload=dwrite.dll,--delayload=d3d11.dll,--delayload=dcomp.dll,--delayload=oleaut32.dll,--delayload=shcore.dll,--delayload=shell32.dll,--delayload=powrprof.dll,--delayload=version.dll,--delayload=dxva2.dll,--delayload=winmm.dll,--delayload=winhttp.dll,--delayload=gdiplus.dll,--delayload=shlwapi.dll
 // ==/WindhawkMod==
 
 // ==WindhawkModReadme==
@@ -126,6 +126,12 @@ bar and follow its layout and scale, independent of the Windows taskbar.
   It hides under windows or they leave it room. It cannot be used together with Windows' own taskbar.
 - Appearance > Ready looks sets the shell up like a Mac, like Windows or like Hyprland with one click. **Back to how it was**
   takes back everything the look has set.
+- Bar > Layout > Resources: rings, or larger with only numbers, and which of RAM, CPU and swap are shown.
+- **The weather on the bar is the only thing here that asks the internet by itself.** It is off until you turn it on in
+  Bar > Layout > Weather, and nothing is asked before you have chosen a place. Then [Open-Meteo.com](https://open-meteo.com/) is asked
+  every 20 minutes over HTTPS with the coordinates of that place, rounded to about 1 km. While you look for a place it
+  gets your text, the country and the language. Your place is never guessed, and it is not in exported settings. Like every website it sees your IP
+  address and may keep it for up to 90 days. Weather data: Open-Meteo.com (CC BY 4.0). Places: [GeoNames](https://www.geonames.org/) (CC BY 4.0).
 - Notifications > Shown by gives notifications back to Windows: no cards, no list, and the shell does not read them.
 - A right click on the volume slider lists the output devices and the volume of each app.
 - Apps, files and shortcuts can be pinned to the bar: in Bar > Layout > Pinned apps, by dropping them on it, or
@@ -549,6 +555,17 @@ Licensed under GPL-3.0.
 - showResources: true
   $name: Show CPU, memory and swap
   $name:tr: CPU, bellek ve takas göster
+- showWeather: false
+  $name: The weather
+  $name:tr: Hava durumu
+  $description: Temperature and sky from Open-Meteo.com. The place is chosen in Pebble's Settings > Bar > Layout > Weather. Nothing is asked before that.
+  $description:tr: Open-Meteo.com'dan sıcaklık ve gökyüzü. Yer, Pebble'ın Ayarlar > Çubuk > Düzen > Hava durumu bölümünde seçilir. Ondan önce hiçbir şey sorulmaz.
+- weatherUnit: celsius
+  $name: Temperatures in
+  $name:tr: Sıcaklık birimi
+  $options:
+  - celsius: "°C"
+  - fahrenheit: "°F"
 - resourceLook: rings
   $name: How they look
   $name:tr: Görünüşleri
@@ -735,6 +752,8 @@ Licensed under GPL-3.0.
   $name: Hover panel - Clock
 - hoverResources: true
   $name: Hover panel - System resources
+- hoverWeather: true
+  $name: Hover panel - Weather
 - hoverBattery: true
   $name: Hover panel - Battery
 - hoverAi: true
@@ -1636,6 +1655,7 @@ Licensed under GPL-3.0.
 #include <audiopolicy.h>
 #include <tlhelp32.h>
 #include <powrprof.h>
+#include <winhttp.h>
 #include <highlevelmonitorconfigurationapi.h>
 #include <physicalmonitorenumerationapi.h>
 #include <wbemidl.h>
@@ -1644,6 +1664,7 @@ Licensed under GPL-3.0.
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <charconv>
 #include <cmath>
 #include <cstdint>
 #include <cwchar>
@@ -4660,6 +4681,36 @@ What is shown|Was angezeigt wird|Ce qui est affiché|Gösterilenler|显示内容
 RAM, CPU and swap|RAM, CPU und Auslagerung|RAM, CPU et swap|RAM, CPU ve takas|内存、CPU 和交换空间|RAM・CPU・スワップ|RAM, CPU, 스왑|RAM, CPU e intercambio|RAM, CPU e swap|ОЗУ, ЦП и подкачка|RAM, CPU और स्वैप|RAM, CPU e swap
 RAM and CPU|RAM und CPU|RAM et CPU|RAM ve CPU|内存和 CPU|RAM と CPU|RAM과 CPU|RAM y CPU|RAM e CPU|ОЗУ и ЦП|RAM और CPU|RAM e CPU
 Only RAM|Nur RAM|RAM seule|Yalnız RAM|仅内存|RAM のみ|RAM만|Solo RAM|Solo RAM|Только ОЗУ|केवल RAM|Só RAM
+Weather|Wetter|Météo|Hava durumu|天气|天気|날씨|El tiempo|Meteo|Погода|मौसम|Tempo
+The weather on the bar|Das Wetter auf der Leiste|La météo sur la barre|Çubukta hava durumu|在栏上显示天气|バーに天気を表示|바에 날씨 표시|El tiempo en la barra|Il meteo sulla barra|Погода на панели|बार पर मौसम|O tempo na barra
+Place|Ort|Lieu|Yer|地点|場所|장소|Lugar|Luogo|Место|स्थान|Local
+Temperatures in|Temperaturen in|Températures en|Sıcaklık birimi|温度单位|温度の単位|온도 단위|Temperaturas en|Temperature in|Температура в|तापमान की इकाई|Temperaturas em
+Choose a place|Ort wählen|Choisir un lieu|Yer seç|选择地点|場所を選ぶ|장소 선택|Elegir lugar|Scegli un luogo|Выбрать место|स्थान चुनें|Escolher local
+No place yet: nothing is asked|Noch kein Ort: nichts wird abgefragt|Aucun lieu : rien n'est demandé|Henüz yer yok: hiçbir şey sorulmuyor|尚无地点：不会发出查询|場所が未設定：問い合わせはしません|장소 없음: 아무것도 묻지 않음|Sin lugar: no se consulta nada|Nessun luogo: nessuna richiesta|Место не выбрано: запросов нет|कोई स्थान नहीं: कुछ नहीं पूछा जाता|Sem local: nada é consultado
+Search a country|Land suchen|Chercher un pays|Ülke ara|搜索国家或地区|国を検索|국가 검색|Buscar un país|Cerca un Paese|Найти страну|देश खोजें|Buscar um país
+No country with that name|Kein Land mit diesem Namen|Aucun pays de ce nom|Bu adda ülke yok|没有该名称的国家或地区|その名前の国はありません|그런 이름의 국가가 없음|Ningún país con ese nombre|Nessun Paese con questo nome|Нет страны с таким названием|इस नाम का कोई देश नहीं|Nenhum país com esse nome
+City, town or district|Stadt, Ort oder Bezirk|Ville, commune ou quartier|İl, ilçe ya da semt|城市、城镇或区|市区町村名|도시, 마을 또는 구|Ciudad, pueblo o distrito|Città, comune o quartiere|Город, посёлок или район|शहर, कस्बा या ज़िला|Cidade, vila ou distrito
+Type at least two letters|Mindestens zwei Buchstaben eingeben|Saisissez au moins deux lettres|En az iki harf yaz|请至少输入两个字符|2文字以上入力してください|두 글자 이상 입력|Escribe al menos dos letras|Scrivi almeno due lettere|Введите не менее двух букв|कम से कम दो अक्षर लिखें|Digite pelo menos duas letras
+Searching…|Suche…|Recherche…|Aranıyor…|正在搜索…|検索中…|검색 중…|Buscando…|Ricerca…|Поиск…|खोज रहे हैं…|Buscando…
+Nothing found there|Dort nichts gefunden|Rien trouvé là-bas|Orada bir şey bulunamadı|在那里没有找到|見つかりませんでした|찾지 못했습니다|No se encontró nada allí|Nessun risultato lì|Там ничего не найдено|वहाँ कुछ नहीं मिला|Nada encontrado lá
+No answer. Is there a connection?|Keine Antwort. Besteht eine Verbindung?|Pas de réponse. Êtes-vous connecté ?|Yanıt yok. Bağlantı var mı?|没有响应。网络是否已连接？|応答なし。接続していますか？|응답 없음. 연결되어 있나요?|Sin respuesta. ¿Hay conexión?|Nessuna risposta. C'è connessione?|Нет ответа. Есть ли подключение?|कोई जवाब नहीं। क्या कनेक्शन है?|Sem resposta. Há conexão?
+No answer yet. It is asked for again by itself.|Noch keine Antwort. Es wird von selbst erneut gefragt.|Pas encore de réponse. La demande est renouvelée d'elle-même.|Henüz yanıt yok. Kendiliğinden yeniden soruluyor.|尚无响应，会自动再次查询。|まだ応答がありません。自動で再試行します。|아직 응답이 없습니다. 자동으로 다시 묻습니다.|Aún sin respuesta. Se vuelve a pedir sola.|Ancora nessuna risposta. Viene richiesta di nuovo da sola.|Ответа пока нет. Запрос повторится сам.|अभी कोई जवाब नहीं। यह अपने आप फिर पूछा जाएगा।|Ainda sem resposta. O pedido é refeito sozinho.
+Feels like|Gefühlt|Ressenti|Hissedilen|体感|体感|체감|Sensación|Percepita|Ощущается|महसूस|Sensação
+Humidity|Luftfeuchte|Humidité|Nem|湿度|湿度|습도|Humedad|Umidità|Влажность|नमी|Umidade
+Wind|Wind|Vent|Rüzgâr|风速|風速|바람|Viento|Vento|Ветер|हवा|Vento
+Today|Heute|Aujourd'hui|Bugün|今天|今日|오늘|Hoy|Oggi|Сегодня|आज|Hoje
+Clear sky|Klar|Ciel dégagé|Açık|晴|快晴|맑음|Despejado|Sereno|Ясно|साफ़ आसमान|Céu limpo
+Mostly clear|Meist klar|Plutôt dégagé|Az bulutlu|大部晴朗|晴れ|대체로 맑음|Mayormente despejado|Poco nuvoloso|Малооблачно|ज़्यादातर साफ़|Quase limpo
+Partly cloudy|Teils bewölkt|Partiellement nuageux|Parçalı bulutlu|局部多云|晴れ時々曇り|부분적으로 흐림|Parcialmente nublado|Parzialmente nuvoloso|Переменная облачность|आंशिक बादल|Parcialmente nublado
+Cloudy|Bewölkt|Couvert|Bulutlu|阴|曇り|흐림|Nublado|Nuvoloso|Облачно|बादल|Nublado
+Fog|Nebel|Brouillard|Sisli|雾|霧|안개|Niebla|Nebbia|Туман|कोहरा|Neblina
+Drizzle|Nieselregen|Bruine|Çiseleyen yağmur|毛毛雨|霧雨|이슬비|Llovizna|Pioviggine|Морось|बूंदाबांदी|Garoa
+Rain|Regen|Pluie|Yağmurlu|雨|雨|비|Lluvia|Pioggia|Дождь|बारिश|Chuva
+Showers|Schauer|Averses|Sağanak|阵雨|にわか雨|소나기|Chubascos|Rovesci|Ливни|बौछारें|Pancadas de chuva
+Snow|Schnee|Neige|Karlı|雪|雪|눈|Nieve|Neve|Снег|बर्फ़|Neve
+Thunderstorm|Gewitter|Orage|Gök gürültülü|雷暴|雷雨|뇌우|Tormenta|Temporale|Гроза|आँधी-तूफ़ान|Trovoada
+Weather data by Open-Meteo.com|Wetterdaten von Open-Meteo.com|Données météo : Open-Meteo.com|Hava verisi: Open-Meteo.com|天气数据：Open-Meteo.com|気象データ：Open-Meteo.com|날씨 데이터: Open-Meteo.com|Datos del tiempo: Open-Meteo.com|Dati meteo: Open-Meteo.com|Данные о погоде: Open-Meteo.com|मौसम डेटा: Open-Meteo.com|Dados do tempo: Open-Meteo.com
+From Open-Meteo.com, asked every 20 minutes over HTTPS with the coordinates of this place, rounded to about 1 km. While you look for a place it gets your text, the country and the language. Like every website it sees your IP address and may keep it for up to 90 days. Places: GeoNames.|Von Open-Meteo.com, alle 20 Minuten über HTTPS mit den auf etwa 1 km gerundeten Koordinaten dieses Ortes abgefragt. Bei der Ortssuche erhält es deinen Text, das Land und die Sprache. Wie jede Website sieht es deine IP-Adresse und kann sie bis zu 90 Tage speichern. Orte: GeoNames.|De Open-Meteo.com, interrogé toutes les 20 minutes en HTTPS avec les coordonnées de ce lieu, arrondies à environ 1 km. Lors d'une recherche, il reçoit votre texte, le pays et la langue. Comme tout site web, il voit votre adresse IP et peut la conserver jusqu'à 90 jours. Lieux : GeoNames.|Open-Meteo.com'dan alınır; 20 dakikada bir, HTTPS ile, bu yerin yaklaşık 1 km'ye yuvarlanmış koordinatlarıyla sorulur. Yer ararken yazdığın metni, ülkeyi ve dili alır. Her site gibi IP adresini görür ve 90 güne kadar saklayabilir. Yerler: GeoNames.|数据来自 Open-Meteo.com，每 20 分钟通过 HTTPS 查询一次，发送此地点四舍五入到约 1 公里的坐标。搜索地点时，它会收到您输入的文字、国家和语言。与任何网站一样，它能看到您的 IP 地址，并可能保留最多 90 天。地点：GeoNames。|データは Open-Meteo.com から。20分ごとに HTTPS で、約1 kmに丸めたこの場所の座標を送って問い合わせます。場所の検索中は入力した文字、国、言語が送られます。他のサイトと同様に IP アドレスが見え、最大90日間保存されることがあります。地名：GeoNames。|Open-Meteo.com에서 20분마다 HTTPS로, 약 1km로 반올림한 이 장소의 좌표를 보내 가져옵니다. 장소를 찾을 때는 입력한 글자, 국가, 언어를 받습니다. 다른 웹사이트처럼 IP 주소를 볼 수 있으며 최대 90일간 보관할 수 있습니다. 장소: GeoNames.|De Open-Meteo.com, consultado cada 20 minutos por HTTPS con las coordenadas de este lugar, redondeadas a 1 km aproximadamente. Al buscar un lugar recibe tu texto, el país y el idioma. Como cualquier web, ve tu dirección IP y puede guardarla hasta 90 días. Lugares: GeoNames.|Da Open-Meteo.com, interrogato ogni 20 minuti via HTTPS con le coordinate di questo luogo, arrotondate a circa 1 km. Quando cerchi un luogo riceve il testo, il Paese e la lingua. Come ogni sito vede il tuo indirizzo IP e può conservarlo fino a 90 giorni. Luoghi: GeoNames.|С Open-Meteo.com: раз в 20 минут по HTTPS отправляются координаты этого места, округлённые примерно до 1 км. При поиске места он получает ваш текст, страну и язык. Как любой сайт, он видит ваш IP-адрес и может хранить его до 90 дней. Места: GeoNames.|Open-Meteo.com से, हर 20 मिनट पर HTTPS से, इस स्थान के लगभग 1 किमी तक पूर्णांकित निर्देशांकों के साथ पूछा जाता है। स्थान खोजते समय उसे आपका लिखा पाठ, देश और भाषा मिलती है। हर वेबसाइट की तरह वह आपका IP पता देखता है और उसे 90 दिन तक रख सकता है। स्थान: GeoNames।|Do Open-Meteo.com, consultado a cada 20 minutos por HTTPS com as coordenadas deste local, arredondadas para cerca de 1 km. Ao procurar um local, ele recebe seu texto, o país e o idioma. Como todo site, vê seu endereço IP e pode guardá-lo por até 90 dias. Locais: GeoNames.
 Show the dock|Dock anzeigen|Afficher le dock|Dock'u göster|显示程序坞|ドックを表示|독 표시|Mostrar el dock|Mostra il dock|Показывать док|डॉक दिखाएँ|Mostrar a dock
 Size of the dock (%)|Größe des Docks (%)|Taille du dock (%)|Dock'un boyutu (%)|程序坞大小（%）|ドックのサイズ（%）|독 크기(%)|Tamaño del dock (%)|Dimensione del dock (%)|Размер дока (%)|डॉक का आकार (%)|Tamanho da dock (%)
 Pebble's icon in it opens the search|Pebbles Symbol darin öffnet die Suche|L'icône de Pebble y ouvre la recherche|İçindeki Pebble simgesi aramayı açar|其中的 Pebble 图标可打开搜索|中の Pebble アイコンで検索を開く|안의 Pebble 아이콘으로 검색 열기|El icono de Pebble en él abre la búsqueda|L'icona di Pebble al suo interno apre la ricerca|Значок Pebble в нём открывает поиск|इसमें Pebble का आइकन खोज खोलता है|O ícone do Pebble nela abre a busca
@@ -9627,6 +9678,7 @@ struct Config {
     bool showResources = true, showMedia = true;
     bool plainResources = false;  // name and number, larger, instead of the rings
     std::wstring resourceParts = L"all";
+    bool showWeather = false, hoverWeather = true, fahrenheit = false;  // the first thing here that asks the internet by itself: off
     bool showScreenshot = true, showPicker = true, showTheme = true, showRandom = true, showKeys = true, showBattery = true;
     bool showMic = true, showVolume = true, showClipboard = true, showCalculator = true, showTerminal = true, showLanguage = true, showDesktop = false;
     std::wstring terminal;     // id of the terminal the bar button opens (empty: the first one found)
@@ -9899,6 +9951,9 @@ void LoadConfig() {
     c.showResources = BoolSetting(L"showResources", true);
     c.plainResources = Setting(L"resourceLook", L"rings") == L"plain";
     c.resourceParts = Setting(L"resourceParts", L"all");
+    c.showWeather = BoolSetting(L"showWeather", false);
+    c.hoverWeather = BoolSetting(L"hoverWeather", true);
+    c.fahrenheit = Setting(L"weatherUnit", L"celsius") == L"fahrenheit";
     c.showMedia = BoolSetting(L"showMedia", true);
     c.showScreenshot = BoolSetting(L"showScreenshot", true);
     c.showPicker = BoolSetting(L"showPicker", true);
@@ -13262,7 +13317,7 @@ namespace {
 // Shell state shared by the drawing code
 // ============================================================================
 
-enum class PopKind { None, Resources, Media, Clock, Battery, Clipboard, Calculator, TaskPreview, TaskMenu, AiUsagePanel, Tray, Options, PinName, PinMenu, WindowList, Peek };
+enum class PopKind { None, Resources, Media, Clock, Battery, Clipboard, Calculator, TaskPreview, TaskMenu, AiUsagePanel, Tray, Options, PinName, PinMenu, WindowList, Peek, Weather };
 
 struct ShellState {
     AiUsage usage[AiCount];
@@ -14485,7 +14540,7 @@ const wchar_t* NetworkIcon() {
     return S.wlan ? ic::wifi : ic::lan;
 }
 
-struct BarRects { D2D1_RECT_F resources{}, media{}, clock{}, battery{}, indicators{}, ws{}, clip{}; };
+struct BarRects { D2D1_RECT_F weather{}, resources{}, media{}, clock{}, battery{}, indicators{}, ws{}, clip{}; };
 std::vector<BarRects> g_barRects;
 
 void DrawWorkspaces(Surface& s, float x, float top, float h, std::vector<const Ws*>& list) {
@@ -14547,12 +14602,12 @@ void DrawWorkspaces(Surface& s, float x, float top, float h, std::vector<const W
 
 void DirtyBars();
 // Stable IDs are also used by the persisted left | middle | right order.
-enum BarPart { BTasks, BAi, BStats, BMusic, BSpaces, BClock, BTools, BPower, BTray, BStatus, BPinned, BCount };
+enum BarPart { BTasks, BAi, BStats, BMusic, BSpaces, BClock, BTools, BPower, BTray, BStatus, BPinned, BWeather, BCount };
 struct BarOrder {
     std::vector<int> zone[3];
     bool operator==(const BarOrder&) const = default;
 };
-BarOrder DefaultOrder() { return {{{BPinned,BTasks},{BAi,BStats,BMusic,BSpaces,BClock,BTools,BPower},{BTray,BStatus}}}; }
+BarOrder DefaultOrder() { return {{{BPinned,BTasks},{BAi,BStats,BWeather,BMusic,BSpaces,BClock,BTools,BPower},{BTray,BStatus}}}; }
 BarOrder barOrder=DefaultOrder();
 // The simple bar of the other displays has a layout of its own, with only the parts that are on it.
 BarOrder SimpleOrder() { return {{{},{BSpaces,BClock},{BStatus}}}; }
@@ -14571,6 +14626,7 @@ bool OnMainBar(int part) {
         case BTasks: return C.showLeft;
         case BAi: return C.showAi;
         case BStats: return C.showResources;
+        case BWeather: return C.showWeather;
         case BMusic: return C.showMedia;
         case BPower: return C.showBattery;
     }
@@ -14582,6 +14638,704 @@ bool OnSimpleBar(int part) {
 bool PartOn(int part,int mon) { return SimpleBar(mon)?OnSimpleBar(part):OnMainBar(part); }
 bool AppsOnBar() { return C.floatingTaskbar && !DockOn(); }  // else the search button and the title, also while the dock has the open apps
 bool AnyBar(int part) { return OnMainBar(part) || (C.secondaryBar==L"simple" && OnSimpleBar(part)); }
+#if PEBBLE_SHELL
+// Changes a JSON file as text, for Windows Terminal, and reads what the weather service answers. JSON BEGIN
+namespace PebbleJson {
+size_t Skip(const std::string& s, size_t i) {  // over blanks and comments
+    while (i < s.size()) {
+        if (isspace((unsigned char)s[i])) i++;
+        else if (s.compare(i, 2, "//") == 0) i = std::min(s.find('\n', i), s.size());
+        else if (s.compare(i, 2, "/*") == 0) { i = s.find("*/", i + 2); i = i == s.npos ? s.size() : i + 2; }
+        else break;
+    }
+    return i;
+}
+size_t End(const std::string& s, size_t i) {  // the end of the value that starts at i; npos: not valid
+    if (i >= s.size()) return s.npos;
+    if (s[i] == '"') {
+        for (i++; i < s.size() && s[i] != '"'; i++) if (s[i] == '\\') i++;
+        return i < s.size() ? i + 1 : s.npos;
+    }
+    if (s[i] == '{' || s[i] == '[') {
+        const char close = s[i] == '{' ? '}' : ']';
+        const bool object = close == '}';
+        for (i = Skip(s, i + 1); i < s.size();) {
+            if (s[i] == close) return i + 1;
+            if (object) {
+                if (s[i] != '"' || (i = End(s, i)) == s.npos || (i = Skip(s, i)) >= s.size() || s[i] != ':') return s.npos;
+                i = Skip(s, i + 1);
+            }
+            if ((i = End(s, i)) == s.npos) return i;
+            i = Skip(s, i);
+            if (i < s.size() && s[i] == ',') i = Skip(s, i + 1);
+            else if (i >= s.size() || s[i] != close) return s.npos;
+        }
+        return s.npos;
+    }
+    size_t e = i;
+    while (e < s.size() && (isalnum((unsigned char)s[e]) || strchr("+-.", s[e]))) e++;
+    return e > i ? e : s.npos;
+}
+struct Spot { size_t key = std::string::npos, from = 0, to = 0; explicit operator bool() const { return key != std::string::npos; } };
+Spot Member(const std::string& s, size_t object, const std::string& name) {  // the last one of that name counts
+    Spot found;
+    if (object >= s.size() || s[object] != '{') return found;
+    for (size_t i = Skip(s, object + 1); i < s.size() && s[i] == '"';) {
+        const size_t key = i, end = End(s, i);
+        if (end == s.npos) break;
+        const size_t from = Skip(s, Skip(s, end) + 1), to = End(s, from);
+        if (to == s.npos) break;
+        if (s.compare(key + 1, end - key - 2, name) == 0 && end - key - 2 == name.size()) found = {key, from, to};
+        i = Skip(s, to);
+        if (i < s.size() && s[i] == ',') i = Skip(s, i + 1);
+    }
+    return found;
+}
+size_t Root(const std::string& s) {
+    size_t i = Skip(s, s.compare(0, 3, "\xef\xbb\xbf") == 0 ? 3 : 0);
+    const size_t end = i < s.size() && s[i] == '{' ? End(s, i) : s.npos;
+    return end != s.npos && Skip(s, end) == s.size() ? i : s.npos;
+}
+using Path = std::vector<std::string>;
+Spot Step(const std::string& s, size_t at, const std::string& name) {  // "[guid={...}]": the entry of a list that has it
+    if (name.empty() || name[0] != '[') return Member(s, at, name);
+    const size_t is = name.find('=');
+    if (at >= s.size() || s[at] != '[' || is == name.npos) return {};
+    const std::string key = name.substr(1, is - 1), value = "\"" + name.substr(is + 1, name.size() - is - 2) + "\"";
+    for (size_t i = Skip(s, at + 1); i < s.size() && s[i] != ']';) {
+        const size_t end = End(s, i);
+        if (end == s.npos) break;
+        if (Spot n = Member(s, i, key); n && s.compare(n.from, n.to - n.from, value) == 0) return {i, i, end};
+        i = Skip(s, end);
+        if (i < s.size() && s[i] == ',') i = Skip(s, i + 1);
+    }
+    return {};
+}
+Spot Find(const std::string& s, const Path& path) {
+    size_t at = Root(s);
+    Spot spot;
+    for (auto& name : path) {
+        if (at == s.npos || !(spot = Step(s, at, name))) return {};
+        at = spot.from;
+    }
+    return spot;
+}
+void Insert(std::string& s, size_t open, const std::string& what, size_t depth) {  // as the first thing in {} or []
+    const size_t first = Skip(s, open + 1);
+    const bool empty = first < s.size() && (s[first] == '}' || s[first] == ']');
+    s.insert(open + 1, "\n" + std::string(4 * depth, ' ') + what + (empty ? "\n" + std::string(4 * (depth - 1), ' ') : ","));
+}
+bool Set(std::string& s, const Path& path, const std::string& value) {
+    if (Spot spot = Find(s, path)) { s.replace(spot.from, spot.to - spot.from, value); return true; }
+    size_t at = Root(s);
+    if (at == s.npos) return false;
+    for (size_t k = 0; k < path.size(); k++) {
+        const bool entry = path[k][0] == '[';
+        if (s[at] != (entry ? '[' : '{')) return false;  // an older form of the file: not touched
+        Spot spot = Step(s, at, path[k]);
+        if (!spot && entry) return false;
+        if (!spot) {
+            std::string rest = value;
+            for (size_t j = path.size() - 1; j > k; j--) rest = "{ \"" + path[j] + "\": " + rest + " }";
+            Insert(s, at, "\"" + path[k] + "\": " + rest, k + 1);
+            return true;
+        }
+        at = spot.from;
+    }
+    return false;
+}
+void Cut(std::string& s, size_t from, size_t to) {  // an entry with its comma and the empty line it leaves
+    const size_t next = Skip(s, to);
+    if (next < s.size() && s[next] == ',') to = next + 1;
+    else for (size_t i = from; i-- > 0;) {  // the last one: the comma before it
+        if (isspace((unsigned char)s[i])) continue;
+        if (s[i] == ',') { s.erase(i, 1); from--; to--; }
+        break;
+    }
+    size_t line = from;
+    while (line > 0 && (s[line - 1] == ' ' || s[line - 1] == '\t')) line--;
+    if (line > 0 && s[line - 1] == '\n') {
+        line--;
+        if (line > 0 && s[line - 1] == '\r') line--;
+        from = line;
+    }
+    s.erase(from, to - from);
+}
+bool Drop(std::string& s, const Path& path) {
+    Spot spot = Find(s, path);
+    if (!spot) return false;
+    Cut(s, spot.key, spot.to);
+    return true;
+}
+// The object with this "name" in a list.
+Spot Named(const std::string& s, const Path& list, const std::string& name) {
+    Spot spot = Find(s, list);
+    if (!spot || s[spot.from] != '[') return {};
+    for (size_t i = Skip(s, spot.from + 1); i < s.size() && s[i] != ']';) {
+        const size_t end = End(s, i);
+        if (end == s.npos) break;
+        if (Spot n = Member(s, i, "name"); n && s.compare(n.from, n.to - n.from, "\"" + name + "\"") == 0) return {i, i, end};
+        i = Skip(s, end);
+        if (i < s.size() && s[i] == ',') i = Skip(s, i + 1);
+    }
+    return {};
+}
+bool SetNamed(std::string& s, const Path& list, const std::string& name, const std::string& value) {
+    if (Spot spot = Named(s, list, name)) { s.replace(spot.from, spot.to - spot.from, value); return true; }
+    if (Spot spot = Find(s, list)) {
+        if (s[spot.from] != '[') return false;
+        Insert(s, spot.from, value, 2);
+        return true;
+    }
+    return Set(s, list, "[\n        " + value + "\n    ]");
+}
+void DropNamed(std::string& s, const Path& list, const std::string& name, bool alsoList) {
+    if (Spot spot = Named(s, list, name)) Cut(s, spot.from, spot.to);
+    if (Spot spot = Find(s, list); alsoList && spot && s[spot.from] == '[' && s.find_first_not_of(" \t\r\n", spot.from + 1) == spot.to - 1) Drop(s, list);
+}
+// One entry of the file: ours, and what stood there before ("\x01": nothing, and how much of the way to it there was).
+struct Entry { std::string path, ours, before; };
+Path Split(const std::string& path) {
+    Path all;
+    for (size_t a = 0, b; a <= path.size(); a = b + 1) { b = std::min(path.find('/', a), path.size()); all.push_back(path.substr(a, b - a)); }
+    return all;
+}
+constexpr const char* kScheme = "Pebble Shell";
+std::string Sum(const std::string& s) {  // to see whether the file is still as we left it
+    unsigned long long h = 1469598103934665603ull;
+    for (unsigned char c : s) h = (h ^ c) * 1099511628211ull;
+    return std::to_string(s.size()) + "." + std::to_string(h);
+}
+// want: path and value. notes: from the last time, empty at first; changed to what is noted now. False: the file stays as it is.
+bool Apply(std::string& s, const std::vector<std::pair<std::string, std::string>>& want, const std::string& scheme, std::vector<Entry>& notes) {
+    if (Root(s) == s.npos) return false;
+    std::string t = s;
+    std::vector<Entry> now;
+    // Whether there was a list of schemes: the first entry of the notes, never set or put back as the others.
+    now.push_back(notes.empty() ? Entry{"schemes", "\x02", Find(t, {"schemes"}) ? "list" : "none"} : notes[0]);
+    for (auto& [path, value] : want) {
+        const Path p = Split(path);
+        // Entries of lists are only changed, never made.
+        if (auto entry = std::find_if(p.begin(), p.end(), [](auto& x) { return x[0] == '['; }); entry != p.end() && !Find(t, Path(p.begin(), entry + 1))) continue;
+        const Spot spot = Find(t, p);
+        std::string there = "\x01";
+        if (spot) there = t.substr(spot.from, spot.to - spot.from);
+        else {
+            size_t k = 0;
+            while (k + 1 < p.size() && Find(t, Path(p.begin(), p.begin() + k + 1))) k++;
+            there += std::to_string(k);
+        }
+        auto old = std::find_if(notes.begin(), notes.end(), [&](auto& n) { return n.path == path; });
+        if (old != notes.end() && there != old->ours) { now.push_back({path, "\x02", old->before}); continue; }  // somebody else's now
+        if (old != notes.end() && old->ours == "\x02") { now.push_back(*old); continue; }
+        if (!Set(t, p, value)) return false;
+        now.push_back({path, value, old != notes.end() ? old->before : there});
+    }
+    if (!SetNamed(t, {"schemes"}, kScheme, scheme) || Root(t) == t.npos) return false;
+    s = std::move(t);
+    notes = std::move(now);
+    return true;
+}
+bool Restore(std::string& s, const std::vector<Entry>& notes) {
+    if (Root(s) == s.npos) return false;
+    std::string t = s;
+    for (auto n = notes.rbegin(); n != notes.rend(); ++n) {  // the last one first: then what was made for them is empty
+        const Path p = Split(n->path);
+        const Spot spot = Find(t, p);
+        if (!spot || t.substr(spot.from, spot.to - spot.from) != n->ours) continue;
+        if (n->before[0] != '\x01') { Set(t, p, n->before); continue; }
+        Drop(t, p);
+        for (size_t k = p.size() - 1; k > size_t(atoi(n->before.c_str() + 1)); k--) {
+            const Path up(p.begin(), p.begin() + k);
+            const Spot around = Find(t, up);
+            if (!around || t[around.from] != '{' || t.find_first_not_of(" \t\r\n", around.from + 1) != around.to - 1) break;
+            Drop(t, up);
+        }
+    }
+    DropNamed(t, {"schemes"}, kScheme, !notes.empty() && notes[0].before == "none");
+    if (Root(t) == t.npos) return false;
+    s = std::move(t);
+    return true;
+}
+std::string Pack(const std::vector<Entry>& notes) {
+    std::string all;
+    for (auto& n : notes) all += n.path + "\x1f" + n.ours + "\x1f" + n.before + "\x1e";
+    return all;
+}
+std::vector<Entry> Unpack(const std::string& all) {
+    std::vector<Entry> notes;
+    for (size_t a = 0; a < all.size();) {
+        const size_t b = all.find('\x1f', a), c = b == all.npos ? b : all.find('\x1f', b + 1), d = c == all.npos ? c : all.find('\x1e', c + 1);
+        if (d == all.npos) break;
+        notes.push_back({all.substr(a, b - a), all.substr(b + 1, c - b - 1), all.substr(c + 1, d - c - 1)});
+        a = d + 1;
+    }
+    return notes;
+}
+}  // namespace PebbleJson
+// JSON END
+#endif
+// ---- the weather. The only thing here that asks the internet by itself: off until it is turned on, and without a place there is
+// nothing to ask. A thread of its own does it, so nothing waits for an answer. What is sent: the coordinates of the chosen place,
+// rounded to about a kilometer, and while a place is being looked for its text, the country and the language of the shell.
+// The answers come from outside: they are cut off at a size, every value has to make sense, and names lose what cannot be seen.
+constexpr UINT WM_WEATHER = WM_APP + 352;  // something new is known; wp: the place is to be chosen
+#if PEBBLE_SHELL
+namespace PebbleWeather {
+constexpr wchar_t kForecast[] = L"api.open-meteo.com", kSearch[] = L"geocoding-api.open-meteo.com";
+constexpr size_t kMostBytes = 64 << 10;
+constexpr ULONGLONG kMinute = 60000, kEvery = 20 * kMinute, kKeep = 180 * kMinute;  // how often, and how long an old answer still counts
+constexpr DWORD kPatience = 12000;
+struct Place {
+    std::wstring name, region, country;  // region: the province or state; country: two letters
+    double lat = 0, lon = 0;
+    explicit operator bool() const { return !name.empty(); }
+    bool operator==(const Place&) const = default;
+};
+struct Day { int code = 0; float low = 0, high = 0; SYSTEMTIME date{}; };
+struct Now {
+    float temp = 0, feels = 0, wind = 0;  // °C, km/h
+    int humidity = 0, code = 0;
+    bool day = true;
+    std::vector<Day> days;
+    ULONGLONG at = 0;  // 0: none
+};
+
+// ---- reading an answer
+bool Shallow(const std::string& s) {  // the parser below calls itself for every bracket
+    int depth = 0;
+    bool text = false;
+    for (size_t i = 0; i < s.size(); i++) {
+        if (text) { if (s[i] == '\\') i++; else if (s[i] == '"') text = false; }
+        else if (s[i] == '"') text = true;
+        else if (s[i] == '{' || s[i] == '[') { if (++depth > 12) return false; }
+        else if (s[i] == '}' || s[i] == ']') depth--;
+    }
+    return !text && !depth;
+}
+bool Number(const std::string& s, double low, double high, double& out) {
+    double v = 0;
+    const auto [end, error] = std::from_chars(s.data(), s.data() + s.size(), v);
+    if (s.empty() || error != std::errc{} || end != s.data() + s.size() || !(v >= low && v <= high)) return false;
+    out = v;
+    return true;
+}
+std::string Raw(const std::string& s, size_t object, const char* name) {
+    const auto spot = PebbleJson::Member(s, object, name);
+    return spot ? s.substr(spot.from, spot.to - spot.from) : "";
+}
+std::vector<std::string> List(const std::string& s) {  // the values of [...]
+    std::vector<std::string> all;
+    if (s.empty() || s[0] != '[') return all;
+    for (size_t i = PebbleJson::Skip(s, 1); i < s.size() && s[i] != ']' && all.size() < 200;) {
+        const size_t end = PebbleJson::End(s, i);
+        if (end == s.npos) return {};
+        all.push_back(s.substr(i, end - i));
+        i = PebbleJson::Skip(s, end);
+        if (i < s.size() && s[i] == ',') i = PebbleJson::Skip(s, i + 1);
+    }
+    return all;
+}
+std::wstring Words(const std::string& quoted) {  // "..." without what cannot be seen or turns the writing around
+    if (quoted.size() < 2 || quoted.front() != '"' || quoted.back() != '"') return L"";
+    std::wstring raw(size_t(MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, quoted.data() + 1, int(quoted.size()) - 2, nullptr, 0)), 0), out;
+    MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, quoted.data() + 1, int(quoted.size()) - 2, raw.data(), int(raw.size()));
+    for (size_t i = 0; i < raw.size(); i++) {
+        wchar_t c = raw[i];
+        if (c == L'\\') {
+            if (++i >= raw.size()) return L"";
+            c = raw[i];
+            if (c == L'u') {
+                unsigned v = 0;
+                for (int k = 0; k < 4; k++) {
+                    if (++i >= raw.size() || !iswxdigit(raw[i])) return L"";
+                    v = v * 16 + unsigned(raw[i] <= L'9' ? raw[i] - L'0' : (raw[i] | 32) - L'a' + 10);
+                }
+                c = wchar_t(v);
+            } else if (c != L'"' && c != L'\\' && c != L'/') c = L' ';
+        }
+        if (c < 32 || (c >= 0x7F && c < 0xA0) || (c >= 0x200B && c <= 0x200F) || (c >= 0x2028 && c <= 0x202E) || (c >= 0x2060 && c <= 0x206F) || c == 0xFEFF) continue;
+        out += c;
+        if (out.size() >= 80) break;
+    }
+    return Trim(out);
+}
+bool ReadForecast(const std::string& s, Now& out) {
+    const size_t root = Shallow(s) ? PebbleJson::Root(s) : s.npos;
+    if (root == s.npos) return false;
+    const std::string now = Raw(s, root, "current"), daily = Raw(s, root, "daily");
+    double temp, feels, wind, humidity, code, day;
+    if (!Number(Raw(now, 0, "temperature_2m"), -100, 70, temp) || !Number(Raw(now, 0, "weather_code"), 0, 99, code) || !Number(Raw(now, 0, "is_day"), 0, 1, day) ||
+        !Number(Raw(now, 0, "apparent_temperature"), -130, 90, feels) || !Number(Raw(now, 0, "relative_humidity_2m"), 0, 100, humidity) ||
+        !Number(Raw(now, 0, "wind_speed_10m"), 0, 500, wind)) return false;
+    Now n;
+    n.temp = float(temp); n.feels = float(feels); n.wind = float(wind); n.humidity = int(humidity); n.code = int(code); n.day = day > 0;
+    const auto dates = List(Raw(daily, 0, "time")), codes = List(Raw(daily, 0, "weather_code")), low = List(Raw(daily, 0, "temperature_2m_min")), high = List(Raw(daily, 0, "temperature_2m_max"));
+    for (size_t i = 0; i < std::min({dates.size(), codes.size(), low.size(), high.size(), size_t(3)}); i++) {
+        Day d;
+        double c, a, b;
+        int y = 0, m = 0, t = 0;
+        FILETIME ft;
+        if (!Number(codes[i], 0, 99, c) || !Number(low[i], -100, 70, a) || !Number(high[i], -100, 70, b) || sscanf(dates[i].c_str(), "\"%4d-%2d-%2d\"", &y, &m, &t) != 3) break;
+        d.code = int(c); d.low = float(a); d.high = float(b);
+        d.date.wYear = WORD(y); d.date.wMonth = WORD(m); d.date.wDay = WORD(t);
+        if (!SystemTimeToFileTime(&d.date, &ft) || !FileTimeToSystemTime(&ft, &d.date)) break;  // checks it and gives the day of the week
+        n.days.push_back(d);
+    }
+    out = n;
+    return true;
+}
+bool ReadPlaces(const std::string& s, std::vector<Place>& out) {
+    const size_t root = Shallow(s) ? PebbleJson::Root(s) : s.npos;
+    if (root == s.npos) return false;
+    out.clear();
+    std::vector<std::wstring> second;
+    for (auto& one : List(Raw(s, root, "results"))) {
+        const auto kind = Raw(one, 0, "feature_code");
+        if (kind.compare(0, 4, "\"PPL") || kind == "\"PPLH\"" || kind == "\"PPLQ\"" || kind == "\"PPLW\"") continue;  // places people live in, not airports or mountains
+        Place p;
+        p.name = Words(Raw(one, 0, "name"));
+        p.region = Words(Raw(one, 0, "admin1"));
+        p.country = Words(Raw(one, 0, "country_code"));
+        if (p.region.ends_with(L" İli")) p.region.resize(p.region.size() - 4);
+        if (p.name.empty() || p.country.size() != 2 || !Number(Raw(one, 0, "latitude"), -90, 90, p.lat) || !Number(Raw(one, 0, "longitude"), -180, 180, p.lon)) continue;
+        const auto more = Words(Raw(one, 0, "admin2"));
+        for (size_t i = 0; i < out.size(); i++) if (out[i].name == p.name && out[i].region == p.region) {  // two of the same name in one province
+            if (!more.empty() && more != p.region) p.region += L", " + more;
+            break;
+        }
+        if (std::find(out.begin(), out.end(), p) == out.end()) out.push_back(p);
+        if (out.size() == 20) break;
+    }
+    return true;
+}
+std::string Escaped(const std::wstring& w) {
+    std::string s(size_t(WideCharToMultiByte(CP_UTF8, 0, w.data(), int(w.size()), nullptr, 0, nullptr, nullptr)), 0), out;
+    WideCharToMultiByte(CP_UTF8, 0, w.data(), int(w.size()), s.data(), int(s.size()), nullptr, nullptr);
+    for (unsigned char c : s) {
+        if (isalnum(c) || c == '-' || c == '.' || c == '_') out += char(c);
+        else { char b[4]; snprintf(b, 4, "%%%02X", c); out += b; }
+    }
+    return out;
+}
+std::wstring ForecastPath(const Place& p) {
+    return Fmt(L"/v1/forecast?latitude=%.2f&longitude=%.2f&current=temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m"
+               L"&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=3&timezone=auto", p.lat, p.lon);
+}
+std::wstring SearchPath(const std::wstring& text, const std::wstring& country, const std::wstring& lang) {
+    const std::string t = Escaped(text.substr(0, 60)), c = Escaped(country), l = Escaped(lang);
+    return L"/v1/search?count=40&format=json&name=" + std::wstring(t.begin(), t.end()) + L"&countryCode=" + std::wstring(c.begin(), c.end()) + L"&language=" + std::wstring(l.begin(), l.end());
+}
+
+// ---- asking. WinHTTP calls back on threads of its own; a request that is ended early is closed and its last call waited for.
+HANDLE g_end, g_wake;
+struct Talk {
+    HANDLE step = CreateEventW(nullptr, FALSE, FALSE, nullptr), closed = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    std::atomic<DWORD> got{0};
+    std::atomic<bool> failed{false};
+    ~Talk() { CloseHandle(step); CloseHandle(closed); }
+    static void CALLBACK Told(HINTERNET, DWORD_PTR context, DWORD what, LPVOID, DWORD length) {
+        auto* line = (Talk*)context;
+        if (!line) return;
+        switch (what) {
+            case WINHTTP_CALLBACK_STATUS_HANDLE_CLOSING: SetEvent(line->closed); return;
+            case WINHTTP_CALLBACK_STATUS_REQUEST_ERROR: case WINHTTP_CALLBACK_STATUS_SECURE_FAILURE: line->failed = true; break;
+            case WINHTTP_CALLBACK_STATUS_READ_COMPLETE: line->got = length; break;
+            case WINHTTP_CALLBACK_STATUS_SENDREQUEST_COMPLETE: case WINHTTP_CALLBACK_STATUS_HEADERS_AVAILABLE: break;
+            default: return;
+        }
+        SetEvent(line->step);
+    }
+};
+bool Fetch(const wchar_t* host, const std::wstring& path, std::string& out) {
+    out.clear();
+    HINTERNET session = WinHttpOpen(L"Pebble Shell", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, WINHTTP_FLAG_ASYNC);
+    if (!session) return false;
+    WinHttpSetTimeouts(session, 6000, 6000, 6000, 8000);
+    HINTERNET server = WinHttpConnect(session, host, INTERNET_DEFAULT_HTTPS_PORT, 0);
+    LPCWSTR json[] = {L"application/json", nullptr};
+    HINTERNET ask = server ? WinHttpOpenRequest(server, L"GET", path.c_str(), nullptr, WINHTTP_NO_REFERER, json, WINHTTP_FLAG_SECURE) : nullptr;
+    bool ok = false;
+    if (ask) {
+        Talk line;
+        DWORD_PTR context = (DWORD_PTR)&line;
+        DWORD off = WINHTTP_DISABLE_COOKIES | WINHTTP_DISABLE_REDIRECTS | WINHTTP_DISABLE_AUTHENTICATION;
+        const ULONGLONG until = GetTickCount64() + kPatience;
+        auto next = [&] {  // the last step has been answered
+            const ULONGLONG t = GetTickCount64();
+            const HANDLE either[] = {line.step, g_end};
+            return t < until && WaitForMultipleObjects(2, either, FALSE, DWORD(until - t)) == WAIT_OBJECT_0 && !line.failed;
+        };
+        const bool tells = WinHttpSetOption(ask, WINHTTP_OPTION_CONTEXT_VALUE, &context, sizeof(context)) && WinHttpSetOption(ask, WINHTTP_OPTION_DISABLE_FEATURE, &off, sizeof(off)) &&
+            WinHttpSetStatusCallback(ask, Talk::Told, WINHTTP_CALLBACK_FLAG_ALL_COMPLETIONS | WINHTTP_CALLBACK_FLAG_HANDLES, 0) != WINHTTP_INVALID_STATUS_CALLBACK;
+        if (tells) {
+            DWORD status = 0, size = sizeof(status);
+            char part[8192];
+            if (WinHttpSendRequest(ask, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, context) && next() && WinHttpReceiveResponse(ask, nullptr) && next() &&
+                WinHttpQueryHeaders(ask, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX, &status, &size, WINHTTP_NO_HEADER_INDEX) && status == 200)
+                while (WinHttpReadData(ask, part, sizeof(part), nullptr) && next()) {
+                    if (!line.got) { ok = !out.empty(); break; }
+                    if (out.size() + line.got > kMostBytes) break;
+                    out.append(part, line.got);
+                }
+            WinHttpCloseHandle(ask);
+            WaitForSingleObject(line.closed, INFINITE);  // nothing of ours is written to after this
+        } else WinHttpCloseHandle(ask);
+    }
+    if (server) WinHttpCloseHandle(server);
+    WinHttpCloseHandle(session);
+    if (!ok) out.clear();
+    return ok;
+}
+#ifdef WP_TEST
+bool (*g_fetch)(const wchar_t*, const std::wstring&, std::string&) = Fetch;
+ULONGLONG (*g_clock)() = GetTickCount64;
+bool (*g_away)() = [] { return false; };
+#else
+constexpr auto g_fetch = Fetch;
+ULONGLONG g_clock() { return GetTickCount64(); }
+bool g_away() {  // locked: Windows shows another desktop then
+    HDESK input = OpenInputDesktop(0, FALSE, DESKTOP_READOBJECTS);
+    if (input) CloseDesktop(input);
+    return !input;
+}
+#endif
+
+// ---- what is wanted and what is known. The thread has the first, the shell reads the second.
+std::mutex lock;
+Place g_place;  // empty: off
+Now g_now;
+struct Query { std::wstring text, country, lang; unsigned number = 0; };
+Query g_query;                 // the last one asked for
+unsigned g_answered = 0;       // up to which
+bool g_answerOk = false;
+std::vector<Place> g_found;
+int g_fails = 0;
+ULONGLONG g_next = 0;          // when the forecast is asked for again
+HANDLE g_thread;
+void Changed();                // tells the shell
+ULONGLONG Wait(int fails) { return fails ? std::min<ULONGLONG>(60, 2ull << std::min(fails - 1, 5)) * kMinute : kEvery; }  // 2, 4, 8 ... minutes, an hour at most
+// One look: does what is due and says how long there is nothing to do.
+DWORD Turn() {
+    Query q;
+    Place p;
+    {
+        std::lock_guard g(lock);
+        if (g_query.number != g_answered) q = g_query;
+        p = g_place;
+        if (!q.number && !p) return INFINITE;
+    }
+    std::string text;
+    if (q.number) {
+        std::vector<Place> found;
+        const bool ok = g_fetch(kSearch, SearchPath(q.text, q.country, q.lang), text) && ReadPlaces(text, found);
+        {
+            std::lock_guard g(lock);
+            g_answered = q.number;
+            if (q.number == g_query.number) { g_found = std::move(found); g_answerOk = ok; }
+        }
+        Changed();
+        return 0;
+    }
+    const ULONGLONG t = g_clock();
+    {
+        std::lock_guard g(lock);
+        if (t < g_next) return DWORD(std::min<ULONGLONG>(g_next - t, kMinute));  // looked at each minute: a sleep in between does not stop the clock
+    }
+    if (g_away()) return DWORD(kMinute);
+    Now now;
+    const bool ok = g_fetch(kForecast, ForecastPath(p), text) && ReadForecast(text, now);
+    {
+        std::lock_guard g(lock);
+        if (!(g_place == p)) return 0;  // another place meanwhile, or turned off
+        g_fails = ok ? 0 : g_fails + 1;
+        g_next = g_clock() + Wait(g_fails);
+        if (ok) { now.at = g_clock(); g_now = now; }
+    }
+    Changed();
+    return 0;
+}
+DWORD WINAPI Run(LPVOID) {
+    const HANDLE either[] = {g_end, g_wake};
+    for (DWORD wait = 0; WaitForMultipleObjects(2, either, FALSE, wait) != WAIT_OBJECT_0;) wait = Turn();
+    return 0;
+}
+void Begin() {
+    if (g_thread) { SetEvent(g_wake); return; }
+    if (!g_end) g_end = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    if (!g_wake) g_wake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    if (g_end && g_wake) g_thread = CreateThread(nullptr, 0, Run, nullptr, 0, nullptr);
+}
+void Stop() {
+    if (g_thread) {
+        SetEvent(g_end);
+        WaitForSingleObject(g_thread, INFINITE);  // a request in the air is closed at once
+        CloseHandle(std::exchange(g_thread, nullptr));
+    }
+    for (auto* h : {&g_end, &g_wake}) if (*h) CloseHandle(std::exchange(*h, nullptr));
+}
+// The place whose weather is wanted, none for off. Off and on again does not ask sooner than it would have.
+void Want(const Place& p) {
+    static Place last;
+    {
+        std::lock_guard g(lock);
+        if (g_place == p) return;
+        g_place = p;
+        if (p && !(p == last)) { g_now = {}; g_fails = 0; g_next = 0; last = p; }
+        if (!p) { g_found.clear(); g_answered = g_query.number; }
+    }
+    if (p) Begin();
+}
+void Look(const std::wstring& text, const std::wstring& country, const std::wstring& lang) {
+    {
+        std::lock_guard g(lock);
+        g_query = {text, country, lang, g_query.number + 1};
+    }
+    Begin();
+}
+Now Known() {  // without a connection the last one counts for a while, then none
+    std::lock_guard g(lock);
+    if (!g_place || !g_now.at || g_clock() - g_now.at > kKeep) return {};
+    return g_now;
+}
+}  // namespace PebbleWeather
+PebbleWeather::Place weatherPlace;
+void OnWeather(bool choose);
+void PebbleWeather::Changed() { if (g_msgWnd) PostMessageW(g_msgWnd, WM_WEATHER, 0, 0); }
+void SyncWeather() { PebbleWeather::Want(AnyBar(BWeather) ? weatherPlace : PebbleWeather::Place{}); }
+// Kept beside the settings and not in the exported file: where somebody lives is nothing to hand on by accident.
+void LoadWeatherPlace() {
+    std::vector<wchar_t> buf(512);
+    weatherPlace = {};
+    if (!Wh_GetStringValue(L"weatherPlaceV1", buf.data(), buf.size())) return;
+    std::vector<std::wstring> part(1);
+    for (const wchar_t* p = buf.data(); *p; p++) if (*p == L'\x1e') part.emplace_back(); else part.back() += *p;
+    if (part.size() != 5 || part[0].empty()) return;
+    wchar_t *a = nullptr, *b = nullptr;
+    const double lat = wcstod(part[3].c_str(), &a), lon = wcstod(part[4].c_str(), &b);
+    if (*a || *b || !(lat >= -90 && lat <= 90) || !(lon >= -180 && lon <= 180)) return;
+    weatherPlace = {part[0], part[1], part[2], lat, lon};
+}
+void SetWeatherPlace(const PebbleWeather::Place& p) {
+    weatherPlace = p;
+    Wh_SetStringValue(L"weatherPlaceV1", p ? (p.name + L"\x1e" + p.region + L"\x1e" + p.country + Fmt(L"\x1e%.4f\x1e%.4f", p.lat, p.lon)).c_str() : L"");
+    SyncWeather();
+    DirtyBars();
+}
+std::wstring Degrees(float celsius) { return Fmt(L"%ld°", std::lround(C.fahrenheit ? celsius * 1.8f + 32 : celsius)); }
+enum class Sky { Clear, Partly, Cloudy, Fog, Drizzle, Rain, Snow, Storm };
+Sky SkyOf(int code) {  // the numbers of the World Meteorological Organization
+    if (code >= 95) return Sky::Storm;
+    if ((code >= 71 && code <= 77) || code == 85 || code == 86) return Sky::Snow;
+    if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return Sky::Rain;
+    if (code >= 51 && code <= 57) return Sky::Drizzle;
+    if (code == 45 || code == 48) return Sky::Fog;
+    return code <= 1 ? Sky::Clear : code == 2 ? Sky::Partly : Sky::Cloudy;
+}
+const wchar_t* SkyWord(int code) {
+    if (code == 1) return L"Mostly clear";
+    if (code >= 80 && code <= 82) return L"Showers";
+    switch (SkyOf(code)) {
+        case Sky::Clear: return L"Clear sky";
+        case Sky::Partly: return L"Partly cloudy";
+        case Sky::Fog: return L"Fog";
+        case Sky::Drizzle: return L"Drizzle";
+        case Sky::Rain: return L"Rain";
+        case Sky::Snow: return L"Snow";
+        case Sky::Storm: return L"Thunderstorm";
+        default: return L"Cloudy";
+    }
+}
+// Drawn here: the icon fonts have only what else is used.
+void DrawSky(int code, bool day, float x, float y, float size, Col ink, Col accent) {
+    Upright upright(x, y);
+    const float u = size / 24;
+    auto sun = [&](float cx, float cy, float r, bool rays) {
+        if (!day) {  // a moon: a disc without a second one
+            ComPtr<ID2D1EllipseGeometry> a, b;
+            ComPtr<ID2D1PathGeometry> moon;
+            ComPtr<ID2D1GeometrySink> sink;
+            G.factory->CreateEllipseGeometry({{cx, cy}, r * 1.2f, r * 1.2f}, &a);
+            G.factory->CreateEllipseGeometry({{cx + r * .62f, cy - r * .5f}, r, r}, &b);
+            if (!a || !b || FAILED(G.factory->CreatePathGeometry(&moon)) || FAILED(moon->Open(&sink))) return;
+            a->CombineWithGeometry(b.Get(), D2D1_COMBINE_MODE_EXCLUDE, nullptr, .1f, sink.Get());
+            sink->Close();
+            G.brush->SetColor(accent.d2d());
+            G.dc->FillGeometry(moon.Get(), G.brush.Get());
+            return;
+        }
+        Circle(cx, cy, r, accent);
+        if (rays) for (int i = 0; i < 8; i++) {
+            const float a = i * .7854f, c = std::cos(a), s = std::sin(a);
+            Line(cx + c * (r + 2.4f * u), cy + s * (r + 2.4f * u), cx + c * (r + 4.6f * u), cy + s * (r + 4.6f * u), accent, 1.7f * u);
+        }
+    };
+    auto cloud = [&](float cy, float k) {  // one shape, so that a see-through color does not add up
+        ComPtr<ID2D1PathGeometry> path;
+        ComPtr<ID2D1GeometrySink> sink;
+        if (FAILED(G.factory->CreatePathGeometry(&path)) || FAILED(path->Open(&sink))) return;
+        const float q = u * k;
+        auto at = [&](float px, float py) { return D2D1::Point2F(x + px * q, cy + py * q); };
+        auto arc = [&](float px, float py, float r) { sink->AddArc({at(px, py), {r * q, r * q}, 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL}); };
+        sink->BeginFigure(at(-6, 5.5f), D2D1_FIGURE_BEGIN_FILLED);
+        arc(-6.2f, -3, 4.4f);
+        arc(3.6f, -4, 5.6f);
+        arc(6.4f, 5.5f, 4.8f);
+        sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+        if (FAILED(sink->Close())) return;
+        G.brush->SetColor(ink.d2d());
+        G.dc->FillGeometry(path.Get(), G.brush.Get());
+    };
+    auto drops = [&](int n, float length) {
+        for (int i = 0; i < n; i++) {
+            const float at = x + (i - (n - 1) / 2.f) * 4.4f * u, top = y + 6.4f * u;
+            Line(at + .7f * u, top, at - length * .35f * u, top + length * u, accent, 1.7f * u);
+        }
+    };
+    const Sky sky = SkyOf(code);
+    if (sky == Sky::Clear) return sun(x, y, 5 * u, true);
+    if (sky == Sky::Cloudy) return cloud(y, 1.1f);
+    if (sky == Sky::Fog) {
+        for (int i = 0; i < 4; i++) {
+            const float w = (i & 1 ? 8.5f : 6.5f) * u, at = y + (i * 4.4f - 6.6f) * u;
+            Line(x - w, at, x + w, at, ink, 1.9f * u);
+        }
+        return;
+    }
+    if (sky == Sky::Partly) {
+        sun(x + 3.6f * u, y - 3.6f * u, 4.6f * u, false);
+        return cloud(y + 2.6f * u, .92f);
+    }
+    cloud(y - 3 * u, .92f);
+    if (sky == Sky::Drizzle) drops(2, 2.4f);
+    else if (sky == Sky::Rain) drops(3, 4);
+    else if (sky == Sky::Snow) {
+        for (int i = 0; i < 3; i++) Circle(x + (i - 1) * 4.4f * u, y + (i & 1 ? 9.4f : 7.2f) * u, 1.35f * u, accent);
+    } else {
+        constexpr float bolt[][2] = {{1.2f, 3.6f}, {-1.4f, 7.2f}, {1.4f, 7.2f}, {-.8f, 11}};
+        for (int i = 0; i < 3; i++) Line(x + bolt[i][0] * u, y + bolt[i][1] * u, x + bolt[i + 1][0] * u, y + bolt[i + 1][1] * u, accent, 1.8f * u);
+    }
+}
+float WeatherSize() { return C.plainResources ? kPlainValue : 16.f; }  // as the resources beside it
+std::wstring WeatherText() { const auto now = PebbleWeather::Known(); return now.at ? Degrees(now.temp) : L"–"; }
+float WeatherWide() { return Vertical() ? 54.f : 38 + std::ceil(TextW(WeatherText(), WeatherSize(), 550)) + 10; }
+void DrawWeather(float x, float cy) {
+    const auto now = PebbleWeather::Known();
+    const Col ink = now.at ? T.onLayer1 : T.subtext;
+    if (Vertical()) {
+        DrawSky(now.at ? now.code : 3, now.day, x + 17, cy, 21, now.at ? T.onLayer1.alpha(.85f) : T.subtext.alpha(.6f), T.primary);
+        Text(WeatherText(), R(x + 38 - 19, cy - 12, 38, 24), 14, ink, 600, 1);
+        return;
+    }
+    DrawSky(now.at ? now.code : 3, now.day, x + 21, cy, 21, now.at ? T.onLayer1.alpha(.85f) : T.subtext.alpha(.6f), T.primary);
+    Text(WeatherText(), R(x + 38, cy - 13, 80, 26), WeatherSize(), ink, 550);
+}
+#else
+constexpr bool weatherPlace = false;
+float WeatherWide() { return 0; }
+void DrawWeather(float, float) {}
+#endif
+
 bool AppsAt(int part,int mon) { return DockOn() || PartOn(part,mon); }  // open apps on this display, on the bar or in the dock
 bool AllOpen() { return C.openAll || DockOn(); }  // every open app, not only the minimized ones
 unsigned MainTools() {
@@ -14643,6 +15397,10 @@ bool BitsOf(const std::wstring& s,int count,unsigned& bits) {
     bits=b;
     return true;
 }
+std::wstring WriteOrder(BarOrder order) {
+    for (auto& z:order.zone) if (auto it=std::find(z.begin(),z.end(),BStats); it!=z.end() && it+1!=z.end() && it[1]==BWeather) { z.erase(it+1); break; }
+    return EncodeOrder(order);
+}
 constexpr unsigned kNoSetting=1u<<BSpaces|1u<<BClock|1u<<BTools|1u<<BTray|1u<<BStatus|1u<<BPinned;
 // All parts, each once. An order from before there were pinned apps gets them first on the left side.
 bool ReadOrder(const std::wstring& value,BarOrder& out) {
@@ -14652,6 +15410,9 @@ bool ReadOrder(const std::wstring& value,BarOrder& out) {
     bool pinned=false;
     for (auto& z:result.zone) { count+=z.size(); pinned|=std::find(z.begin(),z.end(),BPinned)!=z.end(); }
     if (!pinned) { result.zone[0].insert(result.zone[0].begin(),BPinned); ++count; }
+    // The weather is only written when it stands somewhere else than after the resources. So an earlier version can read it too.
+    if (std::none_of(result.zone,result.zone+3,[](auto& z) { return std::find(z.begin(),z.end(),BWeather)!=z.end(); }))
+        for (auto& z:result.zone) if (auto it=std::find(z.begin(),z.end(),BStats); it!=z.end()) { z.insert(it+1,BWeather); ++count; break; }
     if (count!=BCount) return false;
     out=result;
     return true;
@@ -14670,7 +15431,7 @@ void LoadBarOrder() {
     if (Wh_GetStringValue(L"simpleButtonsV1",value,ARRAYSIZE(value)) && BitsOf(value,QuickCount,bits)) simpleTools=int(bits);
 }
 bool SaveBarOrder() {
-    bool ok=Wh_SetStringValue(L"barOrderV1",EncodeOrder(barOrder).c_str())!=FALSE;
+    bool ok=Wh_SetStringValue(L"barOrderV1",WriteOrder(barOrder).c_str())!=FALSE;
     ok&=Wh_SetStringValue(L"simpleBarV1",EncodeOrder(simpleOrder).c_str())!=FALSE;
     ok&=Wh_SetStringValue(L"barHiddenV1",BitText(barHidden).c_str())!=FALSE;
     if (simpleTools>=0) ok&=Wh_SetStringValue(L"simpleButtonsV1",BitText(simpleTools).c_str())!=FALSE;
@@ -15766,6 +16527,8 @@ void DrawBar(Surface& s) {
     plan.w[BPinned]=has(BPinned) && onBar?10+34.f*onBar:0;
     plan.w[BAi]=AiStripWidth(providers);
     plan.w[BStats]=showRes?ResourcesWide():0;
+    const bool showSky=has(BWeather);
+    plan.w[BWeather]=showSky?WeatherWide():0;
     plan.w[BMusic]=showMed?(Vertical()?36:212):0;
     plan.w[BSpaces]=showSpaces?wsW:0;
     plan.w[BClock]=showClock?(Vertical()?54:clockNeed)+timerW:0;
@@ -15796,6 +16559,17 @@ void DrawBar(Surface& s) {
         if (Hover(rg0)) s.hand = true;
         if (Clicked(rg0)) PostMessageW(g_msgWnd, WM_APP + 342, 4, 0);  // Task Manager
         x = lg.left;
+    }
+    br.weather = {};
+    if (showSky) {
+        const D2D1_RECT_F at = br.weather = R(plan.x[BWeather],gTop,plan.w[BWeather],gH);
+        Group(at);
+        DrawWeather(at.left,cy);
+        if (Hover(at)) s.hand = true;
+        if (Clicked(at)) {
+            if (weatherPlace) TogglePopup(PopKind::Weather, s.mon, mapAnchor(at));
+            else PostMessageW(g_msgWnd, WM_WEATHER, 1, 0);  // to where the place is chosen
+        }
     }
     br.media = {};
     if (showMed && lg.right-x>30) {
@@ -16176,6 +16950,7 @@ void DrawBar(Surface& s) {
         pinHover=hoveredPin;
         k=PopKind::PinName; a=pinAnchor;
     } else if (C.hoverResources && showRes && Hover(br.resources)) { k = PopKind::Resources; a = br.resources; }
+    else if (C.hoverWeather && showSky && weatherPlace && Hover(br.weather)) { k = PopKind::Weather; a = br.weather; }
     else if (C.hoverMedia && showMed && Hover(br.media)) { k = PopKind::Media; a = br.media; }
     else if (C.hoverClock && Hover(br.clock)) { k = PopKind::Clock; a = br.clock; }
     else if (C.hoverBattery && bat && Hover(br.battery)) { k = PopKind::Battery; a = br.battery; }
@@ -16311,6 +17086,60 @@ PeekGrid PeekGridOf(int count) {
     g.rows=std::min(g.all,tall);
     return g;
 }
+// ---- the weather panel
+std::wstring CountryName(const std::wstring& code);
+constexpr const wchar_t* kWeatherSite = L"https://open-meteo.com/";
+std::wstring WindText(float kmh) { return C.fahrenheit ? Fmt(L"%ld mph", std::lround(kmh / 1.609344f)) : Fmt(L"%ld km/h", std::lround(kmh)); }
+D2D1_SIZE_F WeatherPanelSize() {
+    const auto now = PebbleWeather::Known();
+    const float words = 24 + 62 + TextW(Degrees(-88), 34, 600) + 14 + std::max(TextW(Tr(SkyWord(now.code)), 15, 550), TextW((weatherPlace.region + L"  ").c_str(), 12)) + 14;
+    const float rows = 24 + RowNeeds(L"Feels like", L"-188°");
+    return {std::min(420.f, AtLeast(300, {words, rows, 24 + HeaderNeeds(weatherPlace.name), 24 + RowNeeds(L"Humidity", L"100%"), 24 + RowNeeds(L"Wind", L"188 km/h"), 24 + TextW(Tr(L"Weather data by Open-Meteo.com"), 12) + 24})),
+            now.at ? 24 + 50 + 58 + 66 + 8 + now.days.size() * 27.f + 26 : 24 + 50 + 44 + 26};
+}
+void DrawWeatherPanel(D2D1_RECT_F box) {
+    const auto now = PebbleWeather::Known();
+    const float x = box.left + 14, w = box.right - x - 14;
+    float y = box.top + 12;
+    Text(weatherPlace.name, R(x, y, w, 24), 16, T.onSurface, 650);
+    Text(weatherPlace.region.empty() || weatherPlace.region == weatherPlace.name ? CountryName(weatherPlace.country) : weatherPlace.region, R(x, y + 22, w, 20), 12, T.onSurfaceVariant);
+    y += 50;
+    if (!now.at) {
+        Text(L"No answer yet. It is asked for again by itself.", R(x, y, w, 40), 13, T.onSurfaceVariant, 450, 0, true);
+    } else {
+        DrawSky(now.code, now.day, x + 24, y + 24, 46, T.onSurface.alpha(.85f), T.primary);
+        const std::wstring degrees = Degrees(now.temp);
+        const float wide = TextW(degrees, 34, 600);
+        Text(degrees, R(x + 60, y, wide + 6, 48), 34, T.onSurface, 600);
+        Text(SkyWord(now.code), R(x + 60 + wide + 12, y + 4, w - 72 - wide, 42), 15, T.onSurface, 550);
+        y += 58;
+        auto line = [&](const wchar_t* label, const std::wstring& value) {
+            Text(label, R(x, y, w, 20), 13, T.onSurfaceVariant);
+            Text(value, R(x, y, w, 20), 13, T.onSurface, 500, 2);
+            y += 22;
+        };
+        line(L"Feels like", Degrees(now.feels));
+        line(L"Humidity", Fmt(L"%d%%", now.humidity));
+        line(L"Wind", WindText(now.wind));
+        Fill(R(x, y + 3, w, 1), 0, T.outlineVariant);
+        y += 8;
+        for (size_t i = 0; i < now.days.size(); i++, y += 27) {
+            const auto& d = now.days[i];
+            Text(i ? FormatTime(L"dddd", d.date) : std::wstring(Tr(L"Today")), R(x, y, w - 120, 27), 13, T.onSurface, 500);
+            DrawSky(d.code, true, x + w - 108, y + 13, 20, T.onSurface.alpha(.85f), T.primary);
+            Text(Degrees(d.low), R(x + w - 86, y, 38, 27), 13, T.onSurfaceVariant, 500, 2);
+            Text(Degrees(d.high), R(x + w - 42, y, 42, 27), 13, T.onSurface, 600, 2);
+        }
+    }
+    // The licence of the data wants its source beside it, as a link.
+    const std::wstring word = Tr(L"Weather data by Open-Meteo.com");
+    const D2D1_RECT_F link = R(x, box.bottom - 30, TextW(word, 12) + 20, 20);
+    const bool over = Hover(link);
+    if (over) g_cur->hand = true;
+    Text(word, R(x, link.top, w, 20), 12, over ? T.primary : T.onSurfaceVariant);
+    Icon(ic::open_in_new, link.right - 7, link.top + 10, 12, over ? T.primary : T.onSurfaceVariant);
+    if (Clicked(link)) Launch(kWeatherSite);
+}
 D2D1_SIZE_F PopupSize(PopKind k) {
     if (k == PopKind::Options) return OptionPopupSize();
     switch (k) {
@@ -16319,6 +17148,7 @@ D2D1_SIZE_F PopupSize(PopKind k) {
         // The long date sets the width: wide fonts and some languages need more than the usual 260.
         case PopKind::Clock: return {AtLeast(260, {std::ceil(TextW(LongDate(S.now), 15, 600)) + 12 + 26 + 14, 24 + RowNeeds(L"Uptime", L"88d 88h"), 24 + RowNeeds(L"Notifications", L"888")}), 96};
         case PopKind::Battery: return {AtLeast(220, {24 + HeaderNeeds(L"Battery"), 24 + RowNeeds(L"Charge:", L"100%"), 24 + RowNeeds(L"State:", L"Charging"), 24 + RowNeeds(L"State:", L"Discharging")}), 84};
+        case PopKind::Weather: return WeatherPanelSize();
         case PopKind::Clipboard: return {380, 460};
         case PopKind::Calculator: return {300, 420};
         case PopKind::Tray: {
@@ -16884,6 +17714,7 @@ float PopupRound(PopKind k) {
     switch (k) {
         case PopKind::AiUsagePanel: case PopKind::TaskPreview: case PopKind::TaskMenu: case PopKind::PinMenu: case PopKind::WindowList: return 16;
         case PopKind::Resources: case PopKind::Clock: case PopKind::Battery: case PopKind::PinName: return 12;
+        case PopKind::Weather: return 16;
         default: return 23;
     }
 }
@@ -16899,6 +17730,8 @@ void DrawPopupContent(D2D1_RECT_F box) {
         DrawPinPanel(box);
     } else if (S.popKind == PopKind::Media) {
         DrawMediaPanel(box);
+    } else if (S.popKind == PopKind::Weather) {
+        DrawWeatherPanel(box);
     } else if (S.popKind == PopKind::Clipboard) {
         DrawClipboardPanel(box);
     } else if (S.popKind == PopKind::Calculator) {
@@ -17910,241 +18743,7 @@ void SendKeys(std::initializer_list<BYTE> keys) {
 #if PEBBLE_SHELL
 // Windows Terminal is themed through its own settings file, which it reads again by itself: no code of ours is in it. The file
 // belongs to the user. So it is changed as text, comments and order stay, each entry is noted with what stood there before, and
-// one that was changed by somebody else since is left alone. JSON BEGIN
-namespace PebbleJson {
-size_t Skip(const std::string& s, size_t i) {  // over blanks and comments
-    while (i < s.size()) {
-        if (isspace((unsigned char)s[i])) i++;
-        else if (s.compare(i, 2, "//") == 0) i = std::min(s.find('\n', i), s.size());
-        else if (s.compare(i, 2, "/*") == 0) { i = s.find("*/", i + 2); i = i == s.npos ? s.size() : i + 2; }
-        else break;
-    }
-    return i;
-}
-size_t End(const std::string& s, size_t i) {  // the end of the value that starts at i; npos: not valid
-    if (i >= s.size()) return s.npos;
-    if (s[i] == '"') {
-        for (i++; i < s.size() && s[i] != '"'; i++) if (s[i] == '\\') i++;
-        return i < s.size() ? i + 1 : s.npos;
-    }
-    if (s[i] == '{' || s[i] == '[') {
-        const char close = s[i] == '{' ? '}' : ']';
-        const bool object = close == '}';
-        for (i = Skip(s, i + 1); i < s.size();) {
-            if (s[i] == close) return i + 1;
-            if (object) {
-                if (s[i] != '"' || (i = End(s, i)) == s.npos || (i = Skip(s, i)) >= s.size() || s[i] != ':') return s.npos;
-                i = Skip(s, i + 1);
-            }
-            if ((i = End(s, i)) == s.npos) return i;
-            i = Skip(s, i);
-            if (i < s.size() && s[i] == ',') i = Skip(s, i + 1);
-            else if (i >= s.size() || s[i] != close) return s.npos;
-        }
-        return s.npos;
-    }
-    size_t e = i;
-    while (e < s.size() && (isalnum((unsigned char)s[e]) || strchr("+-.", s[e]))) e++;
-    return e > i ? e : s.npos;
-}
-struct Spot { size_t key = std::string::npos, from = 0, to = 0; explicit operator bool() const { return key != std::string::npos; } };
-Spot Member(const std::string& s, size_t object, const std::string& name) {  // the last one of that name counts
-    Spot found;
-    if (object >= s.size() || s[object] != '{') return found;
-    for (size_t i = Skip(s, object + 1); i < s.size() && s[i] == '"';) {
-        const size_t key = i, end = End(s, i);
-        if (end == s.npos) break;
-        const size_t from = Skip(s, Skip(s, end) + 1), to = End(s, from);
-        if (to == s.npos) break;
-        if (s.compare(key + 1, end - key - 2, name) == 0 && end - key - 2 == name.size()) found = {key, from, to};
-        i = Skip(s, to);
-        if (i < s.size() && s[i] == ',') i = Skip(s, i + 1);
-    }
-    return found;
-}
-size_t Root(const std::string& s) {
-    size_t i = Skip(s, s.compare(0, 3, "\xef\xbb\xbf") == 0 ? 3 : 0);
-    const size_t end = i < s.size() && s[i] == '{' ? End(s, i) : s.npos;
-    return end != s.npos && Skip(s, end) == s.size() ? i : s.npos;
-}
-using Path = std::vector<std::string>;
-Spot Step(const std::string& s, size_t at, const std::string& name) {  // "[guid={...}]": the entry of a list that has it
-    if (name.empty() || name[0] != '[') return Member(s, at, name);
-    const size_t is = name.find('=');
-    if (at >= s.size() || s[at] != '[' || is == name.npos) return {};
-    const std::string key = name.substr(1, is - 1), value = "\"" + name.substr(is + 1, name.size() - is - 2) + "\"";
-    for (size_t i = Skip(s, at + 1); i < s.size() && s[i] != ']';) {
-        const size_t end = End(s, i);
-        if (end == s.npos) break;
-        if (Spot n = Member(s, i, key); n && s.compare(n.from, n.to - n.from, value) == 0) return {i, i, end};
-        i = Skip(s, end);
-        if (i < s.size() && s[i] == ',') i = Skip(s, i + 1);
-    }
-    return {};
-}
-Spot Find(const std::string& s, const Path& path) {
-    size_t at = Root(s);
-    Spot spot;
-    for (auto& name : path) {
-        if (at == s.npos || !(spot = Step(s, at, name))) return {};
-        at = spot.from;
-    }
-    return spot;
-}
-void Insert(std::string& s, size_t open, const std::string& what, size_t depth) {  // as the first thing in {} or []
-    const size_t first = Skip(s, open + 1);
-    const bool empty = first < s.size() && (s[first] == '}' || s[first] == ']');
-    s.insert(open + 1, "\n" + std::string(4 * depth, ' ') + what + (empty ? "\n" + std::string(4 * (depth - 1), ' ') : ","));
-}
-bool Set(std::string& s, const Path& path, const std::string& value) {
-    if (Spot spot = Find(s, path)) { s.replace(spot.from, spot.to - spot.from, value); return true; }
-    size_t at = Root(s);
-    if (at == s.npos) return false;
-    for (size_t k = 0; k < path.size(); k++) {
-        const bool entry = path[k][0] == '[';
-        if (s[at] != (entry ? '[' : '{')) return false;  // an older form of the file: not touched
-        Spot spot = Step(s, at, path[k]);
-        if (!spot && entry) return false;
-        if (!spot) {
-            std::string rest = value;
-            for (size_t j = path.size() - 1; j > k; j--) rest = "{ \"" + path[j] + "\": " + rest + " }";
-            Insert(s, at, "\"" + path[k] + "\": " + rest, k + 1);
-            return true;
-        }
-        at = spot.from;
-    }
-    return false;
-}
-void Cut(std::string& s, size_t from, size_t to) {  // an entry with its comma and the empty line it leaves
-    const size_t next = Skip(s, to);
-    if (next < s.size() && s[next] == ',') to = next + 1;
-    else for (size_t i = from; i-- > 0;) {  // the last one: the comma before it
-        if (isspace((unsigned char)s[i])) continue;
-        if (s[i] == ',') { s.erase(i, 1); from--; to--; }
-        break;
-    }
-    size_t line = from;
-    while (line > 0 && (s[line - 1] == ' ' || s[line - 1] == '\t')) line--;
-    if (line > 0 && s[line - 1] == '\n') {
-        line--;
-        if (line > 0 && s[line - 1] == '\r') line--;
-        from = line;
-    }
-    s.erase(from, to - from);
-}
-bool Drop(std::string& s, const Path& path) {
-    Spot spot = Find(s, path);
-    if (!spot) return false;
-    Cut(s, spot.key, spot.to);
-    return true;
-}
-// The object with this "name" in a list.
-Spot Named(const std::string& s, const Path& list, const std::string& name) {
-    Spot spot = Find(s, list);
-    if (!spot || s[spot.from] != '[') return {};
-    for (size_t i = Skip(s, spot.from + 1); i < s.size() && s[i] != ']';) {
-        const size_t end = End(s, i);
-        if (end == s.npos) break;
-        if (Spot n = Member(s, i, "name"); n && s.compare(n.from, n.to - n.from, "\"" + name + "\"") == 0) return {i, i, end};
-        i = Skip(s, end);
-        if (i < s.size() && s[i] == ',') i = Skip(s, i + 1);
-    }
-    return {};
-}
-bool SetNamed(std::string& s, const Path& list, const std::string& name, const std::string& value) {
-    if (Spot spot = Named(s, list, name)) { s.replace(spot.from, spot.to - spot.from, value); return true; }
-    if (Spot spot = Find(s, list)) {
-        if (s[spot.from] != '[') return false;
-        Insert(s, spot.from, value, 2);
-        return true;
-    }
-    return Set(s, list, "[\n        " + value + "\n    ]");
-}
-void DropNamed(std::string& s, const Path& list, const std::string& name, bool alsoList) {
-    if (Spot spot = Named(s, list, name)) Cut(s, spot.from, spot.to);
-    if (Spot spot = Find(s, list); alsoList && spot && s[spot.from] == '[' && s.find_first_not_of(" \t\r\n", spot.from + 1) == spot.to - 1) Drop(s, list);
-}
-// One entry of the file: ours, and what stood there before ("\x01": nothing, and how much of the way to it there was).
-struct Entry { std::string path, ours, before; };
-Path Split(const std::string& path) {
-    Path all;
-    for (size_t a = 0, b; a <= path.size(); a = b + 1) { b = std::min(path.find('/', a), path.size()); all.push_back(path.substr(a, b - a)); }
-    return all;
-}
-constexpr const char* kScheme = "Pebble Shell";
-std::string Sum(const std::string& s) {  // to see whether the file is still as we left it
-    unsigned long long h = 1469598103934665603ull;
-    for (unsigned char c : s) h = (h ^ c) * 1099511628211ull;
-    return std::to_string(s.size()) + "." + std::to_string(h);
-}
-// want: path and value. notes: from the last time, empty at first; changed to what is noted now. False: the file stays as it is.
-bool Apply(std::string& s, const std::vector<std::pair<std::string, std::string>>& want, const std::string& scheme, std::vector<Entry>& notes) {
-    if (Root(s) == s.npos) return false;
-    std::string t = s;
-    std::vector<Entry> now;
-    // Whether there was a list of schemes: the first entry of the notes, never set or put back as the others.
-    now.push_back(notes.empty() ? Entry{"schemes", "\x02", Find(t, {"schemes"}) ? "list" : "none"} : notes[0]);
-    for (auto& [path, value] : want) {
-        const Path p = Split(path);
-        // Entries of lists are only changed, never made.
-        if (auto entry = std::find_if(p.begin(), p.end(), [](auto& x) { return x[0] == '['; }); entry != p.end() && !Find(t, Path(p.begin(), entry + 1))) continue;
-        const Spot spot = Find(t, p);
-        std::string there = "\x01";
-        if (spot) there = t.substr(spot.from, spot.to - spot.from);
-        else {
-            size_t k = 0;
-            while (k + 1 < p.size() && Find(t, Path(p.begin(), p.begin() + k + 1))) k++;
-            there += std::to_string(k);
-        }
-        auto old = std::find_if(notes.begin(), notes.end(), [&](auto& n) { return n.path == path; });
-        if (old != notes.end() && there != old->ours) { now.push_back({path, "\x02", old->before}); continue; }  // somebody else's now
-        if (old != notes.end() && old->ours == "\x02") { now.push_back(*old); continue; }
-        if (!Set(t, p, value)) return false;
-        now.push_back({path, value, old != notes.end() ? old->before : there});
-    }
-    if (!SetNamed(t, {"schemes"}, kScheme, scheme) || Root(t) == t.npos) return false;
-    s = std::move(t);
-    notes = std::move(now);
-    return true;
-}
-bool Restore(std::string& s, const std::vector<Entry>& notes) {
-    if (Root(s) == s.npos) return false;
-    std::string t = s;
-    for (auto n = notes.rbegin(); n != notes.rend(); ++n) {  // the last one first: then what was made for them is empty
-        const Path p = Split(n->path);
-        const Spot spot = Find(t, p);
-        if (!spot || t.substr(spot.from, spot.to - spot.from) != n->ours) continue;
-        if (n->before[0] != '\x01') { Set(t, p, n->before); continue; }
-        Drop(t, p);
-        for (size_t k = p.size() - 1; k > size_t(atoi(n->before.c_str() + 1)); k--) {
-            const Path up(p.begin(), p.begin() + k);
-            const Spot around = Find(t, up);
-            if (!around || t[around.from] != '{' || t.find_first_not_of(" \t\r\n", around.from + 1) != around.to - 1) break;
-            Drop(t, up);
-        }
-    }
-    DropNamed(t, {"schemes"}, kScheme, !notes.empty() && notes[0].before == "none");
-    if (Root(t) == t.npos) return false;
-    s = std::move(t);
-    return true;
-}
-std::string Pack(const std::vector<Entry>& notes) {
-    std::string all;
-    for (auto& n : notes) all += n.path + "\x1f" + n.ours + "\x1f" + n.before + "\x1e";
-    return all;
-}
-std::vector<Entry> Unpack(const std::string& all) {
-    std::vector<Entry> notes;
-    for (size_t a = 0; a < all.size();) {
-        const size_t b = all.find('\x1f', a), c = b == all.npos ? b : all.find('\x1f', b + 1), d = c == all.npos ? c : all.find('\x1e', c + 1);
-        if (d == all.npos) break;
-        notes.push_back({all.substr(a, b - a), all.substr(b + 1, c - b - 1), all.substr(c + 1, d - c - 1)});
-        a = d + 1;
-    }
-    return notes;
-}
-}  // namespace PebbleJson
-// JSON END
+// one that was changed by somebody else since is left alone. See PebbleJson.
 #if !defined(WP_TEST) && !defined(WP_STANDALONE)
 namespace PebbleTerminal {
 std::mutex lock;
@@ -20239,9 +20838,13 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (!SaveBarOrder())
                 ShowMessage(L"Could not save bar layout",{});
             if (S.sidebarOpen) PlaceSidebar();
+            SyncWeather();
             return 0;
         case WM_APP + 333:  // WM_AUDIO_SWITCH: a device switch or list asked for by drawing code
             OnAudioSwitch(wp, lp);
+            return 0;
+        case WM_WEATHER:
+            OnWeather(wp != 0);
             return 0;
         case WM_CLIP_KEY: OnClipKey((UINT)wp); return 0;
         case PebbleGroups::kTold: OnGroups(); return 0;
@@ -28690,6 +29293,12 @@ const std::vector<CPage>& Pages() {
                 {L"resourceLook", CT::Chips, L"How they look", nullptr, {{L"rings", L"Rings"}, {L"plain", L"Larger, only numbers"}}},
                 {L"resourceParts", CT::Chips, L"What is shown", nullptr, {{L"all", L"RAM, CPU and swap"}, {L"ramCpu", L"RAM and CPU"}, {L"ram", L"Only RAM"}}},
             }, 1},
+            {L"Weather", ic::light_mode, {
+                {L"showWeather", CT::Switch, L"The weather on the bar", ic::light_mode},
+                {L"weather:place", CT::Custom, L"Place", ic::search},
+                {L"weatherUnit", CT::Chips, L"Temperatures in", nullptr, {{L"celsius", L"°C"}, {L"fahrenheit", L"°F"}}},
+                {L"weatherNote", CT::Note, L"From Open-Meteo.com, asked every 20 minutes over HTTPS with the coordinates of this place, rounded to about 1 km. While you look for a place it gets your text, the country and the language. Like every website it sees your IP address and may keep it for up to 90 days. Places: GeoNames.", nullptr},
+            }, 1},
             {L"Clock", ic::schedule, {
                 {L"timeFormat", CT::Text, L"Time", nullptr},
                 {L"dateFormat", CT::Text, L"Date", nullptr},
@@ -28712,6 +29321,7 @@ const std::vector<CPage>& Pages() {
                 {L"hoverClock", CT::Switch, L"Clock", ic::schedule},
                 {L"hoverResources", CT::Switch, L"CPU and memory", ic::memory},
                 {L"hoverBattery", CT::Switch, L"Battery", ic::widgets},
+                {L"hoverWeather", CT::Switch, L"Weather", ic::light_mode},
                 {L"hoverAi", CT::Switch, L"AI usage", ic::auto_awesome},
             }, kBySearch},
             {L"Quick buttons", ic::widgets, {
@@ -29049,6 +29659,9 @@ std::wstring CurrentValue(const wchar_t* key) {
     if (k == L"showAiUsage") return b(C.showAi);
     if (k == L"overviewBlur") return b(C.overviewBlur);
     if (k == L"showResources") return b(C.showResources);
+    if (k == L"showWeather") return b(C.showWeather);
+    if (k == L"hoverWeather") return b(C.hoverWeather);
+    if (k == L"weatherUnit") return C.fahrenheit ? L"fahrenheit" : L"celsius";
     if (k == L"resourceLook") return C.plainResources ? L"plain" : L"rings";
     if (k == L"resourceParts") return C.resourceParts == L"ram" || C.resourceParts == L"ramCpu" ? C.resourceParts : L"all";
     if (k == L"showMedia") return b(C.showMedia);
@@ -29125,6 +29738,7 @@ void ApplyConfigChange() {
     SyncGestures();
     g_darkNow = C.theme != L"light";
     SyncClipListener(C.showClipboard);
+    SyncWeather();
     PublishDnd();  // dndSilence
     ReadPanelKeys();
     RefreshTheme();
@@ -29526,6 +30140,12 @@ struct AppKeyPage : AppPicker {
     bool loaded = false;
 } AK;
 AppPicker PK;  // for the pinned apps
+struct PlacePicker : AppPicker {
+    bool countries = false;            // the list of countries is shown, not the places
+    std::wstring country, name;        // chosen: two letters, and what Windows calls it
+    std::wstring asked;                // what was sent last
+    double typed = 0;
+} WX;
 // Every shortcut is set the same way: click its field, press the keys. id: the setting's name, or "app:<row>".
 struct KeyRecorder {
     std::wstring id, note, pending;  // pending: keys that belong to something else, waiting for an answer
@@ -29809,6 +30429,145 @@ float DrawAppKeysRow(float x, float y, float w) {
     }
     return y - y0;
 }
+// ---- the place for the weather: a country from the list, then a search in it
+// These are in Windows since 10 1709, but not in the compiler's library.
+template <class F> F GeoCall(const char* name) { return (F)(void*)GetProcAddress(GetModuleHandleW(L"kernel32.dll"), name); }
+const std::vector<std::pair<std::wstring, std::wstring>>& Countries() {  // name in the language of Windows, two letters
+    static const auto all = [] {
+        std::vector<std::pair<std::wstring, std::wstring>> v;
+        static const auto info = GeoCall<decltype(&GetGeoInfoEx)>("GetGeoInfoEx");
+        const auto list = GeoCall<decltype(&EnumSystemGeoNames)>("EnumSystemGeoNames");
+        if (list && info) list(GEOCLASS_NATION, [](PWSTR code, LPARAM p) CALLBACK -> BOOL {
+            wchar_t name[128]{};
+            if (wcslen(code) == 2 && iswalpha(code[0]) && info(code, GEO_FRIENDLYNAME, name, 128)) ((std::vector<std::pair<std::wstring, std::wstring>>*)p)->push_back({name, code});
+            return TRUE;
+        }, (LPARAM)&v);
+        std::sort(v.begin(), v.end(), [](auto& a, auto& b) { return CompareStringEx(LOCALE_NAME_USER_DEFAULT, LINGUISTIC_IGNORECASE, a.first.c_str(), -1, b.first.c_str(), -1, nullptr, nullptr, 0) == CSTR_LESS_THAN; });
+        return v;
+    }();
+    return all;
+}
+std::wstring CountryName(const std::wstring& code) {
+    for (auto& [name, id] : Countries()) if (id == code) return name;
+    return code;
+}
+// A field and a list below it. The number of the row that was chosen, -1 none, -2 Esc.
+int DrawPickList(AppPicker& P, const std::vector<std::wstring>& rows, const wchar_t* hint, const wchar_t* empty, float x, float& y, float w, bool& entered) {
+    const float rowH = 42;
+    const int most = 6;
+    const D2D1_RECT_F field = R(x, y, w, 42);
+    Fill(field, 21, T.layer2);
+    Stroke(field, 21, T.primary, 1.5f);
+    Icon(ic::search, x + 24, y + 21, 20, T.subtext);
+    const std::wstring before = P.search;
+    const int done = SS.editKey.empty() ? EditInput(P.search, g_cur->in) : 0;
+    if (P.search != before) P.scroll = 0;
+    EditDraw(P.search, R(x + 46, y, w - 66, 42), 14, T.onLayer2, true, hint, T.outline, 500);
+    Clicked(field);
+    y += 50;
+    if (done == 27) { SS.escUsed = true; return -2; }
+    entered = done == 13;
+    const float high = rowH * (rows.empty() ? 1 : std::min(int(rows.size()), most)), over = std::max(0.f, rows.size() * rowH - high);
+    const D2D1_RECT_F box = R(x, y, w, high + 12);
+    Fill(box, 16, T.layer2);
+    if (const float wheel = WheelIn(box)) P.scroll -= wheel * rowH * 2;
+    P.scroll = std::clamp(P.scroll, 0.f, over);
+    const float at = Animate(Key("place-scroll"), P.scroll, 160, kEmphDecel);
+    int chosen = -1;
+    if (rows.empty()) Text(empty, box, 14, T.subtext, 500, 1);
+    G.dc->PushAxisAlignedClip(R(x, y + 6, w, high), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+    for (int i = std::max(0, int(at / rowH)); i < int(rows.size()) && i * rowH - at < high; i++) {
+        const D2D1_RECT_F row = R(x + 6, y + 6 + i * rowH - at, w - 12, rowH - 2), hit{row.left, std::max(row.top, box.top + 6), row.right, std::min(row.bottom, box.bottom - 6)};
+        if (Hover(hit)) {
+            g_cur->hand = true;
+            Fill(row, 12, T.onLayer2.alpha(.08f));
+        }
+        if (Clicked(hit)) chosen = i;
+        Text(rows[i], R(row.left + 16, row.top, w - 48, rowH - 2), 14, T.onLayer2, 500);
+    }
+    G.dc->PopAxisAlignedClip();
+    ScrollThumb(R(x, y + 8, w - 10, high - 4), at, over);
+    y += high + 22;
+    return chosen;
+}
+float DrawWeatherPlace(float x, float y, float w) {
+    const float y0 = y;
+    WX.shown = true;
+    // what is chosen
+    Fill(R(x, y, w, 52), 16, T.layer2);
+    Icon(ic::search, x + 24, y + 26, 19, T.primary);
+    const std::wstring word = Tr(WX.picking ? L"Cancel" : weatherPlace ? L"Change" : L"Choose a place");
+    const float bw = TextW(word, 14, 600) + 32;
+    const std::wstring here = weatherPlace ? weatherPlace.name + (weatherPlace.region.empty() || weatherPlace.region == weatherPlace.name ? L"" : L", " + weatherPlace.region) + L", " + CountryName(weatherPlace.country) : std::wstring(Tr(L"No place yet: nothing is asked"));
+    Text(here, R(x + 46, y, w - bw - 66, 52), 15, weatherPlace ? T.onLayer2 : T.subtext, 500);
+    const D2D1_RECT_F button = R(x + w - bw - 8, y + 8, bw, 36);
+    if (Button(button, 18, WX.picking ? T.layer3 : T.primary, WX.picking ? T.onLayer2 : T.onPrimary)) {
+        WX.picking = !WX.picking;
+        WX.search.clear();
+        WX.asked.clear();
+        WX.scroll = 0;
+        if (WX.country.empty()) {  // to begin with that of the place, or the region set in Windows. It can be changed right there
+            wchar_t code[16]{};
+            if (const auto mine = GeoCall<decltype(&GetUserDefaultGeoName)>("GetUserDefaultGeoName")) mine(code, 16);
+            WX.country = weatherPlace ? weatherPlace.country : wcslen(code) == 2 ? code : L"";
+        }
+        WX.countries = WX.country.empty();
+        StopRecording();
+        CommitEdit();
+        g_frameWanted = true;
+    }
+    Text(word, button, 14, WX.picking ? T.onLayer2 : T.onPrimary, 600, 1);
+    y += 60;
+    if (!WX.picking) return y - y0;
+    bool entered = false;
+    if (WX.countries) {
+        const std::wstring want = Folded(Trim(WX.search));
+        std::vector<std::wstring> rows, codes;
+        for (auto& [name, code] : Countries()) if (want.empty() || Folded(name).find(want) != std::wstring::npos) { rows.push_back(name); codes.push_back(code); }
+        int i = DrawPickList(WX, rows, L"Search a country", L"No country with that name", x, y, w, entered);
+        if (entered && !rows.empty()) i = 0;
+        if (i == -2) WX.picking = false;
+        if (i >= 0) { WX.country = codes[i]; WX.countries = false; WX.search.clear(); WX.asked.clear(); WX.scroll = 0; g_frameWanted = true; }
+        return y - y0;
+    }
+    const std::wstring country = CountryName(WX.country);
+    const D2D1_RECT_F chip = R(x, y, std::min(w, TextW(country, 14, 600) + 62), 36);
+    if (Button(chip, 18, T.secondaryContainer, T.onSecondaryContainer)) { WX.countries = true; WX.search.clear(); WX.scroll = 0; g_frameWanted = true; }
+    Text(country, R(chip.left + 16, chip.top, chip.right - chip.left - 48, 36), 14, T.onSecondaryContainer, 600);
+    Icon(ic::expand_more, chip.right - 20, chip.top + 18, 18, T.onSecondaryContainer);
+    y += 44;
+    std::vector<PebbleWeather::Place> found;
+    bool waiting = false, ok = false;
+    {
+        std::lock_guard g(PebbleWeather::lock);
+        waiting = PebbleWeather::g_answered != PebbleWeather::g_query.number;
+        ok = PebbleWeather::g_answerOk;
+        if (!WX.asked.empty() && !waiting) found = PebbleWeather::g_found;
+    }
+    std::vector<std::wstring> rows;
+    for (auto& p : found) rows.push_back(p.name + (p.region.empty() || p.region == p.name ? L"" : L"  ·  " + p.region));
+    const std::wstring before = WX.search;
+    const wchar_t* empty = Trim(WX.search).size() < 2 ? L"Type at least two letters" : waiting || WX.asked != Trim(WX.search) ? L"Searching…" : ok ? L"Nothing found there" : L"No answer. Is there a connection?";
+    int i = DrawPickList(WX, rows, L"City, town or district", empty, x, y, w, entered);
+    if (i == -2) { WX.picking = false; return y - y0; }
+    if (WX.search != before) WX.typed = NowMs();
+    const std::wstring text = Trim(WX.search);
+    if (entered && WX.asked == text && !rows.empty()) i = 0;
+    if (i >= 0 && i < int(found.size())) {
+        SetWeatherPlace(found[i]);
+        WX.picking = false;
+        g_frameWanted = true;
+    } else if (text.size() >= 2 && (text != WX.asked || (entered && !ok && !waiting))) {  // after a pause, not with every letter
+        const double left = WX.typed + 600 - NowMs();
+        if (entered || left <= 0) {
+            static constexpr const wchar_t* lang[] = {L"en", L"de", L"fr", L"tr", L"zh", L"ja", L"ko", L"es", L"it", L"ru", L"hi", L"pt"};
+            WX.asked = text;
+            PebbleWeather::Look(text, WX.country, lang[std::clamp(int(g_lang), 0, 11)]);
+            g_frameWanted = true;
+        } else WakeIn(left + 1);
+    } else if (text.size() < 2) WX.asked.clear();
+    return y - y0;
+}
 // ---- the apps pinned to the bar: their order, and more of them
 float DrawPinnedApps(float x, float y, float w) {
     const float y0 = y;
@@ -30038,7 +30797,7 @@ const PartInfo& PartOf(int id) {
         {L"Workspaces",ic::grid_view,nullptr,nullptr,1},{L"Clock & timer",ic::schedule,nullptr,L"hoverClock",1},
         {L"Quick buttons",ic::widgets,nullptr,nullptr,1},{L"Battery",ic::bolt,L"showBattery",L"hoverBattery",1},
         {L"Tray",ic::chevron_left,nullptr,nullptr,2},{L"Status icons",ic::notifications,nullptr,nullptr,2},
-        {L"Pinned apps",ic::keep,nullptr,nullptr,0}};
+        {L"Pinned apps",ic::keep,nullptr,nullptr,0},{L"Weather",ic::light_mode,L"showWeather",L"hoverWeather",1}};
     return parts[id];
 }
 unsigned ShownTools(bool simple);
@@ -31318,7 +32077,7 @@ std::string ExportProfile(){
         root.SetNamedValue(key,JsonValue::CreateStringValue(v));
     };
     put(L"format",L"pebble-shell/1");
-    put(L"barOrder",EncodeOrder(barOrder));
+    put(L"barOrder",WriteOrder(barOrder));
     put(L"simpleBar",EncodeOrder(simpleOrder));
     put(L"barHidden",BitText(barHidden));
     if(simpleTools>=0)put(L"simpleButtons",BitText(simpleTools));
@@ -32137,6 +32896,10 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"showLeftSection", L"görev çubuğu taskbar uygulamalar başlık arama search button window title düğmesi pencere"},
         {L"showAiUsage", L"yapay zeka kullanım claude codex chatgpt"},
         {L"showResources", L"işlemci bellek ram cpu kaynak"},
+        {L"showWeather", L"hava durumu sıcaklık derece weather temperature forecast"},
+        {L"hoverWeather", L"hava durumu önizleme hover"},
+        {L"weather:place", L"hava durumu yer konum şehir il ilçe ülke city state country location"},
+        {L"weatherUnit", L"hava durumu sıcaklık derece santigrat fahrenhayt celsius fahrenheit"},
         {L"resourceLook", L"işlemci bellek ram cpu kaynak görünüm büyük sade basit simple large"},
         {L"resourceParts", L"işlemci bellek ram cpu takas swap kaynak göster"},
         {L"showMedia", L"müzik medya media"},
@@ -32314,6 +33077,7 @@ bool ItemUseful(const CItem& it) {
     if (k == L"minimizedOn") return (DockOn() || (AppsOnBar() && AnyBar(BTasks))) && g_mons.size() > 1;
     if (k == L"wallpaperAll") return C.wallpaper != L"off" && g_mons.size() > 1;
     if (k == L"resourceLook" || k == L"resourceParts") return AnyBar(BStats);
+    if (k == L"weather:place" || k == L"weatherUnit") return AnyBar(BWeather);
     if (k == L"runPosition") return C.runPanel;
     if (k == L"clipboardShortcut") return C.showClipboard;
     if (k.starts_with(L"gesture") && k != L"gestures" && k != L"gesture:state") return C.gestures;
@@ -33308,6 +34072,7 @@ float DrawItem(const CItem& it, float cx, float y, float cw, D2D1_RECT_F panel) 
         if (pressed) Change(kind, apps ? L"0" : L"1");
         return h;
     }
+    if (key == L"weather:place") return DrawWeatherPlace(cx, y, cw);
     if (key == L"barEdge") return PositionCards(cx, y, cw, it);
     if (key == L"dockEdge") {
         Text(it.label, R(cx + 4, y, cw - 8, 26), 14, T.onLayer1, 550);
@@ -33394,6 +34159,17 @@ void GoToSection(const CPage& page, const CSection& section) {
     SS.scroll = 0;
     SnapAnim(Key("set-scroll"), 0);
     g_frameWanted = true;
+}
+void OnWeather(bool choose) {  // something new is known, or the place is to be chosen
+    if (!choose) {
+        DirtyBars();
+        if (g_settings && g_settings->shown) g_settings->dirty = true;
+        return;
+    }
+    SS.welcome = false;
+    OpenSettings();
+    for (auto& page : SettingsPages(true)) for (auto& section : page.sections)
+        if (std::wstring_view(section.title) == L"Weather" && section.tab == 1) return GoToSection(page, section);
 }
 float DrawSearchResults(float cx, float y, float cw, D2D1_RECT_F panel) {
     const float y0 = y;
@@ -33510,7 +34286,7 @@ void DrawSettings(Surface& s) {
     // left: search, simple or advanced, pages
     const float railX = 16;
     float ry = 70;
-    if (SS.editKey.empty() && !AK.picking && !PK.picking && KR.id.empty()) {
+    if (SS.editKey.empty() && !AK.picking && !PK.picking && !WX.picking && KR.id.empty()) {
         if (std::erase(s.in.keys, VK_TAB) && !SS.groups.empty()) {
             auto here = std::find(SS.groups.begin(), SS.groups.end(), SS.tiles);
             const bool back = GetKeyState(VK_SHIFT) < 0;
@@ -33524,7 +34300,7 @@ void DrawSettings(Surface& s) {
     }
     if (s.in.click || std::find(SS.groups.begin(), SS.groups.end(), SS.tiles) == SS.groups.end()) SS.tiles.clear();
     SS.groups.clear();
-    const bool typing = SS.editKey.empty() && !AK.picking && !PK.picking && KR.id.empty() && SS.tiles.empty();  // letters go to the search unless a field has them
+    const bool typing = SS.editKey.empty() && !AK.picking && !PK.picking && !WX.picking && KR.id.empty() && SS.tiles.empty();  // letters go to the search unless a field has them
     {
         std::wstring before = SS.search;
         if (typing) {
@@ -33619,7 +34395,7 @@ void DrawSettings(Surface& s) {
     }
     SS.toCome = SS.scroll - scrolled;
     float y0 = panel.top + 20 - scrolled, y = y0;
-    AK.shown = PK.shown = KR.shown = false;
+    AK.shown = PK.shown = WX.shown = KR.shown = false;
     if (searching) y += DrawSearchResults(cx, y, cw, panel);
     else {
         Text(page.name, R(cx, y - 2, cw, 34), 24, T.onLayer1, 650);
@@ -33672,6 +34448,7 @@ void DrawSettings(Surface& s) {
     G.dc->PopAxisAlignedClip();
     if (!AK.shown) AK.picking = false;
     if (!PK.shown) PK.picking = false;
+    if (!WX.shown) WX.picking = false;
     if (!KR.id.empty() && !KR.shown) StopRecording();  // another page or section is shown
     float contentH = y - y0 + 20, viewH = panel.bottom - panel.top;
     if (float wh = WheelIn(panel)) SS.scroll -= wh * 80;
@@ -34064,6 +34841,8 @@ void UiMain() {
     if (g_msgWnd) for (UINT m : {UINT(WM_APP + 319), UINT(WM_APP + 320), UINT(WM_COPYDATA)}) ChangeWindowMessageFilterEx(g_msgWnd, m, MSGFLT_ALLOW, nullptr);
     SyncGestures();
     LoadBarOrder();
+    LoadWeatherPlace();
+    SyncWeather();
     for (auto& term:Terminals()) {
         if (!ShellItemIcon(term.icon,32) && term.icon!=term.path) ShellItemIcon(term.path,32);
     }
@@ -34191,6 +34970,7 @@ void UiMain() {
     RestoreGamma();
     StopHookThread();
     if (g_worker.joinable()) g_worker.join();
+    PebbleWeather::Stop();
     if (g_inputWake) SetEvent(g_inputWake);
     if (g_inputThread.joinable()) g_inputThread.join();
     if (g_inputWake) CloseHandle(g_inputWake);
