@@ -14061,8 +14061,13 @@ int BarPixels(float dpi) { return (int)std::ceil(BarInset()*dpi/96.f-0.0001f); }
 constexpr float kDockHigh=68,kDockGap=10,kDockIcon=46,kDockStep=58,kDockPad=14,kDockRoom=34;  // room: for icons that have grown
 float DockScale() { return BarScale()*C.dockSize/100.f; }
 int DockPixels(float dpi) { return (int)std::ceil((kDockHigh+kDockGap)*DockScale()*dpi/96.f); }
-// The part of a display its row can use: a bar at the side takes some of it.
-RECT DockRoom(const Mon& m) { return C.autoHide?m.rc:Interior(m.rc,BarEdge(),BarPixels(m.dpi)); }
+// The part of a display its row can use: a bar at the side takes some of it. One that hides needs its room only when it comes, so
+// the row stays in the middle of the display and is only short enough for it.
+RECT DockRoom(const Mon& m) {
+    const int bar=BarPixels(m.dpi),edge=BarEdge();
+    if (!C.autoHide) return Interior(m.rc,edge,bar);
+    return edge/2==DockEdge()/2?m.rc:Interior(Interior(m.rc,edge,bar),edge^1,bar);
+}
 
 int BarPixelHeight() {
     float maxDpi = 96;
@@ -32286,7 +32291,7 @@ bool ImportProfile(const std::string& bytes,bool commit){
     int palette=0;
     for(auto&& entry:obj){
         std::wstring k(entry.Key()),v(entry.Value().GetString());
-        if(k==L"format"||k==L"folderArtwork"||k==L"explorerMode"||k==L"skipAgy"||k==L"windowButtons"||k==L"workspaceBadge"||k==L"workspaceBackAndForth"||k.starts_with(L"badge"))continue;  // all but the first are older settings
+        if(k==L"format"||k==L"folderArtwork"||k==L"explorerMode"||k==L"skipAgy"||k==L"windowButtons"||k==L"dockBar"||k==L"workspaceBadge"||k==L"workspaceBackAndForth"||k.starts_with(L"badge"))continue;  // all but the first are older settings
         if(k==L"ownThemes"){  // beside those that are here already
             std::vector<OwnTheme> more;
             if(!ReadOwnThemes(v,more))return false;
