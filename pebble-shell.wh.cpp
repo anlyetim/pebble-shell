@@ -14500,6 +14500,7 @@ std::vector<ResourcePart> ResourceParts() {
     std::vector<ResourcePart> parts{{ic::memory,L"RAM",g_stats.ram}};
     if (C.resourceParts!=L"ram" && C.resourceParts!=L"ramCpu") parts.push_back({ic::swap_horiz,L"Swap",g_stats.swap});
     if (C.resourceParts!=L"ram") parts.push_back({ic::planner_review,L"CPU",g_stats.cpu});
+    if (C.plainResources && parts.size()==3) std::swap(parts[1],parts[2]);  // RAM, CPU, swap there
     return parts;
 }
 constexpr float kPlainName=13,kPlainValue=18;
@@ -14881,7 +14882,10 @@ std::vector<Entry> Unpack(const std::string& all) {
 // The answers come from outside: they are cut off at a size, every value has to make sense, and names lose what cannot be seen.
 constexpr UINT WM_WEATHER = WM_APP + 352;  // something new is known; wp: the place is to be chosen
 #if PEBBLE_SHELL
+std::wstring Folded(std::wstring s);
 namespace PebbleWeather {
+// Everything that names the service: its two servers here, and its page for the link in the panel.
+constexpr const wchar_t* kSite = L"https://open-meteo.com/";
 constexpr wchar_t kForecast[] = L"api.open-meteo.com", kSearch[] = L"geocoding-api.open-meteo.com";
 constexpr size_t kMostBytes = 64 << 10;
 constexpr ULONGLONG kMinute = 60000, kEvery = 20 * kMinute, kKeep = 180 * kMinute;  // how often, and how long an old answer still counts
@@ -14908,6 +14912,7 @@ bool Shallow(const std::string& s) {  // the parser below calls itself for every
     for (size_t i = 0; i < s.size(); i++) {
         if (text) { if (s[i] == '\\') i++; else if (s[i] == '"') text = false; }
         else if (s[i] == '"') text = true;
+        else if (s[i] == '/') return false;  // a comment: the parser knows them, JSON does not
         else if (s[i] == '{' || s[i] == '[') { if (++depth > 12) return false; }
         else if (s[i] == '}' || s[i] == ']') depth--;
     }
@@ -15047,10 +15052,12 @@ struct Talk {
         SetEvent(line->step);
     }
 };
-bool Fetch(const wchar_t* host, const std::wstring& path, std::string& out) {
+// What the server said: 200 with an answer, another number for a refusal, 0 when there was none.
+int Fetch(const wchar_t* host, const std::wstring& path, std::string& out) {
     out.clear();
+    int said = 0;
     HINTERNET session = WinHttpOpen(L"Pebble Shell", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, WINHTTP_FLAG_ASYNC);
-    if (!session) return false;
+    if (!session) return 0;
     WinHttpSetTimeouts(session, 6000, 6000, 6000, 8000);
     HINTERNET server = WinHttpConnect(session, host, INTERNET_DEFAULT_HTTPS_PORT, 0);
     LPCWSTR json[] = {L"application/json", nullptr};
@@ -15072,7 +15079,8 @@ bool Fetch(const wchar_t* host, const std::wstring& path, std::string& out) {
             DWORD status = 0, size = sizeof(status);
             char part[8192];
             if (WinHttpSendRequest(ask, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, context) && next() && WinHttpReceiveResponse(ask, nullptr) && next() &&
-                WinHttpQueryHeaders(ask, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX, &status, &size, WINHTTP_NO_HEADER_INDEX) && status == 200)
+                WinHttpQueryHeaders(ask, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX, &status, &size, WINHTTP_NO_HEADER_INDEX)) said = int(status);
+            if (said == 200)
                 while (WinHttpReadData(ask, part, sizeof(part), nullptr) && next()) {
                     if (!line.got) { ok = !out.empty(); break; }
                     if (out.size() + line.got > kMostBytes) break;
@@ -15085,10 +15093,10 @@ bool Fetch(const wchar_t* host, const std::wstring& path, std::string& out) {
     if (server) WinHttpCloseHandle(server);
     WinHttpCloseHandle(session);
     if (!ok) out.clear();
-    return ok;
+    return said == 200 && !ok ? 0 : said;
 }
 #ifdef WP_TEST
-bool (*g_fetch)(const wchar_t*, const std::wstring&, std::string&) = Fetch;
+int (*g_fetch)(const wchar_t*, const std::wstring&, std::string&) = Fetch;
 ULONGLONG (*g_clock)() = GetTickCount64;
 bool (*g_away)() = [] { return false; };
 #else
@@ -15110,11 +15118,47 @@ Query g_query;                 // the last one asked for
 unsigned g_answered = 0;       // up to which
 bool g_answerOk = false;
 std::vector<Place> g_found;
-int g_fails = 0;
+int g_fails = 0, g_refused = 0;  // in a row: no answer, and one that says no
+ULONGLONG g_quiet = 0;         // until then no place is looked for: it was too much
 ULONGLONG g_next = 0;          // when the forecast is asked for again
 HANDLE g_thread;
 void Changed();                // tells the shell
-ULONGLONG Wait(int fails) { return fails ? std::min<ULONGLONG>(60, 2ull << std::min(fails - 1, 5)) * kMinute : kEvery; }  // 2, 4, 8 ... minutes, an hour at most
+// Without a connection 2, 4, 8 ... minutes, an hour at most. Whoever is refused stays away for longer: 1, 2, 4 ... hours, a day at most.
+ULONGLONG Wait(int fails, int refused) {
+    if (refused) return std::min<ULONGLONG>(24, 1ull << std::min(refused - 1, 5)) * 60 * kMinute;
+    return fails ? std::min<ULONGLONG>(60, 2ull << std::min(fails - 1, 5)) * kMinute : kEvery;
+}
+bool Refused(int said) { return said >= 400 && said < 500; }
+// The whole text first. If nothing has that name, a part of it is taken as the place and the rest as its province or state, so that
+// "Springfield Illinois" and "Illinois Springfield" find it as well. At most five questions.
+bool Find(const Query& q, std::vector<Place>& found) {
+    std::string text;
+    auto ask = [&](const std::wstring& name) {
+        const int said = g_fetch(kSearch, SearchPath(name, q.country, q.lang), text);
+        if (said == 429 || said == 403) { std::lock_guard g(lock); g_quiet = g_clock() + 10 * kMinute; }
+        return said == 200 && ReadPlaces(text, found);
+    };
+    if (!ask(q.text)) return false;
+    std::vector<std::wstring> words(1);
+    for (wchar_t c : q.text) if (c == L' ' || c == L',') { if (!words.back().empty()) words.emplace_back(); } else words.back() += c;
+    if (words.back().empty()) words.pop_back();
+    const int n = int(words.size());
+    if (!found.empty() || n < 2 || n > 6) return true;
+    auto join = [&](int from, int to) { std::wstring s; for (int i = from; i < to; i++) s += (s.empty() ? L"" : L" ") + words[i]; return s; };
+    std::set<std::wstring> asked;
+    for (auto [from, to] : {std::pair{0, n - 1}, {1, n}, {0, 1}, {n - 1, n}}) {
+        const std::wstring name = join(from, to), rest = Folded(from ? join(0, from) : join(to, n));
+        if (name.size() < 2 || !asked.insert(name).second) continue;
+        {
+            std::lock_guard g(lock);
+            if (g_query.number != q.number) return true;  // something else has been typed since
+        }
+        if (!ask(name)) return false;
+        std::erase_if(found, [&](auto& p) { return Folded(p.region).find(rest) == std::wstring::npos; });
+        if (!found.empty()) return true;
+    }
+    return true;
+}
 // One look: does what is due and says how long there is nothing to do.
 DWORD Turn() {
     Query q;
@@ -15128,7 +15172,9 @@ DWORD Turn() {
     std::string text;
     if (q.number) {
         std::vector<Place> found;
-        const bool ok = g_fetch(kSearch, SearchPath(q.text, q.country, q.lang), text) && ReadPlaces(text, found);
+        bool quiet;
+        { std::lock_guard g(lock); quiet = g_clock() < g_quiet; }
+        const bool ok = !quiet && Find(q, found);
         {
             std::lock_guard g(lock);
             g_answered = q.number;
@@ -15144,12 +15190,14 @@ DWORD Turn() {
     }
     if (g_away()) return DWORD(kMinute);
     Now now;
-    const bool ok = g_fetch(kForecast, ForecastPath(p), text) && ReadForecast(text, now);
+    const int said = g_fetch(kForecast, ForecastPath(p), text);
+    const bool ok = said == 200 && ReadForecast(text, now);
     {
         std::lock_guard g(lock);
         if (!(g_place == p)) return 0;  // another place meanwhile, or turned off
-        g_fails = ok ? 0 : g_fails + 1;
-        g_next = g_clock() + Wait(g_fails);
+        g_refused = Refused(said) ? g_refused + 1 : 0;
+        g_fails = ok || g_refused ? 0 : g_fails + 1;
+        g_next = g_clock() + Wait(g_fails, g_refused);
         if (ok) { now.at = g_clock(); g_now = now; }
     }
     Changed();
@@ -15181,7 +15229,11 @@ void Want(const Place& p) {
         std::lock_guard g(lock);
         if (g_place == p) return;
         g_place = p;
-        if (p && !(p == last)) { g_now = {}; g_fails = 0; g_next = 0; last = p; }
+        if (p && !(p == last)) {
+            g_now = {};
+            last = p;
+            if (!g_refused) { g_fails = 0; g_next = 0; }  // another place is no way round a refusal
+        }
         if (!p) { g_found.clear(); g_answered = g_query.number; }
     }
     if (p) Begin();
@@ -17088,7 +17140,6 @@ PeekGrid PeekGridOf(int count) {
 }
 // ---- the weather panel
 std::wstring CountryName(const std::wstring& code);
-constexpr const wchar_t* kWeatherSite = L"https://open-meteo.com/";
 std::wstring WindText(float kmh) { return C.fahrenheit ? Fmt(L"%ld mph", std::lround(kmh / 1.609344f)) : Fmt(L"%ld km/h", std::lround(kmh)); }
 D2D1_SIZE_F WeatherPanelSize() {
     const auto now = PebbleWeather::Known();
@@ -17138,7 +17189,7 @@ void DrawWeatherPanel(D2D1_RECT_F box) {
     if (over) g_cur->hand = true;
     Text(word, R(x, link.top, w, 20), 12, over ? T.primary : T.onSurfaceVariant);
     Icon(ic::open_in_new, link.right - 7, link.top + 10, 12, over ? T.primary : T.onSurfaceVariant);
-    if (Clicked(link)) Launch(kWeatherSite);
+    if (Clicked(link)) Launch(PebbleWeather::kSite);
 }
 D2D1_SIZE_F PopupSize(PopKind k) {
     if (k == PopKind::Options) return OptionPopupSize();
@@ -34964,13 +35015,13 @@ void UiMain() {
         }
     }
     g_exiting = true;
+    PebbleWeather::Stop();  // early: much else ends after it
     refreshTarget.store(nullptr);
     if (g_workEvent) SetEvent(g_workEvent);
     SyncClipListener(false);
     RestoreGamma();
     StopHookThread();
     if (g_worker.joinable()) g_worker.join();
-    PebbleWeather::Stop();
     if (g_inputWake) SetEvent(g_inputWake);
     if (g_inputThread.joinable()) g_inputThread.join();
     if (g_inputWake) CloseHandle(g_inputWake);
