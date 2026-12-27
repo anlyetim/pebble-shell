@@ -126,6 +126,7 @@ bar and follow its layout and scale, independent of the Windows taskbar.
   It hides under windows or they leave it room. It cannot be used together with Windows' own taskbar.
 - Appearance > Ready looks sets the shell up like a Mac, like Windows or like Hyprland with one click. **Back to how it was**
   takes back everything the look has set.
+- The music part of the bar is there while a player is open, playing or paused. Bar > Layout > Music shows it always.
 - Bar > Layout > Resources: rings, or larger with only numbers, and which of RAM, CPU and swap are shown.
 - **The weather on the bar asks the internet by itself.** It is off until you turn it on in
   Bar > Layout > Weather, and nothing is asked before you have chosen a place. Then [Open-Meteo.com](https://open-meteo.com/) is asked
