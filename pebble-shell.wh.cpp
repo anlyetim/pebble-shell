@@ -76,6 +76,7 @@ bar and follow its layout and scale, independent of the Windows taskbar.
   - **Win+X**, **Win+Z** held down: move or resize the window under the pointer, without a mouse button
   - **Win + mouse wheel**: the next or previous workspace of that display
   - **Win+Y**: shows and hides the scratchpad, **Win+Shift+Y** sends the window in front there
+  - **Win+G**: puts the window in front and a second one you choose into one place (Windows' Game Bar otherwise). In a group **Win+Left**, **Win+Right** and **Win + mouse wheel** turn the page
   - **Win+V**: the clipboard history, while the shell keeps one (its button under Bar turns it on or off)
 - While a program running as administrator is in front, Windows passes no keys to the shell, so none of its shortcuts work there.
 - Settings > Touchpad turns on swipes with three and four fingers on precision touchpads (off by default).
@@ -991,6 +992,7 @@ Licensed under GPL-3.0.
       - move-to-workspace: Move window and follow to numbered workspace
       - send-to-workspace: Send window to numbered workspace
       - scratch-send: Send to scratchpad
+      - group: Group two windows
       - scratch-toggle: Toggle scratchpad
       - scratch-restore: Restore from scratchpad
       - toggle-floating: Toggle floating
@@ -1039,6 +1041,7 @@ Licensed under GPL-3.0.
       - move-to-workspace: Pencereyi taşı ve alana git (tuştaki rakam)
       - send-to-workspace: Pencereyi gönder ve burada kal (tuştaki rakam)
       - scratch-send: Scratchpad’e gönder
+      - group: İki pencereyi grupla
       - scratch-toggle: Scratchpad göster/gizle
       - scratch-restore: Scratchpad’den eski yerine döndür
       - toggle-floating: Floating aç/kapat
@@ -1190,6 +1193,20 @@ Licensed under GPL-3.0.
   $name:tr: Öndeki pencereyi Scratchpad'e gönderen kısayol
   $description: Empty gives the keys back to Windows.
   $description:tr: Boş bırakılırsa tuşlar Windows'a geri döner.
+- groupKey: "Win+G"
+  $name: Shortcut that groups two windows
+  $name:tr: İki pencereyi gruplayan kısayol
+  $description: The window in front is the first one, then you choose the second. Both share one place, and the notch at its upper edge shows them. In a group it adds one more. Empty gives the keys back to Windows (Win+G is its Game Bar).
+  $description:tr: Öndeki pencere birincidir, sonra ikincisini seçersin. İkisi tek bir yeri paylaşır, üst kenarındaki çentik onları gösterir. Bir grubun içindeyken bir pencere daha ekler. Boş bırakılırsa tuşlar Windows'a geri döner (Win+G onun Oyun Çubuğu'dur).
+- groupLabels: icons
+  $name: The apps of a group are shown as
+  $name:tr: Gruptaki uygulamalar nasıl gösterilsin
+  $options:
+  - icons: Icons
+  - names: Names
+  $options:tr:
+  - icons: Simge
+  - names: Ad
 - innerGap: 10
   $name: Gap between windows (px)
   $name:tr: İç boşluk (px)
@@ -3029,12 +3046,288 @@ inline bool Restore(HWND h, int show = SW_RESTORE) {
 }
 // The workspaces and their windows as the bar needs them. The window manager writes it down when it is asked, the shell reads it.
 namespace PebbleRooms {
-struct Room { int id = 0, mon = 0, count = 0; bool shown = false, full = false; std::vector<HWND> windows; };
+struct Group { int number = 0; HWND front = nullptr; std::vector<HWND> hidden, all; };  // all: in the order of the strip
+struct Room { int id = 0, mon = 0, count = 0; bool shown = false, full = false; std::vector<HWND> windows; std::vector<Group> groups; };
 struct All { std::vector<POINT> displays; std::vector<Room> rooms; };
 inline std::mutex lock;
 [[clang::no_destroy]] inline std::shared_ptr<const All> now;
 inline void Tell(std::shared_ptr<const All> all) { std::lock_guard g(lock); now = std::move(all); }
 inline std::shared_ptr<const All> Told() { std::lock_guard g(lock); return now; }
+}
+// Window groups: several windows in one place, one of them is seen. The window manager keeps them and tells the shell, which
+// draws the notch and the strip on them.
+namespace PebbleGroups {
+struct One {
+    int number = 0;               // "Group 1"
+    HWND front = nullptr;         // the one that is seen
+    std::vector<HWND> all;        // in the order of the strip
+    RECT at{};                    // where it is
+    HMONITOR on = nullptr;
+    int dpi = 96;
+    bool shown = false;           // the notch is wanted there now
+    ULONGLONG flash = 0;          // until then the strip is open by itself
+    bool operator==(const One& o) const {
+        return number == o.number && front == o.front && all == o.all && EqualRect(&at, &o.at) && on == o.on && dpi == o.dpi && shown == o.shown && flash == o.flash;
+    }
+};
+constexpr UINT kTold = WM_APP + 350;    // to the shell: they have changed
+constexpr UINT kSays = WM_APP + 351;    // to the shell: wp see Say, lp the display's upper left corner
+constexpr UINT kDo = WM_APP + 179;      // to the window manager: wp a window, lp see Do
+constexpr UINT kChosen = WM_APP + 180;  // from the dark: wp a window or none, lp 1 when something else came to the front
+constexpr UINT kLit = WM_APP + 181;     // from the dark: wp the window that is lit now
+enum Do { Show, Dissolve, TakeOut };
+enum Say { Ask, Done, NoWindow, NotThis, NoSecond };
+inline std::mutex lock;
+[[clang::no_destroy]] inline std::vector<One> now;
+inline HWND notches[32]{};              // the shell's windows on them
+inline std::atomic<int> count{0};
+inline std::vector<One> Told() { std::lock_guard g(lock); return now; }
+inline bool IsNotch(HWND h) {
+    if (!count || !h) return false;
+    std::lock_guard g(lock);
+    return std::find(std::begin(notches), std::end(notches), h) != std::end(notches);
+}
+// The window that is seen of the group whose notch this is.
+inline HWND FrontOf(HWND notch) {
+    if (!count) return nullptr;
+    std::lock_guard g(lock);
+    for (auto& one : now) if (one.number > 0 && one.number < 32 && notches[one.number] == notch) return one.front;
+    return nullptr;
+}
+}
+// The dark while the second window of a group is chosen. A thread of its own with nothing but this: it waits for nobody, so it
+// answers and goes away also when the shell or the window manager is busy. No hook, and it never comes back to the top by
+// itself. It goes on Esc, on a click beside the windows, when another window gets the focus, when the PC is locked, when the
+// displays change and after half a minute without a hand on it.
+namespace PebbleDark {
+struct Lit { HWND window; RECT at; };
+struct Job {
+    HWND first = nullptr, owner = nullptr;  // owner: gets kLit and kChosen
+    std::vector<Lit> choice;
+    std::map<HWND, HRGN> seen;              // the part of each that nothing lies on
+    int edge = 0;                           // the border around them
+    int dark = 150;
+};
+constexpr wchar_t kClass[] = L"PebbleDark";
+constexpr UINT_PTR kFade = 1, kLook = 2;
+constexpr int kPatience = 30000, kFront = 700;
+inline std::atomic<DWORD> thread{0};
+inline std::atomic<bool> stop{false};
+inline HANDLE running = nullptr;
+struct Pane { HWND window; RECT at; };
+struct State {
+    Job job;
+    std::vector<Pane> panes;
+    HWND lit = nullptr;
+    POINT pointer{-1, -1};
+    int level = 0;
+    bool over = false, hadFront = false, askedAgain = false;
+    ULONGLONG since = 0, touched = 0;
+};
+inline State* now = nullptr;  // of that thread
+inline HRGN Hole(const RECT& r, int edge, int round) { return CreateRoundRectRgn(r.left - edge, r.top - edge, r.right + edge + 1, r.bottom + edge + 1, 2 * round, 2 * round); }
+inline void Cut() {
+    for (auto& p : now->panes) {
+        HRGN left = CreateRectRgn(p.at.left, p.at.top, p.at.right, p.at.bottom);
+        for (HWND h : {now->job.first, now->lit})
+            if (auto it = now->job.seen.find(h); it != now->job.seen.end()) CombineRgn(left, left, it->second, RGN_DIFF);
+        OffsetRgn(left, -p.at.left, -p.at.top);
+        if (!SetWindowRgn(p.window, left, TRUE)) DeleteObject(left);
+    }
+}
+inline void Light(HWND h) {
+    if (now->lit == h) return;
+    now->lit = h;
+    Cut();
+    PostMessageW(now->job.owner, PebbleGroups::kLit, (WPARAM)h, 0);
+}
+inline void End(HWND chosen, bool away = false) {
+    if (now->over) return;
+    now->over = true;
+    for (auto& p : now->panes) ShowWindow(p.window, SW_HIDE);  // before anything else happens
+    PostMessageW(now->job.owner, PebbleGroups::kChosen, (WPARAM)chosen, away);
+    PostQuitMessage(0);
+}
+inline HWND Under(POINT pt) {
+    for (auto& c : now->job.choice) if (auto it = now->job.seen.find(c.window); it != now->job.seen.end() && PtInRegion(it->second, pt.x, pt.y)) return c.window;
+    return nullptr;
+}
+// From the lit one, or the first, to the next in that direction; without one there, to the next in the list.
+inline void Step(int dx, int dy) {
+    auto& list = now->job.choice;
+    if (list.empty()) return;
+    const HWND from = now->lit ? now->lit : now->job.first;
+    RECT at{};
+    GetWindowRect(from, &at);
+    const double x = (at.left + at.right) / 2., y = (at.top + at.bottom) / 2.;
+    HWND best = nullptr;
+    double least = 1e18;
+    if (dx || dy) for (auto& c : list) {
+        if (c.window == from) continue;
+        const double ax = (c.at.left + c.at.right) / 2. - x, ay = (c.at.top + c.at.bottom) / 2. - y;
+        const double along = ax * dx + ay * dy, across = std::abs(ax * dy) + std::abs(ay * dx);
+        if (along < 8 || across > along * 3) continue;
+        if (along + across * 2 < least) { least = along + across * 2; best = c.window; }
+    }
+    if (!best) {
+        int i = -1;
+        const int n = (int)list.size();
+        for (int k = 0; k < n; k++) if (list[k].window == now->lit) i = k;
+        const int by = dx < 0 || dy < 0 ? -1 : 1;
+        best = list[i < 0 ? (by > 0 ? 0 : n - 1) : ((i + by) % n + n) % n].window;
+    }
+    Light(best);
+}
+inline void Key(WPARAM key) {
+    now->touched = GetTickCount64();
+    switch (key) {
+        case VK_ESCAPE: End(nullptr); break;
+        case VK_RETURN: case VK_SPACE: if (now->lit) End(now->lit); break;
+        case VK_LEFT: Step(-1, 0); break;
+        case VK_RIGHT: Step(1, 0); break;
+        case VK_UP: Step(0, -1); break;
+        case VK_DOWN: Step(0, 1); break;
+        case VK_TAB: Step(0, 0); break;
+    }
+}
+inline LRESULT CALLBACK Proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+    if (now && !now->over) switch (msg) {
+        case WM_ERASEBKGND: {
+            RECT r;
+            GetClientRect(h, &r);
+            FillRect((HDC)wp, &r, (HBRUSH)GetStockObject(BLACK_BRUSH));
+            return 1;
+        }
+        case WM_MOUSEACTIVATE: return MA_NOACTIVATE;
+        case WM_SETCURSOR: SetCursor(LoadCursorW(nullptr, now->lit ? IDC_HAND : IDC_ARROW)); return TRUE;
+        case WM_MOUSEMOVE: {
+            POINT pt{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
+            ClientToScreen(h, &pt);
+            if (pt.x == now->pointer.x && pt.y == now->pointer.y) return 0;  // Windows sends one also when only the picture has changed
+            const bool first = now->pointer.x == -1 && now->pointer.y == -1;
+            now->pointer = pt;
+            now->touched = GetTickCount64();
+            if (HWND under = Under(pt); under || !first) Light(under);
+            return 0;
+        }
+        case WM_LBUTTONUP: {
+            POINT pt{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
+            ClientToScreen(h, &pt);
+            End(Under(pt));
+            return 0;
+        }
+        case WM_RBUTTONUP: End(nullptr); return 0;
+        case WM_KEYDOWN: case WM_SYSKEYDOWN: Key(wp); return 0;
+        case WM_CLOSE: case WM_DISPLAYCHANGE: case WM_ENDSESSION: End(nullptr); return 0;
+        case WM_ACTIVATE:
+            if (LOWORD(wp) == WA_INACTIVE) {
+                if (std::any_of(now->panes.begin(), now->panes.end(), [lp](auto& p) { return p.window == (HWND)lp; })) break;
+                if (now->hadFront) End(nullptr, true);
+            } else now->hadFront = true;
+            break;
+        case WM_TIMER:
+            if (wp == kFade) {
+                now->level = std::min(now->job.dark, now->level + 25);
+                for (auto& p : now->panes) SetLayeredWindowAttributes(p.window, 0, (BYTE)now->level, LWA_ALPHA);
+                if (now->level >= now->job.dark) KillTimer(h, kFade);
+            } else if (wp == kLook) {
+                const ULONGLONG t = GetTickCount64();
+                const HWND front = GetForegroundWindow();
+                const bool mine = std::any_of(now->panes.begin(), now->panes.end(), [&](auto& p) { return p.window == front; });
+                HDESK input = OpenInputDesktop(0, FALSE, DESKTOP_READOBJECTS);  // refused while the PC is locked
+                if (input) CloseDesktop(input);
+                if (mine) now->hadFront = true;
+                else if (input && !now->hadFront && !now->askedAgain) {  // Windows has refused it: asked for once more, as for any window
+                    now->askedAgain = true;
+                    INPUT key[2]{};
+                    key[0].type = key[1].type = INPUT_KEYBOARD;
+                    key[0].ki.wVk = key[1].ki.wVk = 0xE8;
+                    key[1].ki.dwFlags = KEYEVENTF_KEYUP;
+                    SendInput(2, key, sizeof(INPUT));
+                    SetForegroundWindow(h);
+                }
+                // Without the focus it would hear no Esc: then rather no dark at all.
+                if (!input || stop || !IsWindow(now->job.first) || t - now->touched > kPatience || (!mine && (now->hadFront || t - now->since > kFront))) End(nullptr, now->hadFront && !mine);
+                else if (now->lit && !IsWindow(now->lit)) Light(nullptr);
+            }
+            return 0;
+    }
+    return DefWindowProcW(h, msg, wp, lp);
+}
+inline DWORD WINAPI Run(LPVOID p) {
+    std::unique_ptr<Job> job((Job*)p);
+    SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    State state;
+    state.job = std::move(*job);
+    state.since = state.touched = GetTickCount64();
+    now = &state;
+    WNDCLASSW wc{};
+    wc.lpfnWndProc = Proc;
+    wc.hInstance = GetModuleHandleW(nullptr);
+    wc.lpszClassName = kClass;
+    wc.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
+    RegisterClassW(&wc);
+    std::vector<RECT> displays;
+    EnumDisplayMonitors(nullptr, nullptr, [](HMONITOR, HDC, LPRECT r, LPARAM out) CALLBACK -> BOOL { ((std::vector<RECT>*)out)->push_back(*r); return TRUE; }, (LPARAM)&displays);
+    for (auto& r : displays)
+        if (HWND h = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW, kClass, L"Pebble Shell", WS_POPUP, r.left, r.top, r.right - r.left, r.bottom - r.top, nullptr, nullptr, wc.hInstance, nullptr)) {
+            SetLayeredWindowAttributes(h, 0, 0, LWA_ALPHA);
+            state.panes.push_back({h, r});
+        }
+    Cut();
+    HWND main = nullptr;
+    RECT first{};
+    GetWindowRect(state.job.first, &first);
+    const POINT mid{(first.left + first.right) / 2, (first.top + first.bottom) / 2};
+    for (auto& pane : state.panes) {
+        ShowWindow(pane.window, SW_SHOWNOACTIVATE);
+        if (!main || PtInRect(&pane.at, mid)) main = pane.window;
+    }
+    if (main && !stop) {
+        SetForegroundWindow(main);
+        SetTimer(main, kFade, 15, nullptr);
+        SetTimer(main, kLook, 100, nullptr);
+        PostMessageW(state.job.owner, PebbleGroups::kLit, 0, 1);  // it is there: now the question can lie over it
+        MSG m;
+        while (GetMessageW(&m, nullptr, 0, 0) > 0) {
+            if (!m.hwnd && m.message == WM_APP) { if (!state.over) { if (m.wParam) Key(m.wParam); else End(nullptr); } continue; }
+            DispatchMessageW(&m);
+        }
+    } else End(nullptr);
+    state.over = true;
+    for (auto& pane : state.panes) DestroyWindow(pane.window);
+    for (auto& [h, region] : state.job.seen) DeleteObject(region);
+    now = nullptr;
+    UnregisterClassW(kClass, wc.hInstance);
+    thread = 0;
+    return 0;
+}
+// key: one that a hook has taken for it; 0: it is to go.
+inline void Send(WPARAM key) { if (const DWORD id = thread) PostThreadMessageW(id, WM_APP, key, 0); }
+inline void Stop() {
+    if (!running) return;
+    stop = true;
+    Send(0);
+    // It only draws and never waits, so this takes milliseconds. Its windows may still send one to this thread.
+    for (const ULONGLONG until = GetTickCount64() + 3000; GetTickCount64() < until && MsgWaitForMultipleObjectsEx(1, &running, 200, QS_SENDMESSAGE, 0) != WAIT_OBJECT_0;) {
+        MSG m;
+        PeekMessageW(&m, nullptr, 0, 0, PM_NOREMOVE | PM_QS_SENDMESSAGE);
+        Send(0);
+    }
+    WaitForSingleObject(running, INFINITE);
+    CloseHandle(std::exchange(running, nullptr));
+    stop = false;
+}
+inline bool Start(std::unique_ptr<Job> job) {
+    Stop();
+    DWORD id = 0;
+    running = CreateThread(nullptr, 0, Run, job.get(), CREATE_SUSPENDED, &id);
+    if (!running) return false;
+    job.release();
+    thread = id;
+    ResumeThread(running);
+    return true;
+}
 }
 // Before a solid window becomes transparent its blurred background has to be there. Transparent mode asks for it, the window
 // manager, which owns the layers, answers. Whoever asks waits for a moment only.
@@ -3885,6 +4178,24 @@ Master and stack|Haupt und Stapel|Principale et pile|Ana pencere ve yığın|主
 Split direction|Teilungsrichtung|Sens de division|Bölme yönü|分割方向|分割の向き|분할 방향|Dirección de división|Direzione di divisione|Направление деления|विभाजन दिशा|Direção da divisão
 Drop here for the scratchpad|Hier in die Ablage legen|Déposer ici pour cacher|Gizli pencere yapmak için buraya bırak|拖到这里放入暂存窗口|ここに放してスクラッチパッドへ|여기에 놓으면 스크래치패드로|Suelta aquí para ocultarla|Rilascia qui per nasconderla|Отпустите здесь, чтобы скрыть|स्क्रैचपैड के लिए यहाँ छोड़ें|Solte aqui para ocultar
 It holds one window that comes over everything and goes away again. Send it to a workspace and it is an ordinary window there.|Sie hält ein Fenster, das über alles kommt und wieder verschwindet. Auf einen Arbeitsbereich geschickt, ist es dort ein normales Fenster.|Elle garde une fenêtre qui vient au-dessus de tout, puis disparaît. Envoyée vers un espace, elle y redevient une fenêtre normale.|Her şeyin üstüne gelip yine kaybolan tek bir pencere tutar. Bir çalışma alanına gönderince orada normal bir pencere olur.|它保存一个窗口，可随时显示在最前面并再次隐藏。发送到工作区后，它就是那里的普通窗口。|何の上にも現れてまた隠れるウィンドウを1つ保持します。ワークスペースへ送ると、そこで普通のウィンドウになります。|무엇이든 위에 나타났다가 다시 사라지는 창 하나를 보관합니다. 작업 공간으로 보내면 그곳에서 일반 창이 됩니다.|Guarda una ventana que aparece encima de todo y vuelve a desaparecer. Enviada a un espacio, allí es una ventana normal.|Tiene una finestra che compare sopra tutto e poi sparisce. Inviata a uno spazio, lì è una finestra normale.|Хранит одно окно, которое появляется поверх всего и снова исчезает. Отправленное на рабочий стол, оно там обычное окно.|इसमें एक विंडो रहती है जो सबके ऊपर आती है और फिर छिप जाती है। किसी वर्कस्पेस पर भेजने पर वह वहाँ सामान्य विंडो बन जाती है।|Guarda uma janela que aparece por cima de tudo e volta a sumir. Enviada a uma área, lá ela é uma janela normal.
+Window groups|Fenstergruppen|Groupes de fenêtres|Pencere grupları|窗口组|ウィンドウグループ|창 그룹|Grupos de ventanas|Gruppi di finestre|Группы окон|विंडो समूह|Grupos de janelas
+Group two windows|Zwei Fenster gruppieren|Grouper deux fenêtres|İki pencereyi grupla|将两个窗口分组|2つのウィンドウをまとめる|창 두 개 묶기|Agrupar dos ventanas|Raggruppa due finestre|Сгруппировать два окна|दो विंडो का समूह बनाएँ|Agrupar duas janelas
+Apps of a group are shown as|Apps einer Gruppe als|Applis d'un groupe affichées par|Gruptaki uygulamalar|组内应用显示为|グループのアプリの表示|그룹의 앱 표시|Apps de un grupo como|App di un gruppo come|Приложения группы|समूह के ऐप ऐसे दिखें|Apps de um grupo como
+Names|Namen|Noms|Ad|名称|名前|이름|Nombres|Nomi|Названия|नाम|Nomes
+Several windows in one place. Rest the pointer on the notch to see them all: a click opens one, dragging takes it out, the cross ends the group. Win + wheel, Win+Left and Win+Right turn the page.|Mehrere Fenster an einem Platz. Zeige auf die Kerbe, um alle zu sehen: Ein Klick öffnet eins, Ziehen nimmt es heraus, das Kreuz löst die Gruppe auf. Win + Mausrad, Win+Links und Win+Rechts blättern.|Plusieurs fenêtres à une seule place. Pointez l'encoche pour toutes les voir : un clic en ouvre une, la glisser la sort, la croix défait le groupe. Win + molette, Win+Gauche et Win+Droite changent de page.|Tek yerde birkaç pencere. Hepsini görmek için imleci çentiğe getir: tıklayınca açılır, sürükleyince gruptan çıkar, X grubu dağıtır. Win + tekerlek, Win+Sol ve Win+Sağ sayfa değiştirir.|多个窗口共用一个位置。将指针停在凹口上即可看到全部：点击打开，拖动取出，叉号解散该组。Win + 滚轮、Win+左 和 Win+右 可切换。|1つの場所に複数のウィンドウ。切り欠きにポインターを置くとすべて表示されます。クリックで開き、ドラッグで外し、×でグループを解除します。Win + ホイール、Win+左、Win+右で切り替えます。|한 자리에 여러 창을 둡니다. 노치에 포인터를 올리면 모두 보입니다. 클릭하면 열리고, 끌면 빠지며, X는 그룹을 해제합니다. Win + 휠, Win+왼쪽, Win+오른쪽으로 넘깁니다.|Varias ventanas en un solo sitio. Apunta a la muesca para verlas todas: un clic abre una, arrastrarla la saca y la cruz deshace el grupo. Win + rueda, Win+Izquierda y Win+Derecha pasan de una a otra.|Più finestre in un solo posto. Punta la tacca per vederle tutte: un clic ne apre una, trascinarla la toglie, la croce scioglie il gruppo. Win + rotella, Win+Sinistra e Win+Destra cambiano pagina.|Несколько окон на одном месте. Наведите указатель на выступ, чтобы увидеть все: щелчок открывает окно, перетаскивание вынимает его, крестик распускает группу. Win + колесо, Win+Влево и Win+Вправо листают.|एक ही जगह कई विंडो। सभी देखने के लिए पॉइंटर को नॉच पर रखें: क्लिक से खुलती है, खींचने से बाहर आती है, क्रॉस समूह हटाता है। Win + व्हील, Win+बायाँ और Win+दायाँ से बदलें।|Várias janelas em um só lugar. Aponte para o entalhe para ver todas: um clique abre uma, arrastar a tira do grupo e o X desfaz o grupo. Win + roda, Win+Esquerda e Win+Direita mudam de página.
+Choose the second window for the group|Wähle das zweite Fenster der Gruppe|Choisissez la deuxième fenêtre du groupe|Grubun ikinci penceresini seç|选择该组的第二个窗口|グループの2つ目のウィンドウを選択|그룹의 두 번째 창을 선택하세요|Elige la segunda ventana del grupo|Scegli la seconda finestra del gruppo|Выберите второе окно группы|समूह की दूसरी विंडो चुनें|Escolha a segunda janela do grupo
+Click it, or use the arrow keys and Enter. Esc cancels.|Klicke es an oder nimm Pfeiltasten und Eingabe. Esc bricht ab.|Cliquez dessus, ou flèches et Entrée. Échap annule.|Tıkla ya da ok tuşları ve Enter'ı kullan. Esc vazgeçer.|点击它，或使用方向键和 Enter。Esc 取消。|クリックするか、矢印キーと Enter で選びます。Esc でキャンセル。|클릭하거나 화살표 키와 Enter를 사용하세요. Esc로 취소합니다.|Haz clic en ella o usa las flechas e Intro. Esc cancela.|Fai clic, oppure usa le frecce e Invio. Esc annulla.|Щёлкните его или используйте стрелки и Enter. Esc — отмена.|उस पर क्लिक करें, या तीर कुंजियाँ और Enter दबाएँ। Esc से रद्द होगा।|Clique nela ou use as setas e Enter. Esc cancela.
+Choose a window first|Wähle zuerst ein Fenster|Choisissez d'abord une fenêtre|Önce bir pencere seç|请先选择一个窗口|先にウィンドウを選択してください|먼저 창을 선택하세요|Elige antes una ventana|Scegli prima una finestra|Сначала выберите окно|पहले एक विंडो चुनें|Escolha uma janela primeiro
+This window can't be in a group|Dieses Fenster kann nicht in eine Gruppe|Cette fenêtre ne peut pas être groupée|Bu pencere gruba giremez|此窗口无法加入组|このウィンドウはグループにできません|이 창은 그룹에 넣을 수 없습니다|Esta ventana no puede ir en un grupo|Questa finestra non può stare in un gruppo|Это окно нельзя добавить в группу|यह विंडो समूह में नहीं आ सकती|Esta janela não pode ficar em um grupo
+There is no second window for a group|Es gibt kein zweites Fenster für eine Gruppe|Il n'y a pas de deuxième fenêtre à grouper|Gruplanacak ikinci bir pencere yok|没有可分组的第二个窗口|グループにできる2つ目のウィンドウがありません|묶을 두 번째 창이 없습니다|No hay una segunda ventana para agrupar|Non c'è una seconda finestra da raggruppare|Нет второго окна для группы|समूह के लिए दूसरी विंडो नहीं है|Não há uma segunda janela para agrupar
+Dissolve group|Gruppe auflösen|Défaire le groupe|Grubu dağıt|解散该组|グループを解除|그룹 해제|Deshacer grupo|Sciogli gruppo|Распустить группу|समूह हटाएँ|Desfazer grupo
+Group %d|Gruppe %d|Groupe %d|Grup %d|组 %d|グループ %d|그룹 %d|Grupo %d|Gruppo %d|Группа %d|समूह %d|Grupo %d
+Previous app of the group|Vorige App der Gruppe|Appli précédente du groupe|Grubun önceki uygulaması|组内上一个应用|グループの前のアプリ|그룹의 이전 앱|App anterior del grupo|App precedente del gruppo|Предыдущее приложение группы|समूह का पिछला ऐप|App anterior do grupo
+Next app of the group|Nächste App der Gruppe|Appli suivante du groupe|Grubun sonraki uygulaması|组内下一个应用|グループの次のアプリ|그룹의 다음 앱|App siguiente del grupo|App successiva del gruppo|Следующее приложение группы|समूह का अगला ऐप|Próximo app do grupo
+Turn the page of a group|In einer Gruppe blättern|Changer de page dans un groupe|Grupta sayfa değiştir|切换组内窗口|グループ内で切り替え|그룹에서 넘기기|Pasar de página en un grupo|Cambia pagina in un gruppo|Листать группу|समूह में पन्ना बदलें|Mudar de página em um grupo
+Choose an entry|Eintrag wählen|Choisir un élément|Kayıt seç|选择条目|項目を選ぶ|항목 선택|Elegir una entrada|Scegli una voce|Выбрать запись|प्रविष्टि चुनें|Escolher um item
+Paste it|Einfügen|Le coller|Yapıştır|粘贴|貼り付け|붙여넣기|Pegarla|Incollala|Вставить|चिपकाएँ|Colar
+Remove it|Entfernen|Le supprimer|Kaldır|删除|削除|제거|Quitarla|Rimuovila|Удалить|हटाएँ|Remover
 Send to scratchpad|In die Ablage|Cacher la fenêtre|Gizli pencereye gönder|发送到暂存窗口|スクラッチパッドへ送る|스크래치패드로 보내기|Enviar a la oculta|Invia alla nascosta|Скрыть окно|स्क्रैचपैड में भेजें|Enviar para a oculta
 Show / hide scratchpad|Ablage ein-/ausblenden|Afficher / masquer la fenêtre cachée|Gizli pencereyi göster / gizle|显示 / 隐藏暂存窗口|スクラッチパッドの表示切り替え|스크래치패드 표시 / 숨기기|Mostrar / ocultar la oculta|Mostra / nascondi la nascosta|Показать / спрятать|स्क्रैचपैड दिखाएँ / छिपाएँ|Mostrar / ocultar a oculta
 Restore from scratchpad|Aus der Ablage holen|Restaurer la fenêtre cachée|Gizli pencereden geri al|从暂存窗口还原|スクラッチパッドから戻す|스크래치패드에서 복원|Recuperar la oculta|Ripristina la nascosta|Вернуть скрытое окно|स्क्रैचपैड से वापस लाएँ|Restaurar a oculta
@@ -8961,6 +9272,7 @@ struct Input {
     std::vector<UINT> keys;
 };
 
+constexpr Kind kGroupKind = Kind(40);  // the notch on a window group, and the question for its second window
 struct Surface {
     Kind kind;
     int mon = 0;
@@ -9130,6 +9442,7 @@ Surface* CreateSurface(Kind k, int mon, bool clickThrough, bool activatable) {
     s->mon = mon;
 #ifndef WP_TEST
     DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOREDIRECTIONBITMAP;
+    if (k == kGroupKind && !clickThrough) ex &= ~WS_EX_TOPMOST;  // a notch lies over its own window only
     if (!activatable) ex |= WS_EX_NOACTIVATE;
     if (clickThrough) ex |= WS_EX_TRANSPARENT | WS_EX_LAYERED;
     s->hwnd = CreateWindowExW(ex, kClass, L"Pebble Shell", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr,
@@ -9263,6 +9576,7 @@ struct Config {
     std::wstring fileFolders;
     bool altClose = true;
     std::wstring overviewKey, sidebarKey, sessionKey, clipKey;
+    std::wstring groupLabels = L"icons";
     int nightKelvin = 4500, focusMin = 25, breakMin = 5;
     std::wstring notificationCorner = L"topRight";
     int popupScale = 100, sidebarWidth = 420, notificationSize = 100;
@@ -9554,6 +9868,7 @@ void LoadConfig() {
     c.dock = BoolSetting(L"dock", false);
     c.dockDodge = Setting(L"dockHide", L"windows") != L"never";
     c.dockGrow = Setting(L"dockGrow", L"on") != L"off";
+    c.groupLabels = Setting(L"groupLabels", L"icons");
     c.dockPeek = BoolSetting(L"dockPreview", true);
     c.dockPeekClose = BoolSetting(L"dockPreviewClose", true);
     c.dockBar = BoolSetting(L"dockBar", false);
@@ -9773,6 +10088,7 @@ int MonUnderCursor() {
 // ============================================================================
 
 struct Ws {
+    std::vector<PebbleRooms::Group> groups;
     int idx = 0, id = 0, mon = 0, count = 0;
     bool shown = false, full = false;
     HWND barWindow = nullptr;
@@ -11051,6 +11367,7 @@ bool PollTiling() {
             s.shown = r.shown;
             s.full = r.full;
             s.wins = r.windows;
+            s.groups = r.groups;
             s.barWindow = VisibleWorkspaceApp(s);
             s.count = s.barWindow ? 1 : 0;
             list.push_back(s);
@@ -11064,6 +11381,7 @@ bool PollTiling() {
         mix(s.id); mix(s.mon); mix(s.shown); mix(s.count); mix(s.full);
         mix((uintptr_t)s.barWindow);
         for (HWND h : s.wins) mix((uint64_t)h);
+        for (auto& g : s.groups) { mix(g.number); mix((uint64_t)g.front); for (HWND h : g.hidden) mix((uint64_t)h); }
     }
     g_tiling.ws = std::move(list);
     for (auto& w : g_tiling.ws)
@@ -14334,6 +14652,7 @@ struct PinnedApp {
     unsigned key=0;             // for its animations and messages, new at each start
     std::wstring app, exe;      // what its windows have: AppUserModelID (lower case) and program
     std::vector<HWND> windows;  // the one used last first
+    std::vector<HWND> grouped;  // the dock's: those that are in a group and stand in its folder
     bool front=false;
     bool dock=false;            // one of the dock's, else one of the bar's
     bool guest=false;           // the bar's: it belongs to the dock and is on the bar only while there is no dock
@@ -14400,8 +14719,17 @@ struct MiniTask {
     double leaving{};
     bool small=true;  // minimized
     HMONITOR home{};  // the display its window was on, asked again each time
+    int folder=0;     // a window group: its number. windows: the one that is seen first
+    int where=0;      // 1: only in the dock, 2: only on the bar
+    std::vector<HWND> pages;  // of the folder, in the order of its strip
 };
 std::vector<MiniTask> miniTasks;
+// Window groups are folders in the dock. On the bar everything is as without them.
+std::vector<PebbleRooms::Group> DockFolders() {
+    std::vector<PebbleRooms::Group> all;
+    if (DockOn()) for (auto& ws:g_tiling.ws) for (auto& g:ws.groups) if (g.front && !g.hidden.empty()) all.push_back(g);
+    return all;
+}
 bool miniMode{};
 unsigned miniHover{}, miniPopup{}, miniNext{};
 std::map<int,int> miniOffsets;  // how far the icons of a bar are scrolled, by display
@@ -14417,7 +14745,10 @@ int MiniMon(HMONITOR home) {
     }
     return main>=0?main:first;
 }
-bool MiniOn(const MiniTask& t,int mon,bool dock=false) { return (!C.minimizedOwn || g_mons.size()<2 || MiniMon(t.home)==mon) && !PinHas(t.hwnd,mon,dock); }
+bool MiniOn(const MiniTask& t,int mon,bool dock=false) {
+    if (t.where && (t.where==1)!=dock) return false;
+    return (!C.minimizedOwn || g_mons.size()<2 || MiniMon(t.home)==mon) && (t.folder || !PinHas(t.hwnd,mon,dock));
+}
 // Above the dock: previews of all windows of an open app, pinned or not. Without previews the name of the app.
 unsigned peekTask=0,peekPin=0,peekTaskHover=0,peekPinHover=0;
 int peekQuietMon=-1;
@@ -14482,24 +14813,51 @@ bool PollMiniTasks() {
     miniMode=enabled;
     const bool own=C.minimizedOwn && g_mons.size()>1;
     bool silent=false;
-    struct Found { std::wstring group; std::vector<HWND> windows; HMONITOR home; };
+    struct Found { std::wstring group; std::vector<HWND> windows; HMONITOR home; int folder=0,where=0; std::vector<HWND> pages={}; };
     std::vector<Found> found;
+    const auto folders=enabled?DockFolders():std::vector<PebbleRooms::Group>{};
+    auto inFolder=[&](HWND h) { return std::any_of(folders.begin(),folders.end(),[h](auto& g) { return std::find(g.all.begin(),g.all.end(),h)!=g.all.end(); }); };
+    std::set<std::wstring> split;  // apps with a window in a folder: what the dock shows of them differs from the bar
     std::vector<HWND> open;
     if (enabled && AllOpen()) open=OpenWindows();
     else if (enabled && !EnumWindows([](HWND h,LPARAM p) CALLBACK -> BOOL { if (MiniCandidate(h)) ((std::vector<HWND>*)p)->push_back(h); return TRUE; },(LPARAM)&open)) return false;
+    auto homeOf=[&](HWND h) {
+        HMONITOR home=nullptr;
+        for (auto& t:miniTasks) if (std::find(t.windows.begin(),t.windows.end(),h)!=t.windows.end()) home=t.home;
+        return MiniHome(h,home,silent);
+    };
+    for (auto& g:folders) {
+        Found f{Fmt(L"|folder|%d",g.number),{g.front},own?homeOf(g.front):nullptr,g.number,1,g.all};
+        for (HWND h:g.hidden) if (MiniOwner(h)) f.windows.push_back(h);
+        if (MiniOwner(g.front) && f.windows.size()>1) found.push_back(std::move(f));
+    }
     for (HWND h:open) {
         if (!MiniOwner(h) || (AllOpen() && !IsIconic(h) && !GetWindowTextLengthW(h))) continue;  // nobody works in a nameless one
         std::wstring group=Fmt(L"%p",h);
         if (const auto& app=AppOfWindow(h); !app.app.empty() || !app.exe.empty()) group=!app.app.empty()?app.app:app.exe;
         HMONITOR home=nullptr;
         if (own) {  // one icon on each display that has windows of the app
-            for (auto& t:miniTasks) if (std::find(t.windows.begin(),t.windows.end(),h)!=t.windows.end()) home=t.home;
-            home=MiniHome(h,home,silent);
+            home=homeOf(h);
             group+=Fmt(L"|%p",home);
         }
-        auto it=std::find_if(found.begin(),found.end(),[&](auto& f){return f.group==group;});
-        if (it==found.end()) found.push_back({group,{h},home});
-        else it->windows.push_back(h);
+        auto put=[&](const std::wstring& key) {
+            auto it=std::find_if(found.begin(),found.end(),[&](auto& f){return f.group==key;});
+            if (it==found.end()) found.push_back({key,{h},home});
+            else it->windows.push_back(h);
+        };
+        const bool held=inFolder(h);
+        if (held) split.insert(group);
+        if (!held) put(group);
+        if (C.dockBar && !folders.empty()) put(group+L"|bar");
+    }
+    // The bar needs an entry of its own only for an app that has a window in a folder.
+    if (C.dockBar && !folders.empty()) for (size_t i=0;i<found.size();) {
+        auto& f=found[i];
+        const bool forBar=f.group.ends_with(L"|bar");
+        const std::wstring app=forBar?f.group.substr(0,f.group.size()-4):f.group;
+        if (forBar && !split.contains(app)) { found.erase(found.begin()+i); continue; }
+        if (!f.folder && split.contains(app)) f.where=forBar?2:1;
+        ++i;
     }
     if (!AllOpen()) ForgetWindowApps();
     double now = NowMs();
@@ -14522,7 +14880,11 @@ bool PollMiniTasks() {
         InternalGetWindowText(h,title,512);
         auto it=std::find_if(miniTasks.begin(),miniTasks.end(),[&](auto& t){return t.group==f.group;});
         if (it!=miniTasks.end()) {
-            const bool small=std::all_of(f.windows.begin(),f.windows.end(),[](HWND w){return IsIconic(w)!=0;});
+            const bool small=f.folder?IsIconic(h)!=0:std::all_of(f.windows.begin(),f.windows.end(),[](HWND w){return IsIconic(w)!=0;});
+            changed|=it->where!=f.where || it->pages!=f.pages;
+            it->where=f.where;
+            it->folder=f.folder;
+            it->pages=f.pages;
             changed|=it->title!=title || it->hwnd!=h || it->front!=front || it->small!=small || it->windows.size()!=f.windows.size();
             it->title=title;
             it->hwnd=h;
@@ -14553,7 +14915,11 @@ bool PollMiniTasks() {
         task.icon=WindowIcon(h);
         task.home=f.home;
         if (task.app.empty()) task.app=L"Application";
-        task.small=std::all_of(task.windows.begin(),task.windows.end(),[](HWND w){return IsIconic(w)!=0;});
+        task.folder=f.folder;
+        task.where=f.where;
+        task.pages=f.pages;
+        if (f.folder) task.app=Fmt(L"Group %d",f.folder);
+        task.small=f.folder?IsIconic(h)!=0:std::all_of(task.windows.begin(),task.windows.end(),[](HWND w){return IsIconic(w)!=0;});
         for (int m=0;m<(int)g_mons.size();++m) SnapAnim(Key("mini-in",task.id,m),0);
         miniTasks.push_back(std::move(task));
         changed=true;
@@ -14603,7 +14969,7 @@ void RunListPick() {
     const HWND h=std::exchange(listPick,nullptr);
     if (!h || !MiniOwner(h)) return;
     if (listClose) { if (!PostMessageW(h,WM_CLOSE,0,0)) ShowMessage(L"Cannot close window",{}); }  // that of an administrator refuses
-    else if (IsIconic(h)) RestoreWindow(h,false);
+    else if (IsIconic(h) && IsWindowVisible(h)) RestoreWindow(h,false);
     else AltActivate(h);
 }
 void RunMiniAction() {
@@ -14614,7 +14980,7 @@ void RunMiniAction() {
     HWND h=t->hwnd;
     // As on a taskbar: to the front, and away if it is there already. An app with several windows shows them, see DrawWindowList.
     if (req.action==MiniAction::Click) {
-        if (!t->front || IsIconic(h) || t->windows.size()>1) AltActivate(h);
+        if (!t->front || IsIconic(h) || (t->windows.size()>1 && !t->folder)) AltActivate(h);  // a group: the page it is on
         else PostMessageW(h,WM_SYSCOMMAND,SC_MINIMIZE,0);
         return;
     }
@@ -14665,7 +15031,45 @@ void RunMiniAction() {
 }
 #endif
 
+// A window group in the dock: a pane one can see through, with the icons of its apps in it. The one that is seen has a light behind
+// it. Up to four fit; of more the first three and how many there are besides, and the one that is seen is always among them.
+void DrawFolder(const MiniTask& t,float x,float y,float size,float alpha) {
+    const auto pane=R(x-size/2,y-size/2,size,size);
+    const float round=size*.27f;
+    if (IsGlass(C.barLook)) {
+        Fill(pane,round,Col{1,1,1,T.dark?.17f:.42f}.alpha(alpha));
+#if PEBBLE_SHELL
+        if (alpha>.9f) EdgeLight(pane,round,T.dark?.5f:.9f);
+#endif
+    } else {
+        Fill(pane,round,T.primary.alpha(.20f*alpha));
+        Stroke(pane,round,T.primary.alpha(.42f*alpha),1);
+    }
+    auto pages=t.pages;
+    const size_t all=pages.size();
+    if (all>4) {
+        const auto seen=std::find(pages.begin(),pages.end(),t.hwnd);
+        if (seen!=pages.end() && seen-pages.begin()>2) std::iter_swap(pages.begin()+2,seen);
+        pages.resize(3);
+    }
+    const bool pair=all<=2;
+    const float cell=size*(pair?.44f:.41f),icon=cell*.80f;
+    for (size_t i=0;i<(all>4?4:pages.size());++i) {
+        const float cx=x+(i%2?.5f:-.5f)*cell,cy=pair?y:y+(i/2?.5f:-.5f)*cell;
+        if (i>=pages.size()) {
+            Text(L"+"+std::to_wstring(all-3),R(cx-cell/2-2,cy-cell/2,cell+4,cell),size*.23f,T.onLayer0.alpha(alpha),700,1);
+            break;
+        }
+        const bool seen=pages[i]==t.hwnd;
+        const auto spot=R(cx-cell/2+.5f,cy-cell/2+.5f,cell-1,cell-1);
+        if (seen) Fill(spot,cell*.3f,T.primary.alpha(.62f*alpha));
+        const auto at=R(cx-icon/2,cy-icon/2,icon,icon);
+        if (auto picture=WindowIcon(pages[i])) Image(picture.Get(),at,0,alpha*(seen?1.f:.86f),false);
+        else Icon(ic::apps,cx,cy,icon,T.primary.alpha(alpha));
+    }
+}
 void DrawMiniIcon(const MiniTask& t,float x,float y,float size,float alpha) {
+    if (t.folder) return DrawFolder(t,x,y,size,alpha);
     if (t.icon) Image(t.icon.Get(),R(x-size/2,y-size/2,size,size),0,alpha,false);
     else Icon(ic::apps,x,y,size,T.primary.alpha(alpha));
 }
@@ -14701,7 +15105,7 @@ const std::vector<HWND>& ListedWindows() {
 #endif
 // Clicks on an open app, on the bar and in the dock.
 void MiniClicks(const MiniTask& t,int mon,const D2D1_RECT_F& hit,const D2D1_RECT_F& anchor) {
-    if (t.windows.size()>1 && Clicked(hit)) OpenWindowList(t.id,0,mon,anchor);
+    if (t.windows.size()>1 && !t.folder && Clicked(hit)) OpenWindowList(t.id,0,mon,anchor);
     else if (Clicked(hit)) RequestMini(t.id,AllOpen()?MiniAction::Click:MiniAction::Restore);
     if (RightClicked(hit)) {
         if (miniPopup!=t.id && S.popKind==PopKind::TaskMenu) S.popPinned=false;
@@ -15790,7 +16194,8 @@ std::vector<HWND> PeekWindows() {
     static std::map<HWND,unsigned> place;
     static unsigned next=0;
     std::vector<HWND> all;
-    if (auto* t=peekTask?MiniById(peekTask):nullptr) all=t->windows;
+    if (auto* t=peekTask?MiniById(peekTask):nullptr; t && t->folder) return t->pages;  // as in its strip
+    else if (t) all=t->windows;
     else if (auto* p=peekPin?PinByKey(peekPin):nullptr) all=p->windows;
     std::erase_if(place,[](auto& p) { return !IsWindow(p.first); });
     for (auto it=all.rbegin();it!=all.rend();++it) if (!place.contains(*it)) {  // a question takes the place of the window that asks it
@@ -15838,7 +16243,9 @@ D2D1_SIZE_F PopupSize(PopKind k) {
             return {cols * 48.f + 20, rows * 48.f + 20};
         }
         case PopKind::TaskPreview: return {320, 224};
-        case PopKind::TaskMenu: return {DockOn() ? std::max(254.f, std::ceil(TextW(Tr(L"Pin to Pebble's bar"), 14, 500)) + 72) : 254.f, DockOn() ? 339.f : 302.f};
+        case PopKind::TaskMenu:
+            if (auto* t=MiniById(miniPopup); t && t->folder) return {290,80+12+37.f*(std::min<size_t>(t->pages.size(),12)+1)};
+            return {DockOn() ? std::max(254.f, std::ceil(TextW(Tr(L"Pin to Pebble's bar"), 14, 500)) + 72) : 254.f, DockOn() ? 339.f : 302.f};
         case PopKind::WindowList: return {330, 68.f + 40 * std::clamp((int)ListedWindows().size(), 1, kListMost)};
         case PopKind::Peek: {
             if (!C.dockPeek) return {std::ceil(std::min(320.f,TextW(PeekName(),13,550)+1))+26,34};
@@ -15977,6 +16384,8 @@ void DrawTrayPanel(D2D1_RECT_F box) {
         DirtyBars();
     }
 }
+constexpr size_t kFolderRows=12;
+void DoGroup(HWND h,int what);
 void DrawMiniPanel(D2D1_RECT_F box) {
     auto* t=MiniById(miniPopup);
     if (!t) return;
@@ -15991,6 +16400,40 @@ void DrawMiniPanel(D2D1_RECT_F box) {
         DrawMiniIcon(*t,x+w/2,(y+rect.bottom)/2,68,1);
         if (Hover(box)) g_cur->hand=true;
         if (Clicked(box)) RequestMini(t->id,MiniAction::Restore);
+        return;
+    }
+    if (t->folder) {
+        auto row=[&](int n,Col tone) {
+            const auto r=R(x,y,w,36);
+            Fill(r,10,tone.alpha(.14f*Animate(Key("mini-row",n),Hover(r)?1.f:0.f,130)));
+            if (Hover(r)) g_cur->hand=true;
+            y+=37;
+            return r;
+        };
+        for (size_t i=0;i<std::min<size_t>(t->pages.size(),kFolderRows);++i) {
+            const HWND h=t->pages[i];
+            const auto r=row(int(i),T.primary);
+            if (h==t->hwnd) Fill(r,10,T.secondaryContainer);
+            if (auto icon=WindowIcon(h)) Image(icon.Get(),R(x+10,r.top+8,20,20),0,1,false);
+            else Icon(ic::apps,x+20,r.top+18,19,T.onLayer0);
+            wchar_t title[256]{};
+            InternalGetWindowText(h,title,256);
+            Text(title[0]?std::wstring(title):AppName(ProcessPath(RealWindow(h))),R(x+40,r.top,w-46,36),14,h==t->hwnd?T.onSecondaryContainer:T.onLayer0,h==t->hwnd?600:500);
+            if (!Clicked(r)) continue;
+            listPick=h;
+            listClose=false;
+            PostMessageW(g_msgWnd,WM_LIST_PICK,0,0);
+            CloseMini();
+        }
+        Fill(R(x+8,y+5,w-16,1),0,T.outlineVariant);
+        y+=12;
+        const auto r=row(30,T.error);
+        Icon(ic::close,x+20,r.top+18,19,T.error);
+        Text(L"Dissolve group",R(x+40,r.top,w-46,36),14,T.error,500);
+        if (Clicked(r)) {
+            DoGroup(t->hwnd,PebbleGroups::Dissolve);
+            CloseMini();
+        }
         return;
     }
     struct Entry { const wchar_t* label; const wchar_t* icon; MiniAction action; };
@@ -16096,7 +16539,12 @@ void DrawPeek(D2D1_RECT_F box) {
     }
     auto* t=peekTask?MiniById(peekTask):nullptr;
     auto* p=peekPin?PinByKey(peekPin):nullptr;
-    auto icon=[&](float x,float y,float size,float alpha) { if (t) DrawMiniIcon(*t,x,y,size,alpha); else if (p) DrawPinIcon(*p,x,y,size,alpha); };
+    auto icon=[&](HWND h,float x,float y,float size,float alpha) {
+        if (t && t->folder) {
+            if (auto own=WindowIcon(h)) Image(own.Get(),R(x-size/2,y-size/2,size,size),0,alpha,false);
+            else Icon(ic::apps,x,y,size,T.primary.alpha(alpha));
+        } else if (t) DrawMiniIcon(*t,x,y,size,alpha); else if (p) DrawPinIcon(*p,x,y,size,alpha);
+    };
     const auto g=PeekGridOf((int)windows.size());
     const auto& in=g_cur->in;
     const float zoom=g_cur->zoom;
@@ -16116,14 +16564,14 @@ void DrawPeek(D2D1_RECT_F box) {
         if (front) Fill(back,12,T.secondaryContainer);
         Fill(back,12,T.primary.alpha(.14f*hover));
         const Col ink=front?T.onSecondaryContainer:T.onLayer0;
-        icon(tile.left+kPeekPad+10,tile.top+17,18,1);
+        icon(h,tile.left+kPeekPad+10,tile.top+17,18,1);
         wchar_t title[256]{};
         InternalGetWindowText(h,title,256);  // asks the window nothing: it may hang
         Text(title[0]?std::wstring(title):PeekName(),R(tile.left+kPeekPad+26,tile.top,kPeekWide-26-(C.dockPeekClose?30:4),kPeekHead),13,ink.alpha(small?.75f:1),front?600:500);
         const auto thumb=peekThumbs.find(h);
         const bool covered=thumb!=peekThumbs.end() && thumb->second.id && thumb->second.seen>=255;
         Fill(picture,8,T.layer1);
-        if (!covered) icon((picture.left+picture.right)/2,(picture.top+picture.bottom)/2,48,small?.6f:1);
+        if (!covered) icon(h,(picture.left+picture.right)/2,(picture.top+picture.bottom)/2,48,small?.6f:1);
         if (over) g_cur->hand=true;
         bool shut=false;
         if (C.dockPeekClose) {
@@ -17052,7 +17500,8 @@ bool ShrinkSpot(HWND h, RECT& out) {
     if (IsIconic(h) && GetWindowPlacement(h, &place)) hm = MonitorFromRect(&place.rcNormalPosition, MONITOR_DEFAULTTONEAREST);
     int mon = 0;
     for (int i = 0; i < (int)g_mons.size(); i++) if (g_mons[i].hm == hm) mon = i;
-    const bool dock = PinHas(h, mon, true);
+    const bool folder = std::any_of(miniTasks.begin(), miniTasks.end(), [h](auto& t) { return t.folder && std::find(t.windows.begin(), t.windows.end(), h) != t.windows.end(); });
+    const bool dock = folder || PinHas(h, mon, true);
     if (!dock) for (auto& p : pins)
         if (!p.dock && PinShown(p) && std::find(p.windows.begin(), p.windows.end(), h) != p.windows.end() && BarSpot(mon, p.key, out)) return true;
     out = DockSpot(mon, h);
@@ -18235,7 +18684,7 @@ void PullShared() {
 bool IsOurWindow(HWND h) {
     wchar_t cls[64]{};
     GetClassNameW(h, cls, 64);
-    return wcscmp(cls, kClass) == 0;
+    return !wcscmp(cls, kClass) || !wcscmp(cls, PebbleDark::kClass);
 }
 
 void NoteRecentWindow(HWND h);
@@ -18550,6 +18999,32 @@ bool AltTabKey(const KBDLLHOOKSTRUCT& k, bool down, HWND target) {
     return true;
 }
 
+// ---- the clipboard history: while it is open a few keys are its own. The program behind keeps the focus, that is where the
+// entry is pasted, so the hook takes them.
+constexpr UINT WM_CLIP_KEY = WM_APP + 349;  // wp: the key
+std::atomic<bool> g_clipKeys{false};        // it is open
+std::atomic<ULONGLONG> g_clipAsked{0};      // a key was sent and has not been looked at yet, since then
+bool ClipKeyEvent(const KBDLLHOOKSTRUCT& k, bool down, HWND target) {
+    static DWORD taken[256]{};  // presses the program did not see, and when: it gets neither their repeats nor the release
+    const DWORD vk = k.vkCode & 255;
+    if (vk != VK_UP && vk != VK_DOWN && vk != VK_RETURN && vk != VK_DELETE && vk != VK_ESCAPE) return false;
+    if (taken[vk] && k.time - taken[vk] < 1300) {
+        taken[vk] = down ? k.time | 1 : 0;
+        if (!down || !g_clipKeys) return true;
+        if (vk == VK_RETURN || vk == VK_ESCAPE) return true;
+    } else {
+        taken[vk] = 0;
+        if (!down || !g_clipKeys) return false;
+        for (int m : {VK_CONTROL, VK_MENU, VK_SHIFT, VK_LWIN, VK_RWIN}) if (GetAsyncKeyState(m) & 0x8000) return false;
+        // The shell does not answer: nobody loses keys to a panel that does nothing with them.
+        if (const ULONGLONG since = g_clipAsked; since && GetTickCount64() - since > 1000) return false;
+        taken[vk] = k.time | 1;
+    }
+    if (!g_clipAsked) g_clipAsked = GetTickCount64();
+    if (!PostMessageW(target, WM_CLIP_KEY, vk, 0)) g_clipAsked = 0;
+    return true;
+}
+
 void SetAltTab(bool on) { g_altOn = on; }
 std::wstring SheetKeys();
 std::wstring ClipKeys();
@@ -18605,6 +19080,7 @@ LRESULT CALLBACK KeyboardProc(int code, WPARAM wp, LPARAM lp) {
         bool down = wp == WM_KEYDOWN || wp == WM_SYSKEYDOWN;
         if (RecordKeyEvent(*k, down, g_msgWnd)) return 1;
         if (AltTabKey(*k, down, g_msgWnd)) return 1;
+        if (ClipKeyEvent(*k, down, g_msgWnd)) return 1;
         if (const int lock = k->vkCode == VK_CAPITAL ? 0 : k->vkCode == VK_NUMLOCK ? 1 : k->vkCode == VK_SCROLL ? 2 : -1; lock >= 0) {
             static bool held[3];  // a key that repeats changes nothing
             if (down && !held[lock]) PostMessageW(g_msgWnd, WM_LOCK_KEY, lock, !(GetKeyState(k->vkCode) & 1));  // still the old state here
@@ -18871,6 +19347,7 @@ LRESULT CALLBACK SurfaceProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             }
             break;
         case WM_MOUSEACTIVATE:
+            if (s->kind == kGroupKind) return MA_NOACTIVATE;
             // the calculator takes the focus on a click, so its keys can be typed
             if (s->kind == Kind::Popup && S.popKind == PopKind::Calculator) return MA_ACTIVATE;
             if (s->kind == Kind::Bar || s->kind == Kind::Dock || s->kind == Kind::Popup || s->kind == Kind::Corner || s->kind == Kind::Osd || s->kind == Kind::AltTab) return MA_NOACTIVATE;
@@ -18955,6 +19432,9 @@ void ChangePalette();
 void SyncClipListener(bool enable);
 void ReadClipboard();
 void OnClipTimer(UINT_PTR id);
+void OnClipKey(UINT vk);
+void OnGroups();
+void OnGroupSays(int what, POINT corner);
 
 void TransferProfile(bool save);
 void TransferTheme(bool save, int id);
@@ -19414,7 +19894,7 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             PlaceSurfaces();
             if (HWND above = LowestOverlay())
                 for (auto& s : g_surfaces)
-                    if (s->hwnd && s->shown) SetWindowPos(s->hwnd, above, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                    if (s->hwnd && s->shown && s->kind != kGroupKind) SetWindowPos(s->hwnd, above, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
             DirtyBars();
             return 0;
         }
@@ -19610,6 +20090,9 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_APP + 333:  // WM_AUDIO_SWITCH: a device switch or list asked for by drawing code
             OnAudioSwitch(wp, lp);
             return 0;
+        case WM_CLIP_KEY: OnClipKey((UINT)wp); return 0;
+        case PebbleGroups::kTold: OnGroups(); return 0;
+        case PebbleGroups::kSays: OnGroupSays((int)wp, {(short)LOWORD(lp), (short)HIWORD(lp)}); return 0;
         case WM_OPEN_AI: OpenAi((int)wp); return 0;
         case WM_APP + 332:  // WM_APP_MENU: an app's right-click menu in the search results
             OnAppMenu(wp, lp);
@@ -24775,7 +25258,7 @@ void OnDeactivated(Kind k) {
 Surface* g_overview;
 ComPtr<ID2D1Bitmap> g_overviewShot;
 
-struct OvWindow { HWND hwnd; RECT rc; HTHUMBNAIL thumb = nullptr; ComPtr<ID2D1Bitmap> preview; };
+struct OvWindow { HWND hwnd; RECT rc; HTHUMBNAIL thumb = nullptr; ComPtr<ID2D1Bitmap> preview; int group = 0; std::vector<HWND> pages; };
 struct OvWs { int idx, id; bool shown; std::vector<OvWindow> wins; };
 std::vector<OvWs> g_ov;
 constexpr int kPadRoom = 0xFFFF, kPadShow = 0xFFFE;  // instead of a workspace: the scratchpad
@@ -25253,6 +25736,8 @@ struct ClipItem {
 std::vector<ClipItem> g_clips;
 int g_clipSeq = 0;
 float g_clipScroll = 0;
+int g_clipSel = 0, g_clipSelAt = 0;  // the entry the keys are on, and which one in the list
+bool g_clipReveal = false;           // it is to be scrolled into view
 constexpr UINT_PTR TIMER_CLIP_RETRY = 40, TIMER_CLIP_PASTE = 46;
 bool listeningForClips = false;
 void SyncClipListener(bool enable) {
@@ -25349,7 +25834,10 @@ ComPtr<ID2D1Bitmap> ClipThumb(ClipItem& item) {
 // Puts an entry back on the clipboard and pastes it into the window in front (the panel never takes the focus).
 void ClipPaste(int id) {
     auto it = std::find_if(g_clips.begin(), g_clips.end(), [id](const ClipItem& c) { return c.id == id; });
-    if (it == g_clips.end() || !OpenClipboard(g_msgWnd)) return;
+    if (it == g_clips.end()) return;
+    bool mine = false;  // some other program may be looking at it just now
+    for (int i = 0; i < 8 && !(mine = OpenClipboard(g_msgWnd) != FALSE); i++) Sleep(8);
+    if (!mine) return;
     EmptyClipboard();
     const void* data = it->dib.empty() ? (const void*)it->text.c_str() : (const void*)it->dib.data();
     size_t size = it->dib.empty() ? (it->text.size() + 1) * sizeof(wchar_t) : it->dib.size();
@@ -25388,6 +25876,47 @@ void OnClipTimer(UINT_PTR id) {
     }
 }
 
+void CloseClipboardPanel() {
+    S.popPinned = false;
+    S.popClosing = true;
+    if (g_popup) g_popup->dirty = true;
+}
+// The entry the keys are on. When it has gone, the one that is at its place now.
+int ClipSelected() {
+    const int n = (int)g_clips.size();
+    if (!n) return -1;
+    for (int i = 0; i < n; i++) if (g_clips[i].id == g_clipSel) return g_clipSelAt = i;
+    g_clipSelAt = std::clamp(g_clipSelAt, 0, n - 1);
+    g_clipSel = g_clips[g_clipSelAt].id;
+    return g_clipSelAt;
+}
+// Once in each round of the shell's loop: whether the keys belong to the history. It opens with the first entry.
+void SyncClipKeys() {
+    const bool open = S.popKind == PopKind::Clipboard && S.popPinned && !S.popClosing;
+    if (open == g_clipKeys) return;
+    if (open) {
+        g_clipSel = g_clipSelAt = 0;
+        g_clipScroll = 0;
+        SnapAnim(Key("clip-scroll"), 0);
+        if (g_popup) g_popup->dirty = true;
+    }
+    g_clipAsked = 0;
+    g_clipKeys = open;
+}
+void OnClipKey(UINT vk) {
+    g_clipAsked = 0;
+    if (!g_clipKeys || S.popKind != PopKind::Clipboard || S.popClosing) return;
+    if (vk == VK_ESCAPE) { CloseClipboardPanel(); return; }
+    const int at = ClipSelected();
+    if (at < 0) return;
+    if (vk == VK_RETURN) ClipPaste(g_clipSel);
+    else if (vk == VK_DELETE) g_clips.erase(g_clips.begin() + at);
+    else g_clipSel = g_clips[std::clamp(at + (vk == VK_DOWN ? 1 : -1), 0, (int)g_clips.size() - 1)].id;
+    ClipSelected();
+    g_clipReveal = true;
+    if (g_popup) g_popup->dirty = true;
+}
+
 void DrawClipboardPanel(D2D1_RECT_F box) {
     const float pad = 14;
     float x = box.left + pad, w = box.right - box.left - 2 * pad, y = box.top + pad;
@@ -25417,7 +25946,14 @@ void DrawClipboardPanel(D2D1_RECT_F box) {
     float total = 0;
     for (auto& c : g_clips) total += rowH(c) + 6;
     float maxScroll = std::max(0.f, total - (list.bottom - list.top));
-    g_clipScroll = std::clamp(g_clipScroll - WheelIn(list) * 60, 0.f, maxScroll);
+    const int selected = ClipSelected();
+    g_clipScroll -= WheelIn(list) * 60;
+    if (std::exchange(g_clipReveal, false)) {
+        float above = 0;
+        for (int i = 0; i < selected; i++) above += rowH(g_clips[i]) + 6;
+        g_clipScroll = std::min(std::max(g_clipScroll, above + rowH(g_clips[selected]) - (list.bottom - list.top)), above);
+    }
+    g_clipScroll = std::clamp(g_clipScroll, 0.f, maxScroll);
     float sy = Animate(Key("clip-scroll"), g_clipScroll, 200, kEmphDecel);
     ScrollThumb({list.left, list.top + 4, list.right - 4, list.bottom - 4}, sy, maxScroll);
     G.dc->PushAxisAlignedClip(list, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
@@ -25432,8 +25968,10 @@ void DrawClipboardPanel(D2D1_RECT_F box) {
         D2D1_RECT_F row = R(list.left + 4, top, rowW, h);
         bool hov = Hover(row);
         if (hov) g_cur->hand = true;
-        Fill(row, 14, hov ? T.layer2 : T.layer1);
-        if (c.pinned) Fill(R(row.left, row.top + 10, 3, h - 20), 1.5f, T.primary);
+        const bool sel = c.id == g_clipSel;
+        Fill(row, 14, sel ? Mix(T.primary, T.layer2, .18f) : hov ? T.layer2 : T.layer1);
+        if (sel) Stroke(row, 14, T.primary, 1.5f);
+        if (c.pinned) Fill(R(row.left + (sel ? 3 : 0), row.top + 10, 3, h - 20), 1.5f, T.primary);
         D2D1_RECT_F content = R(row.left + 12, row.top + 10, rowW - 64, h - 20);
         if (!c.dib.empty()) {
             if (auto b = ClipThumb(c)) Image(b.Get(), content, 8, 1, false);
@@ -25648,6 +26186,12 @@ void LoadOverviewList(std::vector<OvWs>& list, HWND host, int mon) {
             else {
                 ow.preview = TilingPreview(w.idx, j, h);
                 if (!ow.preview) if (auto it = kept.find(h); it != kept.end()) ow.preview = it->second;
+            }
+            for (auto& g : w.groups) {
+                if (g.front != h) continue;
+                ow.group = g.number;
+                ow.pages = {h};
+                ow.pages.insert(ow.pages.end(), g.hidden.begin(), g.hidden.end());
             }
             o.wins.push_back(std::move(ow));
         }
@@ -25944,6 +26488,17 @@ void DrawWorkspaces(Surface& s, std::vector<OvWs>& list, float t, float top) {
             if (OD.moving && x.hwnd == OD.hwnd) {
                 Stroke(wr, 6, T.outline.alpha(.6f), 1.5f);  // where it came from
                 continue;
+            }
+            if (x.group) {  // its name above the picture: Windows draws live ones over everything of ours
+                const float high = std::min(20.f, (wr.bottom - wr.top) * .34f);
+                const auto head = R(wr.left, wr.top, wr.right - wr.left, high);
+                Fill(head, 6, T.primaryContainer);
+                const float is = std::min(14.f, high - 4), room = (is + 3) * std::min<size_t>(3, x.pages.size()) + 4;
+                const bool icons = head.right - head.left > room + 52;
+                Text(Fmt(L"Group %d", x.group), R(head.left + 6, head.top, head.right - head.left - 10 - (icons ? room : 0), high), std::min(12.f, high * .62f), T.onPrimaryContainer, 650);
+                if (icons) for (size_t i = 0; i < std::min<size_t>(3, x.pages.size()); i++)
+                    if (auto icon = WindowIcon(x.pages[i])) Image(icon.Get(), R(head.right - room + i * (is + 3), head.top + (high - is) / 2, is, is), 0, 1, false);
+                wr.top += high + 2;
             }
             // Live pictures are drawn over everything of ours: one under a dragged still picture makes way.
             bool covered = OD.moving && !OD.live && wr.left < ghost.right && ghost.left < wr.right && wr.top < ghost.bottom && ghost.top < wr.bottom;
@@ -26685,6 +27240,14 @@ void AltCollect() {
         if (!C.altExclude.empty() && AltExcluded(ProcessPath(RealWindow(h)))) continue;
         AT.items.push_back(AltDescribe(h));
     }
+    for (auto& w : g_tiling.ws)  // those of a group belong to the place that is on the screen
+        if (w.shown || C.altWindows == L"all") for (auto& g : w.groups) for (HWND h : g.hidden) {
+            if (!IsWindow(h) || IsWindowVisible(h) || (only && MonitorFromWindow(g.front, MONITOR_DEFAULTTONEAREST) != only) || (!C.altExclude.empty() && AltExcluded(ProcessPath(RealWindow(h))))) continue;
+            AltItem it = AltDescribe(h);
+            it.live = false;
+            const auto at = std::find_if(AT.items.begin() + (AT.items.empty() ? 0 : 1), AT.items.end(), [&](auto& o) { return rank(o.hwnd) > rank(h); });
+            AT.items.insert(at, std::move(it));
+        }
     if (C.altWindows == L"all")
         for (auto& w : g_tiling.ws) {
             if (w.shown) continue;
@@ -27046,6 +27609,8 @@ std::vector<HWND> OpenWindows() {
     EnumWindows([](HWND h, LPARAM p) CALLBACK -> BOOL { if (AltEligible(h)) ((std::vector<HWND>*)p)->push_back(h); return TRUE; }, (LPARAM)&open);
     for (auto& ws : g_tiling.ws)  // on a workspace that is not shown
         if (!ws.shown) for (HWND h : ws.wins) if (IsWindow(h) && !IsWindowVisible(h)) open.push_back(h);
+    for (auto& ws : g_tiling.ws)  // in a group, while another one of it is seen
+        for (auto& g : ws.groups) for (HWND h : g.hidden) if (IsWindow(h) && !IsWindowVisible(h)) open.push_back(h);
     auto rank = [](HWND h) { return std::find(g_recentWindows.begin(), g_recentWindows.end(), h) - g_recentWindows.begin(); };
     std::stable_sort(open.begin(), open.end(), [&](HWND a, HWND b) { return rank(a) < rank(b); });
     std::erase_if(windowApps, [&](auto& w) { return std::find(open.begin(), open.end(), w.first) == open.end(); });
@@ -27073,11 +27638,17 @@ bool PollPins() {
     if (pins.empty()) return false;
     std::vector<HWND> open;
     if (DockOn() || AnyBar(BPinned)) open = OpenWindows();
-    std::vector<std::vector<HWND>> now(pins.size());
+    std::vector<std::vector<HWND>> now(pins.size()), grouped(pins.size());
+    const auto folders = DockFolders();
     for (HWND h : open)
-        for (const bool dock : {false, true})
-            if (auto* p = PinOfWindow(h, dock)) now[p - pins.data()].push_back(h);
+        for (const bool dock : {false, true}) {
+            auto* p = PinOfWindow(h, dock);
+            if (!p) continue;
+            const bool held = dock && std::any_of(folders.begin(), folders.end(), [h](auto& g) { return std::find(g.all.begin(), g.all.end(), h) != g.all.end(); });
+            (held ? grouped : now)[p - pins.data()].push_back(h);
+        }
     bool changed = false;
+    for (size_t i = 0; i < pins.size(); i++) pins[i].grouped = std::move(grouped[i]);
     for (size_t i = 0; i < pins.size(); i++) {
         auto& p = pins[i];
         const bool front = std::find(now[i].begin(), now[i].end(), S.activeWnd) != now[i].end();
@@ -27116,6 +27687,7 @@ void RunPinAction(unsigned key, PinAction action) {
     if (!p) return;
     switch (action) {
         case PinAction::Click: {
+            if (p->windows.empty() && !p->grouped.empty()) return AltActivate(p->grouped.front());  // its only window is in a group
             if (p->windows.empty()) return StartPin(*p);
             const HWND first = p->windows.front();
             if (!p->front || IsIconic(first)) return AltActivate(first);
@@ -28153,6 +28725,11 @@ const std::vector<CPage>& Pages() {
             {L"Change the layout", ic::dashboard, {
                 {L"keys:layouts", CT::Keys, L"Layout shortcuts", nullptr},
             }, 0, true},
+            {L"Window groups", ic::grid_view, {
+                {L"groupKey", CT::Key, L"Group two windows", ic::grid_view},
+                {L"groupLabels", CT::Chips, L"Apps of a group are shown as", nullptr, {{L"icons", L"Icons"}, {L"names", L"Names"}}},
+                {L"groupNote", CT::Note, L"Several windows in one place. Rest the pointer on the notch to see them all: a click opens one, dragging takes it out, the cross ends the group. Win + wheel, Win+Left and Win+Right turn the page.", nullptr},
+            }, 0, true},
             {L"Scratchpad", ic::widgets, {
                 {L"scratchKey", CT::Key, L"Show / hide scratchpad", ic::widgets},
                 {L"scratchSendKey", CT::Key, L"Send to scratchpad", ic::open_in_new},
@@ -28295,6 +28872,7 @@ std::wstring CurrentValue(const wchar_t* key) {
     if (k == L"dock") return b(DockOn());
     if (k == L"dockHide") return C.dockDodge ? L"windows" : L"never";
     if (k == L"dockGrow") return C.dockGrow ? L"on" : L"off";
+    if (k == L"groupLabels") return C.groupLabels;
     if (k == L"dockPreview") return b(C.dockPeek);
     if (k == L"dockPreviewClose") return b(C.dockPeekClose);
     if (k == L"dockBar") return b(C.dockBar);
@@ -28749,7 +29327,7 @@ const std::vector<KeyGroup>& KeyGroups() {
         {L"layouts", {{L"next-layout", L"Next layout"}, {L"layout-dwindle", L"Dwindle"}, {L"layout-columns", L"Columns"}, {L"layout-rows", L"Rows"},
                       {L"layout-grid", L"Grid"}, {L"layout-master", L"Master and stack"}, {L"layout-monocle", L"Monocle"},
                       {L"layout-spiral", L"Spiral"}, {L"layout-tiling", L"Tree"}, {L"toggle-tiling-direction", L"Split direction"}}},
-        {L"scratchpad", {{L"scratch-send", L"Send to scratchpad"}, {L"scratch-toggle", L"Show / hide scratchpad"},
+        {L"scratchpad", {{L"group", L"Group two windows"}, {L"scratch-send", L"Send to scratchpad"}, {L"scratch-toggle", L"Show / hide scratchpad"},
                          {L"scratch-restore", L"Restore from scratchpad"}}},
         {L"tiling", {{L"toggle-tiling", L"Tiling on/off"}, {L"toggle-pause", L"Pause / resume"}, {L"redraw", L"Re-tile"},
                      {L"exit", L"Release all windows"}}},
@@ -28834,6 +29412,7 @@ std::vector<KeyUse> KeyUses(const std::wstring& combo, const std::wstring& excep
     add(Trim(TileValue(L"resizeKey")), L"resizeKey", L"Resize a window");
     add(Trim(TileValue(L"scratchKey")), L"scratchKey", L"Show / hide scratchpad");
     add(Trim(TileValue(L"scratchSendKey")), L"scratchSendKey", L"Send to scratchpad");
+    add(Trim(TileValue(L"groupKey")), L"groupKey", L"Group two windows");
     if (C.runPanel) add(L"Win+R", L"", L"Run panel");
     if (C.emojiPanel) add(L"Win+Period", L"", L"Emoji panel");
     for (int i = 0, n = ShortcutCount(); i < n; i++) {
@@ -31102,6 +31681,27 @@ std::vector<SheetCard> SheetCards() {
     add(mouse, L"Hold to resize a window", DragKeys(L"resizeKey"));
     if (TileValue(L"wheelWorkspaces") == L"1") held(L"Change the workspace", L"wheelMods", L"Mouse wheel");
     cards.push_back(mouse);
+    if (const auto keys = DragKeys(L"groupKey"); !keys.empty()) {
+        SheetCard group{L"Window groups", ic::grid_view, {}};
+        add(group, L"Group two windows", keys);
+        add(group, L"Previous app of the group", L"Win+Left");
+        add(group, L"Next app of the group", L"Win+Right");
+        if (TileValue(L"wheelWorkspaces") == L"1") {
+            std::vector<std::wstring> caps;
+            for (auto& [bit, name] : kHeldKeys) if (HeldKeys(TileValue(L"wheelMods")) & bit) caps.push_back(name);
+            caps.push_back(Tr(L"Mouse wheel"));
+            group.rows.push_back({L"Turn the page of a group", caps});
+        }
+        cards.push_back(group);
+    }
+    if (!ClipKeys().empty()) {
+        SheetCard clip{L"Clipboard history", ic::content_paste, {}};
+        clip.rows.push_back({L"Choose an entry", {L"↑", L"↓"}});
+        add(clip, L"Paste it", L"Enter");
+        add(clip, L"Remove it", L"Delete");
+        add(clip, L"Close", L"Esc");
+        cards.push_back(clip);
+    }
     static const std::map<std::wstring, std::pair<const wchar_t*, const wchar_t*>> titles = {
         {L"windows", {L"Windows", ic::picture_in_picture}}, {L"focus", {L"Focus", ic::check_circle}}, {L"move", {L"Move windows", ic::open_with}},
         {L"resize", {L"Resize", ic::fullscreen}}, {L"workspaces", {L"Workspaces", ic::grid_view}}, {L"layouts", {L"Layouts", ic::dashboard}},
@@ -31425,6 +32025,9 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"mouseResize", L"fare boyutlandır win ctrl alt shift tuş mouse"},
         {L"moveKey", L"kısayol tuş pencere taşı sürükle win+x drag"},
         {L"resizeKey", L"kısayol tuş pencere boyutlandır win+z"},
+        {L"groupKey", L"grup pencere birleştir sekme group tabs win+g kısayol tuş xbox game bar"},
+        {L"groupLabels", L"grup simge ad isim çentik şerit group notch strip"},
+        {L"groupNote", L"grup pencere birleştir sekme"},
         {L"scratchKey", L"kısayol tuş gizli pencere scratchpad göster win+y"},
         {L"scratchSendKey", L"kısayol tuş gizli pencere scratchpad gönder"},
         {L"clipboardShortcut", L"kısayol tuş pano geçmiş kopyala win+v"},
@@ -32907,6 +33510,7 @@ void DrawDock(Surface& s);
 void DrawSession(Surface& s);
 void DrawSettings(Surface& s);
 void DrawRun(Surface& s);
+void DrawNotch(Surface& s);
 
 void DrawSurface(Surface& s) {
     switch (s.kind) {
@@ -32928,7 +33532,271 @@ void DrawSurface(Surface& s) {
         case Kind::Run: DrawRun(s); break;
         case Kind::AltTab: DrawAltTab(s); break;
         case Kind::Emoji: DrawEmoji(s); break;
+        case kGroupKind: DrawNotch(s); break;
+        default: break;
     }
+}
+
+// ============================================================================
+// Window groups: the notch on a group, the strip it opens into, and the question for the second window. The window manager
+// keeps the groups (see PebbleGroups). These windows are not among the topmost ones: each lies right over its own window, so
+// what covers that one covers its notch as well, be it a game, the bar or another window.
+// ============================================================================
+
+constexpr float kNotchW = 60, kNotchH = 7, kNotchRoom = 11, kStripH = 46, kStripEdge = 8;  // the edge: 3 for the shadow
+struct NotchPage { HWND window; std::wstring name; ComPtr<ID2D1Bitmap> icon; float wide; };
+struct Notch {
+    int number = 0;
+    Surface* s = nullptr;
+    PebbleGroups::One group;
+    bool open = false, wide = false;   // wide: its window has the size of the strip
+    double cameAt = 0, leftAt = 0;     // the pointer
+    double until = 0;                  // open by itself
+    ULONGLONG flash = 0;
+    HWND held = nullptr;               // the button went down on this one
+    std::vector<NotchPage> pages;
+    float room = 0;                    // of the strip
+};
+std::vector<Notch> g_notches;
+Surface* g_groupAsk;
+double g_groupAskUntil = 0;   // 0: it stays until it is told to go
+Notch* NotchOf(const Surface& s) {
+    for (auto& n : g_notches) if (n.s == &s) return &n;
+    return nullptr;
+}
+// Its window right over the group's. What else belongs to that one, its border for example, may lie between them.
+void LayNotch(HWND notch, HWND front) {
+    if (!notch || !IsWindow(front)) return;
+    HWND above = GetWindow(front, GW_HWNDPREV);
+    for (wchar_t cls[32]; above && above != notch; above = GetWindow(above, GW_HWNDPREV)) {
+        if (!GetClassNameW(above, cls, 32) || (wcscmp(cls, L"PebbleBorder") && wcscmp(cls, L"PebbleVeil") && wcscmp(cls, L"PebbleCorner"))) break;
+    }
+    if (above == notch) return;
+    SetWindowPos(notch, above ? above : HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+}
+void ReadPages(Notch& n) {
+    n.pages.clear();
+    std::map<std::wstring, int> same;
+    for (HWND h : n.group.all) {
+        std::wstring name;
+        for (const bool dock : {true, false}) if (auto* p = PinOfWindow(h, dock); p && name.empty()) name = p->name;
+        if (name.empty()) name = AppName(ProcessPath(RealWindow(h)));
+        if (name.empty()) name = L"Application";
+        same[name]++;
+        n.pages.push_back({h, name, WindowIcon(h), 0});
+    }
+    const bool names = C.groupLabels == L"names";
+    for (auto& p : n.pages) {
+        if (same[p.name] > 1) {  // two of the same app: what is in them
+            wchar_t text[256]{};
+            InternalGetWindowText(p.window, text, 256);
+            if (text[0]) p.name = text;
+        }
+        p.wide = names ? std::clamp(std::ceil(TextW(p.name, 14, 600)) + 26, 56.f, 190.f) : 42.f;
+    }
+    n.room = 2 * kStripEdge + 38;
+    for (auto& p : n.pages) n.room += p.wide + 4;
+}
+void PlaceNotch(Notch& n) {
+    if (!n.s) return;
+    const auto& g = n.group;
+    if (!g.shown || IsRectEmpty(&g.at)) {
+        if (n.s->shown) Hide(n.s);
+        n.open = n.wide = false;
+        n.held = nullptr;
+        return;
+    }
+    const float sc = g.dpi / 96.f, most = std::max(kNotchW, (g.at.right - g.at.left) / sc - 8);
+    const LONG w = LONG(std::lround((n.wide ? std::clamp(n.room, kNotchW, most) : kNotchW) * sc)), h = LONG(std::lround((n.wide ? kStripH : kNotchRoom) * sc));
+    const LONG x = (g.at.left + g.at.right - w) / 2;
+    const RECT r{x, g.at.top, x + w, g.at.top + h};
+    if (!n.s->shown || !EqualRect(&r, &n.s->rc) || n.s->dpi != float(g.dpi)) {
+        TakePlace(*n.s, r, float(g.dpi));
+        for (size_t i = 0; i < g_mons.size(); i++) if (g_mons[i].hm == g.on) n.s->mon = (int)i;
+#ifndef WP_TEST
+        SetWindowPos(n.s->hwnd, nullptr, r.left, r.top, w, h, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW);
+#endif
+        n.s->shown = true;
+        n.s->dirty = true;
+    }
+#ifndef WP_TEST
+    LayNotch(n.s->hwnd, g.front);
+#endif
+}
+void OnGroups() {
+    const auto now = PebbleGroups::Told();
+    std::erase_if(g_notches, [&](Notch& n) {
+        if (std::any_of(now.begin(), now.end(), [&](auto& g) { return g.number == n.number; })) return false;
+        { std::lock_guard g(PebbleGroups::lock); PebbleGroups::notches[n.number] = nullptr; }
+        DestroySurface(n.s);
+        return true;
+    });
+    for (auto& g : now) {
+        if (g.number < 1 || g.number >= 32) continue;
+        auto it = std::find_if(g_notches.begin(), g_notches.end(), [&](auto& n) { return n.number == g.number; });
+        if (it == g_notches.end()) {
+            Notch n;
+            n.number = g.number;
+            n.s = CreateSurface(kGroupKind, 0, false, false);
+            if (!n.s) continue;
+            { std::lock_guard l(PebbleGroups::lock); PebbleGroups::notches[g.number] = n.s->hwnd; }
+            g_notches.push_back(std::move(n));
+            it = g_notches.end() - 1;
+        }
+        const bool other = it->group.all != g.all || it->group.front != g.front;
+        it->group = g;
+        if (other && it->s) { it->s->dirty = true; if (it->wide) ReadPages(*it); }
+        if (g.flash != it->flash) {  // after another page has come it shows for a moment where one is
+            it->flash = g.flash;
+            if (const ULONGLONG t = GetTickCount64(); g.flash > t) it->until = NowMs() + double(g.flash - t);
+        }
+        PlaceNotch(*it);
+    }
+}
+// Once in each round of the shell's loop, only while there are groups.
+void StepNotches() {
+    if (g_groupAsk && g_groupAsk->shown && g_groupAskUntil && NowMs() >= g_groupAskUntil && !g_groupAsk->dirty) g_groupAsk->dirty = true;
+    const double now = NowMs();
+    for (auto& n : g_notches) {
+        if (!n.s || !n.s->shown) continue;
+        const bool in = n.s->in.inside;
+        if (in) { if (!n.cameAt) n.cameAt = now; n.leftAt = 0; }
+        else { n.cameAt = 0; if (!n.leftAt) n.leftAt = now; }
+        const bool want = n.held || now < n.until || (in && (n.open || now - n.cameAt >= 90)) || (!in && n.open && now - n.leftAt < 260);
+        if (want && !n.open) {
+            n.open = true;
+            ReadPages(n);
+            if (!n.wide) { n.wide = true; SnapAnim(Key("notch", n.number), 0); PlaceNotch(n); }
+            n.s->dirty = true;
+        } else if (!want && n.open) {
+            n.open = false;
+            n.s->dirty = true;
+        } else if (!n.open && n.wide && !n.s->dirty) {  // it has closed
+            n.wide = false;
+            n.pages.clear();
+            PlaceNotch(n);
+        }
+    }
+}
+void DoGroup(HWND h, int what) { if (g_tiling.wnd) PostMessageW(g_tiling.wnd, PebbleGroups::kDo, (WPARAM)h, what); }
+void DrawGroupAsk(Surface& s);
+void DrawNotch(Surface& s) {
+    if (&s == g_groupAsk) return DrawGroupAsk(s);
+    Notch* n = NotchOf(s);
+    if (!n) return;
+    const float t = std::clamp(Animate(Key("notch", n->number), n->open ? 1.f : 0.f, n->open ? 240.f : 160.f, n->open ? kEmphDecel : kEmphAccel), 0.f, 1.f);
+    const double now = NowMs();
+    if (!n->open && s.in.inside) WakeIn(std::max(1., n->cameAt + 91 - now));
+    if (n->open && now < n->until) WakeIn(n->until - now + 1);
+    if (n->open && !s.in.inside) WakeIn(std::max(1., 261 - (now - n->leftAt)));
+    if (!n->open && n->wide) { WakeIn(1); }
+    const float W = s.W(), w = kNotchW - 8 + (W - kNotchW + 2) * t, h = kNotchH + (kStripH - 2 - kNotchH) * t, x = (W - w) / 2;
+    const float round = 5 + 11 * t;
+    // It hangs from the upper edge of the window: only its lower corners are round.
+    G.dc->PushAxisAlignedClip(R(0, 0, W, s.H()), D2D1_ANTIALIAS_MODE_ALIASED);
+    const auto body = R(x, -round, w, h + round);
+    for (int i = 2; i >= 1; i--) Fill(R(body.left - i, body.top, w + 2 * i, h + round + i), round + i, T.shadow.alpha(.10f));
+    Fill(body, round, T.layer0);
+    Stroke(body, round, T.outlineVariant);
+    if (t < .6f) {  // how many there are, and which one is seen
+        const float a = 1 - t / .6f, step = std::min(9.f, (kNotchW - 22) / std::max<size_t>(1, n->group.all.size()));
+        for (size_t i = 0; i < n->group.all.size(); i++) {
+            const bool on = n->group.all[i] == n->group.front;
+            const float cx = W / 2 + (i - (n->group.all.size() - 1) / 2.f) * step;
+            if (on) Fill(R(cx - 3.5f, 1.8f, 7, 3), 1.5f, T.primary.alpha(a));
+            else Circle(cx, 3.3f, 1.5f, T.onLayer0.alpha(.45f * a));
+        }
+    }
+    if (t > .35f && !n->pages.empty()) {
+        const float a = (t - .35f) / .65f;
+        const bool names = C.groupLabels == L"names";
+        float squeeze = 1;
+        if (n->room > W) squeeze = std::max(.2f, (W - 2 * kStripEdge - 38 - 4 * n->pages.size()) / (n->room - 2 * kStripEdge - 38 - 4 * n->pages.size()));
+        auto& in = s.in;
+        float px = kStripEdge;
+        const float top = 4, high = kStripH - 12;
+        HWND chosen = nullptr;
+        for (auto& p : n->pages) {
+            const auto r = R(px, top, p.wide * squeeze, high);
+            px = r.right + 4;
+            const bool on = p.window == n->group.front, hov = Hover(r);
+            if (hov) s.hand = true;
+            const float lit = Animate(Key("notch-on", (int64_t)(UINT_PTR)p.window), on ? 1.f : 0.f, 200);
+            if (lit > .01f) Fill(r, 11, T.primaryContainer.alpha(lit * a));
+            if (hov && !on) Fill(r, 11, T.onLayer0.alpha(.09f * a));
+            if (names) Text(p.name, R(r.left + 9, r.top, r.right - r.left - 18, high), 14, (on ? T.onPrimaryContainer : T.onLayer0).alpha(a), on ? 650 : 500, 1);
+            else {
+                const float size = std::min(24.f, r.right - r.left - 6), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+                if (p.icon) Image(p.icon.Get(), R(cx - size / 2, cy - size / 2, size, size), 0, a * (on || hov ? 1.f : .82f), false);
+                else Icon(ic::apps, cx, cy, size - 2, T.onLayer0.alpha(a));
+            }
+            if (in.down && !n->held && In(r, in.px, in.py)) n->held = p.window;
+            if (n->held == p.window && in.down && (in.y > kStripH + 6 || in.y < -14 || in.x < -14 || in.x > W + 14)) {
+                // Out of the strip with it: from here on it is a window that is being dragged, and the window manager's.
+                n->held = nullptr;
+                n->until = 0;
+                in = {};
+#ifndef WP_TEST
+                ReleaseCapture();
+#endif
+                DoGroup(p.window, PebbleGroups::TakeOut);
+                break;
+            }
+            if (Clicked(r)) chosen = p.window;
+        }
+        const auto cross = R(W - kStripEdge - 34, top, 34, high);
+        const bool hot = Hover(cross);
+        if (hot) { s.hand = true; Fill(cross, 11, T.error.alpha(.16f * a)); }
+        Icon(ic::close, (cross.left + cross.right) / 2, (cross.top + cross.bottom) / 2, 18, (hot ? T.error : T.onLayer0).alpha(a * (hot ? 1.f : .7f)));
+        if (Clicked(cross)) DoGroup(n->group.front, PebbleGroups::Dissolve);
+        else if (chosen && chosen != n->group.front) DoGroup(chosen, PebbleGroups::Show);
+        if (!in.down) n->held = nullptr;
+    }
+    G.dc->PopAxisAlignedClip();
+}
+
+// ---- the question at the top while everything else is dark, and why there was none
+std::wstring g_groupSays, g_groupHint;
+void OnGroupSays(int what, POINT corner) {
+    if (what == PebbleGroups::Done) {
+        if (g_groupAsk && g_groupAsk->shown && !g_groupAskUntil) { g_groupAskUntil = NowMs(); g_groupAsk->dirty = true; }
+        return;
+    }
+    if (what != PebbleGroups::Ask) {
+        ShowMessage(what == PebbleGroups::NoWindow ? L"Choose a window first" : what == PebbleGroups::NotThis ? L"This window can't be in a group" : L"There is no second window for a group");
+        return;
+    }
+    g_groupSays = Tr(L"Choose the second window for the group");
+    g_groupHint = Tr(L"Click it, or use the arrow keys and Enter. Esc cancels.");
+    if (!g_groupAsk) g_groupAsk = CreateSurface(kGroupKind, 0, true, false);
+    if (!g_groupAsk) return;
+    int mon = MonUnderCursor();
+    for (size_t i = 0; i < g_mons.size(); i++) if (g_mons[i].rc.left == corner.x && g_mons[i].rc.top == corner.y) mon = (int)i;
+    if (mon >= (int)g_mons.size()) return;
+    const auto& m = g_mons[mon];
+    const float dpi = m.dpi * PanelScale(), sc = dpi / 96.f;
+    const float w = std::min(std::max(TextW(g_groupSays, 17, 650), TextW(g_groupHint, 13)) + 86, (m.rc.right - m.rc.left) / sc - 24);
+    const LONG pw = LONG(std::lround(w * sc)), ph = LONG(std::lround(76 * sc)), x = (m.rc.left + m.rc.right - pw) / 2, y = m.rc.top + LONG(std::lround(14 * sc));
+    g_groupAsk->mon = mon;
+    g_groupAskUntil = 0;
+    SnapAnim(Key("group-ask"), 0);
+    Place(*g_groupAsk, {x, y, x + pw, y + ph}, dpi);
+}
+void DrawGroupAsk(Surface& s) {
+    const bool on = !g_groupAskUntil;
+    const float t = Animate(Key("group-ask"), on ? 1.f : 0.f, on ? 260.f : 120.f, on ? kEmphDecel : kEmphAccel);
+    if (!on && t <= .01f) { Hide(&s); return; }
+    const float W = s.W(), H = s.H();
+    G.dc->SetTransform(D2D1::Matrix3x2F::Translation(0, -18 * (1 - t)));
+    const auto box = R(2, 2, W - 4, H - 6);
+    Fill(R(3, 4, W - 6, H - 6), 22, T.shadow.alpha(.12f * t));
+    Fill(box, 22, T.layer0.alpha(t));
+    Stroke(box, 22, T.outlineVariant.alpha(t));
+    Fill(R(14, H / 2 - 22, 42, 42), 21, T.primaryContainer.alpha(t));
+    Icon(ic::grid_view, 35, H / 2 - 1, 22, T.onPrimaryContainer.alpha(t));
+    Text(g_groupSays, R(68, 13, W - 82, 26), 17, T.onLayer0.alpha(t), 650);
+    Text(g_groupHint, R(68, 39, W - 82, 20), 13, T.subtext.alpha(t), 450);
+    G.dc->SetTransform(D2D1::Matrix3x2F::Identity());
 }
 
 // ============================================================================
@@ -33077,7 +33945,9 @@ void UiMain() {
         if(C.autoHide)PlaceSurfaces();
         StepBarDrag();
         StepPopups();
+        if (!g_notches.empty() || (g_groupAsk && g_groupAsk->shown)) StepNotches();
         g_frameWanted = false;
+        SyncClipKeys();
         if (const bool open = S.sidebarOpen || S.popKind != PopKind::None; g_panelOpen.exchange(open) != open && open && g_workEvent) SetEvent(g_workEvent);
         RenderDue();
         bool anim = g_frameWanted || AnyDirty();
@@ -41479,6 +42349,14 @@ constexpr UINT_PTR TIMER_SWEEP = 1, TIMER_FFC = 2, TIMER_FOCUSCHECK = 3,
 struct Workspace;
 struct Monitor;
 
+// One place with several windows. The one that is seen is an ordinary window of its workspace in every way. The others wait
+// on a workspace of their own that is never shown (see tucked), hidden like the windows of any other workspace.
+struct Group {
+    int number = 1;
+    std::vector<HWND> all;   // in the order of the strip
+    std::vector<HWND> away;  // fullscreen in their own way (a video, a game): let go for as long as that lasts
+    ULONGLONG flash = 0;
+};
 struct Preview;
 struct Curve {
     double x1=.2,y1=0,x2=0,y2=1;
@@ -41523,6 +42401,9 @@ struct OldPlace {
 };
 struct Node {
     std::shared_ptr<OldPlace> cameOut;
+    Group* group=nullptr;
+    RECT solo{};              // its own floating place, for when it leaves the group
+    bool hasSolo=false;
     int minW=1,minH=1,misses=0;
     SIZE seen{};              // its size at the last bounds check
     RECT fitTo{};             // where a maximized window was sent
@@ -41668,6 +42549,8 @@ std::vector<std::unique_ptr<Monitor>> g_mons;
 std::vector<std::unique_ptr<Workspace>> g_wss;
 std::vector<Node*> g_wins;
 Workspace parking;
+Workspace tucked;             // the windows of groups that are not seen
+std::vector<std::unique_ptr<Group>> groups;
 struct ScratchSlot {
     HWND hwnd{},neighbor{};
     std::wstring home;
@@ -41711,6 +42594,15 @@ void SetState(Node* n, State s, bool centered = false, bool asked = false, bool 
 Node* FindInDirection(Workspace* ws, Node* cur, RECT ref, Dir d,
                       bool floatMode);
 Node* MonocleNeighbor(Workspace* ws, Node* cur, Dir d, bool wrap);
+bool Tucked(Node* n) { return n && n->ws == &tucked; }
+Node* GroupFront(Group* g);
+void TurnPage(Group* g, Node* to, bool focus, bool leaving = false);
+Node* LeaveGroup(Node* n);
+void Dissolve(Group* g);
+void SyncGroups();
+void StopChoosing();
+int NeedW(Node* n);
+int NeedH(Node* n);
 
 // ============================================================================
 // Utils
@@ -42119,7 +43011,7 @@ void LoadSettings() {
             if (!keys.empty() && std::none_of(taken.begin(), taken.end(), [&](auto& c) { return same(c, keys.front()); })) s.dragKeys[i] = keys.front();
             if (s.dragKeys[i].vk) taken.push_back(s.dragKeys[i]);
         }
-        for (auto [name, action] : {std::pair(L"scratchKey", L"scratch-toggle"), std::pair(L"scratchSendKey", L"scratch-send")}) {
+        for (auto [name, action] : {std::pair(L"scratchKey", L"scratch-toggle"), std::pair(L"scratchSendKey", L"scratch-send"), std::pair(L"groupKey", L"group")}) {
             auto keys = ParseCombos(GetStr(name));
             if (keys.empty() || std::any_of(taken.begin(), taken.end(), [&](auto& c) { return same(c, keys.front()); })) continue;
             s.bindings.push_back({keys.front(), action, L""});
@@ -42558,6 +43450,7 @@ bool LeaveFullscreenAlone(HWND h) {
     QueueWindow(h,true);
     if (FindNode(h)) {
         if (g_msHwnd==h) g_msHwnd=nullptr;
+        if (Node* n=FindNode(h); n->group) n->group->away.push_back(h);  // it comes back into its group
         Unmanage(h);
     }
     return true;
@@ -42990,7 +43883,7 @@ void TranslateFloat(Node* n, Monitor* from, Monitor* to) {
 // ============================================================================
 
 int RequiredSpan(Node* n,bool horizontal,int gap) {
-    if(!n->isSplit) return horizontal?n->minW:n->minH;
+    if(!n->isSplit) return horizontal?NeedW(n):NeedH(n);
     int span=0;
     for(auto* c:n->children) {
         int v=RequiredSpan(c,horizontal,gap);
@@ -43315,7 +44208,7 @@ bool FitPreset(Workspace* ws,RECT area,int gap,bool horizontal) {
     if(list.empty() || list.size()>128 || ws->layout==Layout::Monocle)return true;
     auto start=[=](RECT& r)->LONG&{return horizontal?r.left:r.top;};
     auto end=[=](RECT& r)->LONG&{return horizontal?r.right:r.bottom;};
-    auto minimum=[=](Node* n){return horizontal?n->minW:n->minH;};
+    auto minimum=[=](Node* n){return horizontal?NeedW(n):NeedH(n);};
     std::sort(list.begin(),list.end(),[&](Node* a,Node* b){return start(a->rect)<start(b->rect);});
     auto touches=[=](RECT a,RECT b){return horizontal? a.top<b.bottom && b.top<a.bottom:a.left<b.right && b.left<a.right;};
     std::vector<int> limit(list.size(),end(area));
@@ -43342,16 +44235,16 @@ bool StackRows(Workspace* ws,RECT area,int gap) {
     if(list.size()<2) return false;
     int reserve=gap*int(list.size()-1),pos=area.top;
     for(auto* n:list) {
-        if(n->minW>RW(area)) return false;
-        reserve+=n->minH;
+        if(NeedW(n)>RW(area)) return false;
+        reserve+=NeedH(n);
     }
     if(reserve>RH(area)) return false;
     int each=(RH(area)-gap*int(list.size()-1))/int(list.size());
     for(size_t i=0;i<list.size();++i) {
         auto* n=list[i];
-        reserve-=n->minH;
+        reserve-=NeedH(n);
         int most=area.bottom-pos-reserve;
-        int tall=i+1==list.size()?area.bottom-pos:std::clamp(each,n->minH,std::max(n->minH,most));
+        int tall=i+1==list.size()?area.bottom-pos:std::clamp(each,NeedH(n),std::max(NeedH(n),most));
         n->rect=n->preset={area.left,pos,area.right,pos+tall};
         pos+=tall+gap;
         reserve-=gap;
@@ -43565,7 +44458,7 @@ void StackRing(Ring& g, bool over) {
     g.over = false;
     HWND above = GetWindow(g.target, GW_HWNDPREV);
     int there = 0;
-    for (; g.Has(above) || IsCorner(above) || IsShade(above); above = GetWindow(above, GW_HWNDPREV)) there += g.Has(above);
+    for (; g.Has(above) || IsCorner(above) || IsShade(above) || PebbleGroups::IsNotch(above); above = GetWindow(above, GW_HWNDPREV)) there += g.Has(above);
     if (there == 4) return;
     for (HWND h : g.part) SetWindowPos(h, above ? above : HWND_TOP, 0, 0, 0, 0, order);
 }
@@ -43582,6 +44475,8 @@ bool PlaceRing(Ring& g, Node* n, DWORD rgb) {
     return true;
 }
 HWND FrontWindow();
+struct { HWND window = nullptr, lit = nullptr; ULONGLONG at = 0; } choosing;  // see StartChoosing
+bool Lit(HWND h) { return choosing.window && h && (h == choosing.window || h == choosing.lit); }
 // It fills its workspace, but there is a gap around it.
 bool Gapped(Node* n) { return n->state == State::Fullscreen && !n->maximized && (n->wide || S.padded); }
 void SyncRings() {
@@ -43592,8 +44487,8 @@ void SyncRings() {
     if (S.borderPx && S.borders && !g_paused && !g_exited)
         for (Node* n : g_wins)
             if (n->ws && n->ws->mon && IsDisplayed(n->ws) && !n->hiddenByWm && (n->state == State::Tiling || n->state == State::Floating || Gapped(n)) &&
-                (n->hwnd == fg || S.inactiveBorders) && IsWindowVisible(n->hwnd) && !IsIconic(n->hwnd) && !IsZoomed(n->hwnd))
-                want.push_back({n, n->hwnd == fg ? accent : quiet});
+                (n->hwnd == fg || S.inactiveBorders || Lit(n->hwnd)) && IsWindowVisible(n->hwnd) && !IsIconic(n->hwnd) && !IsZoomed(n->hwnd))
+                want.push_back({n, n->hwnd == fg || Lit(n->hwnd) ? accent : quiet});
     std::vector<Ring> spare;
     for (auto it = rings.begin(); it != rings.end();) {
         if (std::any_of(want.begin(), want.end(), [&](auto& w) { return w.first->hwnd == it->target; })) { ++it; continue; }
@@ -43770,7 +44665,7 @@ void SyncCorners() {
         // Right above the window; the border may be there as well.
         HWND above = GetWindow(n->hwnd, GW_HWNDPREV);
         auto border = [](HWND h) { return std::any_of(rings.begin(), rings.end(), [h](auto& g) { return g.Has(h); }); };
-        while (above && above != c->window && (border(above) || IsShade(above))) above = GetWindow(above, GW_HWNDPREV);
+        while (above && above != c->window && (border(above) || IsShade(above) || PebbleGroups::IsNotch(above))) above = GetWindow(above, GW_HWNDPREV);
         if (above != c->window) SetWindowPos(c->window, above ? above : HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | ringFlags);
         if (!IsWindowVisible(c->window)) ShowWindow(c->window, SW_SHOWNOACTIVATE);
     }
@@ -43809,7 +44704,7 @@ void PaintBorders() {
     for (Node* n : g_wins) {
         COLORREF c = kColorDefault;
         if (S.borders && !g_paused) {
-            if (n->hwnd == fg) c = FromRgb(accent);
+            if (n->hwnd == fg || Lit(n->hwnd)) c = FromRgb(accent);
             else if (S.inactiveBorders) c = FromRgb(quiet);
         }
         SetBorder(n, c);
@@ -43817,6 +44712,7 @@ void PaintBorders() {
     SyncRings();
     SyncCorners();
     SyncVeils();
+    SyncGroups();
 }
 
 // Windows brings a window to the front when it gets the focus, over a dialog or a setup window that lies on the tiles. The
@@ -43980,11 +44876,11 @@ int orderLooks = 0;
 bool FromPointer(HWND fg);
 void LookAtOrderSoon(HWND h) {
     requests.Activated(h);
-    if (!g_hwnd || g_paused || ((!S.floatsOnTop || S.floatAll) && !S.blur)) return;
+    if (!g_hwnd || g_paused || ((!S.floatsOnTop || S.floatAll) && !S.blur && groups.empty())) return;
     // Nothing was raised when the focus came by itself. And without a floating window there is no order to keep.
     if (FromPointer(h) && crossing.to == h) return;
     // (The blur of a window goes up with it.)
-    if (!S.blur && std::none_of(g_wins.begin(), g_wins.end(), [](Node* n) { return n->state == State::Floating && !n->hiddenByWm; })) return;
+    if (!S.blur && groups.empty() && std::none_of(g_wins.begin(), g_wins.end(), [](Node* n) { return n->state == State::Floating && !n->hiddenByWm; })) return;
     orderLooks = 6;
     SetTimer(g_hwnd, TIMER_ORDER, 15, nullptr);
 }
@@ -44074,6 +44970,7 @@ void LetGo(Workspace* ws) {
 }
 void FocusNode(Node* n) {
     if (!n) return;
+    if (Tucked(n) && n->group) TurnPage(n->group, n, false);  // another page of a group
     if (n->ws == &parking) {  // chosen somewhere else, from the switcher for example
         Workspace* cur = FocusedWs();
         ShowScratch(n, cur ? cur->mon : nullptr);
@@ -44762,7 +45659,7 @@ bool PlaceShade(Veil& v,const RECT& r,float round,float to) {
     if (told) glideGpu.comp->Commit();
     if (!to && now-v.since>Veil::kVeilMs+60) { HideOne(v.shade); return true; }
     HWND above=GetWindow(v.target,GW_HWNDPREV);
-    auto ours=[](HWND h){return IsCorner(h) || IsShade(h) || std::any_of(rings.begin(),rings.end(),[h](auto& g){return g.Has(h);});};
+    auto ours=[](HWND h){return IsCorner(h) || IsShade(h) || PebbleGroups::IsNotch(h) || std::any_of(rings.begin(),rings.end(),[h](auto& g){return g.Has(h);});};
     while (above && above!=v.shade && ours(above)) above=GetWindow(above,GW_HWNDPREV);
     if (above!=v.shade) SetWindowPos(v.shade,above?above:HWND_TOP,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|veilFlags);
     if (!IsWindowVisible(v.shade)) ShowWindow(v.shade,SW_SHOWNOACTIVATE);
@@ -46522,6 +47419,7 @@ bool PassingWindow(HWND h) {
     return (style & WS_CHILD) || (ex & WS_EX_NOACTIVATE) || GetAncestor(h, GA_ROOT) != h ||
            ((ex & WS_EX_TOOLWINDOW) && !(style & (WS_THICKFRAME | WS_SYSMENU)) && (style & WS_CAPTION) != WS_CAPTION);
 }
+bool BackIntoGroup(Node* n);
 bool TryManage(HWND h, bool startup, const POINT* launchPoint=nullptr) {
     if (g_paused || FindNode(h) || PassingWindow(h)) return false;
     if (std::find(g_ignored.begin(), g_ignored.end(), h) != g_ignored.end())
@@ -46576,7 +47474,10 @@ bool TryManage(HWND h, bool startup, const POINT* launchPoint=nullptr) {
     if (launchPoint) pointer=*launchPoint;
     Workspace* ws = nullptr;
     if (HWND owner = GetWindow(h, GW_OWNER))
-        if (Node* on = FindNode(owner)) ws = on->ws;
+        if (Node* on = FindNode(owner)) {
+            if (!startup && Tucked(on) && on->group) TurnPage(on->group, on, false);  // it asks something: then it has to be seen
+            ws = on->ws;
+        }
     bool home = false;
     if (auto it = S.homes.find(Lower(exe)); !ws && !startup && it != S.homes.end())
         if (Workspace* to = FindWs(it->second)) {
@@ -46675,6 +47576,7 @@ bool TryManage(HWND h, bool startup, const POINT* launchPoint=nullptr) {
         if(!startup) LimitRunningMotion();
         MotionScope opening; n->entering=!startup; MoveWin(n->hwnd,n->floatRect); n->entering=false;
     }
+    if (BackIntoGroup(n)) return true;
     if (!startup) {
         if(n->state==State::Tiling) LimitRunningMotion();
         MotionScope motion;
@@ -46733,6 +47635,13 @@ void Unmanage(HWND h) {
     if(h==pad.hwnd) pad={};
     if(h==pad.neighbor) pad.neighbor=nullptr;
     if (h==closeFx.source && (!IsWindow(h) || !IsWindowVisible(h)) && !AnimateClose()) ClearClose();
+    if (n->group) {
+        Group* g = n->group;
+        const bool seen = GroupFront(g) == n, top = seen && IsDisplayed(n->ws) && !n->ws->focus.empty() && n->ws->focus[0] == n;
+        const bool away = std::find(g->away.begin(), g->away.end(), h) != g->away.end();
+        Node* next = LeaveGroup(n);  // it has its place now
+        if (top && !away && next && !NativeFullscreen(GetForegroundWindow())) FocusNode(next);
+    }
     Workspace* ws = n->ws;
     bool wasTop = !ws->focus.empty() && ws->focus[0] == n;
     DetachTiling(n);
@@ -46767,6 +47676,7 @@ void LetGameGo(HWND h) {
 void ReleaseAreas();
 void UnmanageAll() {
     ReleaseAreas();
+    StopChoosing();
     pad={};
     ClearClose(); TickMotion(true);
     StopDrag(true);
@@ -46793,6 +47703,8 @@ void UnmanageAll() {
     }
     for (Node* n : g_wins) delete n;
     g_wins.clear();
+    groups.clear();
+    SyncGroups();
     RestoreTransitions(true);
 }
 
@@ -47464,7 +48376,7 @@ void TogglePause() {
     }
     ClearClose(); TickMotion(true);
     g_paused = !g_paused;
-    if (g_paused) { StopQuietly(); quietFocus.End(); }
+    if (g_paused) { StopChoosing(); while (!groups.empty()) Dissolve(groups.back().get()); SyncGroups(); StopQuietly(); quietFocus.End(); }
     if (g_paused) SetPropW(g_hwnd,L"GlazePaused",(HANDLE)1);
     else RemovePropW(g_hwnd,L"GlazePaused");
     SyncTaskbar();
@@ -47567,7 +48479,7 @@ void SyncWorkspaceLists() {
 void ApplyWindowMode() {
     std::vector<Node*> nodes(g_wins.begin(), g_wins.end());
     for (Node* n : nodes) {
-        if (!NodeAlive(n)) continue;
+        if (!NodeAlive(n) || Tucked(n)) continue;
         if (n->hwnd == pad.hwnd) {  // stays what it is; only what it goes back to changes
             if (pad.state == State::Tiling || pad.state == State::Floating)
                 pad.state = S.floatAll || n->fixedSize || n->centerOnOpen || n->utilityDrag ? State::Floating : State::Tiling;
@@ -47841,6 +48753,404 @@ void SendToScratch(Node* n, bool picture) {
     ParkScratch(n,picture,big);
 }
 
+// ============================================================================
+// Window groups
+// ============================================================================
+
+constexpr UINT_PTR TIMER_TUCK = 23;
+Node* GroupFront(Group* g) {
+    for (HWND h : g->all) if (Node* n = FindNode(h); n && n->group == g && !Tucked(n)) return n;
+    return nullptr;
+}
+// The largest smallest size of all its pages: the place has to do for each of them.
+int NeedW(Node* n) {
+    int most = n->minW;
+    if (n->group) for (HWND h : n->group->all) if (Node* o = FindNode(h)) most = std::max(most, o->minW);
+    return most;
+}
+int NeedH(Node* n) {
+    int most = n->minH;
+    if (n->group) for (HWND h : n->group->all) if (Node* o = FindNode(h)) most = std::max(most, o->minH);
+    return most;
+}
+// Pages that were seen until now. Each goes when the next one is there, half a second later at most: no hole between them.
+struct Leaving { HWND window, next; ULONGLONG since; };
+std::vector<Leaving> leavingPages;
+void TuckNow() {
+    const ULONGLONG t = GetTickCount64();
+    std::vector<Workspace*> look;
+    for (size_t i = 0; i < leavingPages.size();) {
+        const Leaving l = leavingPages[i];
+        Node* n = FindNode(l.window);
+        const bool stays = !Tucked(n) || n->hiddenByWm;
+        if (!stays && (t - l.since < 45 || (!IsWindowVisible(l.next) && t - l.since < 500))) { i++; continue; }
+        leavingPages.erase(leavingPages.begin() + i);
+        if (stays) continue;
+        const RECT own = n->floatRect;
+        HideNode(n);
+        n->floatRect = own;
+        if (Node* next = FindNode(l.next); next && IsDisplayed(next->ws)) look.push_back(next->ws);
+    }
+    if (leavingPages.empty()) KillTimer(g_hwnd, TIMER_TUCK);
+    for (Workspace* ws : look) LayoutWs(ws);  // its frame is known now that it is shown
+}
+// What the tiles looked like when one was maximized is kept by window: the page that stands for the place now is meant.
+void RenamePlace(HWND from, HWND to) {
+    std::function<void(Shape&)> go = [&](Shape& s) {
+        if (s.h == from) s.h = to;
+        for (auto& c : s.in) go(c);
+    };
+    for (Node* n : g_wins) if (n->cameOut) go(n->cameOut->all);
+}
+// Another page takes the place of the one that is seen, with everything that belongs to the place: tile, size, workspace,
+// maximized or not. leaving: the one that was seen goes out of the group and is not hidden.
+void TurnPage(Group* g, Node* to, bool focus, bool leaving) {
+    Node* from = g ? GroupFront(g) : nullptr;
+    if (!from || !to || to->group != g) return;
+    if (from == to) {
+        if (focus) FocusNode(to);
+        return;
+    }
+    StopDrag(true);
+    if (slide.outgoing) EndSlide();
+    if (!glides.empty()) TickMotion(true);
+    Workspace* ws = from->ws;
+    const HWND a = from->hwnd, b = to->hwnd;
+    const bool there = IsWindow(a), seen = IsDisplayed(ws) && there && !from->hiddenByWm && IsWindowVisible(a), zoomed = S.floatAll && there && IsZoomed(a);
+    if (from->state == State::Floating && seen && !IsIconic(a) && !zoomed && IsRectEmpty(&from->barOffset)) {
+        from->floatRect = VisibleRect(a);
+        from->hasFloatRect = true;
+    }
+    from->animStart = to->animStart = 0;
+    std::erase_if(leavingPages, [&](auto& l) { return l.window == b || l.window == a; });
+    to->ws = ws;
+    to->state = from->state;
+    to->prevState = from->prevState;
+    to->wide = from->wide || from->maximized;
+    to->wideAfter = from->wideAfter;
+    to->maximized = false;
+    to->cameOut = std::move(from->cameOut);
+    to->floatRect = from->floatRect;
+    to->hasFloatRect = from->hasFloatRect;
+    to->barOffset = from->barOffset;
+    to->rect = from->rect;
+    to->preset = from->preset;
+    to->size = from->size;
+    to->launchTick = 0;
+    to->checkCenterAt = 0;
+    to->centerOnRestore = false;
+    to->misses = to->strays = 0;
+    to->preview.reset();
+    if ((to->parent = std::exchange(from->parent, nullptr))) to->parent->children[IndexOf(to->parent, from)] = to;
+    std::replace(ws->focus.begin(), ws->focus.end(), from, to);
+    if (pad.hwnd == a) pad.hwnd = b;
+    if (pad.neighbor == a) pad.neighbor = b;
+    RenamePlace(a, b);
+    from->ws = &tucked;
+    from->state = from->prevState = State::Floating;
+    from->wide = from->wideAfter = from->maximized = false;
+    from->barOffset = {};
+    from->preview.reset();
+    from->visTick = GetTickCount();
+    if (to->state == State::Minimized) SetState(to, RestoreFromMinimized(to));
+    g->flash = GetTickCount64() + 1100;
+    if (IsDisplayed(ws)) {
+        const RECT r = to->state == State::Floating ? to->floatRect : to->rect;
+        if (S.floatAll && !to->hiddenByWm && IsWindowVisible(b) && !IsIconic(b)) {  // it is on the screen, and there nobody else says how large it is
+            if (!IsZoomed(b)) to->floatRect = VisibleRect(b);
+        } else if (zoomed) {  // floating: maximized in Windows' own way, like the one before
+            if (to->hiddenByWm && !IsZoomed(b) && MonFromHwnd(b) != ws->mon) SetWindowPos(b, nullptr, ws->mon->work.left + 40, ws->mon->work.top + 40, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
+        } else {
+            if (IsZoomed(b)) ShowWindowAsync(b, SW_SHOWNOACTIVATE);
+            RECT frame = to->hasEdge ? RECT{r.left + to->edge.left, r.top + to->edge.top, r.right + to->edge.right, r.bottom + to->edge.bottom} : WindowFrame(b, r);
+            SetWindowPos(b, nullptr, frame.left, frame.top, RW(frame), RH(frame), SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS);
+        }
+        // Where the other one lies: right over it, or under it when that stays on the screen.
+        if (there) {
+            HWND over = leaving ? a : GetWindow(a, GW_HWNDPREV);
+            SetWindowPos(b, over ? over : HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS);
+        }
+        ShowNode(to);
+        if (zoomed && !leaving) ShowWindowAsync(b, SW_SHOWMAXIMIZED);  // it would come to the front
+        else if (IsIconic(b)) PebbleWindow::Restore(b);
+        if (!leaving) {
+            leavingPages.push_back({a, b, GetTickCount64()});
+            if (g_hwnd) SetTimer(g_hwnd, TIMER_TUCK, 15, nullptr);
+        }
+        if (focus) FocusNode(to);
+        LayoutWs(ws);
+    }
+    UpdateBorders();
+}
+void StepGroup(Node* n, int by) {
+    auto& all = n->group->all;
+    const int count = (int)all.size(), at = int(std::find(all.begin(), all.end(), n->hwnd) - all.begin());
+    if (count < 2) return;
+    if (Node* to = FindNode(all[((at + by) % count + count) % count])) TurnPage(n->group, to, true);
+}
+// Out of the pages into a workspace, as an ordinary window beside what is there.
+void SettleBeside(Node* n, Node* beside) {
+    Workspace* ws = beside && beside->ws != &parking && beside->ws != &tucked ? beside->ws : FocusedWs();
+    if (!ws || !ws->mon) for (auto& m : g_mons) if (m->active) { ws = m->active; break; }
+    if (!ws) return;
+    std::erase_if(leavingPages, [&](auto& l) { return l.window == n->hwnd; });
+    n->group = nullptr;
+    n->ws = ws;
+    n->floatRect = n->solo;
+    n->hasFloatRect = n->hasSolo;
+    n->wide = n->wideAfter = n->maximized = false;
+    const bool floats = S.floatAll || (beside && beside->state == State::Floating && beside->hwnd != pad.hwnd);
+    n->state = n->prevState = floats ? State::Floating : State::Tiling;
+    auto seat = std::find(ws->focus.begin(), ws->focus.end(), beside);
+    ws->focus.insert(seat == ws->focus.end() ? seat : seat + 1, n);
+    if (floats) CenterFloat(n, ws->mon, !n->hasFloatRect);
+    else { InsertTiling(ws, n); Normalize(ws->root); }
+    if (!IsDisplayed(ws)) { HideNode(n); return; }
+    if (floats) MoveWin(n->hwnd, n->floatRect);
+    ShowNode(n);
+    if (IsIconic(n->hwnd)) PebbleWindow::Restore(n->hwnd);
+    if (floats) RaiseWin(n->hwnd);
+}
+void Dissolve(Group* g) {
+    Node* front = GroupFront(g);
+    const auto all = g->all;
+    std::vector<Node*> rest;
+    for (HWND h : all) if (Node* n = FindNode(h); n && n->group == g) { n->group = nullptr; if (n != front && Tucked(n)) rest.push_back(n); }
+    std::erase_if(groups, [g](auto& x) { return x.get() == g; });
+    MotionScope motion;
+    Node* beside = front;
+    for (Node* n : rest) { SettleBeside(n, beside); beside = n; }
+    if (front && IsDisplayed(front->ws)) LayoutWs(front->ws);
+    UpdateBorders();
+}
+// It is not in its group any more and belongs nowhere yet if another page has its place now. Returns the one that has the place.
+Node* LeaveGroup(Node* n) {
+    Group* g = n->group;
+    if (!g) return nullptr;
+    if (GroupFront(g) == n && g->all.size() > 1) {
+        const int at = int(std::find(g->all.begin(), g->all.end(), n->hwnd) - g->all.begin());
+        if (Node* next = FindNode(g->all[at + 1 < (int)g->all.size() ? at + 1 : at - 1])) TurnPage(g, next, false, true);
+    }
+    Node* front = GroupFront(g);
+    std::erase(g->all, n->hwnd);
+    n->group = nullptr;
+    std::erase_if(g->away, [](HWND h) { return !IsWindow(h); });
+    if (g->all.size() + g->away.size() < 2) Dissolve(g);
+    else g->flash = GetTickCount64() + 1100;
+    return front == n ? nullptr : front;
+}
+// Among the pages of a group, after the one that is seen.
+void Tuck(Node* n, Group* g, Node* front) {
+    Workspace* src = n->ws;
+    if (!Tucked(n)) n->solo = n->state == State::Floating && !n->hiddenByWm && !IsZoomed(n->hwnd) && !IsIconic(n->hwnd) ? VisibleRect(n->hwnd) : n->floatRect;
+    if (!Tucked(n)) n->hasSolo = n->state == State::Floating || n->hasFloatRect;
+    DetachTiling(n);
+    RemoveFocus(n);
+    n->animStart = 0;
+    n->checkCenterAt = 0;
+    n->cameOut.reset();
+    n->preview.reset();
+    n->ws = &tucked;
+    n->state = n->prevState = State::Floating;
+    n->wide = n->wideAfter = n->maximized = false;
+    n->barOffset = {};
+    n->group = g;
+    g->all.insert(std::find(g->all.begin(), g->all.end(), front->hwnd) + 1, n->hwnd);
+    if (IsDisplayed(src)) LayoutWs(src);
+    else if (!HasWindows(src)) src->mon = nullptr;
+}
+bool CanGroup(Node* n) {
+    if (!n || n->elevated || n->utilityDrag || n->fixedSize || n->centerOnOpen || n->hwnd == g_msHwnd || GetWindow(n->hwnd, GW_OWNER)) return false;
+    return (GetWindowLongW(n->hwnd, GWL_STYLE) & WS_THICKFRAME) && !NativeFullscreen(n->hwnd);
+}
+void Join(Node* first, Node* second) {
+    if (!first || !second || first == second || Tucked(first) || !CanGroup(second) || (first->group && first->group == second->group)) return;
+    StopDrag(true);
+    EndSlide();
+    if (!glides.empty()) TickMotion(true);
+    if (second->group) LeaveGroup(second);  // only this one moves over
+    if (!first->group) {
+        auto g = std::make_unique<Group>();
+        while (std::any_of(groups.begin(), groups.end(), [&](auto& x) { return x->number == g->number; })) g->number++;
+        g->all = {first->hwnd};
+        first->solo = first->state == State::Floating && !IsZoomed(first->hwnd) ? VisibleRect(first->hwnd) : first->floatRect;
+        first->hasSolo = first->hasFloatRect || first->state == State::Floating;
+        first->group = g.get();
+        groups.push_back(std::move(g));
+    }
+    Group* g = first->group;
+    MotionScope motion;
+    Tuck(second, g, first);
+    HideNode(second);
+    second->floatRect = second->solo;
+    if (IsDisplayed(first->ws)) LayoutWs(first->ws);
+    g->flash = GetTickCount64() + 2200;
+    UpdateBorders();
+}
+// It was fullscreen in its own way, was let go for that and is taken in again: back among the pages, as the one that is seen.
+bool BackIntoGroup(Node* n) {
+    if (groups.empty()) return false;
+    for (auto& x : groups) {
+        Group* g = x.get();
+        auto it = std::find(g->away.begin(), g->away.end(), n->hwnd);
+        if (it == g->away.end()) continue;
+        g->away.erase(it);
+        Node* front = GroupFront(g);
+        if (!front || front == n) return false;
+        Tuck(n, g, front);
+        n->takenAt = GetTickCount64();
+        TurnPage(g, n, GetForegroundWindow() == n->hwnd);
+        return true;
+    }
+    return false;
+}
+void OnDragBegin(HWND h, POINT pt, bool resize);
+void OnDragEnd(POINT pt);
+void CarryOut(Node* n);
+void DoGroup(HWND h, int what) {
+    Node* n = FindNode(h);
+    if (!n || !n->group || g_paused || g_exited || g_msHwnd || Dragging()) return;
+    if (what == PebbleGroups::Show) TurnPage(n->group, n, true);
+    else if (what == PebbleGroups::Dissolve) { StopDrag(true); EndSlide(); Dissolve(n->group); }
+    else if (what == PebbleGroups::TakeOut) {
+        Node* place = LeaveGroup(n);
+        if (Tucked(n)) {
+            MotionScope motion;
+            SettleBeside(n, place);
+            if (place && IsDisplayed(n->ws)) LayoutWs(n->ws);
+        }
+        CarryOut(n);
+    }
+}
+
+// ---- choosing the second window, see PebbleDark
+void TellShell(int say) {
+    HWND ui = refreshTarget.load();
+    if (!ui) return;
+    POINT at{};
+    if (Node* n = FindNode(choosing.window); n && n->ws && n->ws->mon) at = {n->ws->mon->rc.left, n->ws->mon->rc.top};
+    PostMessageW(ui, PebbleGroups::kSays, say, MAKELPARAM((short)at.x, (short)at.y));
+}
+void StopChoosing() {
+    PebbleDark::Stop();
+    if (!choosing.window) return;
+    TellShell(PebbleGroups::Done);
+    choosing = {};
+    PaintBorders();
+}
+void StartChoosing(Node* first) {
+    if (choosing.window) {  // once more: never mind
+        PebbleDark::Send(0);
+        return;
+    }
+    if (Dragging()) return;
+    if (!first || Tucked(first) || first->state == State::Minimized) { TellShell(PebbleGroups::NoWindow); return; }
+    if (!CanGroup(first)) { TellShell(PebbleGroups::NotThis); return; }
+    if (!glides.empty()) TickMotion(true);
+    auto job = std::make_unique<PebbleDark::Job>();
+    job->first = first->hwnd;
+    job->owner = g_hwnd;
+    const int round = S.borderPx ? 8 + S.borderPx : 8;
+    job->edge = S.borders ? MulDiv(std::max(1, S.borderPx - 1), first->ws->mon->dpi, 96) : 0;
+    auto wanted = [&](Node* n) {
+        return n && n != first && n->ws && IsDisplayed(n->ws) && !n->hiddenByWm && n->state != State::Minimized && n->hwnd != pad.hwnd &&
+               !(first->group && n->group == first->group) && CanGroup(n) && IsWindowVisible(n->hwnd) && !IsIconic(n->hwnd);
+    };
+    // From the front to the back: what lies on a window is not a part of it.
+    HRGN over = CreateRectRgn(0, 0, 0, 0);
+    int budget = 600;
+    for (HWND h = GetTopWindow(nullptr); h && budget--; h = GetWindow(h, GW_HWNDNEXT)) {
+        if (!IsWindowVisible(h) || IsIconic(h) || (GetWindowLongW(h, GWL_EXSTYLE) & WS_EX_TRANSPARENT)) continue;
+        Node* n = FindNode(h);
+        const bool choice = wanted(n);
+        if (!n) {
+            DWORD cloaked = 0;
+            DwmGetWindowAttribute(h, DWMWA_CLOAKED, &cloaked, sizeof(cloaked));
+            if (cloaked || IsShellWnd(h) || PebbleGroups::IsNotch(h) || IsCorner(h) || IsShade(h)) continue;
+        }
+        const RECT r = VisibleRect(h);
+        if (IsRectEmpty(&r)) continue;
+        if (choice || n == first) {
+            HRGN hole = PebbleDark::Hole(r, job->edge, MulDiv(round, n->ws->mon->dpi, 96));
+            if (CombineRgn(hole, hole, over, RGN_DIFF) == NULLREGION && choice) { DeleteObject(hole); }
+            else {
+                job->seen[h] = hole;
+                if (choice) job->choice.push_back({h, r});
+            }
+        }
+        HRGN whole = CreateRectRgnIndirect(&r);
+        CombineRgn(over, over, whole, RGN_OR);
+        DeleteObject(whole);
+    }
+    DeleteObject(over);
+    if (job->choice.empty()) {
+        for (auto& [h, region] : job->seen) DeleteObject(region);
+        TellShell(PebbleGroups::NoSecond);
+        return;
+    }
+    choosing = {first->hwnd, nullptr, GetTickCount64()};
+    SendMaskKey();  // gives this process the "last input" right
+    if (!PebbleDark::Start(std::move(job))) { choosing = {}; return; }
+    PaintBorders();
+}
+void OnChosen(HWND second, bool away) {
+    PebbleDark::Stop();
+    if (!choosing.window) return;
+    Node* first = FindNode(choosing.window);
+    TellShell(PebbleGroups::Done);
+    choosing = {};
+    Node* n = FindNode(second);
+    if (first && n && !g_paused && !Tucked(first) && !n->hiddenByWm) Join(first, n);
+    else PaintBorders();
+    // Something else came to the front: that stays there.
+    if (!away && first && NodeAlive(first)) FocusNode(first);
+}
+
+// ---- what the shell is told
+void SyncGroups() {
+    static bool told = false;
+    if (groups.empty() && !told) return;
+    std::vector<PebbleGroups::One> next;
+    for (auto& g : groups) {
+        PebbleGroups::One one;
+        one.number = g->number;
+        one.all = g->all;
+        one.flash = g->flash;
+        if (Node* n = GroupFront(g.get())) {
+            one.front = n->hwnd;
+            if (n->ws && n->ws->mon) {
+                one.on = n->ws->mon->h;
+                one.dpi = n->ws->mon->dpi;
+                // Not while it moves as a picture or by hand, and never on what fills the display.
+                one.shown = !g_paused && g->all.size() > 1 && IsDisplayed(n->ws) && !n->hiddenByWm && n->state != State::Minimized && !n->animStart &&
+                            !(n->state == State::Fullscreen && !n->wide && !S.padded) && !Carried(n->hwnd) && !slide.outgoing && !GlideUp(n->ws->mon->h) &&
+                            IsWindowVisible(n->hwnd) && !IsIconic(n->hwnd);
+                if (one.shown) one.at = VisibleRect(n->hwnd);
+            }
+        }
+        next.push_back(std::move(one));
+    }
+    {
+        std::lock_guard guard(PebbleGroups::lock);
+        if (next == PebbleGroups::now) {
+            // A window that comes to the front leaves its notch behind: the shell puts it back over it.
+            bool lost = false;
+            for (auto& one : next) if (HWND notch = one.shown && one.number < 32 ? PebbleGroups::notches[one.number] : nullptr) {
+                HWND above = GetWindow(one.front, GW_HWNDPREV);
+                while (above && above != notch && (IsCorner(above) || IsShade(above) || std::any_of(rings.begin(), rings.end(), [above](auto& g) { return g.Has(above); }))) above = GetWindow(above, GW_HWNDPREV);
+                lost |= above != notch;
+            }
+            if (HWND ui = refreshTarget.load(); lost && ui) PostMessageW(ui, PebbleGroups::kTold, 0, 0);
+            return;
+        }
+        PebbleGroups::now = std::move(next);
+        PebbleGroups::count = (int)PebbleGroups::now.size();
+    }
+    told = !groups.empty();
+    if (HWND ui = refreshTarget.load()) PostMessageW(ui, PebbleGroups::kTold, 0, 0);
+    RequestRefresh(WindowsChanged);
+}
+
 void ScratchCommand(const std::wstring& cmd,Node* active) {
     if(g_msHwnd) return;
     StopDrag(true);
@@ -47883,7 +49193,8 @@ void ExecOne(const std::wstring& raw, Node* subj) {
         ScratchCommand(c,n);
         return;
     }
-    if(n && n->ws==&parking) return;
+    if (c == L"group") { StartChoosing(n); return; }
+    if(n && (n->ws==&parking || Tucked(n))) return;
 
     if (c == L"focus") {
         if (Has(t, L"--direction"))
@@ -48398,6 +49709,18 @@ void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj,
         }
     }
     if (g_paused) return;
+    if (Node* page=groups.empty() || ev==EVENT_OBJECT_DESTROY?nullptr:FindNode(h); Tucked(page)) {  // another page of its group is seen
+        const bool late=GetTickCount()-page->visTick>400;
+        if (!late || slide.outgoing) return;
+        // Its program or Windows brought it to the front: somebody wants to see it. Otherwise it is hidden again.
+        if (GetForegroundWindow()==h && IsWindowVisible(h)) FocusNode(page);
+        else if ((ev==EVENT_OBJECT_SHOW || ev==EVENT_OBJECT_UNCLOAKED) && page->hiddenByWm && IsWindowVisible(h)) {
+            page->visTick=GetTickCount();
+            TransitionsOff(h,0);
+            ParkWindow(h,false);
+        }
+        return;
+    }
     if ((ev==EVENT_OBJECT_LOCATIONCHANGE || ev==EVENT_SYSTEM_FOREGROUND ||
          ev==EVENT_OBJECT_SHOW || ev==EVENT_SYSTEM_MINIMIZEEND) &&
         FindNode(h) && LeaveFullscreenAlone(h)) return;
@@ -48563,7 +49886,7 @@ void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj,
         }
         case EVENT_OBJECT_LOCATIONCHANGE: {
             Node* n = FindNode(h);
-            if (n) { MoveRing(h); MoveVeil(h); }
+            if (n) { MoveRing(h); MoveVeil(h); if (n->group) SyncGroups(); }
             if (std::any_of(corners.begin(), corners.end(), [h](auto& c) { return c.target == h; })) SyncCorners();
             if (!n && GetForegroundWindow()==h && !IsShellWnd(h))
                 TryManage(h,false);
@@ -48668,6 +49991,7 @@ std::wstring ActionCommand(const Binding& b) {
         {L"scratch-send",L"scratch-send"},
         {L"scratch-toggle",L"scratch-toggle"},
         {L"scratch-restore",L"scratch-restore"},
+        {L"group",L"group"},
         {L"toggle-floating", L"toggle-floating --centered"},
         {L"toggle-tiling", L"toggle-tiling --centered"},
         {L"toggle-fullscreen", L"toggle-fullscreen"},
@@ -48739,7 +50063,7 @@ bool FloatingModeAction(const std::wstring& a) {
         L"focus-workspace", L"move-to-workspace", L"send-to-workspace", L"next-workspace", L"prev-workspace",
         L"next-active-workspace", L"prev-active-workspace", L"recent-workspace", L"move-workspace-left",
         L"move-workspace-right", L"move-workspace-up", L"move-workspace-down", L"run", L"open-app", L"close", L"toggle-pause",
-        L"exit", L"windowsland-panel", L"scratch-send", L"scratch-toggle", L"scratch-restore"};
+        L"exit", L"windowsland-panel", L"scratch-send", L"scratch-toggle", L"scratch-restore", L"group"};
     return keep.count(a) > 0;
 }
 void RebuildKeyTable() {
@@ -48752,7 +50076,7 @@ void RebuildKeyTable() {
         if ((b.action == L"focus-workspace" || b.action == L"move-to-workspace" || b.action == L"send-to-workspace") &&
             !FindWs(b.value)) continue;
         t.push_back({(DWORD)b.combo.vk, b.combo.mods, (int)i, b.action == L"focus-workspace",
-                     b.action == L"focus-workspace" || b.action == L"open-app" || b.action.rfind(L"toggle-", 0) == 0 || b.action.rfind(L"scratch-", 0) == 0,
+                     b.action == L"focus-workspace" || b.action == L"open-app" || b.action.rfind(L"toggle-", 0) == 0 || b.action.rfind(L"scratch-", 0) == 0 || b.action == L"group",
                      b.action == L"windowsland-panel", b.action == L"toggle-pause" || b.action == L"open-app"});
     }
     std::lock_guard<std::mutex> l(g_keyLock);
@@ -48811,7 +50135,9 @@ bool DragKeyEvent(const KBDLLHOOKSTRUCT& k, bool down) {
     return true;
 }
 bool WideWindow(HWND h);
+bool GroupedWindow(HWND h);
 constexpr UINT WM_WIDE_BACK = WM_APP + 94;  // wp: a window that is maximized between the gaps
+constexpr UINT WM_GROUP_STEP = WM_APP + 98;  // wp: a window of a group, lp: pages on or back
 LRESULT CALLBACK KbProc(int code, WPARAM wp, LPARAM lp) {
     if (code == HC_ACTION) {
         auto* k = reinterpret_cast<KBDLLHOOKSTRUCT*>(lp);
@@ -48828,6 +50154,19 @@ LRESULT CALLBACK KbProc(int code, WPARAM wp, LPARAM lp) {
                 if (vk==VK_F4 && (k->flags & LLKHF_ALTDOWN) && !S.noMotion) PostMessageW(g_hwnd,WM_APP+86,(WPARAM)GetForegroundWindow(),0);
                 if (!IsModifierVk(vk)) {
                     UINT mods = CurMods();
+                    // In a group Win and an arrow turn the page, whatever they do elsewhere. During the choice they are its arrows.
+                    if (const bool side = vk == VK_LEFT || vk == VK_RIGHT; mods == KM_WIN && !g_paused && (side || vk == VK_UP || vk == VK_DOWN)) {
+                        const bool dark = PebbleDark::thread != 0;
+                        if (HWND front = GetForegroundWindow(); dark || (side && GroupedWindow(front))) {
+                            if (held == keyHeld.end()) keyHeld.push_back({vk, k->time});
+                            else held->second = k->time;
+                            if (dark) PebbleDark::Send(vk);
+                            else PostMessageW(g_hwnd, WM_GROUP_STEP, (WPARAM)front, vk == VK_RIGHT ? 1 : -1);
+                            NoteWinUse();
+                            SendMaskKey();
+                            return 1;
+                        }
+                    }
                     KeyEntry e{};
                     bool found = false;
                     {
@@ -49058,7 +50397,7 @@ void DragDivider(Node* n, bool vertical, bool nearEdge, int delta) {
     if (extent <= 0 || home <= 0 || home >= extent) return;
     int low = INT_MAX, high = INT_MAX;
     for (Node* c : ws->root->children) {
-        int least = std::max(vertical ? 64 : 100, vertical ? c->minH : c->minW);
+        int least = std::max(vertical ? 64 : 100, vertical ? NeedH(c) : NeedW(c));
         int room = std::max(0, int(hi(c->rect) - lo(c->rect)) - least);
         if (abs(hi(c->preset) + gap - lo(area) - home) <= 1) low = std::min(low, room);
         if (abs(lo(c->preset) - lo(area) - home) <= 1) high = std::min(high, room);
@@ -49529,12 +50868,16 @@ void StopDrag(bool restore) {
 // The mouse hook runs on its own thread (with the keyboard hook's, see KbThread): a low-level mouse hook holds back
 // every pointer move until it returns, so on the window manager's thread any busy moment (a slide sampling the
 // screen) stuttered the whole pointer. The hook decides only from a copy of the window list and posts the work.
-struct NodeSnap { HWND hwnd; bool floating, tiling, soleTile, utility, eligible, fixedFloat, elevated, shown, wide; };
+struct NodeSnap { HWND hwnd; bool floating, tiling, soleTile, utility, eligible, fixedFloat, elevated, shown, wide, grouped; };
 std::mutex g_snapLock;
 std::vector<NodeSnap> g_snap;
 bool WideWindow(HWND h) {
     std::lock_guard<std::mutex> l(g_snapLock);
     return std::any_of(g_snap.begin(), g_snap.end(), [h](auto& s) { return s.hwnd == h && s.wide; });
+}
+bool GroupedWindow(HWND h) {
+    std::lock_guard<std::mutex> l(g_snapLock);
+    return std::any_of(g_snap.begin(), g_snap.end(), [h](auto& s) { return s.hwnd == h && s.grouped; });
 }
 std::atomic<bool> hkDrag{false}, hkResize{false}, skipSoloRelease{false};
 std::atomic<bool> keyDrag{false};  // that drag is held by a key, not by a button
@@ -49590,7 +50933,8 @@ void RebuildSnapshot() {
         s.push_back({n->hwnd, floating, tiling,
                      tiling && n->parent == n->ws->root && n->parent->children.size() == 1, n->utilityDrag,
                      !n->hiddenByWm && IsDisplayed(n->ws) && (floating || tiling || n->maximized || n->wide),
-                     n->fixedSize && floating, n->elevated, !n->hiddenByWm && IsDisplayed(n->ws), n->wide && n->state == State::Fullscreen});
+                     n->fixedSize && floating, n->elevated, !n->hiddenByWm && IsDisplayed(n->ws), n->wide && n->state == State::Fullscreen,
+                     n->group && n->group->all.size() > 1 && !n->hiddenByWm && IsDisplayed(n->ws)});
     }
     // Asked with every message, also for each move of the pointer: whether the window in front fills the display only now and then.
     static HWND front = nullptr;
@@ -49761,6 +51105,23 @@ void OnDragBegin(HWND h, POINT pt, bool resize) {
     }
     DragFrame(true);
 }
+// Taken out of its group by its name or icon: it hangs on the pointer by its title bar and is dropped like any other window.
+void CarryOut(Node* n) {
+    if (!NodeAlive(n) || !IsDisplayed(n->ws)) return;
+    if (!(GetAsyncKeyState(VK_LBUTTON) & 0x8000)) {  // the button is up already
+        FocusNode(n);
+        return;
+    }
+    POINT pt{};
+    GetCursorPos(&pt);
+    const RECT own = n->state == State::Floating ? n->floatRect : n->rect;
+    const int w = std::max(NeedW(n), RW(own) * 7 / 10), h = std::max(NeedH(n), RH(own) * 7 / 10), grip = MulDiv(16, n->ws->mon->dpi, 96);
+    if (!glides.empty()) TickMotion(true);
+    drag = {n->hwnd, pt, pt, pt, {pt.x - w / 2, pt.y - grip, pt.x - w / 2 + w, pt.y - grip + h}, false};
+    keyDrag = hkResize = false;
+    hkDrag = true;
+    DragFrame(true);
+}
 void OnDragEnd(POINT pt) {
     if (!drag.hwnd || drag.ending) return;
     drag.pt = pt;
@@ -49781,7 +51142,13 @@ void OnCornerClick(POINT pt) {
 // going round.
 void WheelWorkspace(int by, POINT pt) {
     Monitor* m = MonFromPt(pt);
-    if (!m || !by || g_paused || drag.hwnd || g_msHwnd) return;
+    if (!m || !by || g_paused || drag.hwnd || g_msHwnd || PebbleDark::thread) return;
+    if (!groups.empty()) {  // on a group it turns the page
+        HWND under = WindowFromPoint(pt);
+        under = under ? GetAncestor(under, GA_ROOT) : nullptr;
+        if (HWND front = PebbleGroups::FrontOf(under)) under = front;
+        if (Node* n = FindNode(under); n && n->group && n->group->all.size() > 1 && !n->hiddenByWm) { StepGroup(n, by); return; }
+    }
     std::vector<Workspace*> list;
     int at = 0;
     for (auto& w : g_wss) {
@@ -50170,11 +51537,23 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         }
         case WM_APP+178: {  // where a window belongs, for its icon while it is minimized: display + 1, 0 if it is not known here
             Node* n=FindNode((HWND)wp);
+            if (n && Tucked(n) && n->group) n=GroupFront(n->group);
             if (!n || !n->ws) return 0;
             return 1+(n->ws->mon?MonIndex(n->ws->mon):std::max(0,n->ws->bind));
         }
+        case PebbleGroups::kDo: DoGroup((HWND)wp,(int)lp); return 0;
+        case PebbleGroups::kLit:
+            if (lp) { TellShell(PebbleGroups::Ask); return 0; }
+            choosing.lit=(HWND)wp;
+            PaintBorders();
+            return 0;
+        case PebbleGroups::kChosen: OnChosen((HWND)wp,lp!=0); return 0;
+        case WM_GROUP_STEP:
+            if (Node* n=FindNode((HWND)wp); n && n->group && !g_paused && !drag.hwnd && !g_msHwnd) StepGroup(n,(int)lp);
+            return 0;
         case WM_APP+175: {  // dropped on another workspace in the overview: window, workspace, display + 1
             Node* n=FindNode((HWND)wp);
+            if (Tucked(n) && n->group) n=GroupFront(n->group);
             size_t to=LOWORD(lp), on=HIWORD(lp);
             if (!n || g_paused || g_exited) return 0;
             if (to==0xFFFF) {  // on the scratchpad; the panel lies over everything, so there is no picture of it
@@ -50236,6 +51615,11 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                     PebbleRooms::Room r{_wtoi(ws->name.c_str()),ws->mon?int(MonIndex(ws->mon)):std::max(0,ws->bind),int(ws->focus.size()),IsDisplayed(ws.get())};
                     r.full=r.shown && ((ws->mon && ws->mon==filled) || CoversBar(ws.get()));
                     for(size_t k=0;k<std::min<size_t>(12,ws->focus.size());k++)r.windows.push_back(ws->focus[k]->hwnd);
+                    for(auto& g:groups) if(Node* f=GroupFront(g.get()); f && f->ws==ws.get()) {
+                        PebbleRooms::Group one{g->number,f->hwnd,{},g->all};
+                        for(HWND w:g->all) if(w!=f->hwnd) one.hidden.push_back(w);
+                        r.groups.push_back(std::move(one));
+                    }
                     all->rooms.push_back(std::move(r));
                 }
                 PebbleRooms::Tell(std::move(all));
@@ -50329,6 +51713,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
 
                 case TIMER_EXITFX: ClearClose(); break;
                 case TIMER_TRANSITIONS: RestoreTransitions(); break;
+                case TIMER_TUCK: TuckNow(); break;
                 case TIMER_ADMISSION: AdmitWindows(); break;
 
                 case TIMER_NATIVE:
@@ -50371,6 +51756,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                     SyncRings();  // something may have come between a window and its ring
                     SyncCorners();
                     SyncVeils();
+                    SyncGroups();
                     {   // the glass of the bar needs the desktop's picture as well
                         static HWND asked=nullptr;
                         const HWND asks=PebbleBehind::asks;
@@ -50398,6 +51784,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                     if (--orderLooks <= 0) KillTimer(h, TIMER_ORDER);
                     KeepFloatsAbove();
                     SyncVeils();
+                    SyncGroups();
                     break;
                 case TIMER_WALLPAPER:
                     deskPicture.Next();
@@ -50537,6 +51924,7 @@ DWORD WINAPI WmThread(LPVOID) {
     if(waits[1]) CloseHandle(waits[1]);
     for (auto hk : g_evHooks) UnhookWinEvent(hk);
     g_evHooks.clear();
+    StopChoosing();
     EndSlide();
     DropGlides();
     DropBorders();
