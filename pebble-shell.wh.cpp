@@ -698,6 +698,19 @@ Licensed under GPL-3.0.
   - pebble: Pebble
   - windows: Windows
   - launchpad: Launchpad
+- dockApps: all
+  $name: Open apps the dock shows
+  $name:tr: Dock'un gösterdiği açık uygulamalar
+  $description: Pinned apps always stay. A click on an app elsewhere goes there.
+  $description:tr: Sabitlenen uygulamalar her zaman durur. Başka yerdeki bir uygulamaya tıklayınca oraya gidilir.
+  $options:
+  - room: Of the workspace that is shown
+  - display: Of its own display
+  - all: All
+  $options:tr:
+  - room: Görünen çalışma alanınınkiler
+  - display: Kendi ekranınınkiler
+  - all: Hepsi
 - dockHide: windows
   $name: When a window comes over the dock
   $name:tr: Dock'un üstüne pencere gelince
@@ -4726,6 +4739,10 @@ Weather data by Open-Meteo.com|Wetterdaten von Open-Meteo.com|Données météo :
 From Open-Meteo.com, asked every 20 minutes over HTTPS with the coordinates of this place, rounded to about 1 km. While you look for a place it gets your text, the country and the language. Like every website it sees your IP address and may keep it for up to 90 days. Places: GeoNames.|Von Open-Meteo.com, alle 20 Minuten über HTTPS mit den auf etwa 1 km gerundeten Koordinaten dieses Ortes abgefragt. Bei der Ortssuche erhält es deinen Text, das Land und die Sprache. Wie jede Website sieht es deine IP-Adresse und kann sie bis zu 90 Tage speichern. Orte: GeoNames.|De Open-Meteo.com, interrogé toutes les 20 minutes en HTTPS avec les coordonnées de ce lieu, arrondies à environ 1 km. Lors d'une recherche, il reçoit votre texte, le pays et la langue. Comme tout site web, il voit votre adresse IP et peut la conserver jusqu'à 90 jours. Lieux : GeoNames.|Open-Meteo.com'dan alınır; 20 dakikada bir, HTTPS ile, bu yerin yaklaşık 1 km'ye yuvarlanmış koordinatlarıyla sorulur. Yer ararken yazdığın metni, ülkeyi ve dili alır. Her site gibi IP adresini görür ve 90 güne kadar saklayabilir. Yerler: GeoNames.|数据来自 Open-Meteo.com，每 20 分钟通过 HTTPS 查询一次，发送此地点四舍五入到约 1 公里的坐标。搜索地点时，它会收到您输入的文字、国家和语言。与任何网站一样，它能看到您的 IP 地址，并可能保留最多 90 天。地点：GeoNames。|データは Open-Meteo.com から。20分ごとに HTTPS で、約1 kmに丸めたこの場所の座標を送って問い合わせます。場所の検索中は入力した文字、国、言語が送られます。他のサイトと同様に IP アドレスが見え、最大90日間保存されることがあります。地名：GeoNames。|Open-Meteo.com에서 20분마다 HTTPS로, 약 1km로 반올림한 이 장소의 좌표를 보내 가져옵니다. 장소를 찾을 때는 입력한 글자, 국가, 언어를 받습니다. 다른 웹사이트처럼 IP 주소를 볼 수 있으며 최대 90일간 보관할 수 있습니다. 장소: GeoNames.|De Open-Meteo.com, consultado cada 20 minutos por HTTPS con las coordenadas de este lugar, redondeadas a 1 km aproximadamente. Al buscar un lugar recibe tu texto, el país y el idioma. Como cualquier web, ve tu dirección IP y puede guardarla hasta 90 días. Lugares: GeoNames.|Da Open-Meteo.com, interrogato ogni 20 minuti via HTTPS con le coordinate di questo luogo, arrotondate a circa 1 km. Quando cerchi un luogo riceve il testo, il Paese e la lingua. Come ogni sito vede il tuo indirizzo IP e può conservarlo fino a 90 giorni. Luoghi: GeoNames.|С Open-Meteo.com: раз в 20 минут по HTTPS отправляются координаты этого места, округлённые примерно до 1 км. При поиске места он получает ваш текст, страну и язык. Как любой сайт, он видит ваш IP-адрес и может хранить его до 90 дней. Места: GeoNames.|Open-Meteo.com से, हर 20 मिनट पर HTTPS से, इस स्थान के लगभग 1 किमी तक पूर्णांकित निर्देशांकों के साथ पूछा जाता है। स्थान खोजते समय उसे आपका लिखा पाठ, देश और भाषा मिलती है। हर वेबसाइट की तरह वह आपका IP पता देखता है और उसे 90 दिन तक रख सकता है। स्थान: GeoNames।|Do Open-Meteo.com, consultado a cada 20 minutos por HTTPS com as coordenadas deste local, arredondadas para cerca de 1 km. Ao procurar um local, ele recebe seu texto, o país e o idioma. Como todo site, vê seu endereço IP e pode guardá-lo por até 90 dias. Locais: GeoNames.
 A button in it opens the search|Eine Taste darin öffnet die Suche|Un bouton y ouvre la recherche|İçindeki bir düğme aramayı açar|其中的按钮可打开搜索|中のボタンで検索を開く|안의 버튼으로 검색 열기|Un botón en él abre la búsqueda|Un pulsante al suo interno apre la ricerca|Кнопка в нём открывает поиск|इसमें एक बटन खोज खोलता है|Um botão nela abre a busca
 The button's icon|Symbol der Taste|Icône du bouton|Düğmenin simgesi|按钮的图标|ボタンのアイコン|버튼의 아이콘|Icono del botón|Icona del pulsante|Значок кнопки|बटन का आइकन|Ícone do botão
+Open apps it shows|Gezeigte offene Apps|Applis ouvertes affichées|Gösterdiği açık uygulamalar|显示哪些已打开的应用|表示する開いているアプリ|표시할 열린 앱|Apps abiertas que muestra|App aperte mostrate|Какие открытые приложения|दिखाए जाने वाले खुले ऐप|Apps abertos que mostra
+Of this workspace|Dieses Arbeitsbereichs|De cet espace|Bu çalışma alanınınkiler|当前工作区的|このワークスペース|이 작업 공간|De este espacio|Di quest'area|Этого рабочего стола|इस कार्यस्थान के|Deste espaço
+Of this display|Dieses Bildschirms|De cet écran|Bu ekranınkiler|当前显示器的|このディスプレイ|이 디스플레이|De esta pantalla|Di questo schermo|Этого экрана|इस डिस्प्ले के|Desta tela
+All|Alle|Toutes|Hepsi|全部|すべて|모두|Todas|Tutte|Все|सभी|Todos
 Show the dock|Dock anzeigen|Afficher le dock|Dock'u göster|显示程序坞|ドックを表示|독 표시|Mostrar el dock|Mostra il dock|Показывать док|डॉक दिखाएँ|Mostrar a dock
 Size of the dock (%)|Größe des Docks (%)|Taille du dock (%)|Dock'un boyutu (%)|程序坞大小（%）|ドックのサイズ（%）|독 크기(%)|Tamaño del dock (%)|Dimensione del dock (%)|Размер дока (%)|डॉक का आकार (%)|Tamanho da dock (%)
 Your apps at another edge of the screen.|Deine Apps an einem anderen Rand des Bildschirms.|Vos applis sur un autre bord de l'écran.|Uygulamaların ekranın başka bir kenarında.|您的应用，位于屏幕的另一边缘。|画面の別の端に並ぶアプリ。|화면의 다른 가장자리에 있는 앱.|Tus apps en otro borde de la pantalla.|Le tue app su un altro bordo dello schermo.|Ваши приложения у другого края экрана.|स्क्रीन के दूसरे किनारे पर आपके ऐप।|Seus apps em outra borda da tela.
@@ -9681,6 +9698,7 @@ struct Config {
     bool dock=false,dockDodge=true,dockGrow=true,dockPeek=true,dockPeekClose=true,dockLogo=true;  // see DockOn
     std::wstring dockEdge = L"bottom";  // never the bar's, see LoadConfig
     int dockSize = 100;
+    std::wstring dockApps = L"all";  // whose windows it shows: room (the workspace of its display), display, all
     std::wstring dockIcon = L"pebble";  // of its search button, see DockSign
     bool autoHide=false, parts=false, push=false;
     std::wstring barStyle = L"hug", panelStyle = L"float";  // as chosen
@@ -10017,6 +10035,8 @@ void LoadConfig() {
     c.dockLogo = BoolSetting(L"dockLogo", true);
     c.dockSize = IntSetting(L"dockSize", 100, 60, 150);
     c.dockIcon = Setting(L"dockIcon", L"pebble");
+    c.dockApps = Setting(L"dockApps", L"all");
+    if (c.dockApps != L"room" && c.dockApps != L"display") c.dockApps = L"all";
     c.dockEdge = Setting(L"dockEdge", L"bottom");
     // Settings from Windhawk or an older version may name one edge for both: then the dock is at the other side.
     if (EdgeOf(c.dockEdge) == EdgeOf(c.edge)) c.dockEdge = kEdges[EdgeOf(c.edge) ^ 1];
@@ -15668,10 +15688,34 @@ struct MiniTask {
     std::vector<HWND> pages;  // of the folder, in the order of its strip
 };
 std::vector<MiniTask> miniTasks;
+// The display a window belongs to and whether its workspace is seen now, for the docks. One that is on no workspace (of an
+// administrator, for example) is where it stands.
+int DockHome(HWND h,bool& seen) {
+    seen=true;
+    for (auto& ws:g_tiling.ws) {
+        const bool here=std::find(ws.wins.begin(),ws.wins.end(),h)!=ws.wins.end() ||
+            std::any_of(ws.groups.begin(),ws.groups.end(),[h](auto& g) { return std::find(g.all.begin(),g.all.end(),h)!=g.all.end(); });
+        if (here) { seen=ws.shown; return ws.mon; }
+    }
+    const HMONITOR on=MonitorFromWindow(h,MONITOR_DEFAULTTONEAREST);
+    for (int i=0;i<(int)g_mons.size();++i) if (g_mons[i].hm==on) return i;
+    return 0;
+}
+bool DockShows(HWND h,int mon) {
+    if (C.dockApps==L"all") return true;
+    bool seen=true;
+    return DockHome(h,seen)==mon && (seen || C.dockApps==L"display");
+}
+// Of a pinned app the windows that count where it stands: those the dock of this display shows. On the bar all of them.
+std::vector<HWND> PinWindowsAt(const PinnedApp& p,int mon) {
+    auto some=p.windows;
+    if (p.dock) std::erase_if(some,[mon](HWND h) { return !DockShows(h,mon); });
+    return some;
+}
 // Window groups are folders in the dock. On the bar everything is as without them.
 std::vector<PebbleRooms::Group> DockFolders() {
     std::vector<PebbleRooms::Group> all;
-    if (DockOn()) for (auto& ws:g_tiling.ws) for (auto& g:ws.groups) if (g.front && !g.hidden.empty()) all.push_back(g);
+    if (DockOn()) for (auto& ws:g_tiling.ws) if (ws.shown || C.dockApps!=L"room") for (auto& g:ws.groups) if (g.front && !g.hidden.empty()) all.push_back(g);
     return all;
 }
 bool miniMode{};
@@ -15691,7 +15735,7 @@ int MiniMon(HMONITOR home) {
 }
 bool MiniOn(const MiniTask& t,int mon,bool dock=false) {
     if (t.folder && !dock) return false;
-    return (!C.minimizedOwn || g_mons.size()<2 || MiniMon(t.home)==mon) && (t.folder || !PinHas(t.hwnd,mon,dock));
+    return (!(dock?C.dockApps!=L"all":C.minimizedOwn) || g_mons.size()<2 || MiniMon(t.home)==mon) && (t.folder || !PinHas(t.hwnd,mon,dock));
 }
 // Above the dock: previews of all windows of an open app, pinned or not. Without previews the name of the app.
 unsigned peekTask=0,peekPin=0,peekTaskHover=0,peekPinHover=0;
@@ -15755,7 +15799,7 @@ bool PollMiniTasks() {
     bool enabled = MiniEnabled(), changed = false;
     changed=enabled!=miniMode;
     miniMode=enabled;
-    const bool own=C.minimizedOwn && g_mons.size()>1;
+    const bool own=(DockOn()?C.dockApps!=L"all":C.minimizedOwn) && g_mons.size()>1;
     bool silent=false;
     struct Found { std::wstring group; std::vector<HWND> windows; HMONITOR home; int folder=0; std::vector<HWND> pages={}; };
     std::vector<Found> found;
@@ -15766,6 +15810,10 @@ bool PollMiniTasks() {
     else if (enabled && !EnumWindows([](HWND h,LPARAM p) CALLBACK -> BOOL { if (MiniCandidate(h)) ((std::vector<HWND>*)p)->push_back(h); return TRUE; },(LPARAM)&open)) return false;
     auto homeOf=[&](HWND h) {
         HMONITOR home=nullptr;
+        if (bool seen; DockOn()) {
+            const int mon=DockHome(h,seen);
+            return mon<(int)g_mons.size()?g_mons[mon].hm:nullptr;
+        }
         for (auto& t:miniTasks) if (std::find(t.windows.begin(),t.windows.end(),h)!=t.windows.end()) home=t.home;
         return MiniHome(h,home,silent);
     };
@@ -15775,6 +15823,11 @@ bool PollMiniTasks() {
         if (MiniOwner(g.front) && f.windows.size()>1) found.push_back(std::move(f));
     }
     for (HWND h:open) {
+        if (DockOn() && C.dockApps==L"room") {
+            bool seen=true;
+            DockHome(h,seen);
+            if (!seen) continue;
+        }
         if (inFolder(h) || !MiniOwner(h) || (AllOpen() && !IsIconic(h) && !GetWindowTextLengthW(h))) continue;  // nobody works in a nameless one
         std::wstring group=Fmt(L"%p",h);
         if (const auto& app=AppOfWindow(h); !app.app.empty() || !app.exe.empty()) group=!app.app.empty()?app.app:app.exe;
@@ -16026,7 +16079,8 @@ bool ListOf(unsigned task,unsigned pin) { return S.popKind==PopKind::WindowList 
 const std::vector<HWND>& ListedWindows() {
     static const std::vector<HWND> none;
     if (auto* t=listTask?MiniById(listTask):nullptr) return t->windows;
-    if (auto* p=listPin?PinByKey(listPin):nullptr) return p->windows;
+    static std::vector<HWND> here;
+    if (auto* p=listPin?PinByKey(listPin):nullptr) return here=PinWindowsAt(*p,S.popMon);
     return none;
 }
 #endif
@@ -16100,7 +16154,7 @@ void DrawPinIcon(const PinnedApp& p,float x,float y,float size,float alpha=1) {
 // Click: open it or bring it to the front. Middle button or Shift: another window. For the bar and the dock.
 void PinClicks(const PinnedApp& p,int mon,const D2D1_RECT_F& hit,const D2D1_RECT_F& anchor) {
     if (MiddleClicked(hit)) AskPin(p.key,PinAction::Open);
-    else if (p.windows.size()>1 && GetAsyncKeyState(VK_SHIFT)>=0 && Clicked(hit)) {
+    else if (GetAsyncKeyState(VK_SHIFT)>=0 && PinWindowsAt(p,mon).size()>1 && Clicked(hit)) {
         pinQuiet=p.key;
         pinMon=mon;
         OpenWindowList(0,p.key,mon,anchor);
@@ -17126,7 +17180,7 @@ std::vector<HWND> PeekWindows() {
     std::vector<HWND> all;
     if (auto* t=peekTask?MiniById(peekTask):nullptr; t && t->folder) return t->pages;  // as in its strip
     else if (t) all=t->windows;
-    else if (auto* p=peekPin?PinByKey(peekPin):nullptr) all=p->windows;
+    else if (auto* p=peekPin?PinByKey(peekPin):nullptr) all=PinWindowsAt(*p,S.popMon);
     std::erase_if(place,[](auto& p) { return !IsWindow(p.first); });
     for (auto it=all.rbegin();it!=all.rend();++it) if (!place.contains(*it)) {  // a question takes the place of the window that asks it
         const HWND owner=GetWindow(*it,GW_OWNER);
@@ -18454,7 +18508,8 @@ void DrawDock(Surface& s) {
             if (!moving && Clicked(hit)) ToggleOverview(s.mon,OvSearch);
             continue;
         }
-        const bool open=it.task || !it.pin->windows.empty(),front=it.task?it.task->front:it.pin->front,several=(it.task?it.task->windows.size():it.pin->windows.size())>1;
+        const auto own=it.pin?PinWindowsAt(*it.pin,s.mon):it.task->windows;
+        const bool open=!own.empty(),front=std::find(own.begin(),own.end(),S.activeWnd)!=own.end(),several=own.size()>1;
         if (it.task) DrawMiniIcon(*it.task,mid.x,mid.y,it.size*press,it.in*Animate(Key("dock-small",it.task->id,s.mon),it.task->small?.5f:1.f,200));
         else DrawPinIcon(*it.pin,mid.x,mid.y,it.size*press);
         if (open) {
@@ -18490,7 +18545,7 @@ void DrawDock(Surface& s) {
     PopKind kind=PopKind::None;
     if (gone || (barDrag.bar && barDrag.bar==s.hwnd)) {
     } else if (auto* open=hoveredPin && C.dockPeek?PinByKey(hoveredPin):nullptr;
-               (hoveredTask && hoveredTask!=peekQuiet) || (open && !open->windows.empty() && hoveredPin!=pinQuiet)) {
+               (hoveredTask && hoveredTask!=peekQuiet) || (open && !PinWindowsAt(*open,s.mon).empty() && hoveredPin!=pinQuiet)) {
         if (peekTaskHover!=hoveredTask || peekPinHover!=hoveredPin) S.hoverSince=now;
         peekTaskHover=hoveredTask;
         peekPinHover=hoveredPin;
@@ -28538,9 +28593,12 @@ void RunPinAction(unsigned key, PinAction action) {
         case PinAction::Click: {
             if (p->windows.empty() && !p->grouped.empty()) return AltActivate(p->grouped.front());  // its only window is in a group
             if (p->windows.empty()) return StartPin(*p);
-            const HWND first = p->windows.front();
-            if (!p->front || IsIconic(first)) return AltActivate(first);
-            if (p->windows.size() > 1) return;  // the bar has shown them to choose from
+            auto here = PinWindowsAt(*p, MonUnderCursor());
+            if (here.empty()) here = p->windows;  // all are elsewhere: it goes there
+            const HWND first = here.front();
+            const bool front = std::find(here.begin(), here.end(), S.activeWnd) != here.end();
+            if (!front || IsIconic(first)) return AltActivate(first);
+            if (here.size() > 1) return;  // the bar has shown them to choose from
             PostMessageW(first, WM_SYSCOMMAND, SC_MINIMIZE, 0);
             return;
         }
@@ -29439,6 +29497,7 @@ const std::vector<CPage>& Pages() {
                 {L"dockSize", CT::Spin, L"Size of the dock (%)", ic::open_with, {}, 60, 150, 10},
                 {L"dockLogo", CT::Switch, L"A button in it opens the search", ic::search},
                 {L"dockIcon", CT::Chips, L"The button's icon", nullptr, {{L"pebble", L"Pebble"}, {L"windows", L"Windows"}, {L"launchpad", L"Launchpad"}}},
+                {L"dockApps", CT::Chips, L"Open apps it shows", nullptr, {{L"room", L"Of this workspace"}, {L"display", L"Of this display"}, {L"all", L"All"}}},
                 {L"dockHide", CT::Chips, L"When a window comes over it", nullptr, {{L"windows", L"Hide, come back at the edge"}, {L"never", L"Stay, windows leave it room"}}},
                 {L"dockGrow", CT::Chips, L"Icons grow under the pointer", nullptr, {{L"on", L"On"}, {L"off", L"Off"}}},
                 {L"dockPreview", CT::Switch, L"Previews of an app's windows", ic::picture_in_picture},
@@ -29744,6 +29803,7 @@ std::wstring CurrentValue(const wchar_t* key) {
     if (k == L"dockPreview") return b(C.dockPeek);
     if (k == L"dockPreviewClose") return b(C.dockPeekClose);
     if (k == L"dockLogo") return b(C.dockLogo);
+    if (k == L"dockApps") return C.dockApps;
     if (k == L"dockIcon") return C.dockIcon == L"windows" || C.dockIcon == L"launchpad" ? C.dockIcon : L"pebble";
     if (k == L"dockSize") return i(C.dockSize);
     if (k == L"dockEdge") return C.dockEdge;
@@ -32980,6 +33040,7 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"dockEdge", L"dock konum yer kenar üst alt sol sağ position side"},
         {L"dockSize", L"dock boyut büyüklük ölçek küçük büyük scale"},
         {L"dockLogo", L"dock simge arama logo pebble taş search start başlat düğme button"},
+        {L"dockApps", L"dock açık uygulamalar hangi çalışma alanı ekran hepsi workspace display monitor open apps"},
         {L"dockIcon", L"dock simge ikon arama düğme pebble windows launchpad başlat start logo"},
         {L"dockHide", L"dock gizle pencere yer"},
         {L"dockGrow", L"dock simge büyü"},
@@ -33171,7 +33232,7 @@ bool ItemUseful(const CItem& it) {
     if (k == L"dockIcon") return DockOn() && C.dockLogo;
     if (k == L"bar:pins") return !DockOn();
     if (k.starts_with(L"dock")) return DockOn();
-    if (k == L"minimizedOn") return (DockOn() || (AppsOnBar() && AnyBar(BTasks))) && g_mons.size() > 1;
+    if (k == L"minimizedOn") return AppsOnBar() && AnyBar(BTasks) && g_mons.size() > 1;
     if (k == L"wallpaperAll") return C.wallpaper != L"off" && g_mons.size() > 1;
     if (k == L"resourceLook" || k == L"resourceParts") return AnyBar(BStats);
     if (k == L"weather:place" || k == L"weatherUnit") return AnyBar(BWeather);
@@ -34917,6 +34978,11 @@ void UiMain() {
     if (wchar_t once[4]{}; !Wh_GetStringValue(L"leftPart", once, 4) || !once[0]) {
         if (C.floatingTaskbar && !C.showLeft) { SetOverride(L"showLeftSection", L"1", true); LoadConfig(); }
         Wh_SetStringValue(L"leftPart", L"1");
+    }
+    // Until v1.0.2 the choice of the bar was that of the dock as well.
+    if (wchar_t once[4]{}; !Wh_GetStringValue(L"dockAppsKept", once, 4) || !once[0]) {
+        if (C.minimizedOwn && C.dockApps == L"all") { SetOverride(L"dockApps", L"display", false); LoadConfig(); }
+        Wh_SetStringValue(L"dockAppsKept", L"1");
     }
     DIAG(L"config loaded\n");
     if (!InitGfx()) {
