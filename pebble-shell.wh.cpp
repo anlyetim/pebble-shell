@@ -586,6 +586,11 @@ Licensed under GPL-3.0.
   - all: RAM, CPU ve takas
   - ramCpu: RAM ve CPU
   - ram: Yalnız RAM
+- musicAlways: false
+  $name: The music part is shown also when no player is open
+  $name:tr: Müzik bölümü, çalar açık değilken de görünür
+  $description: Off, it comes with the player and goes with it. Paused music stays.
+  $description:tr: Kapalıyken çalarla birlikte gelir ve onunla gider. Duraklatılmış müzik kalır.
 - showMedia: true
   $name: Show media
   $name:tr: Medyayı göster
@@ -4749,6 +4754,7 @@ Of this workspace|Dieses Arbeitsbereichs|De cet espace|Bu çalışma alanınınk
 Of this display|Dieses Bildschirms|De cet écran|Bu ekranınkiler|当前显示器的|このディスプレイ|이 디스플레이|De esta pantalla|Di questo schermo|Этого экрана|इस डिस्प्ले के|Desta tela
 All|Alle|Toutes|Hepsi|全部|すべて|모두|Todas|Tutte|Все|सभी|Todos
 Win + wheel turns the page of a group|Win + Mausrad blättert in einer Gruppe|Win + molette change de page dans un groupe|Win + tekerlek grupta sayfa değiştirir|Win + 滚轮切换组内窗口|Win + ホイールでグループ内を切り替え|Win + 휠로 그룹에서 넘기기|Win + rueda pasa de página en un grupo|Win + rotella cambia pagina in un gruppo|Win + колесо листает группу|Win + व्हील से समूह में पन्ना बदलें|Win + roda muda de página em um grupo
+Also shown when no player is open|Auch zeigen, wenn kein Player offen ist|Aussi affiché sans lecteur ouvert|Çalar açık değilken de görünsün|没有播放器时也显示|プレーヤーがないときも表示|플레이어가 없을 때도 표시|Mostrar también sin reproductor abierto|Mostra anche senza lettore aperto|Показывать и без открытого плеера|कोई प्लेयर खुला न हो तब भी दिखाएँ|Mostrar também sem player aberto
 Show the dock|Dock anzeigen|Afficher le dock|Dock'u göster|显示程序坞|ドックを表示|독 표시|Mostrar el dock|Mostra il dock|Показывать док|डॉक दिखाएँ|Mostrar a dock
 Size of the dock (%)|Größe des Docks (%)|Taille du dock (%)|Dock'un boyutu (%)|程序坞大小（%）|ドックのサイズ（%）|독 크기(%)|Tamaño del dock (%)|Dimensione del dock (%)|Размер дока (%)|डॉक का आकार (%)|Tamanho da dock (%)
 Your apps at another edge of the screen.|Deine Apps an einem anderen Rand des Bildschirms.|Vos applis sur un autre bord de l'écran.|Uygulamaların ekranın başka bir kenarında.|您的应用，位于屏幕的另一边缘。|画面の別の端に並ぶアプリ。|화면의 다른 가장자리에 있는 앱.|Tus apps en otro borde de la pantalla.|Le tue app su un altro bordo dello schermo.|Ваши приложения у другого края экрана.|स्क्रीन के दूसरे किनारे पर आपके ऐप।|Seus apps em outra borda da tela.
@@ -9446,6 +9452,7 @@ struct Surface {
     struct DragHit { D2D1_RECT_F box; int what; unsigned key; };  // see BarDrag
     std::vector<DragHit> dragHits;
     float traySplit = 0;
+    float musicScale = 1;  // of the bar's parts, when it was drawn last
     std::wstring movingIcon;
     Input in;
     float W() const { return pw * 96.f / dpi; }
@@ -9715,6 +9722,7 @@ struct Config {
 
     std::wstring workspaceStyle = L"icons";
     bool showResources = true, showMedia = true;
+    bool musicAlways = false;     // the music part also without any player
     bool plainResources = false;  // name and number, larger, instead of the rings
     std::wstring resourceParts = L"all";
     bool showWeather = false, hoverWeather = true, fahrenheit = false;  // it asks the internet: off from the start
@@ -9994,6 +10002,7 @@ void LoadConfig() {
     c.hoverWeather = BoolSetting(L"hoverWeather", true);
     c.fahrenheit = Setting(L"weatherUnit", L"celsius") == L"fahrenheit";
     c.showMedia = BoolSetting(L"showMedia", true);
+    c.musicAlways = BoolSetting(L"musicAlways", false);
     c.showScreenshot = BoolSetting(L"showScreenshot", true);
     c.showPicker = BoolSetting(L"showPicker", true);
     c.showTheme = BoolSetting(L"showTheme", true);
@@ -13364,6 +13373,7 @@ enum class PopKind { None, Resources, Media, Clock, Battery, Clipboard, Calculat
 struct ShellState {
     AiUsage usage[AiCount];
     // Snapshot of the worker data, refreshed on WM_SHELL_DATA
+    double mediaGone = 0;  // since when there is no player any more
     bool hasMedia = false, playing = false;
     int mediaCount = 0, mediaIndex = 0;  // players Windows knows about, and the one shown
     std::wstring title, artist, album;
@@ -15590,13 +15600,16 @@ bool TrayDropsDown(int mon) { return C.trayPanel || ZoneOf(BTray, mon) == 1; }
 struct BarPlan {
     float boundary[2]{};
     float w[BCount]{}, x[BCount]{}, scale=1;
+    float music=1;  // how much of that part is there
     void arrange(float from,float to,const BarOrder& order,float shortClock,bool tasks) {
         float available=std::max(1.f,to-from);
         constexpr float gap=6;
         int active=0;
         float total=0;
-        for (float width:w) if (width>0) { total+=width; ++active; }
-        total+=gap*std::max(0,active-1);
+        // A part that comes or goes brings its gap along bit by bit, so its neighbors glide and nothing jumps.
+        auto after=[&](int id) { return id==BMusic?gap*music:gap; };
+        for (int id=0;id<BCount;++id) if (w[id]>0) { total+=w[id]+after(id); ++active; }
+        if (active) total=std::max(0.f,total-gap);
         auto trim=[&](int part,float minimum) {
             float cut=std::clamp(total-available,0.f,std::max(0.f,w[part]-minimum));
             w[part]-=cut; total-=cut;
@@ -15621,14 +15634,16 @@ struct BarPlan {
         if (total>available) scale=available/total;
         from/=scale; to/=scale;
         float span[3]{};
-        for (int z=0;z<3;++z) for (int id:order.zone[z]) if (w[id]>0)
-            span[z]+=w[id]+(span[z]>0?gap:0);
+        for (int z=0;z<3;++z) {
+            for (int id:order.zone[z]) if (w[id]>0) span[z]+=w[id]+after(id);
+            span[z]=std::max(0.f,span[z]-gap);
+        }
         float low=from+span[0]+(span[0]?gap:0);
         float high=to-span[2]-(span[2]?gap:0)-span[1];
         float start[]={from,std::clamp((from+to-span[1])/2,low,std::max(low,high)),to-span[2]};
         for(int z=0;z<2;++z) boundary[z]=(start[z]+span[z]+start[z+1])*.5f*scale;
         for (int z=0;z<3;++z) for (int id:order.zone[z]) if (w[id]>0) {
-            x[id]=start[z]; start[z]+=w[id]+gap;
+            x[id]=start[z]; start[z]+=w[id]+after(id);
         }
     }
 };
@@ -16674,7 +16689,24 @@ void DrawBar(Surface& s) {
     plan.w[BStats]=showRes?ResourcesWide():0;
     const bool showSky=has(BWeather);
     plan.w[BWeather]=showSky?WeatherWide():0;
-    plan.w[BMusic]=showMed?(Vertical()?36:212):0;
+    // Only while there is a player, playing or paused. One that lets go for a moment, between two songs for example, does not make
+    // it flicker, and it does not go from under the pointer or an open panel.
+    static std::wstring lastSong;
+    static const double began=NowMs();
+    bool song=showMed && (S.hasMedia || C.musicAlways);
+    if (S.hasMedia) lastSong=S.title+(S.artist.empty()?L"":L" • "+S.artist);
+    else if (showMed && !song && S.mediaGone) {
+        const double left=S.mediaGone+1500-NowMs();
+        const auto& was=br.media;
+        song=left>0 || (S.popKind==PopKind::Media && !S.popClosing && S.popMon==s.mon) ||
+            (was.right>was.left && s.in.inside && s.in.x/s.musicScale>=was.left && s.in.x/s.musicScale<=was.right);
+        if (left>0) WakeIn(left+1);
+        else if (song) WakeIn(250);  // until the pointer or the panel is gone
+    }
+    if (song && NowMs()-began<4000) SnapAnim(Key("bar-music",s.mon),1);  // it played already when the shell began
+    const float music=std::clamp(Animate(Key("bar-music",s.mon),song?1.f:0.f,song?380.f:300.f,kStandard),0.f,1.f);
+    plan.music=music;
+    plan.w[BMusic]=(Vertical()?36:212)*music;
     plan.w[BSpaces]=showSpaces?wsW:0;
     plan.w[BClock]=showClock?(Vertical()?54:clockNeed)+timerW:0;
     plan.w[BTools]=utilW?utilW+12:0;
@@ -16687,7 +16719,7 @@ void DrawBar(Surface& s) {
     if (strip) DrawDesktopStrip(s,stripAt,stripLeft?bar.left+7:bar.right-7,cy);
     plan.arrange(bar.left+(strip && stripLeft?17:11),bar.right-(strip && !stripLeft?17:11),simple?simpleOrder:barOrder,TextW(tmNow,17)+24+timerW,taskIcons);
     float wsX=plan.x[BSpaces];
-    float sx=plan.scale;
+    float sx=s.musicScale=plan.scale;
     auto mapAnchor=[&](D2D1_RECT_F a){a.left*=sx; a.right*=sx;return a;};
     float originalX=s.in.x, originalCx=s.in.cx, originalPx=s.in.px;
     s.in.x/=sx; s.in.cx/=sx; s.in.px/=sx;
@@ -16717,12 +16749,17 @@ void DrawBar(Surface& s) {
         }
     }
     br.media = {};
-    if (showMed && lg.right-x>30) {
+    if (music > .01f && lg.right - x > 2) {
+        ComPtr<ID2D1Layer> coming;
+        if (music < .999f && SUCCEEDED(G.dc->CreateLayer(&coming)))
+            G.dc->PushLayer(D2D1::LayerParameters({lg.left - 9, top - 20, lg.right + 9, top + h + 20}, nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1::IdentityMatrix(), music), coming.Get());
         Group(R(x, gTop, lg.right - x, gH));
+        const D2D1_RECT_F inner{x, gTop, lg.right, gTop + gH};
+        G.dc->PushAxisAlignedClip(inner, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
         x += 8;
         D2D1_RECT_F mr{x, gTop, lg.right - 4, gTop + gH};
-        br.media = lg;
-        bool hov = Hover(lg);
+        if (song) br.media = lg;
+        bool hov = song && Hover(lg);
         if (hov) s.hand = true;
         float frac = S.duration > 0 ? float(std::min(1.0, (S.position + (S.playing ? (NowMs() - S.mediaRead) / 1000 : 0)) / S.duration)) : 0;
         if (!FlatBar()) {
@@ -16732,10 +16769,12 @@ void DrawBar(Surface& s) {
         float pk = Animate(Key("media-icon", s.mon), S.playing ? 1.f : 0.f, 350, kExprFast);
         if (pk < 0.99f) Icon(ic::music_note, x + 10, cy, 13 * std::clamp(1.3f - pk, 0.3f, 1.f), T.onSecondaryContainer.alpha(std::clamp(1 - pk, 0.f, 1.f)));
         if (pk > 0.01f) Icon(ic::pause, x + 10, cy, 13 * std::clamp(0.3f + pk, 0.3f, 1.f), T.onSecondaryContainer.alpha(std::clamp(pk, 0.f, 1.f)));
-        std::wstring label = S.hasMedia ? S.title + (S.artist.empty() ? L"" : L" • " + S.artist) : std::wstring(Tr(L"No media"));
+        std::wstring label = S.hasMedia || !C.musicAlways ? lastSong : std::wstring(Tr(L"No media"));
         if(!Vertical())Text(label, R(x + 24, gTop, mr.right - x - 30, gH), 15, T.onLayer1, 450, 1);
-        if (RightClicked(lg)) MediaCommand(1);
-        if (MiddleClicked(lg)) MediaCommand(-1);
+        if (song && RightClicked(lg)) MediaCommand(1);
+        if (song && MiddleClicked(lg)) MediaCommand(-1);
+        G.dc->PopAxisAlignedClip();
+        if (coming) G.dc->PopLayer();
     }
 
     // Workspaces
@@ -17108,7 +17147,7 @@ void DrawBar(Surface& s) {
     } else if (S.hoverMon == s.mon && !S.hoverDock) {
         S.hoverKind = PopKind::None;
     }
-    if (showMed && Clicked(br.media)) MediaCommand(0);
+    if (song && Clicked(br.media)) MediaCommand(0);
     s.in.x=originalX; s.in.cx=originalCx; s.in.px=originalPx;
     s.traySplit*=sx;
     for (auto& hit:s.trayHits) hit.box=mapAnchor(hit.box);
@@ -19547,6 +19586,7 @@ void PullShared() {
     std::vector<uint8_t> art;
     {
         std::lock_guard<std::mutex> l(g_shared.m);
+        if (S.hasMedia && !g_shared.hasMedia) S.mediaGone = NowMs();
         S.hasMedia = g_shared.hasMedia;
         S.mediaCount = g_shared.mediaCount;
         S.mediaIndex = g_shared.mediaIndex;
@@ -29470,6 +29510,9 @@ const std::vector<CPage>& Pages() {
                 {L"resourceLook", CT::Chips, L"How they look", nullptr, {{L"rings", L"Rings"}, {L"plain", L"Larger, only numbers"}}},
                 {L"resourceParts", CT::Chips, L"What is shown", nullptr, {{L"all", L"RAM, CPU and swap"}, {L"ramCpu", L"RAM and CPU"}, {L"ram", L"Only RAM"}}},
             }, 1},
+            {L"Music", ic::music_note, {
+                {L"musicAlways", CT::Switch, L"Also shown when no player is open", ic::music_note},
+            }, 1},
             {L"Weather", ic::light_mode, {
                 {L"showWeather", CT::Switch, L"The weather on the bar", ic::light_mode},
                 {L"weather:place", CT::Custom, L"Place", ic::search},
@@ -29847,6 +29890,7 @@ std::wstring CurrentValue(const wchar_t* key) {
     if (k == L"resourceLook") return C.plainResources ? L"plain" : L"rings";
     if (k == L"resourceParts") return C.resourceParts == L"ram" || C.resourceParts == L"ramCpu" ? C.resourceParts : L"all";
     if (k == L"showMedia") return b(C.showMedia);
+    if (k == L"musicAlways") return b(C.musicAlways);
     if (k == L"showScreenshot") return b(C.showScreenshot);
     if (k == L"showPicker") return b(C.showPicker);
     if (k == L"showTheme") return b(C.showTheme);
@@ -33080,6 +33124,7 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"showLeftSection", L"görev çubuğu taskbar uygulamalar başlık arama search button window title düğmesi pencere"},
         {L"showAiUsage", L"yapay zeka kullanım claude codex chatgpt"},
         {L"showResources", L"işlemci bellek ram cpu kaynak"},
+        {L"musicAlways", L"müzik şarkı çalar oynatıcı her zaman göster gizle medya yok music media player no media always"},
         {L"showWeather", L"hava durumu sıcaklık derece weather temperature forecast"},
         {L"hoverWeather", L"hava durumu önizleme hover"},
         {L"weather:place", L"hava durumu yer konum şehir il ilçe ülke city state country location"},
@@ -33263,6 +33308,7 @@ bool ItemUseful(const CItem& it) {
     if (k == L"minimizedOn") return AppsOnBar() && AnyBar(BTasks) && g_mons.size() > 1;
     if (k == L"wallpaperAll") return C.wallpaper != L"off" && g_mons.size() > 1;
     if (k == L"resourceLook" || k == L"resourceParts") return AnyBar(BStats);
+    if (k == L"musicAlways") return AnyBar(BMusic);
     if (k == L"weather:place" || k == L"weatherUnit") return AnyBar(BWeather);
     if (k == L"runPosition") return C.runPanel;
     if (k == L"clipboardShortcut") return C.showClipboard;
