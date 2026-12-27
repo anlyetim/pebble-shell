@@ -120,8 +120,8 @@ bar and follow its layout and scale, independent of the Windows taskbar.
   again and it goes back to its place. Fullscreen windows of programs are left as they are.
 - A hidden bar does not come up over the buttons of a window, nor while a mouse button is held.
 - Bar > The open apps show: the minimized windows only, or every open app like a taskbar.
-- A dock can hold the open apps and pinned ones of its own at the bottom edge while the bar is at another one (Bar > Dock, off by default).
-  Windows shrink into it, and the bar shows the name of the active app.
+- A dock can hold the open apps and pinned ones of its own at any edge the bar is not at (Settings > Dock, off by default).
+  Windows shrink into it, and the bar shows the search button and the window title. Its size can be set, and Pebble's icon in it opens the search.
   Point at an open app there for live previews of its windows: a click brings one to the front, its cross closes it.
   It hides under windows or they leave it room. It cannot be used together with Windows' own taskbar.
 - Appearance > Ready looks sets the shell up like a Mac, like Windows or like Hyprland with one click. **Back to how it was**
@@ -627,8 +627,31 @@ Licensed under GPL-3.0.
 - dock: false
   $name: Dock
   $name:tr: Dock
-  $description: Pinned apps of its own and the open ones in the middle of the bottom edge, while the bar is at another one. Not together with Windows' own taskbar or with the bar at the bottom.
-  $description:tr: Çubuk başka bir kenardayken, dock'a sabitlenmiş ve açık uygulamalar alt kenarın ortasında durur. Windows'un kendi görev çubuğuyla ya da çubuk alttayken kullanılamaz.
+  $description: Pinned apps of its own and the open ones in the middle of an edge. The bar shows the search button and the window title then. Not together with Windows' own taskbar.
+  $description:tr: Dock'a sabitlenmiş ve açık uygulamalar bir kenarın ortasında durur. Çubuk o zaman arama düğmesini ve pencere başlığını gösterir. Windows'un kendi görev çubuğuyla birlikte kullanılamaz.
+- dockEdge: bottom
+  $name: Edge of the dock
+  $name:tr: Dock'un kenarı
+  $description: Dock and bar cannot share an edge. If both are set to the same one, the dock is at the opposite edge.
+  $description:tr: Dock ile çubuk aynı kenarda olamaz. İkisine de aynı kenar seçilirse dock karşı kenarda durur.
+  $options:
+  - top: Top
+  - bottom: Bottom
+  - left: Left
+  - right: Right
+  $options:tr:
+  - top: Üst
+  - bottom: Alt
+  - left: Sol
+  - right: Sağ
+- dockSize: 100
+  $name: Size of the dock (%)
+  $name:tr: Dock'un boyutu (%)
+  $description: 60 to 150
+  $description:tr: 60 ile 150 arası
+- dockLogo: true
+  $name: Pebble's icon in the dock opens the search
+  $name:tr: Dock'taki Pebble simgesi aramayı açar
 - dockHide: windows
   $name: When a window comes over the dock
   $name:tr: Dock'un üstüne pencere gelince
@@ -652,11 +675,6 @@ Licensed under GPL-3.0.
 - dockPreviewClose: true
   $name: A cross on these previews closes the window
   $name:tr: Bu önizlemelerdeki X pencereyi kapatır
-- dockBar: false
-  $name: The open apps stay on the bar as well
-  $name:tr: Açık uygulamalar çubukta da dursun
-  $description: With a dock the bar shows the name of the active app instead of the icons of the open ones. Dock and bar have pinned apps of their own.
-  $description:tr: Dock açıkken çubuk, açık uygulamaların simgeleri yerine etkin uygulamanın adını gösterir. Dock'un ve çubuğun sabitlenmiş uygulamaları ayrıdır.
 - hideTaskbar: true
   $name: Hide the Windows taskbar
   $name:tr: Windows görev çubuğunu gizle
@@ -4615,19 +4633,21 @@ A taskbar at the bottom, windows where you put them|Eine Taskleiste unten, Fenst
 Like Hyprland|Wie Hyprland|Comme Hyprland|Hyprland gibi|像 Hyprland|Hyprland のように|Hyprland처럼|Como Hyprland|Come Hyprland|Как Hyprland|Hyprland जैसा|Como o Hyprland
 Windows side by side, a bar of pills at the top|Fenster nebeneinander, oben eine Leiste aus Pillen|Fenêtres côte à côte, une barre de pastilles en haut|Pencereler yan yana, üstte parçalı bir çubuk|窗口并排，顶部是胶囊栏|ウィンドウを並べ、上にピル型のバー|창을 나란히, 위에는 알약 모양 바|Ventanas lado a lado, una barra de píldoras arriba|Finestre affiancate, una barra di pillole in alto|Окна рядом, сверху панель из капсул|विंडो साथ-साथ, ऊपर गोलियों वाला बार|Janelas lado a lado, uma barra de pílulas em cima
 Dock|Dock|Dock|Dock|程序坞|ドック|독|Dock|Dock|Док|डॉक|Dock
-A dock at the bottom edge|Ein Dock am unteren Rand|Un dock en bas|Altta bir dock|底部程序坞|下端のドック|아래쪽 독|Un dock abajo|Un dock in basso|Док у нижнего края|नीचे एक डॉक|Uma dock embaixo
+Show the dock|Dock anzeigen|Afficher le dock|Dock'u göster|显示程序坞|ドックを表示|독 표시|Mostrar el dock|Mostra il dock|Показывать док|डॉक दिखाएँ|Mostrar a dock
+Size of the dock (%)|Größe des Docks (%)|Taille du dock (%)|Dock'un boyutu (%)|程序坞大小（%）|ドックのサイズ（%）|독 크기(%)|Tamaño del dock (%)|Dimensione del dock (%)|Размер дока (%)|डॉक का आकार (%)|Tamanho da dock (%)
+Pebble's icon in it opens the search|Pebbles Symbol darin öffnet die Suche|L'icône de Pebble y ouvre la recherche|İçindeki Pebble simgesi aramayı açar|其中的 Pebble 图标可打开搜索|中の Pebble アイコンで検索を開く|안의 Pebble 아이콘으로 검색 열기|El icono de Pebble en él abre la búsqueda|L'icona di Pebble al suo interno apre la ricerca|Значок Pebble в нём открывает поиск|इसमें Pebble का आइकन खोज खोलता है|O ícone do Pebble nela abre a busca
+Your apps at another edge of the screen.|Deine Apps an einem anderen Rand des Bildschirms.|Vos applis sur un autre bord de l'écran.|Uygulamaların ekranın başka bir kenarında.|您的应用，位于屏幕的另一边缘。|画面の別の端に並ぶアプリ。|화면의 다른 가장자리에 있는 앱.|Tus apps en otro borde de la pantalla.|Le tue app su un altro bordo dello schermo.|Ваши приложения у другого края экрана.|स्क्रीन के दूसरे किनारे पर आपके ऐप।|Seus apps em outra borda da tela.
+With the dock on, its pinned apps and those of the bar are on the page Dock.|Bei eingeschaltetem Dock stehen seine angehefteten Apps und die der Leiste auf der Seite Dock.|Quand le dock est activé, ses applis épinglées et celles de la barre sont sur la page Dock.|Dock açıkken onun ve çubuğun sabitlenmiş uygulamaları Dock sayfasındadır.|启用程序坞时，程序坞和栏的固定应用都在“程序坞”页面。|ドックがオンの間、ドックとバーの固定アプリは「ドック」のページにあります。|독이 켜져 있으면 독과 바의 고정된 앱은 독 페이지에 있습니다.|Con el dock activado, sus apps ancladas y las de la barra están en la página Dock.|Con il dock attivo, le sue app bloccate e quelle della barra sono nella pagina Dock.|Когда док включён, его закреплённые приложения и приложения панели находятся на странице «Док».|डॉक चालू होने पर उसके और बार के पिन किए ऐप डॉक पेज पर हैं।|Com a dock ligada, os apps fixados nela e na barra ficam na página Dock.
+The bar is at the dim one. Dock and bar cannot share an edge.|Am blassen Rand ist die Leiste. Dock und Leiste können sich keinen Rand teilen.|La barre est sur le bord grisé. Le dock et la barre ne peuvent pas partager un bord.|Soluk olanda çubuk var. Dock ile çubuk aynı kenarda olamaz.|变暗的边缘已有栏。程序坞和栏不能共用一个边缘。|薄い表示の端にはバーがあります。ドックとバーは同じ端に置けません。|흐린 쪽에는 바가 있습니다. 독과 바는 같은 가장자리에 둘 수 없습니다.|En el borde atenuado está la barra. El dock y la barra no pueden compartir un borde.|Sul bordo attenuato c'è la barra. Dock e barra non possono condividere un bordo.|У бледного края стоит панель. Док и панель не могут быть у одного края.|धुंधले किनारे पर बार है। डॉक और बार एक ही किनारे पर नहीं हो सकते।|Na borda esmaecida está a barra. A dock e a barra não podem dividir uma borda.
+The dock is at the dim one. Dock and bar cannot share an edge.|Am blassen Rand ist das Dock. Dock und Leiste können sich keinen Rand teilen.|Le dock est sur le bord grisé. Le dock et la barre ne peuvent pas partager un bord.|Soluk olanda dock var. Dock ile çubuk aynı kenarda olamaz.|变暗的边缘已有程序坞。程序坞和栏不能共用一个边缘。|薄い表示の端にはドックがあります。ドックとバーは同じ端に置けません。|흐린 쪽에는 독이 있습니다. 독과 바는 같은 가장자리에 둘 수 없습니다.|En el borde atenuado está el dock. El dock y la barra no pueden compartir un borde.|Sul bordo attenuato c'è il dock. Dock e barra non possono condividere un bordo.|У бледного края стоит док. Док и панель не могут быть у одного края.|धुंधले किनारे पर डॉक है। डॉक और बार एक ही किनारे पर नहीं हो सकते।|Na borda esmaecida está a dock. A dock e a barra não podem dividir uma borda.
+The dock has the open apps now. Turn it off to have them on the bar.|Die offenen Apps sind jetzt im Dock. Schalte es aus, um sie auf der Leiste zu haben.|Les applis ouvertes sont maintenant dans le dock. Désactivez-le pour les avoir sur la barre.|Açık uygulamalar şimdi dock'ta. Çubukta görmek için dock'u kapat.|打开的应用现在位于程序坞中。关闭程序坞即可在栏上显示它们。|開いているアプリは今ドックにあります。バーに表示するにはドックをオフにしてください。|열린 앱은 지금 독에 있습니다. 바에 두려면 독을 끄세요.|Las apps abiertas están ahora en el dock. Desactívalo para tenerlas en la barra.|Le app aperte sono ora nel dock. Disattivalo per averle sulla barra.|Открытые приложения сейчас в доке. Выключите его, чтобы они были на панели.|खुले ऐप अभी डॉक में हैं। उन्हें बार पर पाने के लिए डॉक बंद करें।|Os apps abertos estão agora na dock. Desligue-a para tê-los na barra.
 When a window comes over it|Wenn ein Fenster darüberkommt|Quand une fenêtre passe dessus|Üstüne pencere gelince|当窗口覆盖它时|ウィンドウが重なったら|창이 그 위로 오면|Cuando una ventana lo tapa|Quando una finestra lo copre|Когда его закрывает окно|जब कोई विंडो इसके ऊपर आए|Quando uma janela fica por cima
 Hide, come back at the edge|Verstecken, am Rand zurück|Se cacher, revenir au bord|Gizlen, kenarda geri gel|隐藏，移到边缘时出现|隠れて、端で戻る|숨고 가장자리에서 다시 나타남|Ocultarse, volver en el borde|Nascondersi, tornare al bordo|Скрыться, вернуться у края|छिपे, किनारे पर लौटे|Ocultar, voltar na borda
 Stay, windows leave it room|Bleiben, Fenster lassen Platz|Rester, les fenêtres lui laissent la place|Dur, pencereler yer bıraksın|保留，窗口为它留出空间|残る、ウィンドウが場所を空ける|그대로, 창이 자리를 비움|Quedarse, las ventanas le dejan sitio|Restare, le finestre lasciano spazio|Остаться, окна оставляют место|बना रहे, विंडो जगह छोड़ें|Ficar, as janelas deixam espaço
 Icons grow under the pointer|Symbole wachsen unter dem Zeiger|Les icônes grandissent sous le pointeur|Simgeler imlecin altında büyür|图标在指针下放大|ポインターの下でアイコンが大きくなる|포인터 아래에서 아이콘 확대|Los iconos crecen bajo el puntero|Le icone crescono sotto il puntatore|Значки растут под указателем|पॉइंटर के नीचे आइकन बड़े हों|Os ícones crescem sob o ponteiro
-Open apps on the bar as well|Offene Apps auch auf der Leiste|Applis ouvertes aussi sur la barre|Açık uygulamalar çubukta da dursun|打开的应用也显示在栏上|開いているアプリをバーにも表示|열린 앱을 바에도 표시|Apps abiertas también en la barra|App aperte anche sulla barra|Открытые приложения и на панели|खुले ऐप बार पर भी|Apps abertos também na barra
-Open apps go to the dock, and windows shrink into it. The bar shows the name of the active app. Dock and bar have pinned apps of their own.|Offene Apps gehen ins Dock, und Fenster verkleinern sich dorthin. Die Leiste zeigt den Namen der aktiven App. Dock und Leiste haben eigene angeheftete Apps.|Les applis ouvertes vont dans le dock, et les fenêtres s'y réduisent. La barre affiche le nom de l'appli active. Le dock et la barre ont chacun leurs applis épinglées.|Açık uygulamalar dock'a gider, pencereler oraya küçülür. Çubuk etkin uygulamanın adını gösterir. Dock'un ve çubuğun sabitlenmiş uygulamaları ayrıdır.|打开的应用会进入程序坞，窗口也会缩小到那里。栏上显示当前应用的名称。程序坞和栏各有自己固定的应用。|開いているアプリはドックに入り、ウィンドウもそこへ縮小します。バーには使用中のアプリの名前が出ます。固定したアプリはドックとバーで別々です。|열린 앱은 독으로 가고, 창도 그곳으로 작아집니다. 바에는 활성 앱의 이름이 표시됩니다. 독과 바에는 각각 고정된 앱이 있습니다.|Las apps abiertas van al dock y las ventanas se encogen hacia él. La barra muestra el nombre de la app activa. El dock y la barra tienen cada uno sus apps ancladas.|Le app aperte vanno nel dock e le finestre si riducono lì. La barra mostra il nome dell'app attiva. Dock e barra hanno ciascuno le proprie app bloccate.|Открытые приложения переходят в док, и окна сворачиваются туда. Панель показывает название активного приложения. У дока и панели свои закреплённые приложения.|खुले ऐप डॉक में जाते हैं और विंडो वहीं सिमटती हैं। बार सक्रिय ऐप का नाम दिखाता है। डॉक और बार के पिन किए ऐप अलग-अलग हैं।|Os apps abertos vão para a dock, e as janelas encolhem para ela. A barra mostra o nome do app ativo. A dock e a barra têm cada uma seus apps fixados.
-The bar is at the bottom. A dock is only possible while it is at another edge.|Die Leiste ist unten. Ein Dock geht nur, wenn sie an einem anderen Rand ist.|La barre est en bas. Un dock n'est possible que si elle est sur un autre bord.|Çubuk altta. Dock yalnızca çubuk başka bir kenardayken açılabilir.|任务栏在底部。只有当它位于其他边缘时才能使用程序坞。|バーが下端にあります。ドックはバーが別の端にあるときだけ使えます。|바가 아래쪽에 있습니다. 바가 다른 가장자리에 있을 때만 독을 쓸 수 있습니다.|La barra está abajo. El dock solo es posible si está en otro borde.|La barra è in basso. Il dock è possibile solo se è su un altro bordo.|Панель внизу. Док возможен, только когда она у другого края.|बार नीचे है। डॉक तभी संभव है जब बार किसी और किनारे पर हो।|A barra está embaixo. A dock só é possível com ela em outra borda.
+Open apps go to the dock, and windows shrink into it. The bar shows the search button and the window title instead. Dock and bar have pinned apps of their own.|Offene Apps gehen ins Dock, und Fenster verkleinern sich dorthin. Die Leiste zeigt dafür die Suchtaste und den Fenstertitel. Dock und Leiste haben eigene angeheftete Apps.|Les applis ouvertes vont dans le dock, et les fenêtres s'y réduisent. La barre affiche à la place le bouton de recherche et le titre de la fenêtre. Le dock et la barre ont chacun leurs applis épinglées.|Açık uygulamalar dock'a gider, pencereler oraya küçülür. Çubukta onların yerine arama düğmesi ve pencere başlığı durur. Dock'un ve çubuğun sabitlenmiş uygulamaları ayrıdır.|打开的应用会进入程序坞，窗口也会缩小到那里。栏上改为显示搜索按钮和窗口标题。程序坞和栏各有自己固定的应用。|開いているアプリはドックに入り、ウィンドウもそこへ縮小します。バーには代わりに検索ボタンとウィンドウタイトルが出ます。固定したアプリはドックとバーで別々です。|열린 앱은 독으로 가고, 창도 그곳으로 작아집니다. 바에는 대신 검색 버튼과 창 제목이 표시됩니다. 독과 바에는 각각 고정된 앱이 있습니다.|Las apps abiertas van al dock y las ventanas se encogen hacia él. La barra muestra en su lugar el botón de búsqueda y el título de la ventana. El dock y la barra tienen cada uno sus apps ancladas.|Le app aperte vanno nel dock e le finestre si riducono lì. La barra mostra al loro posto il pulsante di ricerca e il titolo della finestra. Dock e barra hanno ciascuno le proprie app bloccate.|Открытые приложения переходят в док, и окна сворачиваются туда. Панель вместо них показывает кнопку поиска и заголовок окна. У дока и панели свои закреплённые приложения.|खुले ऐप डॉक में जाते हैं और विंडो वहीं सिमटती हैं। बार उनकी जगह खोज बटन और विंडो का शीर्षक दिखाता है। डॉक और बार के पिन किए ऐप अलग-अलग हैं।|Os apps abertos vão para a dock, e as janelas encolhem para ela. A barra mostra no lugar deles o botão de busca e o título da janela. A dock e a barra têm cada uma seus apps fixados.
 Windows' taskbar and the dock cannot be used at the same time|Windows-Taskleiste und Dock gehen nicht gleichzeitig|La barre des tâches Windows et le dock ne peuvent pas être utilisés ensemble|Windows'un taskbar'ıyla dock aynı anda kullanılamaz|Windows 任务栏和程序坞不能同时使用|Windows のタスクバーとドックは同時に使えません|Windows 작업 표시줄과 독은 함께 쓸 수 없습니다|La barra de tareas de Windows y el dock no pueden usarse a la vez|La barra delle applicazioni di Windows e il dock non possono essere usati insieme|Панель задач Windows и док нельзя использовать одновременно|Windows का टास्कबार और डॉक एक साथ नहीं चल सकते|A barra de tarefas do Windows e a dock não podem ser usadas ao mesmo tempo
-The dock is off, the bar is at the bottom now|Das Dock ist aus, die Leiste ist jetzt unten|Le dock est désactivé, la barre est maintenant en bas|Dock kapandı, çubuk artık altta|程序坞已关闭，任务栏现在在底部|バーが下端になったため、ドックはオフです|바가 아래쪽으로 와서 독이 꺼졌습니다|El dock está desactivado, la barra está ahora abajo|Il dock è spento, la barra ora è in basso|Док выключен, панель теперь внизу|डॉक बंद है, बार अब नीचे है|A dock está desligada, a barra agora está embaixo
 Pin to the dock|Ans Dock anheften|Épingler au dock|Dock'a sabitle|固定到程序坞|ドックにピン留め|독에 고정|Anclar al dock|Blocca sul dock|Закрепить в доке|डॉक पर पिन करें|Fixar na dock
-Active app|Aktive App|Appli active|Etkin uygulama|当前应用|使用中のアプリ|활성 앱|App activa|App attiva|Активное приложение|सक्रिय ऐप|App ativo
-Name of the active app|Name der aktiven App|Nom de l'appli active|Etkin uygulamanın adı|当前应用的名称|使用中のアプリの名前|활성 앱의 이름|Nombre de la app activa|Nome dell'app attiva|Название активного приложения|सक्रिय ऐप का नाम|Nome do app ativo
 Nothing is pinned here yet|Hier ist noch nichts angeheftet|Rien n'est épinglé ici|Burada henüz sabitlenen yok|此处尚未固定任何内容|まだ何もピン留めされていません|아직 고정된 항목이 없음|Aquí no hay nada anclado|Qui non c'è ancora nulla|Здесь пока ничего не закреплено|यहाँ अभी कुछ पिन नहीं है|Nada fixado aqui ainda
 Pin apps and files to the dock or the bar|Apps und Dateien ans Dock oder an die Leiste heften|Épingler des applis et fichiers au dock ou à la barre|Dock'a ya da çubuğa uygulama ve dosya sabitle|将应用和文件固定到程序坞或栏|アプリやファイルをドックやバーにピン留め|앱과 파일을 독이나 바에 고정|Anclar apps y archivos al dock o a la barra|Blocca app e file sul dock o sulla barra|Закрепить приложения и файлы в доке или на панели|ऐप और फ़ाइलें डॉक या बार पर पिन करें|Fixar apps e arquivos na dock ou na barra
 Click opens an app or brings it to the front, a right click shows more. You can also drop a file or shortcut on the dock or the bar, or right-click an app in the search.|Ein Klick öffnet eine App oder holt sie nach vorn, ein Rechtsklick zeigt mehr. Du kannst auch eine Datei oder Verknüpfung auf Dock oder Leiste ablegen oder eine App in der Suche mit rechts anklicken.|Un clic ouvre une appli ou la met au premier plan, un clic droit en montre plus. Vous pouvez aussi déposer un fichier ou un raccourci sur le dock ou la barre, ou faire un clic droit sur une appli dans la recherche.|Tıklayınca uygulama açılır ya da öne gelir, sağ tık diğer seçenekleri gösterir. Bir dosyayı veya kısayolu dock'un ya da çubuğun üstüne bırakabilir ya da aramada bir uygulamaya sağ tıklayabilirsin.|单击可打开应用或将其置于最前，右键单击显示更多。也可以将文件或快捷方式拖放到程序坞或栏上，或在搜索中右键单击应用。|クリックでアプリを開くか前面に出し、右クリックでその他を表示します。ファイルやショートカットをドックやバーにドロップしたり、検索でアプリを右クリックしたりもできます。|클릭하면 앱을 열거나 앞으로 가져오고, 오른쪽 클릭하면 더 많은 항목이 나옵니다. 파일이나 바로 가기를 독이나 바에 놓거나 검색에서 앱을 오른쪽 클릭할 수도 있습니다.|Un clic abre una app o la trae al frente; el clic derecho muestra más. También puedes soltar un archivo o acceso directo en el dock o la barra, o hacer clic derecho en una app en la búsqueda.|Un clic apre un'app o la porta in primo piano, il clic destro mostra altro. Puoi anche trascinare un file o un collegamento sul dock o sulla barra, o fare clic destro su un'app nella ricerca.|Щелчок открывает приложение или выводит его вперёд, правый щелчок показывает больше. Можно также перетащить файл или ярлык на док или панель либо щёлкнуть приложение в поиске правой кнопкой.|क्लिक से ऐप खुलता है या सामने आता है, राइट-क्लिक से और विकल्प दिखते हैं। फ़ाइल या शॉर्टकट को डॉक या बार पर छोड़ भी सकते हैं, या खोज में ऐप पर राइट-क्लिक कर सकते हैं।|Um clique abre um app ou o traz para a frente; o clique direito mostra mais. Você também pode soltar um arquivo ou atalho na dock ou na barra, ou clicar com o botão direito em um app na busca.
@@ -9552,6 +9572,11 @@ namespace {
 // ============================================================================
 
 std::atomic<bool> replaceStartEnabled{true};
+constexpr const wchar_t* kEdges[]={L"top",L"bottom",L"left",L"right"};  // facing ones are pairs
+int EdgeOf(const std::wstring& name) {
+    for (int i=1;i<4;++i) if (name==kEdges[i]) return i;
+    return 0;
+}
 struct Config {
     bool replaceStart = true, hoverMedia = true, hoverClock = true, hoverResources = true, hoverBattery = true, hoverAi = true, hoverTasks = true;
     std::wstring palette = L"orchid", theme = L"dark";
@@ -9561,7 +9586,9 @@ struct Config {
     bool iconFilled = false;
     std::wstring font = L"Segoe UI Variable Text";
     std::wstring edge=L"top";
-    bool dock=false,dockDodge=true,dockGrow=true,dockPeek=true,dockPeekClose=true,dockBar=false;  // see DockOn
+    bool dock=false,dockDodge=true,dockGrow=true,dockPeek=true,dockPeekClose=true,dockLogo=true;  // see DockOn
+    std::wstring dockEdge = L"bottom";  // never the bar's, see LoadConfig
+    int dockSize = 100;
     bool autoHide=false, parts=false, push=false;
     std::wstring barStyle = L"hug", panelStyle = L"float";  // as chosen
     std::wstring barLook = L"hug", panelLook = L"float";    // as drawn: see SetLooks
@@ -9886,7 +9913,11 @@ void LoadConfig() {
     c.groupLabels = Setting(L"groupLabels", L"icons");
     c.dockPeek = BoolSetting(L"dockPreview", true);
     c.dockPeekClose = BoolSetting(L"dockPreviewClose", true);
-    c.dockBar = BoolSetting(L"dockBar", false);
+    c.dockLogo = BoolSetting(L"dockLogo", true);
+    c.dockSize = IntSetting(L"dockSize", 100, 60, 150);
+    c.dockEdge = Setting(L"dockEdge", L"bottom");
+    // Settings from Windhawk or an older version may name one edge for both: then the dock is at the other side.
+    if (EdgeOf(c.dockEdge) == EdgeOf(c.edge)) c.dockEdge = kEdges[EdgeOf(c.edge) ^ 1];
     c.screenCorners = BoolSetting(L"screenCorners", true);
     c.glassPointer = Setting(L"glassPointer", L"off");
     c.desktopStrip = Setting(L"desktopStrip", L"off");
@@ -10141,16 +10172,19 @@ LRESULT Ask(int k, int i, int j = 0, bool* ok = nullptr) {
     return good ? (LRESULT)r : -1;
 }
 
-// The dock: pinned and open apps at the bottom, beside a bar at another edge. A setting that does not go together with it, also one from
-// a profile or from Windhawk, just leaves it off.
-bool DockOn() { return C.dock && C.hideTaskbar && C.edge != L"bottom"; }
+// The dock: pinned and open apps at one edge, the bar is at another. Without Windows' taskbar only: a setting that keeps that, also one
+// from a profile or from Windhawk, just leaves the dock off.
+bool DockOn() { return C.dock && C.hideTaskbar; }
+int DockEdge() { return EdgeOf(C.dockEdge); }
+int BarEdge() { return EdgeOf(C.edge); }
 int g_edgeNow=-1;  // while a panel of the dock is placed or drawn: its edge instead of the bar's
 struct AtDock {
     const int was=g_edgeNow;
-    explicit AtDock(bool on) { if (on) g_edgeNow=1; }
+    explicit AtDock(bool on) { if (on) g_edgeNow=DockEdge(); }
     ~AtDock() { g_edgeNow=was; }
 };
-bool Vertical(){return g_edgeNow<0 && (C.edge==L"left" || C.edge==L"right");}
+int Dock(){return g_edgeNow>=0?g_edgeNow:BarEdge();}
+bool Vertical(){return Dock()>1;}
 // The user's folder icons, one per palette, 256 px wide in their own 4:3 shape. Order: see FolderChoice.
 constexpr const char* folderResources[]={
     // amoled
@@ -11296,7 +11330,6 @@ HICON FolderArt(int index,int size){
     DeleteObject(mask);DeleteObject(color);
     return icon;
 }
-int Dock(){return g_edgeNow>=0?g_edgeNow:C.edge==L"bottom"?1:C.edge==L"left"?2:C.edge==L"right"?3:0;}
 bool Joined(int edge,int c){return edge<2 ? c/2==edge : c%2==edge-2;}
 RECT Interior(RECT r,int edge,int px){
     switch(edge){
@@ -11310,7 +11343,7 @@ RECT Interior(RECT r,int edge,int px){
 #if PEBBLE_SHELL
 std::mutex insetLock;
 std::map<HMONITOR,std::pair<int,int>> shellInsets;
-std::map<HMONITOR,int> dockInsets;  // what windows leave free for the dock, if they do
+std::map<HMONITOR,std::pair<int,int>> dockInsets;  // its edge and what windows leave free for the dock, if they do
 int BarPixelHeight();
 
 // Returns true when the workspace picture changed.
@@ -13897,7 +13930,10 @@ float BarInset() { return (Hb()+2*BarMargin())*BarScale(); }
 int BarPixels(float dpi) { return (int)std::ceil(BarInset()*dpi/96.f-0.0001f); }
 
 constexpr float kDockHigh=68,kDockGap=10,kDockIcon=46,kDockStep=58,kDockPad=14,kDockRoom=34;  // room: for icons that have grown
-int DockPixels(float dpi) { return (int)std::ceil((kDockHigh+kDockGap)*BarScale()*dpi/96.f); }
+float DockScale() { return BarScale()*C.dockSize/100.f; }
+int DockPixels(float dpi) { return (int)std::ceil((kDockHigh+kDockGap)*DockScale()*dpi/96.f); }
+// The part of a display its row can use: a bar at the side takes some of it.
+RECT DockRoom(const Mon& m) { return C.autoHide?m.rc:Interior(m.rc,BarEdge(),BarPixels(m.dpi)); }
 
 int BarPixelHeight() {
     float maxDpi = 96;
@@ -14479,7 +14515,7 @@ bool OnSimpleBar(int part) {
     return std::any_of(simpleOrder.zone,simpleOrder.zone+3,[&](auto& z){return std::find(z.begin(),z.end(),part)!=z.end();});
 }
 bool PartOn(int part,int mon) { return SimpleBar(mon)?OnSimpleBar(part):OnMainBar(part); }
-bool NameOnBar() { return DockOn() && C.floatingTaskbar && !C.dockBar; }  // the open apps are in the dock: the name of the active one in their place
+bool AppsOnBar() { return C.floatingTaskbar && !DockOn(); }  // else the search button and the title, also while the dock has the open apps
 bool AnyBar(int part) { return OnMainBar(part) || (C.secondaryBar==L"simple" && OnSimpleBar(part)); }
 bool AppsAt(int part,int mon) { return DockOn() || PartOn(part,mon); }  // open apps on this display, on the bar or in the dock
 bool AllOpen() { return C.openAll || DockOn(); }  // every open app, not only the minimized ones
@@ -14735,7 +14771,6 @@ struct MiniTask {
     bool small=true;  // minimized
     HMONITOR home{};  // the display its window was on, asked again each time
     int folder=0;     // a window group: its number. windows: the one that is seen first
-    int where=0;      // 1: only in the dock, 2: only on the bar
     std::vector<HWND> pages;  // of the folder, in the order of its strip
 };
 std::vector<MiniTask> miniTasks;
@@ -14761,7 +14796,7 @@ int MiniMon(HMONITOR home) {
     return main>=0?main:first;
 }
 bool MiniOn(const MiniTask& t,int mon,bool dock=false) {
-    if (t.where && (t.where==1)!=dock) return false;
+    if (t.folder && !dock) return false;
     return (!C.minimizedOwn || g_mons.size()<2 || MiniMon(t.home)==mon) && (t.folder || !PinHas(t.hwnd,mon,dock));
 }
 // Above the dock: previews of all windows of an open app, pinned or not. Without previews the name of the app.
@@ -14784,7 +14819,7 @@ MiniTask* MiniById(unsigned id) {
     return nullptr;
 }
 bool MiniEnabled() {
-    return DockOn() || (AnyBar(BTasks) && C.floatingTaskbar);
+    return DockOn() || (AnyBar(BTasks) && AppsOnBar());
 }
 // A minimized window, for the bar that shows only those.
 bool MiniCandidate(HWND h) {
@@ -14828,11 +14863,10 @@ bool PollMiniTasks() {
     miniMode=enabled;
     const bool own=C.minimizedOwn && g_mons.size()>1;
     bool silent=false;
-    struct Found { std::wstring group; std::vector<HWND> windows; HMONITOR home; int folder=0,where=0; std::vector<HWND> pages={}; };
+    struct Found { std::wstring group; std::vector<HWND> windows; HMONITOR home; int folder=0; std::vector<HWND> pages={}; };
     std::vector<Found> found;
     const auto folders=enabled?DockFolders():std::vector<PebbleRooms::Group>{};
     auto inFolder=[&](HWND h) { return std::any_of(folders.begin(),folders.end(),[h](auto& g) { return std::find(g.all.begin(),g.all.end(),h)!=g.all.end(); }); };
-    std::set<std::wstring> split;  // apps with a window in a folder: what the dock shows of them differs from the bar
     std::vector<HWND> open;
     if (enabled && AllOpen()) open=OpenWindows();
     else if (enabled && !EnumWindows([](HWND h,LPARAM p) CALLBACK -> BOOL { if (MiniCandidate(h)) ((std::vector<HWND>*)p)->push_back(h); return TRUE; },(LPARAM)&open)) return false;
@@ -14842,12 +14876,12 @@ bool PollMiniTasks() {
         return MiniHome(h,home,silent);
     };
     for (auto& g:folders) {
-        Found f{Fmt(L"|folder|%d",g.number),{g.front},own?homeOf(g.front):nullptr,g.number,1,g.all};
+        Found f{Fmt(L"|folder|%d",g.number),{g.front},own?homeOf(g.front):nullptr,g.number,g.all};
         for (HWND h:g.hidden) if (MiniOwner(h)) f.windows.push_back(h);
         if (MiniOwner(g.front) && f.windows.size()>1) found.push_back(std::move(f));
     }
     for (HWND h:open) {
-        if (!MiniOwner(h) || (AllOpen() && !IsIconic(h) && !GetWindowTextLengthW(h))) continue;  // nobody works in a nameless one
+        if (inFolder(h) || !MiniOwner(h) || (AllOpen() && !IsIconic(h) && !GetWindowTextLengthW(h))) continue;  // nobody works in a nameless one
         std::wstring group=Fmt(L"%p",h);
         if (const auto& app=AppOfWindow(h); !app.app.empty() || !app.exe.empty()) group=!app.app.empty()?app.app:app.exe;
         HMONITOR home=nullptr;
@@ -14855,24 +14889,9 @@ bool PollMiniTasks() {
             home=homeOf(h);
             group+=Fmt(L"|%p",home);
         }
-        auto put=[&](const std::wstring& key) {
-            auto it=std::find_if(found.begin(),found.end(),[&](auto& f){return f.group==key;});
-            if (it==found.end()) found.push_back({key,{h},home});
-            else it->windows.push_back(h);
-        };
-        const bool held=inFolder(h);
-        if (held) split.insert(group);
-        if (!held) put(group);
-        if (C.dockBar && !folders.empty()) put(group+L"|bar");
-    }
-    // The bar needs an entry of its own only for an app that has a window in a folder.
-    if (C.dockBar && !folders.empty()) for (size_t i=0;i<found.size();) {
-        auto& f=found[i];
-        const bool forBar=f.group.ends_with(L"|bar");
-        const std::wstring app=forBar?f.group.substr(0,f.group.size()-4):f.group;
-        if (forBar && !split.contains(app)) { found.erase(found.begin()+i); continue; }
-        if (!f.folder && split.contains(app)) f.where=forBar?2:1;
-        ++i;
+        auto it=std::find_if(found.begin(),found.end(),[&](auto& f){return f.group==group;});
+        if (it==found.end()) found.push_back({group,{h},home});
+        else it->windows.push_back(h);
     }
     if (!AllOpen()) ForgetWindowApps();
     double now = NowMs();
@@ -14896,8 +14915,7 @@ bool PollMiniTasks() {
         auto it=std::find_if(miniTasks.begin(),miniTasks.end(),[&](auto& t){return t.group==f.group;});
         if (it!=miniTasks.end()) {
             const bool small=f.folder?IsIconic(h)!=0:std::all_of(f.windows.begin(),f.windows.end(),[](HWND w){return IsIconic(w)!=0;});
-            changed|=it->where!=f.where || it->pages!=f.pages;
-            it->where=f.where;
+            changed|=it->pages!=f.pages;
             it->folder=f.folder;
             it->pages=f.pages;
             changed|=it->title!=title || it->hwnd!=h || it->front!=front || it->small!=small || it->windows.size()!=f.windows.size();
@@ -14931,7 +14949,6 @@ bool PollMiniTasks() {
         task.home=f.home;
         if (task.app.empty()) task.app=L"Application";
         task.folder=f.folder;
-        task.where=f.where;
         task.pages=f.pages;
         if (f.folder) task.app=Fmt(L"Group %d",f.folder);
         task.small=f.folder?IsIconic(h)!=0:std::all_of(task.windows.begin(),task.windows.end(),[](HWND w){return IsIconic(w)!=0;});
@@ -15678,8 +15695,8 @@ void DrawBar(Surface& s) {
     float full=hidden.size()*step;
     float batW=bat?48.f:0;
     const auto minis=std::count_if(miniTasks.begin(),miniTasks.end(),[&](auto& t){return MiniOn(t,s.mon,false);});
-    const bool named=NameOnBar(),taskIcons=miniMode && C.floatingTaskbar && !named;
-    plan.w[BTasks]=!has(BTasks)?0:taskIcons?(minis?10+34.f*minis:0):Vertical()?46.f:named?218.f:254.f;
+    const bool taskIcons=miniMode && AppsOnBar();
+    plan.w[BTasks]=!has(BTasks)?0:taskIcons?(minis?10+34.f*minis:0):Vertical()?46.f:254.f;
     const auto onBar=PinView(false).size();
     plan.w[BPinned]=has(BPinned) && onBar?10+34.f*onBar:0;
     plan.w[BAi]=AiStripWidth(providers);
@@ -15933,28 +15950,20 @@ void DrawBar(Surface& s) {
     float lx=plan.x[BTasks]+10, endLeft=plan.x[BTasks]+plan.w[BTasks]+5;
     if (PillBar()) {
         // One pill around the left button and the window title.
-        float tr = endLeft - 13, tx = lx + (named ? 0.f : 36.f);
+        float tr = endLeft - 13, tx = lx + 36;
         float tw2 = 0;
         if (tr - tx > 40) {
             bool here = S.activeWnd && MonitorFromWindow(S.activeWnd, MONITOR_DEFAULTTONEAREST) == g_mons[s.mon].hm;
             tw2 = std::min(tr - tx, std::max(TextW(here ? S.activeApp : std::wstring(Tr(L"Desktop")), 12), TextW(here ? S.activeTitle : Fmt(L"Workspace %d", 10), 15)) + 14);
         }
-        Group(R(lx - 10, gTop, (named && !Vertical() ? 0.f : 36.f) + 10 + tw2, gH));
+        Group(R(lx - 10, gTop, 46 + tw2, gH));
     }
     D2D1_RECT_F lb = R(lx - 6, cy - 16, 32, 32);
     bool lbOn = S.overviewOpen && S.overviewMon == s.mon;
-    if (named) {  // no button: that is another choice. Beside a display there is no room for a name, so the icon of the app stands for it
-        if (Vertical()) {
-            const bool here = S.activeWnd && MonitorFromWindow(S.activeWnd, MONITOR_DEFAULTTONEAREST) == g_mons[s.mon].hm;
-            if (auto icon = here ? WindowIcon(S.activeWnd) : nullptr) Image(icon.Get(), R(lx - 1, cy - 11, 22, 22), 0, 1, false);
-            else Icon(ic::desktop_windows, lx + 10, cy, 18, T.subtext);
-        }
-    } else {
     if (BarButton(lb, 16, lbOn ? T.secondaryContainer : Col{0, 0, 0, 0}, T.onLayer0)) ToggleOverview(s.mon);
     else if (C.splitSearch && RightClicked(lb)) ToggleOverview(s.mon, C.winKeyOpens == L"workspaces" ? OvSearch : OvWorkspaces);
     Logo(lx+10,cy,24,T.primary);
-    }
-    float titleX = lx + (named && !Vertical() ? 0.f : 36.f), titleR = endLeft - 13;
+    float titleX = lx + 36, titleR = endLeft - 13;
     if (titleR - titleX > 40) {
         bool here = S.activeWnd && MonitorFromWindow(S.activeWnd, MONITOR_DEFAULTTONEAREST) == g_mons[s.mon].hm;
         std::wstring app = here ? S.activeApp : std::wstring(Tr(L"Desktop"));
@@ -17246,8 +17255,47 @@ void PlaceAt(POINT cursor,double now){
     if(changed && g_tiling.wnd) PostMessageW(g_tiling.wnd,WM_TILING,13,0);
     PlaceDocks();
 }
-// ---- the dock. Its window lies along the bottom edge and never moves. Only the part that shows is open to the pointer, and while it is
+// ---- the dock. Its window lies along its edge and never moves. Only the part that shows is open to the pointer, and while it is
 // hidden one row of pixels at the edge: nothing has to look where the pointer is. It never lies over a fullscreen program.
+// Everything on it is measured along the edge (from the left or the top) and away from the edge.
+struct DockAxis {
+    const int edge=DockEdge();
+    const float long_,deep;
+    explicit DockAxis(const Surface& s) : long_(edge>1?s.H():s.W()),deep(edge>1?s.W():s.H()) {}
+    D2D1_POINT_2F At(float along,float away) const {
+        switch (edge) {
+            case 0: return {along,away};
+            case 2: return {away,along};
+            case 3: return {deep-away,along};
+            default: return {along,deep-away};
+        }
+    }
+    D2D1_RECT_F Box(float along,float away,float wide,float high) const {
+        const auto a=At(along,away),b=At(along+wide,away+high);
+        return {std::min(a.x,b.x),std::min(a.y,b.y),std::max(a.x,b.x),std::max(a.y,b.y)};
+    }
+    float Along(float x,float y) const { return edge>1?y:x; }
+    float Away(float x,float y) const { return edge==0?y:edge==1?deep-y:edge==2?x:deep-x; }
+};
+// Its row in the normal size: Pebble's icon, the pinned apps, a line, the open ones.
+struct DockRow {
+    int lead=C.dockLogo?1:0,pinned=0;
+    float line=0,wide=0,k=1;
+    DockRow(int pins,float others,float room) : pinned(pins) {
+        const int first=lead+pinned;
+        line=first && others>0?13.f:0.f;
+        wide=kDockPad*2+line-(kDockStep-kDockIcon)+kDockStep*(first+others);
+        k=std::min(1.f,(room-24)/std::max(1.f,wide));
+        wide*=k;
+    }
+};
+// Another display goes on behind this edge: the pointer does not stop there, so there is a little more to hit.
+bool InnerEdge(const Mon& m) {
+    const int e=DockEdge();
+    const POINT mid{(m.rc.left+m.rc.right)/2,(m.rc.top+m.rc.bottom)/2};
+    const POINT out{e==2?m.rc.left-2:e==3?m.rc.right+1:mid.x,e==0?m.rc.top-2:e==1?m.rc.bottom+1:mid.y};
+    return std::any_of(g_mons.begin(),g_mons.end(),[&](auto& o) { return PtInRect(&o.rc,out)!=FALSE; });
+}
 struct DockPlace {
     RECT sheet{};         // on the screen, with the icons in their normal size
     bool covered=false;   // a window lies on that
@@ -17276,15 +17324,16 @@ bool LookDocks() {  // after windows have changed
     return changed;
 }
 void PlaceDocks() {
-    std::map<HMONITOR,int> insets;
+    std::map<HMONITOR,std::pair<int,int>> insets;
     for (size_t i=0;i<g_ms.size() && i<g_mons.size();++i) {
         Surface* d=g_ms[i].dock;
         if (!d) continue;
         auto& mon=g_mons[i];
-        if (!C.dockDodge && !(PinView(true).empty() && miniTasks.empty())) insets[mon.hm]=DockPixels(mon.dpi);
+        if (!C.dockDodge && (C.dockLogo || !PinView(true).empty() || !miniTasks.empty())) insets[mon.hm]={DockEdge(),DockPixels(mon.dpi)};
         if (MonitorFullscreen(int(i),d->reveal>0)) { Hide(d); d->extent=-1; continue; }
-        const float dpi=mon.dpi*BarScale();
-        const RECT at{mon.rc.left,mon.rc.bottom-LONG(std::ceil((kDockHigh+kDockGap+kDockRoom)*dpi/96)),mon.rc.right,mon.rc.bottom};
+        const float dpi=mon.dpi*DockScale();
+        const int thick=int(std::ceil((kDockHigh+kDockGap+kDockRoom)*dpi/96));
+        const RECT at=BarBounds(DockRoom(mon),DockEdge(),thick,thick);
         if (d->shown && EqualRect(&d->rc,&at) && d->dpi==dpi) continue;
         d->extent=-1;
 #ifndef WP_TEST
@@ -17302,23 +17351,29 @@ void PlaceDocks() {
 void DrawDock(Surface& s) {
     auto& place=g_docks[s.mon];
     auto& in=s.in;
+    const DockAxis axis(s);
     const double now=NowMs();
     s.dragHits.clear();
-    struct Item { const PinnedApp* pin; const MiniTask* task; float in, x, size; };
+    struct Item { const PinnedApp* pin; const MiniTask* task; float in, x, size; };  // neither: Pebble's icon
     std::vector<Item> items;
+    if (C.dockLogo) items.push_back({nullptr,nullptr,1});
     for (int i:PinView(true)) items.push_back({&pins[i],nullptr,1});
-    const size_t pinned=items.size();
+    const size_t first=items.size();  // of the open apps
+    float others=0;
     for (auto& t:miniTasks) if (MiniOn(t,s.mon,true))
-        if (const float a=Animate(Key("dock-task",t.id,s.mon),t.leaving?0.f:1.f,t.leaving?160:240,kEmphDecel); a>.01f) items.push_back({nullptr,&t,a});
-    const float line=pinned && items.size()>pinned?13.f:0.f;
-    float wide=kDockPad*2+line-(kDockStep-kDockIcon);
-    for (auto& i:items) wide+=kDockStep*i.in;
-    const float k=std::min(1.f,(s.W()-24)/std::max(1.f,wide)),step=kDockStep*k,icon=kDockIcon*k,pad=kDockPad*k;
-    wide*=k;
-    const float bottom=s.H()-kDockGap,left=std::round((s.W()-wide)/2);
+        if (const float a=Animate(Key("dock-task",t.id,s.mon),t.leaving?0.f:1.f,t.leaving?160:240,kEmphDecel); a>.01f) { items.push_back({nullptr,&t,a}); others+=a; }
+    const size_t lead=C.dockLogo?1:0,pinned=first-lead;
+    const DockRow row(int(pinned),others,axis.long_);
+    const float k=row.k,step=kDockStep*k,icon=kDockIcon*k,pad=kDockPad*k,wide=row.wide;
+    const float left=std::round((axis.long_-wide)/2);
     // where windows would lie on it
     const float sc=s.S();
-    const RECT sheet=items.empty()?RECT{}:RECT{s.rc.left+LONG(left*sc),s.rc.bottom-LONG((kDockHigh+kDockGap)*sc),s.rc.left+LONG((left+wide)*sc),s.rc.bottom-LONG(kDockGap*sc)};
+    auto pixels=[&](const D2D1_RECT_F& r) { return RECT{LONG(r.left*sc),LONG(r.top*sc),LONG(r.right*sc),LONG(r.bottom*sc)}; };
+    RECT sheet{};
+    if (!items.empty()) {
+        sheet=pixels(axis.Box(left,kDockGap,wide,kDockHigh));
+        OffsetRect(&sheet,s.rc.left,s.rc.top);
+    }
     if (!EqualRect(&sheet,&place.sheet)) { place.sheet=sheet; RequestRefresh(WindowsChanged); }
 
     // Shown while nothing lies there, while somebody uses it, and after the pointer has been at the edge for a moment.
@@ -17337,16 +17392,16 @@ void DrawDock(Surface& s) {
     if (gone) s.reveal=0;
 
     // Icons grow around the pointer. What is under it stays under it, the ends give way.
-    const float mx=in.click?in.cx:in.x;
-    const bool pointed=!gone && in.inside && in.y>=bottom-kDockHigh-(s.extent?kDockRoom:0) && mx>=left-4 && mx<=left+wide+4;
-    const bool moving=pinDrag && pinMon==s.mon && pinDock && std::abs(mx-in.px)>=8;
+    const float mx=in.click?axis.Along(in.cx,in.cy):axis.Along(in.x,in.y);
+    const bool pointed=!gone && in.inside && axis.Away(in.x,in.y)<=kDockGap+kDockHigh+(s.extent?kDockRoom:0) && mx>=left-4 && mx<=left+wide+4;
+    const bool moving=pinDrag && pinMon==s.mon && pinDock && std::abs(mx-axis.Along(in.px,in.py))>=8;
     const float grown=C.dockGrow && !g_noAnimations?Animate(Key("dock-grow",s.mon),pointed && !moving?1.f:0.f,170,kEmphDecel):0;
     float x=left+pad,under=mx,shift=0,sum=0;
     static std::map<int,float> last;
     if (pointed) last[s.mon]=mx; else under=last[s.mon];  // they shrink where the pointer left them
     for (size_t i=0;i<items.size();++i) {
         auto& it=items[i];
-        if (i==pinned && line) x+=line*k;
+        if (i==first && row.line) x+=row.line*k;
         const float middle=x+icon*it.in/2,away=(under-middle)/step,size=icon*(1+.42f*grown*std::exp(-away*away/1.6f))*it.in,more=size-icon*it.in;
         // how much of what this one gains lies left of the pointer
         shift+=more*std::clamp((under-x)/std::max(1.f,icon*it.in),0.f,1.f);
@@ -17355,71 +17410,83 @@ void DrawDock(Surface& s) {
         sum+=more;
         x+=step*it.in;
     }
-    const float down=(1-s.reveal)*(kDockHigh+kDockGap+4);
-    const auto box=R(left-shift,bottom-kDockHigh+down,wide+sum,kDockHigh);
+    const float down=(1-s.reveal)*(kDockHigh+kDockGap+4),foot=kDockGap-down;  // its near side, away from the edge
+    const auto box=axis.Box(left-shift,foot,wide+sum,kDockHigh);
 
     if (!gone) {
         const float round=22;
         if (IsGlass(C.barLook)) GlassSheet(box,24);
         else {
-            for (int i=5;i>=1;--i) Fill(R(box.left-i,box.top-i+2,box.right-box.left+2*i,kDockHigh+2*i),round+i,T.shadow.alpha(.05f));
+            for (int i=5;i>=1;--i) Fill(R(box.left-i,box.top-i+2,box.right-box.left+2*i,box.bottom-box.top+2*i),round+i,T.shadow.alpha(.05f));
             Fill(box,round,T.layer0);
             Stroke(box,round,T.layer0Border);
         }
     }
     unsigned hoveredTask=0,hoveredPin=0;
-    D2D1_RECT_F anchor{};
+    D2D1_RECT_F anchor{};  // panels want it along the edge, as on the bar
     if (pinMon==s.mon && pinDock && !in.down && !in.click) pinDrag=0;
     std::vector<int> order(pinned);
     for (size_t i=0;i<pinned;++i) order[i]=int(i);
     if (moving) {  // among the pinned ones, in their normal size
-        const int from=int(std::find_if(items.begin(),items.begin()+pinned,[](auto& i){return i.pin->key==pinDrag;})-items.begin());
+        const auto begin=items.begin()+lead;
+        const int from=int(std::find_if(begin,begin+pinned,[](auto& i){return i.pin->key==pinDrag;})-begin);
         if (from<int(pinned)) {
             order.erase(order.begin()+from);
-            order.insert(order.begin()+std::clamp(int(std::floor((mx-left-pad)/step)),0,int(pinned)-1),from);
+            order.insert(order.begin()+std::clamp(int(std::floor((mx-left-pad)/step))-int(lead),0,int(pinned)-1),from);
         }
     }
     if (!gone) for (size_t n=0;n<items.size();++n) {
-        const auto& it=items[n<pinned?size_t(order[n]):n];
+        const auto& it=items[n>=lead && n<first?lead+size_t(order[n-lead]):n];
         const float at=it.x-shift;
-        float cx=n<pinned && moving?left+pad+n*step+icon/2:at+it.size/2;
+        float cx=n<first && moving?left+pad+n*step+icon/2:at+it.size/2;
         if (it.pin && moving && it.pin->key==pinDrag) continue;
         if (it.pin && moving) cx=Animate(Key("dock-pin",it.pin->key,s.mon),cx,210,kEmphDecel);
         else if (it.pin) SnapAnim(Key("dock-pin",it.pin->key,s.mon),cx);
-        const float y=bottom-13*k+down-it.size/2;
-        const auto hit=R(cx-std::max(it.size,icon*it.in)/2-3,box.top-(it.size>icon+2?it.size-icon:0),std::max(it.size,icon*it.in)+6,kDockHigh+(it.size>icon+2?it.size-icon:0));
-        const bool open=it.task || !it.pin->windows.empty(),front=it.task?it.task->front:it.pin->front,several=(it.task?it.task->windows.size():it.pin->windows.size())>1;
+        const auto mid=axis.At(cx,foot+13*k+it.size/2);
+        const float reach=std::max(it.size,icon*it.in)+6,more=it.size>icon+2?it.size-icon:0;
+        const auto hit=axis.Box(cx-reach/2,foot,reach,kDockHigh+more);
+        const D2D1_RECT_F spot{cx-reach/2,0,cx+reach/2,0};
+        if (n+1==first && row.line) {
+            const float edge=n+1<items.size()?(cx+it.size/2+items[n+1].x-shift)/2:cx+it.size;
+            Fill(axis.Box(edge-.5f,foot+16,1,kDockHigh-32),.5f,T.onLayer0.alpha(.28f));
+        }
         const bool leaving=it.task && it.task->leaving;
         const bool hover=!moving && !leaving && want && Hover(hit);
+        const float press=hover && in.down?.92f:1.f;
         if (hover) {
             s.hand=true;
-            anchor=hit;
-            if (it.task) hoveredTask=it.task->id; else hoveredPin=it.pin->key;
+            anchor=spot;
+            if (it.task) hoveredTask=it.task->id;
+            else if (it.pin) hoveredPin=it.pin->key;
         }
-        const float press=hover && in.down?.92f:1.f;
-        if (it.task) DrawMiniIcon(*it.task,cx,y,it.size*press,it.in*Animate(Key("dock-small",it.task->id,s.mon),it.task->small?.5f:1.f,200));
-        else DrawPinIcon(*it.pin,cx,y,it.size*press);
+        if (!it.pin && !it.task) {
+            const float size=it.size*press*.92f;
+            Fill(R(mid.x-size/2,mid.y-size/2,size,size),size*.27f,T.primaryContainer);
+            Logo(mid.x,mid.y,size*.66f,T.onPrimaryContainer);
+            if (!moving && Clicked(hit)) ToggleOverview(s.mon,OvSearch);
+            continue;
+        }
+        const bool open=it.task || !it.pin->windows.empty(),front=it.task?it.task->front:it.pin->front,several=(it.task?it.task->windows.size():it.pin->windows.size())>1;
+        if (it.task) DrawMiniIcon(*it.task,mid.x,mid.y,it.size*press,it.in*Animate(Key("dock-small",it.task->id,s.mon),it.task->small?.5f:1.f,200));
+        else DrawPinIcon(*it.pin,mid.x,mid.y,it.size*press);
         if (open) {
             const float f=Animate(Key("dock-front",it.task?it.task->id:it.pin->key+100000,s.mon),front?1.f:0.f,220,kEmphDecel),mark=5+(several?6:11)*f,all=several?mark+8:mark;
             const Col c=Mix(T.primary,T.onLayer0,f).alpha((.6f+.4f*f)*it.in);
-            Fill(R(cx-all/2,bottom-8+down,mark,3),1.5f,c);
-            if (several) Fill(R(cx+all/2-5,bottom-8+down,5,3),1.5f,c);
-        }
-        if (n+1==pinned && line) {
-            const float edge=n+1<items.size()?(cx+it.size/2+items[n+1].x-shift)/2:cx+it.size;
-            Fill(R(edge-.5f,box.top+16,1,kDockHigh-32),.5f,T.onLayer0.alpha(.28f));
+            Fill(axis.Box(cx-all/2,foot+5,mark,3),1.5f,c);
+            if (several) Fill(axis.Box(cx+all/2-5,foot+5,5,3),1.5f,c);
         }
         if (leaving || moving) continue;
         s.dragHits.push_back({hit,it.task?DragTask:DragPin,it.task?it.task->id:it.pin->key});
         if (it.pin && !pinDrag && (in.down || in.click) && In(hit,in.px,in.py)) { pinDrag=it.pin->key; pinMon=s.mon; pinDock=true; }
         if (it.task && (in.click || in.rclick) && In(hit,in.cx,in.cy)) { peekQuiet=it.task->id; peekQuietMon=s.mon; }
-        if (it.task) MiniClicks(*it.task,s.mon,hit,hit);
-        else PinClicks(*it.pin,s.mon,hit,hit);
+        if (it.task) MiniClicks(*it.task,s.mon,hit,spot);
+        else PinClicks(*it.pin,s.mon,hit,spot);
     }
     if (moving) if (auto* p=PinByKey(pinDrag)) {
         s.hand=true;
-        const float at=std::clamp(mx,left+pad+icon/2,std::max(left+pad+icon/2,left+pad+pinned*step-icon/2));
-        DrawPinIcon(*p,at,bottom-13*k-icon/2+down-4,icon*1.1f);
+        const float from=left+pad+lead*step+icon/2,at=std::clamp(mx,from,std::max(from,left+pad+first*step-icon/2));
+        const auto mid=axis.At(at,foot+13*k+icon/2+4);
+        DrawPinIcon(*p,mid.x,mid.y,icon*1.1f);
         SnapAnim(Key("dock-pin",p->key,s.mon),at);
         if (in.click) {
             KeepPinOrder(true,order);
@@ -17431,7 +17498,7 @@ void DrawDock(Surface& s) {
 
     if (peekQuiet && peekQuietMon==s.mon && hoveredTask!=peekQuiet) peekQuiet=0;
 
-    // names and previews open above it
+    // names and previews open beside it
     PopKind kind=PopKind::None;
     if (gone || (barDrag.bar && barDrag.bar==s.hwnd)) {
     } else if (auto* open=hoveredPin && C.dockPeek?PinByKey(hoveredPin):nullptr;
@@ -17456,9 +17523,14 @@ void DrawDock(Surface& s) {
     // The part of its window that is there for the pointer.
     const int tall=gone?0:grown>.01f?2:1;
     RECT part{};
-    if (items.empty()) SetRectEmpty(&part);
-    else if (gone) part={LONG(left*sc),s.ph-1,LONG((left+wide)*sc),s.ph};
-    else part={std::max(0L,LONG((box.left-8)*sc)),tall==2?0:std::max(0L,LONG((box.top-8)*sc)),std::min(LONG(s.pw),LONG((box.right+8)*sc)),s.ph};
+    if (gone && !items.empty()) {
+        part=pixels(axis.Box(left,0,wide,1));
+        const LONG n=InnerEdge(g_mons[s.mon])?3:1;
+        if (axis.edge==0) part.bottom=n; else if (axis.edge==1) part.top=s.ph-n; else if (axis.edge==2) part.right=n; else part.left=s.pw-n;
+    }
+    else if (!items.empty()) part=pixels(axis.Box(left-shift-8,0,wide+sum+16,tall==2?axis.deep+1:foot+kDockHigh+8));
+    const RECT all{0,0,s.pw,s.ph};
+    IntersectRect(&part,&part,&all);
     if (s.extent<0 || !EqualRect(&place.part,&part)) {
         place.part=part;
 #ifndef WP_TEST
@@ -17476,7 +17548,9 @@ RECT SpotRect(float x, float y, float half) { return {LONG(std::lround(x - half)
 // The place of its icon in the dock, in the normal size and as if the dock was there. One that has none yet gets the end of the row.
 RECT DockSpot(int mon, HWND h) {
     const auto& m = g_mons[mon];
-    const float s = m.dpi * BarScale() / 96;
+    const RECT room = DockRoom(m);
+    const int edge = DockEdge();
+    const float s = m.dpi * DockScale() / 96, length = (edge > 1 ? room.bottom - room.top : room.right - room.left) / s;
     int at = -1, n = 0, pinned = 0;
     for (int i : PinView(true)) {
         if (std::find(pins[i].windows.begin(), pins[i].windows.end(), h) != pins[i].windows.end()) at = n;
@@ -17488,10 +17562,11 @@ RECT DockSpot(int mon, HWND h) {
         n++;
     }
     if (at < 0) at = n++;
-    const float line = pinned && n > pinned ? 13.f : 0.f, wide = kDockPad * 2 + line - (kDockStep - kDockIcon) + kDockStep * n;
-    const float width = (m.rc.right - m.rc.left) / s, k = std::min(1.f, (width - 24) / wide);
-    const float x = (width - wide * k) / 2 + (kDockPad + kDockStep * at + (at >= pinned ? line : 0) + kDockIcon / 2) * k, y = kDockGap + (13 + kDockIcon / 2) * k;
-    return SpotRect(m.rc.left + x * s, m.rc.bottom - y * s, kDockIcon / 2 * k * s);
+    const DockRow row(pinned, float(n - pinned), length);
+    const float along = ((length - row.wide) / 2 + (kDockPad + kDockStep * (row.lead + at) + (at >= pinned ? row.line : 0) + kDockIcon / 2) * row.k) * s;
+    const float away = (kDockGap + (13 + kDockIcon / 2) * row.k) * s, half = kDockIcon / 2 * row.k * s;
+    if (edge > 1) return SpotRect(edge == 2 ? room.left + away : room.right - away, room.top + along, half);
+    return SpotRect(room.left + along, edge ? room.bottom - away : room.top + away, half);
 }
 // The same for an app that is pinned to the bar only.
 bool BarSpot(int mon, unsigned key, RECT& out) {
@@ -17499,7 +17574,7 @@ bool BarSpot(int mon, unsigned key, RECT& out) {
     const auto& m = g_mons[mon];
     const auto& b = *g_ms[mon].bar;
     const int thick = BarPixels(m.dpi);
-    const RECT at = BarBounds(m.rc, C.edge == L"bottom" ? 1 : C.edge == L"left" ? 2 : C.edge == L"right" ? 3 : 0, thick, thick);
+    const RECT at = BarBounds(m.rc, BarEdge(), thick, thick);
     for (auto& hit : b.dragHits) if (hit.what == DragPin && hit.key == key) {
         const float along = (hit.box.left + hit.box.right) / 2, across = (hit.box.top + hit.box.bottom) / 2, s = m.dpi * BarScale() / 96;
         out = Vertical() ? SpotRect(at.right - across * s, at.top + along * s, 13 * s) : SpotRect(at.left + along * s, at.top + across * s, 13 * s);
@@ -17597,9 +17672,10 @@ void PlacePopup() {
     auto sz = PopupSize(S.popKind);
     float z=PopupZoom();
     float w=(sz.width+20)*z, h=(sz.height+20)*z;
-    float cx=(S.popAnchor.left+S.popAnchor.right)*.5f*BarScale();
-    float x=std::clamp(cx-w/2,0.f,std::max(0.f,(mon.rc.right-mon.rc.left)/sc-w));
-    RECT area=Interior(mon.rc,Dock(),S.popDock?DockPixels(mon.dpi):BarPixels(mon.dpi));
+    const RECT room=S.popDock?DockRoom(mon):mon.rc;
+    float cx=(S.popAnchor.left+S.popAnchor.right)*.5f*(S.popDock?DockScale():BarScale());
+    float x=std::clamp(cx-w/2,0.f,std::max(0.f,(room.right-room.left)/sc-w));
+    RECT area=Interior(room,Dock(),S.popDock?DockPixels(mon.dpi):BarPixels(mon.dpi));
     LONG pw=std::min(area.right-area.left,LONG(std::lround(w*sc)));
     LONG ph=std::min(area.bottom-area.top,LONG(std::lround(h*sc)));
     LONG left=Vertical()?(Dock()==2?area.left:area.right-pw):std::clamp(area.left+LONG(std::lround(x*sc)),area.left,area.right-pw);
@@ -28530,16 +28606,6 @@ const std::vector<CPage>& Pages() {
                 {L"barHeight", CT::Spin, L"Height", ic::open_with, {}, 28, 64, 2},
                 {L"barScale", CT::Chips, L"Size of its content", nullptr, {{L"pct100",L"100%"},{L"pct90",L"90%"},{L"pct80",L"80%"},{L"pct70",L"70%"}}},
             }},
-            {L"Dock", ic::dock_to_right, {
-                {L"dock", CT::Switch, L"A dock at the bottom edge", ic::apps},
-                {L"dockHide", CT::Chips, L"When a window comes over it", nullptr, {{L"windows", L"Hide, come back at the edge"}, {L"never", L"Stay, windows leave it room"}}},
-                {L"dockGrow", CT::Chips, L"Icons grow under the pointer", nullptr, {{L"on", L"On"}, {L"off", L"Off"}}},
-                {L"dockPreview", CT::Switch, L"Previews of an app's windows", ic::picture_in_picture},
-                {L"dockPreviewClose", CT::Switch, L"A cross on them closes the window", ic::close},
-                {L"dockBar", CT::Switch, L"Open apps on the bar as well", ic::apps},
-                {L"dockNote", CT::Note, L"Open apps go to the dock, and windows shrink into it. The bar shows the name of the active app. Dock and bar have pinned apps of their own.", nullptr},
-                {L"dockBottom", CT::Note, L"The bar is at the bottom. A dock is only possible while it is at another edge.", nullptr},
-            }},
             {L"Taskbar and tray", ic::apps, {
                 {L"hideTaskbar", CT::Switch, L"Hide Windows' own taskbar", ic::picture_in_picture},
                 {L"trayPanel", CT::Switch, L"How the tray opens", ic::apps, {{L"0",L"Slide out"},{L"1",L"Open as a panel"}}},
@@ -28551,6 +28617,7 @@ const std::vector<CPage>& Pages() {
             }, 1},
             {L"Pinned apps", ic::keep, {
                 {L"bar:pins", CT::Custom, L"Pin apps and files to the bar", ic::keep},
+                {L"pinsNote", CT::Note, L"With the dock on, its pinned apps and those of the bar are on the page Dock.", nullptr},
             }, 1},
             {L"Open apps and workspaces", ic::apps, {
                 {L"openApps", CT::Chips, L"The open apps show", nullptr, {{L"minimized", L"Minimized windows"}, {L"all", L"All windows"}}},
@@ -28596,6 +28663,22 @@ const std::vector<CPage>& Pages() {
                 {L"showRandomTheme", CT::Switch, L"Change colors", ic::palette},
             }, kBySearch},
         }, L"The strip at the edge of the screen and what is on it."},
+        {L"Dock", ic::dock_to_right, {
+            {L"", nullptr, {
+                {L"dock", CT::Switch, L"Show the dock", ic::apps},
+                {L"dockEdge", CT::Chips, L"Where it is", nullptr, {{L"top",L"Top"},{L"bottom",L"Bottom"},{L"left",L"Left"},{L"right",L"Right"}}},
+                {L"dockSize", CT::Spin, L"Size of the dock (%)", ic::open_with, {}, 60, 150, 10},
+                {L"dockLogo", CT::Switch, L"Pebble's icon in it opens the search", ic::search},
+                {L"dockHide", CT::Chips, L"When a window comes over it", nullptr, {{L"windows", L"Hide, come back at the edge"}, {L"never", L"Stay, windows leave it room"}}},
+                {L"dockGrow", CT::Chips, L"Icons grow under the pointer", nullptr, {{L"on", L"On"}, {L"off", L"Off"}}},
+                {L"dockPreview", CT::Switch, L"Previews of an app's windows", ic::picture_in_picture},
+                {L"dockPreviewClose", CT::Switch, L"A cross on them closes the window", ic::close},
+                {L"dockNote", CT::Note, L"Open apps go to the dock, and windows shrink into it. The bar shows the search button and the window title instead. Dock and bar have pinned apps of their own.", nullptr},
+            }},
+            {L"Pinned apps", ic::keep, {
+                {L"dock:pins", CT::Custom, L"Pin apps and files to the dock or the bar", ic::keep},
+            }},
+        }, L"Your apps at another edge of the screen."},
         {L"Windows", ic::picture_in_picture, {
             {L"Arrangement", ic::grid_view, {
                 {L"windowMode", CT::Chips, L"How windows are placed", nullptr, {{L"tiling", L"Tiling (arranged)"}, {L"floating", L"Floating (Windows default)"}}},
@@ -28890,7 +28973,9 @@ std::wstring CurrentValue(const wchar_t* key) {
     if (k == L"groupLabels") return C.groupLabels;
     if (k == L"dockPreview") return b(C.dockPeek);
     if (k == L"dockPreviewClose") return b(C.dockPeekClose);
-    if (k == L"dockBar") return b(C.dockBar);
+    if (k == L"dockLogo") return b(C.dockLogo);
+    if (k == L"dockSize") return i(C.dockSize);
+    if (k == L"dockEdge") return C.dockEdge;
     if (k == L"showLeftSection") return b(C.showLeft);
     if (k == L"floatingTaskbar") return b(C.floatingTaskbar);
     if (k == L"openApps") return C.openAll ? L"all" : L"minimized";
@@ -28984,13 +29069,19 @@ bool KeysTaken(const std::wstring& combo);
 // Windhawk keeps numbers and texts apart.
 bool StoredAsNumber(const CItem& it) { return (it.type == CT::Switch || it.type == CT::Spin) && std::wstring_view(it.key) != L"dimInactive"; }
 void Change(const CItem& it, const std::wstring& v) {
-    // The dock and Windows' taskbar, or the bar, cannot share the bottom edge.
+    // The dock and Windows' taskbar cannot be used together, and the dock and the bar cannot share an edge.
     const std::wstring_view what = it.key;
     if (what == L"dock" && v == L"1" && !C.hideTaskbar) { ShowMessage(L"Windows' taskbar and the dock cannot be used at the same time"); return; }
-    if (DockOn() && ((what == L"hideTaskbar" && v == L"0") || (what == L"barEdge" && v == L"bottom"))) {
+    if (DockOn() && what == L"hideTaskbar" && v == L"0") {
         SetOverride(L"dock", L"0", true);
-        ShowMessage(what == L"barEdge" ? L"The dock is off, the bar is at the bottom now" : L"Windows' taskbar and the dock cannot be used at the same time");
+        ShowMessage(L"Windows' taskbar and the dock cannot be used at the same time");
     }
+    if (DockOn() && what == L"floatingTaskbar") { ShowMessage(L"The dock has the open apps now. Turn it off to have them on the bar."); return; }
+    if (DockOn() && what == L"barEdge") {
+        if (v == C.dockEdge) return;  // looks dim
+        SetOverride(L"dockEdge", C.dockEdge, false);  // it stays where it is, also if it had to give way before
+    }
+    if (what == L"dockEdge" && v == C.edge) return;
     SetOverride(it.key, v, StoredAsNumber(it));
     // Two screens need two ways in. Win+Tab for the workspaces, unless there is a shortcut already.
     if (std::wstring_view(it.key) == L"splitSearch" && v == L"1" && !ParseCombo(C.overviewKey).vk && !KeysTaken(L"Win+Tab"))
@@ -29003,7 +29094,7 @@ const std::vector<CPage>& SimplePages() {
     static const auto pages = [] {
         auto few = Pages();
         static const std::set<std::wstring_view> keep = {
-            L"palette", L"theme", L"looks", L"iconStyle", L"language", L"wallpaper", L"barEdge", L"autoHideBar", L"barStyle", L"bar:order", L"timeFormat", L"dateFormat",
+            L"palette", L"theme", L"looks", L"iconStyle", L"language", L"wallpaper", L"barEdge", L"autoHideBar", L"barStyle", L"bar:order", L"dock", L"dockEdge", L"dockSize", L"dockLogo", L"timeFormat", L"dateFormat",
             L"windowMode", L"innerGap", L"outerGap", L"focusBorders", L"replaceStart", L"splitSearch", L"winKeyOpens", L"notificationCorner", L"about", L"backup"
         };
         for (auto& page : few) {
@@ -29986,8 +30077,8 @@ float DrawBarEditor(float x,float y,float w,D2D1_RECT_F panel) {
         if (std::none_of(now.zone,now.zone+3,[&](auto& z){return std::find(z.begin(),z.end(),id)!=z.end();})) pool.push_back(id);
     const unsigned tools=ShownTools(simple);
     for (int i=0;i<QuickCount;++i) (tools>>i&1?toolsOn:toolsOff).push_back(kTool+i);
-    auto label=[&](int id)->const wchar_t* { return id>=kTool?kQuick[id-kTool].label:id==BTasks && !C.floatingTaskbar?L"Search and title":id==BTasks && NameOnBar()?L"Active app":PartOf(id).label; };
-    auto symbol=[&](int id) { return id>=kTool?kQuick[id-kTool].icon:id==BTasks && !C.floatingTaskbar?ic::search:PartOf(id).icon; };
+    auto label=[&](int id)->const wchar_t* { return id>=kTool?kQuick[id-kTool].label:id==BTasks && !AppsOnBar()?L"Search and title":PartOf(id).label; };
+    auto symbol=[&](int id) { return id>=kTool?kQuick[id-kTool].icon:id==BTasks && !AppsOnBar()?ic::search:PartOf(id).icon; };
     struct Place { int id; D2D1_RECT_F r; };
     std::vector<Place> places;
     const float cw=(w-24)/3,step=42;
@@ -30016,7 +30107,7 @@ float DrawBarEditor(float x,float y,float w,D2D1_RECT_F panel) {
         std::vector<std::pair<int,D2D1_RECT_F>> k;  // 1 preview, 2 open apps or search button
         if (id>=kTool || std::find(pool.begin(),pool.end(),id)!=pool.end()) return k;
         float at=r.right-32;
-        if (PartOf(id).hover && (id!=BTasks || C.floatingTaskbar)) { k.push_back({1,R(at,r.top+4,28,28)}); at-=29; }
+        if (PartOf(id).hover && (id!=BTasks || AppsOnBar())) { k.push_back({1,R(at,r.top+4,28,28)}); at-=29; }
         if (id==BTasks) k.push_back({2,R(at,r.top+4,28,28)});
         return k;
     };
@@ -30051,7 +30142,7 @@ float DrawBarEditor(float x,float y,float w,D2D1_RECT_F panel) {
             }
             if (small) {
                 if (click==1) if (auto* it=FindItem(PartOf(p.id).hover)) Change(*it,CurrentValue(it->key)==L"1"?L"0":L"1");
-                if (click==2) { SetOverride(L"floatingTaskbar",C.floatingTaskbar?L"0":L"1",true); ApplyConfigChange(); }
+                if (click==2) Change({L"floatingTaskbar",CT::Switch,L"",nullptr},C.floatingTaskbar?L"0":L"1");
                 if (in.click) in.click=false;
                 g_frameWanted=true;
                 break;
@@ -30879,18 +30970,27 @@ float ChoiceCard(float x,float y,float w,const CItem& it){
     }
     return h+8;
 }
-void PositionCards(float x,float y,float w,const CItem& it){
+// Returns the height. The edge that the other one of bar and dock has is dim and says why.
+float PositionCards(float x,float y,float w,const CItem& it){
+    const bool dock=std::wstring_view(it.key)==L"dockEdge";
+    const int mine=dock?DockEdge():BarEdge(),taken=!DockOn()?-1:dock?BarEdge():DockEdge();
     float step=(w+8)/4;
     for(int i=0;i<4;i++){
         auto b=R(x+step*i,y,step-8,92);
-        bool sel=i==Dock();
+        bool sel=i==mine;
         auto fg=sel?T.onPrimaryContainer:T.onLayer1;
-        if(Button(b,15,sel?T.primaryContainer:T.layer2,fg)&&!sel)Change(it,it.opts[i].value);
+        if(i==taken){Fill(b,15,T.layer2.alpha(.45f));fg=fg.alpha(.32f);}
+        else if(Button(b,15,sel?T.primaryContainer:T.layer2,fg)&&!sel)Change(it,it.opts[i].value);
         float u=(b.left+b.right)/2-30;
         Stroke(R(u,y+14,60,39),6,fg.alpha(.6f),1.5f);
         Fill(i<2?R(u+4,y+(i?44:18),52,5):R(u+(i==2?4:51),y+18,5,31),2,fg);
         Text(it.opts[i].label,R(b.left,y+57,step-8,26),14,fg,550,1);
     }
+    if(taken<0)return 104;
+    const wchar_t* why=dock?L"The bar is at the dim one. Dock and bar cannot share an edge.":L"The dock is at the dim one. Dock and bar cannot share an edge.";
+    const float h=TextH(why,13,450,w-8);
+    Text(why,R(x+4,y+97,w-8,h+2),13,T.subtext,450,0,true);
+    return 110+h;
 }
 void LayoutGlyph(int id,float x,float y,Col fg){
     auto tile=[&](float u,float v,float w,float h){Fill(R(x+u,y+v,w,h),3,fg);};
@@ -31396,7 +31496,7 @@ const std::vector<StartLook>& StartLooks() {
     // order: the parts of the bar as in EncodeOrder, a part at the end of the text after "-" is not shown
     static const std::vector<StartLook> all = {
         {L"mac", L"Like a Mac", L"A dock at the bottom, windows where you put them", L"EKA||DBCGHIJF", {
-            {L"barEdge", L"top"}, {L"dock", L"1"}, {L"dockBar", L"0"}, {L"hideTaskbar", L"1"}, {L"barStyle", L"floatGlass"}, {L"barHeight", L"36"}, {L"windowMode", L"floating"}, {L"openApps", L"all"}, {L"workspaceStyle", L"dots"},
+            {L"barEdge", L"top"}, {L"dock", L"1"}, {L"dockEdge", L"bottom"}, {L"hideTaskbar", L"1"}, {L"barStyle", L"floatGlass"}, {L"barHeight", L"36"}, {L"windowMode", L"floating"}, {L"openApps", L"all"}, {L"workspaceStyle", L"dots"},
             {L"showResources", L"0"}, {L"showMedia", L"0"}, {L"showAiUsage", L"0"}, {L"showLeftSection", L"1"}, {L"floatingTaskbar", L"1"}, {L"trayPanel", L"1"}, {L"desktopStrip", L"off"},
             {L"showPicker", L"0"}, {L"showCalculator", L"0"}, {L"showTerminal", L"0"}, {L"showRandomTheme", L"0"}, {L"showKeys", L"0"}, {L"focusBorders", L"0"}}},
         {L"windows", L"Like Windows", L"A taskbar at the bottom, windows where you put them", L"KA||EBCDGIHJF-E", {
@@ -31598,8 +31698,8 @@ void DrawWelcome(float W, float H) {
         Text(label, R(x + 50, y + 5, w - 290, 22), 15, T.onLayer1, 600);
         Text(hint, R(x + 50, y + 25, w - 290, 18), 12, T.subtext);
     };
-    if (auto it = FindItem(L"barEdge")) PositionCards(x, y, w, *it);
-    y += 100;
+    if (auto it = FindItem(L"barEdge")) y += PositionCards(x, y, w, *it) - 4;
+    else y += 100;
     row(ic::grid_view, L"Windows", CurrentValue(L"windowMode") == L"floating" ? L"Stay where you put them" : L"Arranged side by side", 50);
     pair(L"windowMode", y, L"Tiling", L"Floating", L"tiling", L"floating");
     y += 58;
@@ -31955,11 +32055,13 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"barScale", L"çubuk boyut ölçek scale"},
         {L"hideTaskbar", L"windows görev çubuğu gizle taskbar"},
         {L"dock", L"dock alt mac uygulama sabit açık simge"},
+        {L"dockEdge", L"dock konum yer kenar üst alt sol sağ position side"},
+        {L"dockSize", L"dock boyut büyüklük ölçek küçük büyük scale"},
+        {L"dockLogo", L"dock simge arama logo pebble taş search start başlat"},
         {L"dockHide", L"dock gizle pencere yer"},
         {L"dockGrow", L"dock simge büyü"},
         {L"dockPreview", L"dock pencere önizleme preview hover"},
         {L"dockPreviewClose", L"dock önizleme kapat çarpı x close"},
-        {L"dockBar", L"dock çubuk uygulama"},
         {L"trayPanel", L"tepsi gizli simgeler tray icons"},
         {L"tray:icons", L"tepsi simge ikon gizle sabitle sürükle hide pin tray"},
         {L"mainMonitor", L"monitör ekran ana display"},
@@ -31990,6 +32092,7 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"showKeys", L"kısayol listesi düğme button"},
         {L"showLanguage", L"klavye giriş dili düğme button keyboard ime"},
         {L"showDesktop", L"masaüstü göster pencere küçült düğme button minimize win+d"},
+        {L"dock:pins", L"sabitle iğnele uygulama dosya pin shortcut kısayol dock çubuk"},
         {L"bar:pins", L"sabitle iğnele uygulama dosya görev çubuğu pin taskbar shortcut kısayol dock"},
         {L"showRandomTheme", L"rastgele tema renk düğme button random"},
         {L"themeButton", L"rastgele sıralı tema renk random order"},
@@ -32131,13 +32234,14 @@ bool ItemUseful(const CItem& it) {
 #endif
     if (k == L"focusedOpacity" || k == L"unfocusedOpacity" || k == L"opaqueApps" || k == L"transparentBlur" || k == L"glassNote") return C.transparentMode;
     if (k == L"panelStyle") return !C.panelLink;
-    if (k == L"openApps") return C.floatingTaskbar && AnyBar(BTasks);
+    if (k == L"openApps") return AppsOnBar() && AnyBar(BTasks);
     if (k == L"glassPointer") return IsGlass(C.barLook) || IsGlass(C.panelLook);
-    if (k == L"dock") return C.edge != L"bottom";
-    if (k == L"dockBottom") return C.edge == L"bottom";
+    if (k == L"dock") return true;
+    if (k == L"pinsNote") return DockOn();
     if (k == L"dockPreviewClose") return DockOn() && C.dockPeek;
+    if (k == L"bar:pins") return !DockOn();
     if (k.starts_with(L"dock")) return DockOn();
-    if (k == L"minimizedOn") return C.floatingTaskbar && AnyBar(BTasks) && g_mons.size() > 1;
+    if (k == L"minimizedOn") return (DockOn() || (AppsOnBar() && AnyBar(BTasks))) && g_mons.size() > 1;
     if (k == L"wallpaperAll") return C.wallpaper != L"off" && g_mons.size() > 1;
     if (k == L"runPosition") return C.runPanel;
     if (k == L"clipboardShortcut") return C.showClipboard;
@@ -33123,9 +33227,9 @@ float DrawItem(const CItem& it, float cx, float y, float cw, D2D1_RECT_F panel) 
         const std::wstring word = Tr(L"Change");
         const float bw = TextW(word, 13, 600) + 28;
         auto change = R(cx + cw - 74 - bw, y + 7, bw, 30);
-        const bool pressed = Clicked(change), apps = C.floatingTaskbar;
+        const bool pressed = Clicked(change), apps = AppsOnBar();
         CItem shown = it;
-        shown.label = !apps ? L"Search button and window title" : NameOnBar() ? L"Name of the active app" : L"Open apps";
+        shown.label = apps ? L"Open apps" : L"Search button and window title";
         shown.icon = apps ? ic::apps : ic::search;
         float h = DrawSwitchRow(shown, cx, y, cw);
         Button(change, 15, T.secondaryContainer, T.onSecondaryContainer);
@@ -33133,7 +33237,11 @@ float DrawItem(const CItem& it, float cx, float y, float cw, D2D1_RECT_F panel) 
         if (pressed) Change(kind, apps ? L"0" : L"1");
         return h;
     }
-    if (key == L"barEdge") { PositionCards(cx, y, cw, it); return 104; }
+    if (key == L"barEdge") return PositionCards(cx, y, cw, it);
+    if (key == L"dockEdge") {
+        Text(it.label, R(cx + 4, y, cw - 8, 26), 14, T.onLayer1, 550);
+        return 30 + PositionCards(cx, y + 30, cw, it);
+    }
     if (key == L"revealParts" || key == L"pushWindows") return ChoiceCard(cx, y, cw, it);
     if (key == L"mouseMove") return DrawHeldRow(it, L"moveMods", cx, y, cw);
     if (key == L"mouseResize") return DrawHeldRow(it, L"resizeMods", cx, y, cw);
@@ -33152,7 +33260,7 @@ float DrawItem(const CItem& it, float cx, float y, float cw, D2D1_RECT_F panel) 
     if (key == L"ws:apps") return DrawAppHomes(cx, y, cw);
     if (key == L"looks") return DrawLookChoice(cx, y, cw, panel);
     if (key == L"bar:order") return DrawBarEditor(cx, y, cw, panel);
-    if (key == L"bar:pins") return DrawPinnedApps(cx, y, cw);
+    if (key == L"bar:pins" || key == L"dock:pins") return DrawPinnedApps(cx, y, cw);
     if (key == L"backup") return ProfileEditor(cx, y, cw);
     if (key == L"about") return AboutPage(cx, y, cw);
     if (key == L"explorer:sample") { ExplorerSample(cx, y, cw, FolderChoice(g_wearing, C.folderIcons)); return 158; }
@@ -33246,7 +33354,7 @@ float DrawSearchResults(float cx, float y, float cw, D2D1_RECT_F panel) {
                     if (Button(r, 14, T.layer2, T.onLayer2)) { goPage = &page; goSection = &section; }
                     if (it.icon) Icon(it.icon, cx + 24, y + 23, 19, T.primary);
                     else Icon(ic::keyboard, cx + 24, y + 23, 19, T.primary);
-                    Text(DockOn() && std::wstring_view(it.key) == L"bar:pins" ? L"Pin apps and files to the dock or the bar" : it.label, R(cx + 46, y, cw - 90, 46), 15, T.onLayer2, 550);
+                    Text(it.label, R(cx + 46, y, cw - 90, 46), 15, T.onLayer2, 550);
                     Icon(ic::chevron_right, cx + cw - 24, y + 23, 20, T.subtext);
                     y += 54;
                 } else y += DrawItem(it, cx, y, cw, panel);
@@ -49444,7 +49552,10 @@ BOOL CALLBACK EnumMonProc(HMONITOR hm, HDC, LPRECT, LPARAM lp) {
         auto it=::shellInsets.find(hm);
         auto [edge,px]=it==::shellInsets.end()?std::pair{0,dotsHeight}:it->second;
         RECT reserve=::Interior(m.rc,edge&3,px);
-        if(auto dock=::dockInsets.find(hm); dock!=::dockInsets.end())reserve.bottom=std::min(reserve.bottom,m.rc.bottom-dock->second);
+        if(auto dock=::dockInsets.find(hm); dock!=::dockInsets.end()){
+            const RECT rest=::Interior(m.rc,dock->second.first,dock->second.second);
+            IntersectRect(&reserve,&reserve,&rest);
+        }
         IntersectRect(&m.work,&m.work,&reserve);
     }
     UINT dx = 96, dy = 96;
