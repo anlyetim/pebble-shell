@@ -119,7 +119,8 @@ bar and follow its layout and scale, independent of the Windows taskbar.
   again and it goes back to its place. Fullscreen windows of programs are left as they are.
 - A hidden bar does not come up over the buttons of a window, nor while a mouse button is held.
 - Bar > The open apps show: the minimized windows only, or every open app like a taskbar.
-- A dock can hold the pinned and open apps at the bottom edge while the bar is at another one (Bar > Dock, off by default).
+- A dock can hold the open apps and pinned ones of its own at the bottom edge while the bar is at another one (Bar > Dock, off by default).
+  Windows shrink into it, and the bar shows the name of the active app.
   Point at an open app there for live previews of its windows: a click brings one to the front, its cross closes it.
   It hides under windows or they leave it room. It cannot be used together with Windows' own taskbar.
 - Appearance > Ready looks sets the shell up like a Mac, like Windows or like Hyprland with one click. **Back to how it was**
@@ -625,8 +626,8 @@ Licensed under GPL-3.0.
 - dock: false
   $name: Dock
   $name:tr: Dock
-  $description: The pinned and open apps in the middle of the bottom edge, while the bar is at another one. Not together with Windows' own taskbar or with the bar at the bottom.
-  $description:tr: Çubuk başka bir kenardayken, sabitlenmiş ve açık uygulamalar alt kenarın ortasında durur. Windows'un kendi görev çubuğuyla ya da çubuk alttayken kullanılamaz.
+  $description: Pinned apps of its own and the open ones in the middle of the bottom edge, while the bar is at another one. Not together with Windows' own taskbar or with the bar at the bottom.
+  $description:tr: Çubuk başka bir kenardayken, dock'a sabitlenmiş ve açık uygulamalar alt kenarın ortasında durur. Windows'un kendi görev çubuğuyla ya da çubuk alttayken kullanılamaz.
 - dockHide: windows
   $name: When a window comes over the dock
   $name:tr: Dock'un üstüne pencere gelince
@@ -651,8 +652,10 @@ Licensed under GPL-3.0.
   $name: A cross on these previews closes the window
   $name:tr: Bu önizlemelerdeki X pencereyi kapatır
 - dockBar: false
-  $name: Show the apps of the dock on the bar too
-  $name:tr: Dock'taki uygulamalar çubukta da dursun
+  $name: The open apps stay on the bar as well
+  $name:tr: Açık uygulamalar çubukta da dursun
+  $description: With a dock the bar shows the name of the active app instead of the icons of the open ones. Dock and bar have pinned apps of their own.
+  $description:tr: Dock açıkken çubuk, açık uygulamaların simgeleri yerine etkin uygulamanın adını gösterir. Dock'un ve çubuğun sabitlenmiş uygulamaları ayrıdır.
 - hideTaskbar: true
   $name: Hide the Windows taskbar
   $name:tr: Windows görev çubuğunu gizle
@@ -4291,14 +4294,17 @@ When a window comes over it|Wenn ein Fenster darüberkommt|Quand une fenêtre pa
 Hide, come back at the edge|Verstecken, am Rand zurück|Se cacher, revenir au bord|Gizlen, kenarda geri gel|隐藏，移到边缘时出现|隠れて、端で戻る|숨고 가장자리에서 다시 나타남|Ocultarse, volver en el borde|Nascondersi, tornare al bordo|Скрыться, вернуться у края|छिपे, किनारे पर लौटे|Ocultar, voltar na borda
 Stay, windows leave it room|Bleiben, Fenster lassen Platz|Rester, les fenêtres lui laissent la place|Dur, pencereler yer bıraksın|保留，窗口为它留出空间|残る、ウィンドウが場所を空ける|그대로, 창이 자리를 비움|Quedarse, las ventanas le dejan sitio|Restare, le finestre lasciano spazio|Остаться, окна оставляют место|बना रहे, विंडो जगह छोड़ें|Ficar, as janelas deixam espaço
 Icons grow under the pointer|Symbole wachsen unter dem Zeiger|Les icônes grandissent sous le pointeur|Simgeler imlecin altında büyür|图标在指针下放大|ポインターの下でアイコンが大きくなる|포인터 아래에서 아이콘 확대|Los iconos crecen bajo el puntero|Le icone crescono sotto il puntatore|Значки растут под указателем|पॉइंटर के नीचे आइकन बड़े हों|Os ícones crescem sob o ponteiro
-Its apps on the bar as well|Seine Apps auch auf der Leiste|Ses applis aussi sur la barre|Uygulamaları çubukta da dursun|其应用也显示在任务栏上|バーにもアプリを表示|바에도 앱 표시|Sus apps también en la barra|Le sue app anche sulla barra|Его приложения и на панели|इसके ऐप बार पर भी|Seus apps também na barra
-The pinned and open apps move from the bar to the dock.|Die angehefteten und offenen Apps ziehen von der Leiste ins Dock.|Les applis épinglées et ouvertes passent de la barre au dock.|Sabitlenmiş ve açık uygulamalar çubuktan dock'a geçer.|固定和打开的应用会从任务栏移到程序坞。|固定したアプリと開いているアプリは、バーからドックへ移ります。|고정된 앱과 열린 앱이 바에서 독으로 옮겨집니다.|Las apps fijadas y abiertas pasan de la barra al dock.|Le app fissate e aperte passano dalla barra al dock.|Закреплённые и открытые приложения переходят с панели в док.|पिन किए और खुले ऐप बार से डॉक में चले जाते हैं।|Os apps fixados e abertos passam da barra para a dock.
+Open apps on the bar as well|Offene Apps auch auf der Leiste|Applis ouvertes aussi sur la barre|Açık uygulamalar çubukta da dursun|打开的应用也显示在栏上|開いているアプリをバーにも表示|열린 앱을 바에도 표시|Apps abiertas también en la barra|App aperte anche sulla barra|Открытые приложения и на панели|खुले ऐप बार पर भी|Apps abertos também na barra
+Open apps go to the dock, and windows shrink into it. The bar shows the name of the active app. Dock and bar have pinned apps of their own.|Offene Apps gehen ins Dock, und Fenster verkleinern sich dorthin. Die Leiste zeigt den Namen der aktiven App. Dock und Leiste haben eigene angeheftete Apps.|Les applis ouvertes vont dans le dock, et les fenêtres s'y réduisent. La barre affiche le nom de l'appli active. Le dock et la barre ont chacun leurs applis épinglées.|Açık uygulamalar dock'a gider, pencereler oraya küçülür. Çubuk etkin uygulamanın adını gösterir. Dock'un ve çubuğun sabitlenmiş uygulamaları ayrıdır.|打开的应用会进入程序坞，窗口也会缩小到那里。栏上显示当前应用的名称。程序坞和栏各有自己固定的应用。|開いているアプリはドックに入り、ウィンドウもそこへ縮小します。バーには使用中のアプリの名前が出ます。固定したアプリはドックとバーで別々です。|열린 앱은 독으로 가고, 창도 그곳으로 작아집니다. 바에는 활성 앱의 이름이 표시됩니다. 독과 바에는 각각 고정된 앱이 있습니다.|Las apps abiertas van al dock y las ventanas se encogen hacia él. La barra muestra el nombre de la app activa. El dock y la barra tienen cada uno sus apps ancladas.|Le app aperte vanno nel dock e le finestre si riducono lì. La barra mostra il nome dell'app attiva. Dock e barra hanno ciascuno le proprie app bloccate.|Открытые приложения переходят в док, и окна сворачиваются туда. Панель показывает название активного приложения. У дока и панели свои закреплённые приложения.|खुले ऐप डॉक में जाते हैं और विंडो वहीं सिमटती हैं। बार सक्रिय ऐप का नाम दिखाता है। डॉक और बार के पिन किए ऐप अलग-अलग हैं।|Os apps abertos vão para a dock, e as janelas encolhem para ela. A barra mostra o nome do app ativo. A dock e a barra têm cada uma seus apps fixados.
 The bar is at the bottom. A dock is only possible while it is at another edge.|Die Leiste ist unten. Ein Dock geht nur, wenn sie an einem anderen Rand ist.|La barre est en bas. Un dock n'est possible que si elle est sur un autre bord.|Çubuk altta. Dock yalnızca çubuk başka bir kenardayken açılabilir.|任务栏在底部。只有当它位于其他边缘时才能使用程序坞。|バーが下端にあります。ドックはバーが別の端にあるときだけ使えます。|바가 아래쪽에 있습니다. 바가 다른 가장자리에 있을 때만 독을 쓸 수 있습니다.|La barra está abajo. El dock solo es posible si está en otro borde.|La barra è in basso. Il dock è possibile solo se è su un altro bordo.|Панель внизу. Док возможен, только когда она у другого края.|बार नीचे है। डॉक तभी संभव है जब बार किसी और किनारे पर हो।|A barra está embaixo. A dock só é possível com ela em outra borda.
 Windows' taskbar and the dock cannot be used at the same time|Windows-Taskleiste und Dock gehen nicht gleichzeitig|La barre des tâches Windows et le dock ne peuvent pas être utilisés ensemble|Windows'un taskbar'ıyla dock aynı anda kullanılamaz|Windows 任务栏和程序坞不能同时使用|Windows のタスクバーとドックは同時に使えません|Windows 작업 표시줄과 독은 함께 쓸 수 없습니다|La barra de tareas de Windows y el dock no pueden usarse a la vez|La barra delle applicazioni di Windows e il dock non possono essere usati insieme|Панель задач Windows и док нельзя использовать одновременно|Windows का टास्कबार और डॉक एक साथ नहीं चल सकते|A barra de tarefas do Windows e a dock não podem ser usadas ao mesmo tempo
 The dock is off, the bar is at the bottom now|Das Dock ist aus, die Leiste ist jetzt unten|Le dock est désactivé, la barre est maintenant en bas|Dock kapandı, çubuk artık altta|程序坞已关闭，任务栏现在在底部|バーが下端になったため、ドックはオフです|바가 아래쪽으로 와서 독이 꺼졌습니다|El dock está desactivado, la barra está ahora abajo|Il dock è spento, la barra ora è in basso|Док выключен, панель теперь внизу|डॉक बंद है, बार अब नीचे है|A dock está desligada, a barra agora está embaixo
 Pin to the dock|Ans Dock anheften|Épingler au dock|Dock'a sabitle|固定到程序坞|ドックにピン留め|독에 고정|Anclar al dock|Blocca sul dock|Закрепить в доке|डॉक पर पिन करें|Fixar na dock
-Pin apps and files to the dock|Apps und Dateien ans Dock heften|Épingler des applis et fichiers au dock|Dock'a uygulama ve dosya sabitle|将应用和文件固定到程序坞|アプリやファイルをドックにピン留め|앱과 파일을 독에 고정|Anclar apps y archivos al dock|Blocca app e file sul dock|Закрепить приложения и файлы в доке|ऐप और फ़ाइलें डॉक पर पिन करें|Fixar apps e arquivos na dock
-Click opens an app or brings it to the front, a right click shows more. You can also drop a file or shortcut on the dock, or right-click an app in the search.|Ein Klick öffnet eine App oder holt sie nach vorn, ein Rechtsklick zeigt mehr. Du kannst auch eine Datei oder Verknüpfung auf dem Dock ablegen oder eine App in der Suche mit rechts anklicken.|Un clic ouvre une appli ou la met au premier plan, un clic droit en montre plus. Vous pouvez aussi déposer un fichier ou un raccourci sur le dock, ou faire un clic droit sur une appli dans la recherche.|Tıklayınca uygulama açılır ya da öne gelir, sağ tık diğer seçenekleri gösterir. Bir dosyayı veya kısayolu dock'un üstüne bırakabilir ya da aramada bir uygulamaya sağ tıklayabilirsin.|单击可打开应用或将其置于最前，右键单击显示更多。也可以将文件或快捷方式拖放到程序坞上，或在搜索中右键单击应用。|クリックでアプリを開くか前面に出し、右クリックでその他を表示します。ファイルやショートカットをドックにドロップしたり、検索でアプリを右クリックしたりもできます。|클릭하면 앱을 열거나 앞으로 가져오고, 오른쪽 클릭하면 더 많은 항목이 나옵니다. 파일이나 바로 가기를 독에 놓거나 검색에서 앱을 오른쪽 클릭할 수도 있습니다.|Un clic abre una app o la trae al frente; el clic derecho muestra más. También puedes soltar un archivo o acceso directo en el dock, o hacer clic derecho en una app en la búsqueda.|Un clic apre un'app o la porta in primo piano, il clic destro mostra altro. Puoi anche trascinare un file o un collegamento sul dock, o fare clic destro su un'app nella ricerca.|Щелчок открывает приложение или выводит его вперёд, правый щелчок показывает больше. Можно также перетащить файл или ярлык на док или щёлкнуть приложение в поиске правой кнопкой.|क्लिक से ऐप खुलता है या सामने आता है, राइट-क्लिक से और विकल्प दिखते हैं। फ़ाइल या शॉर्टकट को डॉक पर छोड़ भी सकते हैं, या खोज में ऐप पर राइट-क्लिक कर सकते हैं।|Um clique abre um app ou o traz para a frente; o clique direito mostra mais. Você também pode soltar um arquivo ou atalho na dock, ou clicar com o botão direito em um app na busca.
+Active app|Aktive App|Appli active|Etkin uygulama|当前应用|使用中のアプリ|활성 앱|App activa|App attiva|Активное приложение|सक्रिय ऐप|App ativo
+Name of the active app|Name der aktiven App|Nom de l'appli active|Etkin uygulamanın adı|当前应用的名称|使用中のアプリの名前|활성 앱의 이름|Nombre de la app activa|Nome dell'app attiva|Название активного приложения|सक्रिय ऐप का नाम|Nome do app ativo
+Nothing is pinned here yet|Hier ist noch nichts angeheftet|Rien n'est épinglé ici|Burada henüz sabitlenen yok|此处尚未固定任何内容|まだ何もピン留めされていません|아직 고정된 항목이 없음|Aquí no hay nada anclado|Qui non c'è ancora nulla|Здесь пока ничего не закреплено|यहाँ अभी कुछ पिन नहीं है|Nada fixado aqui ainda
+Pin apps and files to the dock or the bar|Apps und Dateien ans Dock oder an die Leiste heften|Épingler des applis et fichiers au dock ou à la barre|Dock'a ya da çubuğa uygulama ve dosya sabitle|将应用和文件固定到程序坞或栏|アプリやファイルをドックやバーにピン留め|앱과 파일을 독이나 바에 고정|Anclar apps y archivos al dock o a la barra|Blocca app e file sul dock o sulla barra|Закрепить приложения и файлы в доке или на панели|ऐप और फ़ाइलें डॉक या बार पर पिन करें|Fixar apps e arquivos na dock ou na barra
+Click opens an app or brings it to the front, a right click shows more. You can also drop a file or shortcut on the dock or the bar, or right-click an app in the search.|Ein Klick öffnet eine App oder holt sie nach vorn, ein Rechtsklick zeigt mehr. Du kannst auch eine Datei oder Verknüpfung auf Dock oder Leiste ablegen oder eine App in der Suche mit rechts anklicken.|Un clic ouvre une appli ou la met au premier plan, un clic droit en montre plus. Vous pouvez aussi déposer un fichier ou un raccourci sur le dock ou la barre, ou faire un clic droit sur une appli dans la recherche.|Tıklayınca uygulama açılır ya da öne gelir, sağ tık diğer seçenekleri gösterir. Bir dosyayı veya kısayolu dock'un ya da çubuğun üstüne bırakabilir ya da aramada bir uygulamaya sağ tıklayabilirsin.|单击可打开应用或将其置于最前，右键单击显示更多。也可以将文件或快捷方式拖放到程序坞或栏上，或在搜索中右键单击应用。|クリックでアプリを開くか前面に出し、右クリックでその他を表示します。ファイルやショートカットをドックやバーにドロップしたり、検索でアプリを右クリックしたりもできます。|클릭하면 앱을 열거나 앞으로 가져오고, 오른쪽 클릭하면 더 많은 항목이 나옵니다. 파일이나 바로 가기를 독이나 바에 놓거나 검색에서 앱을 오른쪽 클릭할 수도 있습니다.|Un clic abre una app o la trae al frente; el clic derecho muestra más. También puedes soltar un archivo o acceso directo en el dock o la barra, o hacer clic derecho en una app en la búsqueda.|Un clic apre un'app o la porta in primo piano, il clic destro mostra altro. Puoi anche trascinare un file o un collegamento sul dock o sulla barra, o fare clic destro su un'app nella ricerca.|Щелчок открывает приложение или выводит его вперёд, правый щелчок показывает больше. Можно также перетащить файл или ярлык на док или панель либо щёлкнуть приложение в поиске правой кнопкой.|क्लिक से ऐप खुलता है या सामने आता है, राइट-क्लिक से और विकल्प दिखते हैं। फ़ाइल या शॉर्टकट को डॉक या बार पर छोड़ भी सकते हैं, या खोज में ऐप पर राइट-क्लिक कर सकते हैं।|Um clique abre um app ou o traz para a frente; o clique direito mostra mais. Você também pode soltar um arquivo ou atalho na dock ou na barra, ou clicar com o botão direito em um app na busca.
 Previews of an app's windows|Vorschau der Fenster einer App|Aperçus des fenêtres d'une appli|Uygulamanın pencere önizlemeleri|应用窗口的预览|アプリのウィンドウのプレビュー|앱 창 미리 보기|Vistas previas de las ventanas de una app|Anteprime delle finestre di un'app|Предпросмотр окон приложения|ऐप की विंडो के प्रीव्यू|Prévias das janelas de um app
 A cross on them closes the window|Ein Kreuz darauf schließt das Fenster|Une croix dessus ferme la fenêtre|Üstlerindeki X pencereyi kapatır|预览上的叉号可关闭窗口|プレビューの×でウィンドウを閉じる|미리 보기의 X로 창 닫기|Una cruz en ellas cierra la ventana|Una croce su di esse chiude la finestra|Крестик на них закрывает окно|उन पर बना क्रॉस विंडो बंद करता है|Um X nelas fecha a janela
 Remove from the dock|Aus dem Dock entfernen|Retirer du dock|Dock'tan kaldır|从程序坞移除|ドックから外す|독에서 제거|Quitar del dock|Rimuovi dal dock|Убрать из дока|डॉक से हटाएँ|Remover da dock
@@ -14132,10 +14138,10 @@ bool OnMainBar(int part) {
 bool OnSimpleBar(int part) {
     return std::any_of(simpleOrder.zone,simpleOrder.zone+3,[&](auto& z){return std::find(z.begin(),z.end(),part)!=z.end();});
 }
-bool InDock(int part) { return DockOn() && (part==BPinned || (part==BTasks && C.floatingTaskbar)); }  // the search button and the title stay on the bar
-bool PartOn(int part,int mon) { return (!InDock(part) || C.dockBar) && (SimpleBar(mon)?OnSimpleBar(part):OnMainBar(part)); }
+bool PartOn(int part,int mon) { return SimpleBar(mon)?OnSimpleBar(part):OnMainBar(part); }
+bool NameOnBar() { return DockOn() && C.floatingTaskbar && !C.dockBar; }  // the open apps are in the dock: the name of the active one in their place
 bool AnyBar(int part) { return OnMainBar(part) || (C.secondaryBar==L"simple" && OnSimpleBar(part)); }
-bool AppsAt(int part,int mon) { return DockOn() || PartOn(part,mon); }  // on this display, on the bar or in the dock
+bool AppsAt(int part,int mon) { return DockOn() || PartOn(part,mon); }  // open apps on this display, on the bar or in the dock
 bool AllOpen() { return C.openAll || DockOn(); }  // every open app, not only the minimized ones
 unsigned MainTools() {
     const bool on[QuickCount]={C.showScreenshot,C.showPicker,C.showClipboard,C.showCalculator,C.showTerminal,C.showMic,C.showVolume,C.showTheme,C.showRandom,C.showKeys,C.showLanguage,C.showDesktop};
@@ -14322,14 +14328,16 @@ struct PinnedApp {
     std::wstring app, exe;      // what its windows have: AppUserModelID (lower case) and program
     std::vector<HWND> windows;  // the one used last first
     bool front=false;
+    bool dock=false;            // one of the dock's, else one of the bar's
+    bool guest=false;           // the bar's: it belongs to the dock and is on the bar only while there is no dock
 };
-std::vector<PinnedApp> pins;
+std::vector<PinnedApp> pins;    // of both, each in its own order. An app that is on both is in here twice
 unsigned pinNext=0, pinPopup=0, pinHover=0;
 unsigned pinDrag=0, pinQuiet=0;  // pressed on; clicked, so its name stays away until the pointer has left
 int pinMon=-1;                   // where that is
 bool pinDock=false;              // in the dock there, not on the bar
 std::map<int,int> pinOffsets;    // as miniOffsets
-enum class PinAction { Click, Open, Location, Close, Remove };
+enum class PinAction { Click, Open, Location, Close, Other, Remove };  // Other: on the bar for one of the dock's, and the other way round
 constexpr UINT WM_PIN_ACTION=WM_APP+337;  // wp: its key, lp: PinAction
 constexpr UINT WM_PIN_FILE=WM_APP+338;    // the settings: choose a file to pin
 constexpr const wchar_t* kPinFile=L"file:";
@@ -14345,6 +14353,12 @@ struct BarDrag {
     double seen=0;        // the last word from the program the drag belongs to
     int times=0;
 } barDrag;
+bool PinShown(const PinnedApp& p) { return p.dock?DockOn():!p.guest || !DockOn(); }
+std::vector<int> PinView(bool dock) {  // the ones the dock or the bar shows now
+    std::vector<int> view;
+    for (int i=0;i<(int)pins.size();++i) if (pins[i].dock==dock && PinShown(pins[i])) view.push_back(i);
+    return view;
+}
 PinnedApp* PinByKey(unsigned key) {
     for (auto& p:pins) if (p.key==key) return &p;
     return nullptr;
@@ -14353,8 +14367,8 @@ PinnedApp* PinByKey(unsigned key) {
 bool FarPin(const PinnedApp& p) { return p.id.starts_with(L"file:\\\\"); }
 std::wstring PinTarget(const PinnedApp& p) { return p.id.starts_with(kPinFile)?p.id.substr(5):L"shell:AppsFolder\\"+p.id; }
 // A window its pinned app stands for is not shown a second time among the open apps.
-bool PinHas(HWND h,int mon) {
-    return AppsAt(BPinned,mon) && std::any_of(pins.begin(),pins.end(),[&](auto& p){return std::find(p.windows.begin(),p.windows.end(),h)!=p.windows.end();});
+bool PinHas(HWND h,int mon,bool dock) {
+    return (dock || PartOn(BPinned,mon)) && std::any_of(pins.begin(),pins.end(),[&](auto& p){return p.dock==dock && PinShown(p) && std::find(p.windows.begin(),p.windows.end(),h)!=p.windows.end();});
 }
 
 // The open apps, one icon each. Only the timer resolves window metadata and shell icons.
@@ -14364,7 +14378,9 @@ const WindowApp& AppOfWindow(HWND h);
 void ForgetWindowApps();
 std::vector<HWND> OpenWindows();  // the one used last first
 void AltActivate(HWND h);
-bool PinWindow(HWND h);
+bool PinWindow(HWND h,bool dock);
+PinnedApp* PinOfWindow(HWND h,bool dock);
+void Unpin(int i);
 struct MiniTask {
     HWND hwnd{};      // the window used last
     DWORD pid{};
@@ -14394,7 +14410,7 @@ int MiniMon(HMONITOR home) {
     }
     return main>=0?main:first;
 }
-bool MiniOn(const MiniTask& t,int mon) { return (!C.minimizedOwn || g_mons.size()<2 || MiniMon(t.home)==mon) && !PinHas(t.hwnd,mon); }
+bool MiniOn(const MiniTask& t,int mon,bool dock=false) { return (!C.minimizedOwn || g_mons.size()<2 || MiniMon(t.home)==mon) && !PinHas(t.hwnd,mon,dock); }
 // Above the dock: previews of all windows of an open app, pinned or not. Without previews the name of the app.
 unsigned peekTask=0,peekPin=0,peekTaskHover=0,peekPinHover=0;
 int peekQuietMon=-1;
@@ -14545,7 +14561,7 @@ bool PollMiniTasks() {
 }
 #endif
 
-enum class MiniAction { Click, Restore, Maximize, Close, Location, Pin, End };
+enum class MiniAction { Click, Restore, Maximize, Close, Location, Pin, PinBar, End };
 struct MiniRequest { unsigned id; MiniAction action; };
 MiniRequest miniPending{};
 HWND listPick=nullptr;  // see RunListPick
@@ -14595,7 +14611,12 @@ void RunMiniAction() {
         else PostMessageW(h,WM_SYSCOMMAND,SC_MINIMIZE,0);
         return;
     }
-    if (req.action==MiniAction::Pin) { PinWindow(h); return; }
+    if (req.action==MiniAction::Pin || req.action==MiniAction::PinBar) {
+        const bool dock=DockOn() && req.action==MiniAction::Pin;
+        if (auto* p=PinOfWindow(h,dock); p && PinShown(*p)) Unpin(int(p-pins.data()));
+        else PinWindow(h,dock);
+        return;
+    }
     if (req.action==MiniAction::Restore && !IsIconic(h)) { AltActivate(h); return; }
     if (req.action==MiniAction::Restore || req.action==MiniAction::Maximize) return RestoreWindow(h,req.action==MiniAction::Maximize);
     if (req.action==MiniAction::Close) {
@@ -14687,7 +14708,7 @@ void MiniClicks(const MiniTask& t,int mon,const D2D1_RECT_F& hit,const D2D1_RECT
 }
 void DrawMiniStrip(Surface& s,float x,float cy,int slots,unsigned& hot,D2D1_RECT_F& anchor,float sx) {
     int count=0;
-    for (auto& t:miniTasks) if (!t.leaving && MiniOn(t,s.mon)) ++count;
+    for (auto& t:miniTasks) if (!t.leaving && MiniOn(t,s.mon,false)) ++count;
     int& offset=miniOffsets[s.mon];
     auto view=R(x,cy-16,slots*34.f,32);
     float wheel=WheelIn(view);
@@ -14695,7 +14716,7 @@ void DrawMiniStrip(Surface& s,float x,float cy,int slots,unsigned& hot,D2D1_RECT
     G.dc->PushAxisAlignedClip(view,D2D1_ANTIALIAS_MODE_ALIASED);
     int index=0;
     for (auto& t:miniTasks) {
-        if (!MiniOn(t,s.mon)) continue;
+        if (!MiniOn(t,s.mon,false)) continue;
         float a=Animate(Key("mini-in",t.id,s.mon),t.leaving?0.f:1.f,t.leaving?160:240,kEmphDecel);
         auto key=Key("mini-x",t.id,s.mon);
         float cx=x+17+(index-offset)*34.f;
@@ -14750,7 +14771,7 @@ void PinClicks(const PinnedApp& p,int mon,const D2D1_RECT_F& hit,const D2D1_RECT
     else if (RightClicked(hit)) {
         if (pinPopup!=p.key && S.popKind==PopKind::PinMenu) S.popPinned=false;
         if (S.popKind!=PopKind::PinMenu || pinPopup!=p.key) {
-            for (int i=0;i<5;++i) SnapAnim(Key("pin-row",i),0);
+            for (int i=0;i<6;++i) SnapAnim(Key("pin-row",i),0);
         }
         pinPopup=p.key;
         TogglePopup(PopKind::PinMenu,mon,anchor);
@@ -14758,10 +14779,10 @@ void PinClicks(const PinnedApp& p,int mon,const D2D1_RECT_F& hit,const D2D1_RECT
     }
 }
 // The order they were dragged into.
-void KeepPinOrder(const std::vector<int>& order) {
-    std::vector<PinnedApp> next;
-    for (int i:order) next.push_back(std::move(pins[i]));
-    pins=std::move(next);
+void KeepPinOrder(bool dock,const std::vector<int>& order) {
+    const auto view=PinView(dock);
+    const auto was=pins;
+    for (size_t i=0;i<order.size() && i<view.size();++i) pins[view[i]]=was[view[order[i]]];
     SavePins();
     DirtyBars();
 }
@@ -14769,26 +14790,27 @@ void KeepPinOrder(const std::vector<int>& order) {
 void DrawPins(Surface& s,float x,float cy,int slots,unsigned& hot,D2D1_RECT_F& anchor,float sx) {
     constexpr float step=34;
     auto& in=s.in;
-    const int count=(int)pins.size();
+    const auto view_=PinView(false);
+    const int count=(int)view_.size();
     int& offset=pinOffsets[s.mon];
     const auto view=R(x,cy-16,slots*step,32);
     const float wheel=count>slots?WheelIn(view):0;
     offset=std::clamp(offset+(wheel<0?1:wheel>0?-1:0),0,std::max(0,count-slots));
     if (pinMon==s.mon && !pinDock && !in.down && !in.click) pinDrag=0;
     if (!pinDrag && (in.down || in.click) && In(view,in.px,in.py))
-        if (int i=offset+int((in.px-x)/step); i<count) { pinDrag=pins[i].key; pinMon=s.mon; pinDock=false; }
+        if (int i=offset+int((in.px-x)/step); i<count) { pinDrag=pins[view_[i]].key; pinMon=s.mon; pinDock=false; }
     std::vector<int> order(count);
     for (int i=0;i<count;++i) order[i]=i;
     const float mx=in.click?in.cx:in.x;
     bool moved=pinDrag && pinMon==s.mon && !pinDock && std::abs(mx-in.px)>=8;
     if (moved) {
-        const int from=int(std::find_if(pins.begin(),pins.end(),[](auto& p){return p.key==pinDrag;})-pins.begin());
+        const int from=int(std::find_if(view_.begin(),view_.end(),[](int i){return pins[i].key==pinDrag;})-view_.begin());
         if (from<count) {
             order.erase(order.begin()+from);
             order.insert(order.begin()+std::clamp(offset+(int)std::floor((mx-x)/step),0,count-1),from);
         } else moved=false;
         if (moved && in.click) {
-            KeepPinOrder(order);
+            KeepPinOrder(false,order);
             for (int i=0;i<count;++i) order[i]=i;
             in.click=moved=false;
             pinDrag=0;
@@ -14796,7 +14818,7 @@ void DrawPins(Surface& s,float x,float cy,int slots,unsigned& hot,D2D1_RECT_F& a
     }
     G.dc->PushAxisAlignedClip(view,D2D1_ANTIALIAS_MODE_ALIASED);
     for (int n=0;n<count;++n) {
-        auto& p=pins[order[n]];
+        auto& p=pins[view_[order[n]]];
         const float cx=x+Animate(Key("pin-x",p.key,s.mon),(n-offset+.5f)*step,210,kEmphDecel);
         if ((moved && p.key==pinDrag) || cx<x-16 || cx>view.right+16) continue;
         const auto hit=R(std::max(x,cx-16),cy-16,std::min(view.right,cx+16)-std::max(x,cx-16),32);
@@ -14820,6 +14842,7 @@ void DrawPins(Surface& s,float x,float cy,int slots,unsigned& hot,D2D1_RECT_F& a
     }
     if (pinQuiet && pinMon==s.mon && !pinDock && hot!=pinQuiet) pinQuiet=0;
 }
+bool PinnedOn(const std::wstring& id,bool dock);
 struct PinRow { const wchar_t* label; const wchar_t* icon; PinAction action; };
 std::vector<PinRow> PinRows() {
     std::vector<PinRow> rows;
@@ -14827,7 +14850,11 @@ std::vector<PinRow> PinRows() {
         rows.push_back({p->windows.empty()?L"Open":L"New window",ic::open_in_new,PinAction::Open});
         if (!p->exe.empty() || p->id.starts_with(kPinFile)) rows.push_back({L"Open file location",ic::open_with,PinAction::Location});
         if (!p->windows.empty()) rows.push_back({p->windows.size()>1?L"Close all windows":L"Close",ic::close,PinAction::Close});
-        rows.push_back({DockOn()?L"Remove from the dock":L"Remove from the bar",ic::delete_,PinAction::Remove});
+        if (DockOn()) {
+            const bool there=PinnedOn(p->id,!p->dock);
+            rows.push_back({p->dock?(there?L"Remove from the bar":L"Pin to Pebble's bar"):there?L"Remove from the dock":L"Pin to the dock",there?ic::delete_:ic::keep,PinAction::Other});
+        }
+        rows.push_back({p->dock?L"Remove from the dock":L"Remove from the bar",ic::delete_,PinAction::Remove});
     }
     return rows;
 }
@@ -15224,9 +15251,11 @@ void DrawBar(Surface& s) {
     float open=Animate(Key("tray-open",s.mon),g_trayOpen?1.f:0.f,280,kEmphDecel);
     float full=hidden.size()*step;
     float batW=bat?48.f:0;
-    const auto minis=std::count_if(miniTasks.begin(),miniTasks.end(),[&](auto& t){return MiniOn(t,s.mon);});
-    plan.w[BTasks]=!has(BTasks)?0:miniMode && C.floatingTaskbar?(minis?10+34.f*minis:0):Vertical()?46.f:254.f;
-    plan.w[BPinned]=has(BPinned) && !pins.empty()?10+34.f*pins.size():0;
+    const auto minis=std::count_if(miniTasks.begin(),miniTasks.end(),[&](auto& t){return MiniOn(t,s.mon,false);});
+    const bool named=NameOnBar(),taskIcons=miniMode && C.floatingTaskbar && !named;
+    plan.w[BTasks]=!has(BTasks)?0:taskIcons?(minis?10+34.f*minis:0):Vertical()?46.f:named?218.f:254.f;
+    const auto onBar=PinView(false).size();
+    plan.w[BPinned]=has(BPinned) && onBar?10+34.f*onBar:0;
     plan.w[BAi]=AiStripWidth(providers);
     plan.w[BStats]=showRes?10+3*(ResourceWidth()+6):0;
     plan.w[BMusic]=showMed?(Vertical()?36:212):0;
@@ -15240,7 +15269,7 @@ void DrawBar(Surface& s) {
     const auto stripAt=DesktopStrip(W,m);
     s.dragHits.clear();
     if (strip) DrawDesktopStrip(s,stripAt,stripLeft?bar.left+7:bar.right-7,cy);
-    plan.arrange(bar.left+(strip && stripLeft?17:11),bar.right-(strip && !stripLeft?17:11),simple?simpleOrder:barOrder,TextW(tmNow,17)+24+timerW,miniMode);
+    plan.arrange(bar.left+(strip && stripLeft?17:11),bar.right-(strip && !stripLeft?17:11),simple?simpleOrder:barOrder,TextW(tmNow,17)+24+timerW,taskIcons);
     float wsX=plan.x[BSpaces];
     float sx=plan.scale;
     auto mapAnchor=[&](D2D1_RECT_F a){a.left*=sx; a.right*=sx;return a;};
@@ -15467,7 +15496,7 @@ void DrawBar(Surface& s) {
         if (PillBar()) Group(R(plan.x[BPinned],gTop,plan.w[BPinned],gH));
         DrawPins(s,plan.x[BPinned]+5,cy,slots,hoveredPin,pinAnchor,sx);
     }
-    if (miniMode && C.floatingTaskbar && has(BTasks)) {
+    if (taskIcons && has(BTasks)) {
         float x=plan.x[BTasks]+5;
         int slots=std::max(0,(int)((plan.w[BTasks]-10+.01f)/34));
         if (slots) {
@@ -15478,20 +15507,28 @@ void DrawBar(Surface& s) {
     float lx=plan.x[BTasks]+10, endLeft=plan.x[BTasks]+plan.w[BTasks]+5;
     if (PillBar()) {
         // One pill around the left button and the window title.
-        float tr = endLeft - 13, tx = lx + 36;
+        float tr = endLeft - 13, tx = lx + (named ? 0.f : 36.f);
         float tw2 = 0;
         if (tr - tx > 40) {
             bool here = S.activeWnd && MonitorFromWindow(S.activeWnd, MONITOR_DEFAULTTONEAREST) == g_mons[s.mon].hm;
             tw2 = std::min(tr - tx, std::max(TextW(here ? S.activeApp : std::wstring(Tr(L"Desktop")), 12), TextW(here ? S.activeTitle : Fmt(L"Workspace %d", 10), 15)) + 14);
         }
-        Group(R(lx - 10, gTop, 36 + 10 + tw2, gH));
+        Group(R(lx - 10, gTop, (named && !Vertical() ? 0.f : 36.f) + 10 + tw2, gH));
     }
     D2D1_RECT_F lb = R(lx - 6, cy - 16, 32, 32);
     bool lbOn = S.overviewOpen && S.overviewMon == s.mon;
+    if (named) {  // no button: that is another choice. Beside a display there is no room for a name, so the icon of the app stands for it
+        if (Vertical()) {
+            const bool here = S.activeWnd && MonitorFromWindow(S.activeWnd, MONITOR_DEFAULTTONEAREST) == g_mons[s.mon].hm;
+            if (auto icon = here ? WindowIcon(S.activeWnd) : nullptr) Image(icon.Get(), R(lx - 1, cy - 11, 22, 22), 0, 1, false);
+            else Icon(ic::desktop_windows, lx + 10, cy, 18, T.subtext);
+        }
+    } else {
     if (BarButton(lb, 16, lbOn ? T.secondaryContainer : Col{0, 0, 0, 0}, T.onLayer0)) ToggleOverview(s.mon);
     else if (C.splitSearch && RightClicked(lb)) ToggleOverview(s.mon, C.winKeyOpens == L"workspaces" ? OvSearch : OvWorkspaces);
     Logo(lx+10,cy,24,T.primary);
-    float titleX = lx + 36, titleR = endLeft - 13;
+    }
+    float titleX = lx + (named && !Vertical() ? 0.f : 36.f), titleR = endLeft - 13;
     if (titleR - titleX > 40) {
         bool here = S.activeWnd && MonitorFromWindow(S.activeWnd, MONITOR_DEFAULTTONEAREST) == g_mons[s.mon].hm;
         std::wstring app = here ? S.activeApp : std::wstring(Tr(L"Desktop"));
@@ -15794,7 +15831,7 @@ D2D1_SIZE_F PopupSize(PopKind k) {
             return {cols * 48.f + 20, rows * 48.f + 20};
         }
         case PopKind::TaskPreview: return {320, 224};
-        case PopKind::TaskMenu: return {254, 302};
+        case PopKind::TaskMenu: return {DockOn() ? std::max(254.f, std::ceil(TextW(Tr(L"Pin to Pebble's bar"), 14, 500)) + 72) : 254.f, DockOn() ? 339.f : 302.f};
         case PopKind::WindowList: return {330, 68.f + 40 * std::clamp((int)ListedWindows().size(), 1, kListMost)};
         case PopKind::Peek: {
             if (!C.dockPeek) return {std::ceil(std::min(320.f,TextW(PeekName(),13,550)+1))+26,34};
@@ -15950,14 +15987,17 @@ void DrawMiniPanel(D2D1_RECT_F box) {
         return;
     }
     struct Entry { const wchar_t* label; const wchar_t* icon; MiniAction action; };
-    const Entry items[]={
+    auto pinned=[&](bool dock) { auto* p=PinOfWindow(t->hwnd,dock); return p && PinShown(*p); };
+    const bool inDock=DockOn() && pinned(true),onBar=pinned(false);
+    std::vector<Entry> items={
         {IsIconic(t->hwnd)?L"Restore":L"Bring to the front",ic::open_in_new,MiniAction::Restore},
         {L"Maximize",ic::fullscreen,MiniAction::Maximize},
         {t->windows.size()>1?L"Close all windows":L"Close",ic::close,MiniAction::Close},
         {L"Open file location",ic::open_with,MiniAction::Location},
-        {DockOn()?L"Pin to the dock":L"Pin to Pebble's bar",ic::keep,MiniAction::Pin},
+        {DockOn()?(inDock?L"Remove from the dock":L"Pin to the dock"):onBar?L"Remove from the bar":L"Pin to Pebble's bar",inDock || (!DockOn() && onBar)?ic::delete_:ic::keep,MiniAction::Pin},
         {L"End task",ic::delete_,MiniAction::End}
     };
+    if (DockOn()) items.insert(items.end()-1,{onBar?L"Remove from the bar":L"Pin to Pebble's bar",onBar?ic::delete_:ic::keep,MiniAction::PinBar});
     for (auto& item:items) {
         bool danger=item.action==MiniAction::End;
         if (danger) { Fill(R(x+8,y+5,w-16,1),0,T.outlineVariant); y+=12; }
@@ -16469,7 +16509,11 @@ float CornerR() { return 23.f; }  // ii rounding.screenRounding
 void DrawSurface(Surface& s);
 bool TakeDrags(HWND bar);
 
+void PinsForDock();
+void SyncShrinkHook();
 void BuildSurfaces() {
+    PinsForDock();
+    SyncShrinkHook();
     DropMiniThumb();
     DropPeekThumbs();
     for (auto& m : g_ms) {
@@ -16767,7 +16811,7 @@ void PlaceDocks() {
         Surface* d=g_ms[i].dock;
         if (!d) continue;
         auto& mon=g_mons[i];
-        if (!C.dockDodge && !(pins.empty() && miniTasks.empty())) insets[mon.hm]=DockPixels(mon.dpi);
+        if (!C.dockDodge && !(PinView(true).empty() && miniTasks.empty())) insets[mon.hm]=DockPixels(mon.dpi);
         if (MonitorFullscreen(int(i),d->reveal>0)) { Hide(d); d->extent=-1; continue; }
         const float dpi=mon.dpi*BarScale();
         const RECT at{mon.rc.left,mon.rc.bottom-LONG(std::ceil((kDockHigh+kDockGap+kDockRoom)*dpi/96)),mon.rc.right,mon.rc.bottom};
@@ -16792,9 +16836,9 @@ void DrawDock(Surface& s) {
     s.dragHits.clear();
     struct Item { const PinnedApp* pin; const MiniTask* task; float in, x, size; };
     std::vector<Item> items;
-    for (auto& p:pins) items.push_back({&p,nullptr,1});
+    for (int i:PinView(true)) items.push_back({&pins[i],nullptr,1});
     const size_t pinned=items.size();
-    for (auto& t:miniTasks) if (MiniOn(t,s.mon))
+    for (auto& t:miniTasks) if (MiniOn(t,s.mon,true))
         if (const float a=Animate(Key("dock-task",t.id,s.mon),t.leaving?0.f:1.f,t.leaving?160:240,kEmphDecel); a>.01f) items.push_back({nullptr,&t,a});
     const float line=pinned && items.size()>pinned?13.f:0.f;
     float wide=kDockPad*2+line-(kDockStep-kDockIcon);
@@ -16859,7 +16903,7 @@ void DrawDock(Surface& s) {
     std::vector<int> order(pinned);
     for (size_t i=0;i<pinned;++i) order[i]=int(i);
     if (moving) {  // among the pinned ones, in their normal size
-        const int from=int(std::find_if(pins.begin(),pins.end(),[](auto& p){return p.key==pinDrag;})-pins.begin());
+        const int from=int(std::find_if(items.begin(),items.begin()+pinned,[](auto& i){return i.pin->key==pinDrag;})-items.begin());
         if (from<int(pinned)) {
             order.erase(order.begin()+from);
             order.insert(order.begin()+std::clamp(int(std::floor((mx-left-pad)/step)),0,int(pinned)-1),from);
@@ -16908,7 +16952,7 @@ void DrawDock(Surface& s) {
         DrawPinIcon(*p,at,bottom-13*k-icon/2+down-4,icon*1.1f);
         SnapAnim(Key("dock-pin",p->key,s.mon),at);
         if (in.click) {
-            KeepPinOrder(order);
+            KeepPinOrder(true,order);
             in.click=false;
             pinDrag=0;
         }
@@ -16953,6 +16997,95 @@ void DrawDock(Surface& s) {
 #endif
     }
     s.extent=tall==2;
+}
+// ---- Windows asks where a window goes when it is minimized, and where it comes from: the taskbar that Pebble has hidden answers with
+// the corner of the display. While there is a dock, its answer is given here. Nothing is asked of the window or of other programs: it waits.
+struct Shrink { HWND hwnd; SMALL_RECT rc; };  // as Windows sends it with HSHELL_GETMINRECT
+HWND shrinkHook = nullptr;
+RECT SpotRect(float x, float y, float half) { return {LONG(std::lround(x - half)), LONG(std::lround(y - half)), LONG(std::lround(x + half)), LONG(std::lround(y + half))}; }
+// The place of its icon in the dock, in the normal size and as if the dock was there. One that has none yet gets the end of the row.
+RECT DockSpot(int mon, HWND h) {
+    const auto& m = g_mons[mon];
+    const float s = m.dpi * BarScale() / 96;
+    int at = -1, n = 0, pinned = 0;
+    for (int i : PinView(true)) {
+        if (std::find(pins[i].windows.begin(), pins[i].windows.end(), h) != pins[i].windows.end()) at = n;
+        n++;
+        pinned++;
+    }
+    for (auto& t : miniTasks) if (!t.leaving && MiniOn(t, mon, true)) {
+        if (at < 0 && std::find(t.windows.begin(), t.windows.end(), h) != t.windows.end()) at = n;
+        n++;
+    }
+    if (at < 0) at = n++;
+    const float line = pinned && n > pinned ? 13.f : 0.f, wide = kDockPad * 2 + line - (kDockStep - kDockIcon) + kDockStep * n;
+    const float width = (m.rc.right - m.rc.left) / s, k = std::min(1.f, (width - 24) / wide);
+    const float x = (width - wide * k) / 2 + (kDockPad + kDockStep * at + (at >= pinned ? line : 0) + kDockIcon / 2) * k, y = kDockGap + (13 + kDockIcon / 2) * k;
+    return SpotRect(m.rc.left + x * s, m.rc.bottom - y * s, kDockIcon / 2 * k * s);
+}
+// The same for an app that is pinned to the bar only.
+bool BarSpot(int mon, unsigned key, RECT& out) {
+    if (!PartOn(BPinned, mon) || mon >= (int)g_ms.size() || !g_ms[mon].bar) return false;
+    const auto& m = g_mons[mon];
+    const auto& b = *g_ms[mon].bar;
+    const int thick = BarPixels(m.dpi);
+    const RECT at = BarBounds(m.rc, C.edge == L"bottom" ? 1 : C.edge == L"left" ? 2 : C.edge == L"right" ? 3 : 0, thick, thick);
+    for (auto& hit : b.dragHits) if (hit.what == DragPin && hit.key == key) {
+        const float along = (hit.box.left + hit.box.right) / 2, across = (hit.box.top + hit.box.bottom) / 2, s = m.dpi * BarScale() / 96;
+        out = Vertical() ? SpotRect(at.right - across * s, at.top + along * s, 13 * s) : SpotRect(at.left + along * s, at.top + across * s, 13 * s);
+        return true;
+    }
+    return false;  // scrolled away, or it had no window yet when the bar was drawn
+}
+bool ShrinkSpot(HWND h, RECT& out) {
+    if (!DockOn() || g_mons.empty()) return false;
+    if (HWND owner = GetAncestor(h, GA_ROOTOWNER)) h = owner;
+    WINDOWPLACEMENT place{sizeof(place)};
+    HMONITOR hm = MonitorFromWindow(h, MONITOR_DEFAULTTOPRIMARY);
+    if (IsIconic(h) && GetWindowPlacement(h, &place)) hm = MonitorFromRect(&place.rcNormalPosition, MONITOR_DEFAULTTONEAREST);
+    int mon = 0;
+    for (int i = 0; i < (int)g_mons.size(); i++) if (g_mons[i].hm == hm) mon = i;
+    const bool dock = PinHas(h, mon, true);
+    if (!dock) for (auto& p : pins)
+        if (!p.dock && PinShown(p) && std::find(p.windows.begin(), p.windows.end(), h) != p.windows.end() && BarSpot(mon, p.key, out)) return true;
+    out = DockSpot(mon, h);
+    return true;
+}
+LRESULT CALLBACK ShrinkProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+    static const UINT shell = RegisterWindowMessageW(L"SHELLHOOK");
+    if (msg != shell) return DefWindowProcW(h, msg, wp, lp);
+    auto* ask = (Shrink*)lp;
+    RECT r{};
+    if (wp != HSHELL_GETMINRECT || !ask || !ShrinkSpot(ask->hwnd, r)) return 0;
+    ask->rc = {SHORT(r.left), SHORT(r.top), SHORT(r.right), SHORT(r.bottom)};
+    return 1;
+}
+void SyncShrinkHook() {
+    if (DockOn() == (shrinkHook != nullptr)) return;
+    if (shrinkHook) {
+        DeregisterShellHookWindow(shrinkHook);
+        DestroyWindow(std::exchange(shrinkHook, nullptr));
+        return;
+    }
+    const HINSTANCE in = GetModuleHandleW(nullptr);
+    WNDCLASSW wc{};
+    wc.lpfnWndProc = ShrinkProc;
+    wc.hInstance = in;
+    wc.lpszClassName = L"PebbleShrink";
+    RegisterClassW(&wc);
+    shrinkHook = CreateWindowExW(0, L"PebbleShrink", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, in, nullptr);
+    if (!shrinkHook) return;
+    // Programs with fewer rights than Pebble ask too.
+    ChangeWindowMessageFilterEx(shrinkHook, 0x8B, MSGFLT_ALLOW, nullptr);
+    ChangeWindowMessageFilterEx(shrinkHook, RegisterWindowMessageW(L"SHELLHOOK"), MSGFLT_ALLOW, nullptr);
+    if (!RegisterShellHookWindow(shrinkHook)) DestroyWindow(std::exchange(shrinkHook, nullptr));
+}
+void DropShrinkHook() {
+    if (shrinkHook) {
+        DeregisterShellHookWindow(shrinkHook);
+        DestroyWindow(std::exchange(shrinkHook, nullptr));
+    }
+    UnregisterClassW(L"PebbleShrink", GetModuleHandleW(nullptr));
 }
 void PlaceSurfaces(){
     POINT cursor{};
@@ -18625,7 +18758,7 @@ void HandleOutsideClick(POINT pt) {
 // Window procedures
 // ============================================================================
 
-void PinDropped(HDROP drop);
+void PinDropped(HDROP drop, bool dock);
 LRESULT CALLBACK SurfaceProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     auto* s = (Surface*)GetWindowLongPtrW(h, GWLP_USERDATA);
     if (!s) return DefWindowProcW(h, msg, wp, lp);
@@ -18702,7 +18835,7 @@ LRESULT CALLBACK SurfaceProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (s->kind == Kind::Bar || s->kind == Kind::Dock || s->kind == Kind::Popup || s->kind == Kind::Corner || s->kind == Kind::Osd || s->kind == Kind::AltTab) return MA_NOACTIVATE;
             break;
         case WM_DROPFILES:  // files dropped on the bar are pinned to it
-            if (s->kind == Kind::Bar || s->kind == Kind::Dock) PinDropped((HDROP)wp);
+            if (s->kind == Kind::Bar || s->kind == Kind::Dock) PinDropped((HDROP)wp, s->kind == Kind::Dock);
             else DragFinish((HDROP)wp);
             return 0;
         case WM_CHAR:
@@ -24789,10 +24922,10 @@ void CloseAppMenu() {
     AM.menu = nullptr;
 }
 
+constexpr UINT kPinDock = 0x8001;
 constexpr UINT kPinItem = 0x8000;  // Windows' own go up to 0x7FFF
-int PinIndex(const std::wstring& id);
-bool PinApp(const std::wstring& id, const std::wstring& name);
-void Unpin(int i);
+int PinIndex(const std::wstring& id, bool dock);
+bool PinApp(const std::wstring& id, const std::wstring& name, bool dock = false);
 bool BuildAppMenu(const AppEntry& app) {
     CloseAppMenu();
     if (app.parsing.empty()) return false;
@@ -24827,7 +24960,8 @@ bool BuildAppMenu(const AppEntry& app) {
                t.find(L"kald\x131r") != std::wstring::npos;
     });
     if (!hasUninstall) AM.items.push_back({0, Tr(L"Uninstall"), L"uninstall"});
-    AM.items.insert(AM.items.begin() + !AM.items.empty(), {kPinItem, Tr(PinIndex(app.parsing) < 0 ? (DockOn() ? L"Pin to the dock" : L"Pin to Pebble's bar") : DockOn() ? L"Remove from the dock" : L"Remove from the bar"), L"pin"});
+    AM.items.insert(AM.items.begin() + !AM.items.empty(), {kPinItem, Tr(PinnedOn(app.parsing, false) ? L"Remove from the bar" : L"Pin to Pebble's bar"), L"pin"});
+    if (DockOn()) AM.items.insert(AM.items.begin() + (AM.items.front().id != kPinItem), {kPinDock, Tr(PinnedOn(app.parsing, true) ? L"Remove from the dock" : L"Pin to the dock"), L"pindock"});
     AM.open = !AM.items.empty();
     if (!AM.open) CloseAppMenu();
     return AM.open;
@@ -24836,10 +24970,11 @@ bool BuildAppMenu(const AppEntry& app) {
 void InvokeAppMenu(size_t index) {
     if (!AM.cm || index >= AM.items.size()) { CloseAppMenu(); return; }
     UINT id = AM.items[index].id;
-    if (id == kPinItem) {
+    if (id == kPinItem || id == kPinDock) {
+        const bool dock = id == kPinDock;
         CloseAppMenu();
-        if (int i = PinIndex(g_menuApp.parsing); i >= 0) Unpin(i);
-        else PinApp(g_menuApp.parsing, g_menuApp.name);
+        if (PinnedOn(g_menuApp.parsing, dock)) Unpin(PinIndex(g_menuApp.parsing, dock));
+        else PinApp(g_menuApp.parsing, g_menuApp.name, dock);
         return;
     }
     if (!id) {  // our own item: uninstall in Settings
@@ -26574,10 +26709,25 @@ void OpenAi(int i) {
     });
 }
 // ---- the apps pinned to the bar
+// The bar's and the dock's are kept apart. Earlier versions know one list only: it is written as well, with all of them in it, so
+// that nobody who goes back to one loses any. What was changed there since then is taken over, see LoadPins.
+bool dockPinsMade = false;  // the dock has been used: it has pins of its own
+std::wstring TextSum(const std::wstring& text) {
+    uint64_t sum = 14695981039346656037ull;
+    for (wchar_t c : text) sum = (sum ^ c) * 1099511628211ull;
+    return Fmt(L"%016llx", sum);
+}
 void SavePins() {
-    std::wstring all;
-    for (auto& p : pins) all += p.id + L"\t" + p.name + L"\x1e";
-    if (all.size() < 32767) Wh_SetStringValue(L"pinnedAppsV1", all.c_str());  // longer values do not come back whole
+    std::wstring bar, dock = dockPinsMade ? L"1\x1e" : L"", all;
+    std::set<std::wstring> known;
+    for (auto& p : pins) (p.dock ? dock : bar) += p.id + L"\t" + p.name + (p.guest ? L"\t1\x1e" : L"\x1e");
+    for (const bool side : {DockOn(), !DockOn()})  // in the order that is seen now
+        for (auto& p : pins) if (p.dock == side && known.insert(Lower(p.id)).second) all += p.id + L"\t" + p.name + L"\x1e";
+    if (std::max({bar.size(), dock.size(), all.size()}) >= 32767) return;  // longer values do not come back whole
+    Wh_SetStringValue(L"barPinsV2", (L"1\x1e" + bar).c_str());
+    Wh_SetStringValue(L"dockPinsV2", dock.c_str());
+    Wh_SetStringValue(L"pinnedAppsV1", all.c_str());
+    Wh_SetStringValue(L"pinnedAppsSum", TextSum(all).c_str());
 }
 // What the shell knows about an app or a shortcut, to find its windows.
 void ResolvePin(PinnedApp& p) {
@@ -26600,24 +26750,75 @@ void ResolvePin(PinnedApp& p) {
     if (p.exe.empty() && file && Lower(p.id).ends_with(L".exe")) p.exe = p.id.substr(5);
     if (!Lower(p.exe).ends_with(L".exe")) p.exe.clear();
 }
+bool pinsRead = false;
+extern bool pinToDock;
+// The first time there is a dock, the pins move into it. The bar has them again whenever there is no dock.
+void PinsForDock() {
+    if (!pinsRead || !DockOn() || dockPinsMade || pins.empty()) return;
+    dockPinsMade = true;
+    std::vector<PinnedApp> dock;
+    for (auto& p : pins) {
+        dock.push_back(p);
+        dock.back().dock = true;
+        dock.back().key = ++pinNext;
+        p.guest = true;
+    }
+    pins.insert(pins.end(), dock.begin(), dock.end());
+    SavePins();
+}
 void LoadPins() {
     pins.clear();
+    pinsRead = true;
     std::vector<wchar_t> buf(32768);
-    if (!Wh_GetStringValue(L"pinnedAppsV1", buf.data(), buf.size())) return;
-    const std::wstring all(buf.data());
-    for (size_t a = 0, b; a < all.size(); a = b + 1) {
-        b = std::min(all.find(L'\x1e', a), all.size());
-        const std::wstring line = all.substr(a, b - a);
-        const size_t tab = line.find(L'\t');
-        if (tab == line.npos || !tab) continue;
-        PinnedApp p{line.substr(0, tab), line.substr(tab + 1), ++pinNext};
-        ResolvePin(p);
-        pins.push_back(std::move(p));
+    auto read = [&](const wchar_t* name) { return Wh_GetStringValue(name, buf.data(), buf.size()) ? std::wstring(buf.data()) : std::wstring(); };
+    auto lines = [&](const std::wstring& all, bool dock) {
+        std::vector<PinnedApp> out;
+        for (size_t a = 0, b; a < all.size(); a = b + 1) {
+            b = std::min(all.find(L'\x1e', a), all.size());
+            std::wstring line = all.substr(a, b - a);
+            const size_t tab = line.find(L'\t');
+            if (tab == line.npos || !tab) continue;
+            const size_t more = line.find(L'\t', tab + 1);
+            PinnedApp p{line.substr(0, tab), line.substr(tab + 1, more == line.npos ? more : more - tab - 1), ++pinNext};
+            p.dock = dock;
+            p.guest = !dock && more != line.npos;
+            out.push_back(std::move(p));
+        }
+        return out;
+    };
+    const std::wstring bar = read(L"barPinsV2"), dock = read(L"dockPinsV2"), old = read(L"pinnedAppsV1");
+    dockPinsMade = !dock.empty();
+    if (bar.empty() && dock.empty()) pins = lines(old, false);  // from an earlier version
+    else {
+        pins = lines(bar, false);
+        for (auto& p : lines(dock, true)) pins.push_back(p);
+        if (read(L"pinnedAppsSum") != TextSum(old)) {  // an earlier version was used in between
+            const auto now = lines(old, false);
+            auto place = [&](const PinnedApp& p) { return std::find_if(now.begin(), now.end(), [&](auto& o) { return !_wcsicmp(o.id.c_str(), p.id.c_str()); }) - now.begin(); };
+            std::erase_if(pins, [&](auto& p) { return place(p) == (ptrdiff_t)now.size(); });
+            const bool side = DockOn() && dockPinsMade;
+            for (auto& o : now) if (std::none_of(pins.begin(), pins.end(), [&](auto& p) { return !_wcsicmp(p.id.c_str(), o.id.c_str()); })) {
+                pins.push_back(o);
+                if (!side) continue;
+                pins.back().guest = true;
+                pins.push_back(o);
+                pins.back().dock = true;
+                pins.back().key = ++pinNext;
+            }
+            std::stable_sort(pins.begin(), pins.end(), [&](auto& a, auto& b) { return a.dock != b.dock ? !a.dock : a.dock == side && place(a) < place(b); });
+            SavePins();
+        }
     }
+    for (auto& p : pins) ResolvePin(p);
+    PinsForDock();
 }
-int PinIndex(const std::wstring& id) {
-    for (int i = 0; i < (int)pins.size(); i++) if (!_wcsicmp(pins[i].id.c_str(), id.c_str())) return i;
+int PinIndex(const std::wstring& id, bool dock) {
+    for (int i = 0; i < (int)pins.size(); i++) if (pins[i].dock == dock && !_wcsicmp(pins[i].id.c_str(), id.c_str())) return i;
     return -1;
+}
+bool PinnedOn(const std::wstring& id, bool dock) {
+    const int i = PinIndex(id, dock);
+    return i >= 0 && PinShown(pins[i]);
 }
 void PinsChanged() {
     SavePins();
@@ -26625,13 +26826,24 @@ void PinsChanged() {
     DirtyBars();
     if (g_settingsRedraw) g_settingsRedraw();
 }
-bool PinApp(const std::wstring& id, const std::wstring& name) {
-    if (id.empty() || PinIndex(id) >= 0) return false;
+bool PinApp(const std::wstring& id, const std::wstring& name, bool dock) {
+    if (id.empty() || PinnedOn(id, dock)) return false;
+    if (const int i = PinIndex(id, dock); i >= 0) pins.erase(pins.begin() + i);  // it was there for the dock only: now it is the bar's own, at the end
     PinnedApp p{id, name, ++pinNext};
     std::erase_if(p.name, [](wchar_t c) { return c < 32; });
     ResolvePin(p);
-    pins.push_back(std::move(p));
-    if (!DockOn() && !AnyBar(BPinned)) {  // it was taken off the bar
+    p.dock = dock;
+    pins.push_back(p);
+    if (dock) {
+        dockPinsMade = true;
+        if (PinIndex(id, false) < 0) {  // without a dock the bar has it
+            p.dock = false;
+            p.guest = true;
+            p.key = ++pinNext;
+            pins.push_back(p);
+        }
+    }
+    if (!dock && !AnyBar(BPinned)) {  // it was taken off the bar
         barHidden &= ~(1u << BPinned);
         BarChanged();
     }
@@ -26647,11 +26859,16 @@ void Unpin(int i) {
     const std::wstring id = pins[i].id, folder = kPinFile + PinFolder() + L"\\";
     // Our copy of a shortcut, and nothing else: a file right in our folder, by its plain name.
     const std::wstring file = id.starts_with(folder) ? id.substr(folder.size()) : L"", ext = Lower(PathFindExtensionW(file.c_str()));
-    if (folder.size() > 6 && !file.empty() && file.find_first_of(L"\\/:") == file.npos && (ext == L".lnk" || ext == L".url" || ext == L".appref-ms")) DeleteFileW(id.c_str() + 5);
-    pins.erase(pins.begin() + i);
+    const bool dock = pins[i].dock;
+    if (dock) {  // what the bar only had for the dock goes with it
+        pins.erase(pins.begin() + i);
+        if (const int guest = PinIndex(id, false); guest >= 0 && pins[guest].guest) pins.erase(pins.begin() + guest);
+    } else if (DockOn() && PinIndex(id, true) >= 0) pins[i].guest = true;
+    else pins.erase(pins.begin() + i);
+    if (PinIndex(id, false) < 0 && PinIndex(id, true) < 0 && folder.size() > 6 && !file.empty() && file.find_first_of(L"\\/:") == file.npos && (ext == L".lnk" || ext == L".url" || ext == L".appref-ms")) DeleteFileW(id.c_str() + 5);
     PinsChanged();
 }
-bool PinFile(const std::wstring& path) {
+bool PinFile(const std::wstring& path, bool dock = false) {
     const std::wstring ext = Lower(PathFindExtensionW(path.c_str()));
     PinnedApp look{kPinFile + path, L""};
     ComPtr<IShellItem> item;
@@ -26664,31 +26881,31 @@ bool PinFile(const std::wstring& path) {
     if (look.name.empty()) look.name = PathFindFileNameW(path.c_str());
     if (link && Lower(look.name).ends_with(ext)) look.name.resize(look.name.size() - ext.size());
     if (ext == L".exe") look.name = AppName(path);
-    if (!link) return PinApp(look.id, look.name);
+    if (!link) return PinApp(look.id, look.name, dock);
     // The app the shortcut stands for, if it is an installed one.
     ResolvePin(look);
     if (!g_appsLoaded) LoadApps();
     const std::wstring name = Lower(look.name);
     for (auto& a : g_apps) {
-        if (!look.app.empty() && Lower(a.parsing) == look.app) return PinApp(a.parsing, a.name);
+        if (!look.app.empty() && Lower(a.parsing) == look.app) return PinApp(a.parsing, a.name, dock);
         if (a.lower != name || look.exe.empty()) continue;
         PinnedApp same{a.parsing, a.name};
         ResolvePin(same);
-        if (!_wcsicmp(same.exe.c_str(), look.exe.c_str())) return PinApp(a.parsing, a.name);
+        if (!_wcsicmp(same.exe.c_str(), look.exe.c_str())) return PinApp(a.parsing, a.name, dock);
     }
     const std::wstring folder = PinFolder();
-    if (folder.empty()) return PinApp(look.id, look.name);
+    if (folder.empty()) return PinApp(look.id, look.name, dock);
     SHCreateDirectoryExW(nullptr, folder.c_str(), nullptr);
     std::wstring stem = PathFindFileNameW(path.c_str()), copy;
     stem.resize(stem.size() - ext.size());
     for (int n = 1; n < 100; n++) {
         copy = folder + L"\\" + stem + (n > 1 ? Fmt(L" (%d)", n) : L"") + ext;
-        if (CopyFileW(path.c_str(), copy.c_str(), TRUE)) return PinApp(kPinFile + copy, look.name);
+        if (CopyFileW(path.c_str(), copy.c_str(), TRUE)) return PinApp(kPinFile + copy, look.name, dock);
         if (GetLastError() != ERROR_FILE_EXISTS) break;
     }
-    return PinApp(look.id, look.name);
+    return PinApp(look.id, look.name, dock);
 }
-void PinDropped(HDROP drop) {
+void PinDropped(HDROP drop, bool dock) {
     std::vector<std::wstring> files;
     for (UINT i = 0, n = DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0); i < n && i < 20; i++) {
         std::wstring path(DragQueryFileW(drop, i, nullptr, 0) + 1, 0);
@@ -26696,9 +26913,10 @@ void PinDropped(HDROP drop) {
         if (!path.empty()) files.push_back(path);
     }
     DragFinish(drop);
-    for (auto& f : files) PinFile(f);
+    for (auto& f : files) PinFile(f, dock);
 }
 extern Surface* g_settings;
+bool pinToDock = true;  // the settings add to the dock, not to the bar
 void ChoosePinFile() {
     ComPtr<IFileOpenDialog> dlg;
     if (!g_settings || !g_settings->shown || FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg)))) return;
@@ -26711,7 +26929,7 @@ void ChoosePinFile() {
     if (FAILED(dlg->GetResult(&item)) || FAILED(item->GetDisplayName(SIGDN_FILESYSPATH, &raw)) || !raw) return;
     const std::wstring path = raw;
     CoTaskMemFree(raw);
-    PinFile(path);
+    PinFile(path, DockOn() && pinToDock);
 }
 
 // Which app a window belongs to, asked again after some seconds: some programs name themselves late.
@@ -26744,15 +26962,15 @@ const WindowApp& AppOfWindow(HWND h) {
 void ForgetWindowApps() {  // those of windows that are gone
     if (windowApps.size() > 64) std::erase_if(windowApps, [](auto& w) { return !IsWindow(w.first); });
 }
-PinnedApp* PinOfWindow(HWND h) {
+PinnedApp* PinOfWindow(HWND h, bool dock) {
     const auto& w = AppOfWindow(h);
-    if (!w.app.empty()) for (auto& p : pins) if (p.app == w.app) return &p;
+    if (!w.app.empty()) for (auto& p : pins) if (p.dock == dock && p.app == w.app) return &p;
     // By its program. Not a website installed as an app: its window is the browser's too. Not programs that run others.
     if (w.exe.empty() || w.app.find(L"_crx_") != w.app.npos) return nullptr;
     const std::wstring exe = w.exe.substr(w.exe.find_last_of(L'\\') + 1);
     for (auto no : {L"cmd.exe", L"powershell.exe", L"rundll32.exe", L"mmc.exe", L"conhost.exe", L"wscript.exe"}) if (exe == no) return nullptr;
     for (auto& p : pins)
-        if (Lower(p.exe) == w.exe && (exe != L"explorer.exe" || p.app == L"microsoft.windows.explorer" || p.id.starts_with(kPinFile))) return &p;
+        if (p.dock == dock && Lower(p.exe) == w.exe && (exe != L"explorer.exe" || p.app == L"microsoft.windows.explorer" || p.id.starts_with(kPinFile))) return &p;
     return nullptr;
 }
 std::vector<HWND> OpenWindows() {
@@ -26770,10 +26988,10 @@ std::vector<HWND> OpenWindows() {
     return open;
 }
 // An open app: the installed one it is, else its program.
-bool PinWindow(HWND h) {
+bool PinWindow(HWND h, bool dock) {
     const WindowApp w = AppOfWindow(h);
     if (!g_appsLoaded) LoadApps();
-    if (!w.app.empty()) for (auto& a : g_apps) if (Lower(a.parsing) == w.app) return PinApp(a.parsing, a.name);
+    if (!w.app.empty()) for (auto& a : g_apps) if (Lower(a.parsing) == w.app) return PinApp(a.parsing, a.name, dock);
     const std::wstring path = ProcessPath(RealWindow(h)), name = Lower(AppName(path));
     const AppEntry* found = nullptr;
     if (w.exe.ends_with(L"\\explorer.exe")) {
@@ -26784,7 +27002,7 @@ bool PinWindow(HWND h) {
         if (_wcsicmp(look.exe.c_str(), path.c_str()) || path.empty()) continue;
         if (!found || a.lower == name) found = &a;
     }
-    return found ? PinApp(found->parsing, found->name) : !path.empty() && PinFile(path);
+    return found ? PinApp(found->parsing, found->name, dock) : !path.empty() && PinFile(path, dock);
 }
 bool PollPins() {
     if (pins.empty()) return false;
@@ -26792,7 +27010,8 @@ bool PollPins() {
     if (DockOn() || AnyBar(BPinned)) open = OpenWindows();
     std::vector<std::vector<HWND>> now(pins.size());
     for (HWND h : open)
-        if (auto* p = PinOfWindow(h)) now[p - pins.data()].push_back(h);
+        for (const bool dock : {false, true})
+            if (auto* p = PinOfWindow(h, dock)) now[p - pins.data()].push_back(h);
     bool changed = false;
     for (size_t i = 0; i < pins.size(); i++) {
         auto& p = pins[i];
@@ -26844,7 +27063,14 @@ void RunPinAction(unsigned key, PinAction action) {
         case PinAction::Close:
             for (HWND h : p->windows) PostMessageW(h, WM_CLOSE, 0, 0);
             return;
-        case PinAction::Remove: return Unpin(PinIndex(p->id));
+        case PinAction::Other: {
+            const std::wstring id = p->id, name = p->name;
+            const bool dock = !p->dock;
+            if (PinnedOn(id, dock)) Unpin(PinIndex(id, dock));
+            else PinApp(id, name, dock);
+            return;
+        }
+        case PinAction::Remove: return Unpin(int(p - pins.data()));
     }
 }
 // What the end of the taskbar and Win+D do: every window away, and the same ones back.
@@ -27658,8 +27884,8 @@ const std::vector<CPage>& Pages() {
                 {L"dockGrow", CT::Chips, L"Icons grow under the pointer", nullptr, {{L"on", L"On"}, {L"off", L"Off"}}},
                 {L"dockPreview", CT::Switch, L"Previews of an app's windows", ic::picture_in_picture},
                 {L"dockPreviewClose", CT::Switch, L"A cross on them closes the window", ic::close},
-                {L"dockBar", CT::Switch, L"Its apps on the bar as well", ic::apps},
-                {L"dockNote", CT::Note, L"The pinned and open apps move from the bar to the dock.", nullptr},
+                {L"dockBar", CT::Switch, L"Open apps on the bar as well", ic::apps},
+                {L"dockNote", CT::Note, L"Open apps go to the dock, and windows shrink into it. The bar shows the name of the active app. Dock and bar have pinned apps of their own.", nullptr},
                 {L"dockBottom", CT::Note, L"The bar is at the bottom. A dock is only possible while it is at another edge.", nullptr},
             }},
             {L"Taskbar and tray", ic::apps, {
@@ -28770,28 +28996,50 @@ float DrawAppKeysRow(float x, float y, float w) {
 // ---- the apps pinned to the bar: their order, and more of them
 float DrawPinnedApps(float x, float y, float w) {
     const float y0 = y;
-    const std::wstring hint = Tr(DockOn() ? L"Click opens an app or brings it to the front, a right click shows more. You can also drop a file or shortcut on the dock, or right-click an app in the search."
+    const std::wstring hint = Tr(DockOn() ? L"Click opens an app or brings it to the front, a right click shows more. You can also drop a file or shortcut on the dock or the bar, or right-click an app in the search."
                                           : L"Click opens an app or brings it to the front, a right click shows more. You can also drop a file or shortcut on the bar, or right-click an app in the search.");
     const float hh = TextH(hint, 13, 450, w - 8);
     Text(hint, R(x + 4, y, w - 8, hh + 2), 13, T.subtext, 450, 0, true);
     y += hh + 10;
     g_settingsRedraw = [] { if (g_settings) g_settings->dirty = true; };
     int gone = -1, from = -1, to = -1;
-    const int count = (int)pins.size();
+    bool side = false;
+    for (const bool dock : {true, false}) {
+    if (dock && !DockOn()) continue;
+    const auto view = PinView(dock);
+    const int count = (int)view.size();
+    if (DockOn()) {
+        Text(dock ? L"Dock" : L"Bar", R(x + 4, y, w - 8, 26), 14, T.primary, 600);
+        y += 28;
+        if (!count) { Text(L"Nothing is pinned here yet", R(x + 4, y, w - 8, 28), 14, T.subtext); y += 36; }
+    }
     for (int i = 0; i < count; i++) {
-        DrawPinIcon(pins[i], x + 24, y + 22, 26);
-        Text(pins[i].name, R(x + 48, y, w - 172, 44), 15, T.onLayer1);
+        DrawPinIcon(pins[view[i]], x + 24, y + 22, 26);
+        Text(pins[view[i]].name, R(x + 48, y, w - 172, 44), 15, T.onLayer1);
         const D2D1_RECT_F up = R(x + w - 116, y + 4, 36, 36), down = R(x + w - 78, y + 4, 36, 36), del = R(x + w - 40, y + 4, 36, 36);
-        if (i && Button(up, 18, Col{0, 0, 0, 0}, T.onLayer1)) { from = i; to = i - 1; }
-        if (i + 1 < count && Button(down, 18, Col{0, 0, 0, 0}, T.onLayer1)) { from = i; to = i + 1; }
-        if (Button(del, 18, Col{0, 0, 0, 0}, T.onLayer1)) gone = i;
+        if (i && Button(up, 18, Col{0, 0, 0, 0}, T.onLayer1)) { from = i; to = i - 1; side = dock; }
+        if (i + 1 < count && Button(down, 18, Col{0, 0, 0, 0}, T.onLayer1)) { from = i; to = i + 1; side = dock; }
+        if (Button(del, 18, Col{0, 0, 0, 0}, T.onLayer1)) gone = view[i];
         Icon(ic::expand_less, up.left + 18, up.top + 18, 20, T.subtext.alpha(i ? 1.f : .3f));
         Icon(ic::expand_more, down.left + 18, down.top + 18, 20, T.subtext.alpha(i + 1 < count ? 1.f : .3f));
         Icon(ic::close, del.left + 18, del.top + 18, 18, T.subtext);
         y += 48;
     }
+    }
     if (gone >= 0) Unpin(gone);
-    else if (from >= 0) { std::swap(pins[from], pins[to]); PinsChanged(); }
+    else if (from >= 0) { const auto view = PinView(side); std::swap(pins[view[from]], pins[view[to]]); PinsChanged(); }
+    if (DockOn()) {  // which of them gets the next one
+        float cx = x;
+        for (const bool dock : {true, false}) {
+            const std::wstring word = Tr(dock ? L"Pin to the dock" : L"Pin to Pebble's bar");
+            const bool on = pinToDock == dock;
+            const D2D1_RECT_F chip = R(cx, y + 4, TextW(word, 13, 600) + 28, 32);
+            if (Button(chip, 16, on ? T.secondaryContainer : T.layer2, on ? T.onSecondaryContainer : T.onLayer2)) pinToDock = dock;
+            Text(word, chip, 13, on ? T.onSecondaryContainer : T.onLayer2, 600, 1);
+            cx = chip.right + 8;
+        }
+        y += 42;
+    }
     if (!PK.picking) {
         const std::wstring word = Tr(L"Choose a file");
         const D2D1_RECT_F file = R(x + 158, y + 4, TextW(word, 14, 600) + 56, 38);
@@ -28800,7 +29048,7 @@ float DrawPinnedApps(float x, float y, float w) {
         Text(word, R(file.left + 38, file.top, file.right - file.left - 42, 38), 14, T.onSecondaryContainer, 600);
     }
     if (const AppEntry* chosen = DrawAppPicker(PK, x, y, w)) {
-        PinApp(chosen->parsing, chosen->name);
+        PinApp(chosen->parsing, chosen->name, DockOn() && pinToDock);
         g_frameWanted = true;
     }
     return y - y0;
@@ -29081,7 +29329,7 @@ float DrawBarEditor(float x,float y,float w,D2D1_RECT_F panel) {
         if (std::none_of(now.zone,now.zone+3,[&](auto& z){return std::find(z.begin(),z.end(),id)!=z.end();})) pool.push_back(id);
     const unsigned tools=ShownTools(simple);
     for (int i=0;i<QuickCount;++i) (tools>>i&1?toolsOn:toolsOff).push_back(kTool+i);
-    auto label=[&](int id)->const wchar_t* { return id>=kTool?kQuick[id-kTool].label:id==BTasks && !C.floatingTaskbar?L"Search and title":PartOf(id).label; };
+    auto label=[&](int id)->const wchar_t* { return id>=kTool?kQuick[id-kTool].label:id==BTasks && !C.floatingTaskbar?L"Search and title":id==BTasks && NameOnBar()?L"Active app":PartOf(id).label; };
     auto symbol=[&](int id) { return id>=kTool?kQuick[id-kTool].icon:id==BTasks && !C.floatingTaskbar?ic::search:PartOf(id).icon; };
     struct Place { int id; D2D1_RECT_F r; };
     std::vector<Place> places;
@@ -32196,7 +32444,7 @@ float DrawItem(const CItem& it, float cx, float y, float cw, D2D1_RECT_F panel) 
         auto change = R(cx + cw - 74 - bw, y + 7, bw, 30);
         const bool pressed = Clicked(change), apps = C.floatingTaskbar;
         CItem shown = it;
-        shown.label = apps ? L"Open apps" : L"Search button and window title";
+        shown.label = !apps ? L"Search button and window title" : NameOnBar() ? L"Name of the active app" : L"Open apps";
         shown.icon = apps ? ic::apps : ic::search;
         float h = DrawSwitchRow(shown, cx, y, cw);
         Button(change, 15, T.secondaryContainer, T.onSecondaryContainer);
@@ -32317,7 +32565,7 @@ float DrawSearchResults(float cx, float y, float cw, D2D1_RECT_F panel) {
                     if (Button(r, 14, T.layer2, T.onLayer2)) { goPage = &page; goSection = &section; }
                     if (it.icon) Icon(it.icon, cx + 24, y + 23, 19, T.primary);
                     else Icon(ic::keyboard, cx + 24, y + 23, 19, T.primary);
-                    Text(DockOn() && std::wstring_view(it.key) == L"bar:pins" ? L"Pin apps and files to the dock" : it.label, R(cx + 46, y, cw - 90, 46), 15, T.onLayer2, 550);
+                    Text(DockOn() && std::wstring_view(it.key) == L"bar:pins" ? L"Pin apps and files to the dock or the bar" : it.label, R(cx + 46, y, cw - 90, 46), 15, T.onLayer2, 550);
                     Icon(ic::chevron_right, cx + cw - 24, y + 23, 20, T.subtext);
                     y += 54;
                 } else y += DrawItem(it, cx, y, cw, panel);
@@ -32828,6 +33076,7 @@ void UiMain() {
     if (S.nightLight) ApplyNightLight(false);
     if (S.keepAwake) SetKeepAwake(false);
     if (timer) CloseHandle(timer);
+    DropShrinkHook();
     DropMiniThumb();
     DropPeekThumbs();
     miniTasks.clear();
