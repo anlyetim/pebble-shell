@@ -121,7 +121,7 @@ bar and follow its layout and scale, independent of the Windows taskbar.
 - A hidden bar does not come up over the buttons of a window, nor while a mouse button is held.
 - Bar > The open apps show: the minimized windows only, or every open app like a taskbar.
 - A dock can hold the open apps and pinned ones of its own at any edge the bar is not at (Settings > Dock, off by default).
-  Windows shrink into it, and the bar shows the search button and the window title. Its size can be set, and Pebble's icon in it opens the search.
+  Windows shrink into it, and the bar shows the search button and the window title. Its size can be set, and a button in it opens the search, with the icon of Pebble, Windows or Launchpad.
   Point at an open app there for live previews of its windows: a click brings one to the front, its cross closes it.
   It hides under windows or they leave it room. It cannot be used together with Windows' own taskbar.
 - Appearance > Ready looks sets the shell up like a Mac, like Windows or like Hyprland with one click. **Back to how it was**
@@ -687,8 +687,17 @@ Licensed under GPL-3.0.
   $description: 60 to 150
   $description:tr: 60 ile 150 arası
 - dockLogo: true
-  $name: Pebble's icon in the dock opens the search
-  $name:tr: Dock'taki Pebble simgesi aramayı açar
+  $name: A button in the dock opens the search
+  $name:tr: Dock'taki bir düğme aramayı açar
+- dockIcon: pebble
+  $name: Icon of that button
+  $name:tr: O düğmenin simgesi
+  $description: Windows and Launchpad are signs of the chosen icon pack.
+  $description:tr: Windows ve Launchpad, seçili simge paketinin işaretleridir.
+  $options:
+  - pebble: Pebble
+  - windows: Windows
+  - launchpad: Launchpad
 - dockHide: windows
   $name: When a window comes over the dock
   $name:tr: Dock'un üstüne pencere gelince
@@ -4715,9 +4724,10 @@ Snow|Schnee|Neige|Karlı|雪|雪|눈|Nieve|Neve|Снег|बर्फ़|Neve
 Thunderstorm|Gewitter|Orage|Gök gürültülü|雷暴|雷雨|뇌우|Tormenta|Temporale|Гроза|आँधी-तूफ़ान|Trovoada
 Weather data by Open-Meteo.com|Wetterdaten von Open-Meteo.com|Données météo : Open-Meteo.com|Hava verisi: Open-Meteo.com|天气数据：Open-Meteo.com|気象データ：Open-Meteo.com|날씨 데이터: Open-Meteo.com|Datos del tiempo: Open-Meteo.com|Dati meteo: Open-Meteo.com|Данные о погоде: Open-Meteo.com|मौसम डेटा: Open-Meteo.com|Dados do tempo: Open-Meteo.com
 From Open-Meteo.com, asked every 20 minutes over HTTPS with the coordinates of this place, rounded to about 1 km. While you look for a place it gets your text, the country and the language. Like every website it sees your IP address and may keep it for up to 90 days. Places: GeoNames.|Von Open-Meteo.com, alle 20 Minuten über HTTPS mit den auf etwa 1 km gerundeten Koordinaten dieses Ortes abgefragt. Bei der Ortssuche erhält es deinen Text, das Land und die Sprache. Wie jede Website sieht es deine IP-Adresse und kann sie bis zu 90 Tage speichern. Orte: GeoNames.|De Open-Meteo.com, interrogé toutes les 20 minutes en HTTPS avec les coordonnées de ce lieu, arrondies à environ 1 km. Lors d'une recherche, il reçoit votre texte, le pays et la langue. Comme tout site web, il voit votre adresse IP et peut la conserver jusqu'à 90 jours. Lieux : GeoNames.|Open-Meteo.com'dan alınır; 20 dakikada bir, HTTPS ile, bu yerin yaklaşık 1 km'ye yuvarlanmış koordinatlarıyla sorulur. Yer ararken yazdığın metni, ülkeyi ve dili alır. Her site gibi IP adresini görür ve 90 güne kadar saklayabilir. Yerler: GeoNames.|数据来自 Open-Meteo.com，每 20 分钟通过 HTTPS 查询一次，发送此地点四舍五入到约 1 公里的坐标。搜索地点时，它会收到您输入的文字、国家和语言。与任何网站一样，它能看到您的 IP 地址，并可能保留最多 90 天。地点：GeoNames。|データは Open-Meteo.com から。20分ごとに HTTPS で、約1 kmに丸めたこの場所の座標を送って問い合わせます。場所の検索中は入力した文字、国、言語が送られます。他のサイトと同様に IP アドレスが見え、最大90日間保存されることがあります。地名：GeoNames。|Open-Meteo.com에서 20분마다 HTTPS로, 약 1km로 반올림한 이 장소의 좌표를 보내 가져옵니다. 장소를 찾을 때는 입력한 글자, 국가, 언어를 받습니다. 다른 웹사이트처럼 IP 주소를 볼 수 있으며 최대 90일간 보관할 수 있습니다. 장소: GeoNames.|De Open-Meteo.com, consultado cada 20 minutos por HTTPS con las coordenadas de este lugar, redondeadas a 1 km aproximadamente. Al buscar un lugar recibe tu texto, el país y el idioma. Como cualquier web, ve tu dirección IP y puede guardarla hasta 90 días. Lugares: GeoNames.|Da Open-Meteo.com, interrogato ogni 20 minuti via HTTPS con le coordinate di questo luogo, arrotondate a circa 1 km. Quando cerchi un luogo riceve il testo, il Paese e la lingua. Come ogni sito vede il tuo indirizzo IP e può conservarlo fino a 90 giorni. Luoghi: GeoNames.|С Open-Meteo.com: раз в 20 минут по HTTPS отправляются координаты этого места, округлённые примерно до 1 км. При поиске места он получает ваш текст, страну и язык. Как любой сайт, он видит ваш IP-адрес и может хранить его до 90 дней. Места: GeoNames.|Open-Meteo.com से, हर 20 मिनट पर HTTPS से, इस स्थान के लगभग 1 किमी तक पूर्णांकित निर्देशांकों के साथ पूछा जाता है। स्थान खोजते समय उसे आपका लिखा पाठ, देश और भाषा मिलती है। हर वेबसाइट की तरह वह आपका IP पता देखता है और उसे 90 दिन तक रख सकता है। स्थान: GeoNames।|Do Open-Meteo.com, consultado a cada 20 minutos por HTTPS com as coordenadas deste local, arredondadas para cerca de 1 km. Ao procurar um local, ele recebe seu texto, o país e o idioma. Como todo site, vê seu endereço IP e pode guardá-lo por até 90 dias. Locais: GeoNames.
+A button in it opens the search|Eine Taste darin öffnet die Suche|Un bouton y ouvre la recherche|İçindeki bir düğme aramayı açar|其中的按钮可打开搜索|中のボタンで検索を開く|안의 버튼으로 검색 열기|Un botón en él abre la búsqueda|Un pulsante al suo interno apre la ricerca|Кнопка в нём открывает поиск|इसमें एक बटन खोज खोलता है|Um botão nela abre a busca
+The button's icon|Symbol der Taste|Icône du bouton|Düğmenin simgesi|按钮的图标|ボタンのアイコン|버튼의 아이콘|Icono del botón|Icona del pulsante|Значок кнопки|बटन का आइकन|Ícone do botão
 Show the dock|Dock anzeigen|Afficher le dock|Dock'u göster|显示程序坞|ドックを表示|독 표시|Mostrar el dock|Mostra il dock|Показывать док|डॉक दिखाएँ|Mostrar a dock
 Size of the dock (%)|Größe des Docks (%)|Taille du dock (%)|Dock'un boyutu (%)|程序坞大小（%）|ドックのサイズ（%）|독 크기(%)|Tamaño del dock (%)|Dimensione del dock (%)|Размер дока (%)|डॉक का आकार (%)|Tamanho da dock (%)
-Pebble's icon in it opens the search|Pebbles Symbol darin öffnet die Suche|L'icône de Pebble y ouvre la recherche|İçindeki Pebble simgesi aramayı açar|其中的 Pebble 图标可打开搜索|中の Pebble アイコンで検索を開く|안의 Pebble 아이콘으로 검색 열기|El icono de Pebble en él abre la búsqueda|L'icona di Pebble al suo interno apre la ricerca|Значок Pebble в нём открывает поиск|इसमें Pebble का आइकन खोज खोलता है|O ícone do Pebble nela abre a busca
 Your apps at another edge of the screen.|Deine Apps an einem anderen Rand des Bildschirms.|Vos applis sur un autre bord de l'écran.|Uygulamaların ekranın başka bir kenarında.|您的应用，位于屏幕的另一边缘。|画面の別の端に並ぶアプリ。|화면의 다른 가장자리에 있는 앱.|Tus apps en otro borde de la pantalla.|Le tue app su un altro bordo dello schermo.|Ваши приложения у другого края экрана.|स्क्रीन के दूसरे किनारे पर आपके ऐप।|Seus apps em outra borda da tela.
 With the dock on, its pinned apps and those of the bar are on the page Dock.|Bei eingeschaltetem Dock stehen seine angehefteten Apps und die der Leiste auf der Seite Dock.|Quand le dock est activé, ses applis épinglées et celles de la barre sont sur la page Dock.|Dock açıkken onun ve çubuğun sabitlenmiş uygulamaları Dock sayfasındadır.|启用程序坞时，程序坞和栏的固定应用都在“程序坞”页面。|ドックがオンの間、ドックとバーの固定アプリは「ドック」のページにあります。|독이 켜져 있으면 독과 바의 고정된 앱은 독 페이지에 있습니다.|Con el dock activado, sus apps ancladas y las de la barra están en la página Dock.|Con il dock attivo, le sue app bloccate e quelle della barra sono nella pagina Dock.|Когда док включён, его закреплённые приложения и приложения панели находятся на странице «Док».|डॉक चालू होने पर उसके और बार के पिन किए ऐप डॉक पेज पर हैं।|Com a dock ligada, os apps fixados nela e na barra ficam na página Dock.
 The bar is at the dim one. Dock and bar cannot share an edge.|Am blassen Rand ist die Leiste. Dock und Leiste können sich keinen Rand teilen.|La barre est sur le bord grisé. Le dock et la barre ne peuvent pas partager un bord.|Soluk olanda çubuk var. Dock ile çubuk aynı kenarda olamaz.|变暗的边缘已有栏。程序坞和栏不能共用一个边缘。|薄い表示の端にはバーがあります。ドックとバーは同じ端に置けません。|흐린 쪽에는 바가 있습니다. 독과 바는 같은 가장자리에 둘 수 없습니다.|En el borde atenuado está la barra. El dock y la barra no pueden compartir un borde.|Sul bordo attenuato c'è la barra. Dock e barra non possono condividere un bordo.|У бледного края стоит панель. Док и панель не могут быть у одного края.|धुंधले किनारे पर बार है। डॉक और बार एक ही किनारे पर नहीं हो सकते।|Na borda esmaecida está a barra. A dock e a barra não podem dividir uma borda.
@@ -9671,6 +9681,7 @@ struct Config {
     bool dock=false,dockDodge=true,dockGrow=true,dockPeek=true,dockPeekClose=true,dockLogo=true;  // see DockOn
     std::wstring dockEdge = L"bottom";  // never the bar's, see LoadConfig
     int dockSize = 100;
+    std::wstring dockIcon = L"pebble";  // of its search button, see DockSign
     bool autoHide=false, parts=false, push=false;
     std::wstring barStyle = L"hug", panelStyle = L"float";  // as chosen
     std::wstring barLook = L"hug", panelLook = L"float";    // as drawn: see SetLooks
@@ -10005,6 +10016,7 @@ void LoadConfig() {
     c.dockPeekClose = BoolSetting(L"dockPreviewClose", true);
     c.dockLogo = BoolSetting(L"dockLogo", true);
     c.dockSize = IntSetting(L"dockSize", 100, 60, 150);
+    c.dockIcon = Setting(L"dockIcon", L"pebble");
     c.dockEdge = Setting(L"dockEdge", L"bottom");
     // Settings from Windhawk or an older version may name one edge for both: then the dock is at the other side.
     if (EdgeOf(c.dockEdge) == EdgeOf(c.edge)) c.dockEdge = kEdges[EdgeOf(c.edge) ^ 1];
@@ -15956,6 +15968,7 @@ void DrawFolder(const MiniTask& t,float x,float y,float size,float alpha) {
         if (alpha>.9f) EdgeLight(pane,round,T.dark?.5f:.9f);
 #endif
     } else {
+        Fill(pane,round,T.layer0.alpha(alpha));  // grown it stands out of the dock and is one piece there as well
         Fill(pane,round,T.primary.alpha(.20f*alpha));
         Stroke(pane,round,T.primary.alpha(.42f*alpha),1);
     }
@@ -15966,10 +15979,10 @@ void DrawFolder(const MiniTask& t,float x,float y,float size,float alpha) {
         if (seen!=pages.end() && seen-pages.begin()>2) std::iter_swap(pages.begin()+2,seen);
         pages.resize(3);
     }
-    const bool pair=all<=2;
+    const bool pair=all<=2,tower=pair && DockEdge()>1;
     const float cell=size*(pair?.44f:.41f),icon=cell*.80f;
     for (size_t i=0;i<(all>4?4:pages.size());++i) {
-        const float cx=x+(i%2?.5f:-.5f)*cell,cy=pair?y:y+(i/2?.5f:-.5f)*cell;
+        const float cx=tower?x:x+(i%2?.5f:-.5f)*cell,cy=pair && !tower?y:y+((tower?i:i/2)?.5f:-.5f)*cell;
         if (i>=pages.size()) {
             Text(L"+"+std::to_wstring(all-3),R(cx-cell/2-2,cy-cell/2,cell+4,cell),size*.23f,T.onLayer0.alpha(alpha),700,1);
             break;
@@ -18311,6 +18324,20 @@ void PlaceDocks() {
     }
     if (changed && g_tiling.wnd) PostMessageW(g_tiling.wnd,WM_TILING,13,0);
 }
+// The sign of its search button. Windows and Launchpad are signs of the icon pack in use: four panes, and the grid of apps.
+void DockSign(const std::wstring& which,float x,float y,float size,Col c) {
+    const bool panes=which==L"windows";
+    if (!panes && which!=L"launchpad") return Logo(x,y,size*.66f,c);
+    if (G.iconFonts[IconFont(G.iconStyle,G.iconFilled)]) return Icon(panes?ic::grid_view:ic::apps,x,y,size*.8f,c);
+    // No icon font could be opened: drawn here, so that the button is never empty.
+    const int n=panes?2:3;
+    const float step=size*(panes?.27f:.2f),one=step*.78f;
+    for (int i=0;i<n*n;++i) Fill(R(x+(i%n-(n-1)/2.f)*step-one/2,y+(i/n-(n-1)/2.f)*step-one/2,one,one),one*.22f,c);
+}
+void DrawDockButton(const std::wstring& which,float x,float y,float size) {
+    Fill(R(x-size/2,y-size/2,size,size),size*.27f,T.primaryContainer);
+    DockSign(which,x,y,size,T.onPrimaryContainer);
+}
 void DrawDock(Surface& s) {
     auto& place=g_docks[s.mon];
     auto& in=s.in;
@@ -18423,9 +18450,7 @@ void DrawDock(Surface& s) {
             else if (it.pin) hoveredPin=it.pin->key;
         }
         if (!it.pin && !it.task) {
-            const float size=it.size*press*.92f;
-            Fill(R(mid.x-size/2,mid.y-size/2,size,size),size*.27f,T.primaryContainer);
-            Logo(mid.x,mid.y,size*.66f,T.onPrimaryContainer);
+            DrawDockButton(C.dockIcon,mid.x,mid.y,it.size*press*.92f);
             if (!moving && Clicked(hit)) ToggleOverview(s.mon,OvSearch);
             continue;
         }
@@ -29412,7 +29437,8 @@ const std::vector<CPage>& Pages() {
                 {L"dock", CT::Switch, L"Show the dock", ic::apps},
                 {L"dockEdge", CT::Chips, L"Where it is", nullptr, {{L"top",L"Top"},{L"bottom",L"Bottom"},{L"left",L"Left"},{L"right",L"Right"}}},
                 {L"dockSize", CT::Spin, L"Size of the dock (%)", ic::open_with, {}, 60, 150, 10},
-                {L"dockLogo", CT::Switch, L"Pebble's icon in it opens the search", ic::search},
+                {L"dockLogo", CT::Switch, L"A button in it opens the search", ic::search},
+                {L"dockIcon", CT::Chips, L"The button's icon", nullptr, {{L"pebble", L"Pebble"}, {L"windows", L"Windows"}, {L"launchpad", L"Launchpad"}}},
                 {L"dockHide", CT::Chips, L"When a window comes over it", nullptr, {{L"windows", L"Hide, come back at the edge"}, {L"never", L"Stay, windows leave it room"}}},
                 {L"dockGrow", CT::Chips, L"Icons grow under the pointer", nullptr, {{L"on", L"On"}, {L"off", L"Off"}}},
                 {L"dockPreview", CT::Switch, L"Previews of an app's windows", ic::picture_in_picture},
@@ -29718,6 +29744,7 @@ std::wstring CurrentValue(const wchar_t* key) {
     if (k == L"dockPreview") return b(C.dockPeek);
     if (k == L"dockPreviewClose") return b(C.dockPeekClose);
     if (k == L"dockLogo") return b(C.dockLogo);
+    if (k == L"dockIcon") return C.dockIcon == L"windows" || C.dockIcon == L"launchpad" ? C.dockIcon : L"pebble";
     if (k == L"dockSize") return i(C.dockSize);
     if (k == L"dockEdge") return C.dockEdge;
     if (k == L"showLeftSection") return b(C.showLeft);
@@ -32952,7 +32979,8 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"dock", L"dock alt mac uygulama sabit açık simge"},
         {L"dockEdge", L"dock konum yer kenar üst alt sol sağ position side"},
         {L"dockSize", L"dock boyut büyüklük ölçek küçük büyük scale"},
-        {L"dockLogo", L"dock simge arama logo pebble taş search start başlat"},
+        {L"dockLogo", L"dock simge arama logo pebble taş search start başlat düğme button"},
+        {L"dockIcon", L"dock simge ikon arama düğme pebble windows launchpad başlat start logo"},
         {L"dockHide", L"dock gizle pencere yer"},
         {L"dockGrow", L"dock simge büyü"},
         {L"dockPreview", L"dock pencere önizleme preview hover"},
@@ -33140,6 +33168,7 @@ bool ItemUseful(const CItem& it) {
     if (k == L"dock") return true;
     if (k == L"pinsNote") return DockOn();
     if (k == L"dockPreviewClose") return DockOn() && C.dockPeek;
+    if (k == L"dockIcon") return DockOn() && C.dockLogo;
     if (k == L"bar:pins") return !DockOn();
     if (k.starts_with(L"dock")) return DockOn();
     if (k == L"minimizedOn") return (DockOn() || (AppsOnBar() && AnyBar(BTasks))) && g_mons.size() > 1;
@@ -34142,6 +34171,20 @@ float DrawItem(const CItem& it, float cx, float y, float cw, D2D1_RECT_F panel) 
     }
     if (key == L"weather:place") return DrawWeatherPlace(cx, y, cw);
     if (key == L"barEdge") return PositionCards(cx, y, cw, it);
+    if (key == L"dockIcon") {  // as they look in the dock, with the icon pack of now
+        Text(it.label, R(cx + 4, y, cw - 8, 26), 14, T.onLayer1, 550);
+        int chosen = 0;
+        for (int i = 0; i < int(it.opts.size()); i++) if (CurrentValue(it.key) == it.opts[i].value) chosen = i;
+        TileGrid grid;
+        const int taken = grid.Show(it.key, int(it.opts.size()), chosen, cx, y + 30, cw, 150, 3, 92, panel, [&](int i, const D2D1_RECT_F& r, Col fg) {
+            const float mid = (r.left + r.right) / 2;
+            Fill(R(mid - 29, r.top + 6, 58, 56), 16, T.layer0);  // a piece of the dock
+            DrawDockButton(it.opts[i].value, mid, r.top + 34, kDockIcon * .92f);
+            Text(std::wstring(it.opts[i].label), R(r.left + 4, r.top + 62, r.right - r.left - 8, 24), 13, fg, 550, 1);
+        });
+        if (taken >= 0) Change(it, it.opts[taken].value);
+        return 30 + grid.height + 8;
+    }
     if (key == L"dockEdge") {
         Text(it.label, R(cx + 4, y, cw - 8, 26), 14, T.onLayer1, 550);
         return 30 + PositionCards(cx, y + 30, cw, it);
