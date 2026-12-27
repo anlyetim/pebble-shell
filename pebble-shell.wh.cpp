@@ -40,7 +40,7 @@
 /*
 # Pebble Shell
 
-**Version: v1.0.2r1**
+**Version: v1.0.2r2**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -79,17 +79,18 @@ bar and follow its layout and scale, independent of the Windows taskbar.
   - **Win+G**: puts the window in front and a second one you choose into one place (Windows' Game Bar otherwise). In a group **Win+Left**, **Win+Right** and **Win + mouse wheel** turn the page
   - **Win+V**: the clipboard history, while the shell keeps one (its button under Bar turns it on or off)
 - While a program running as administrator is in front, Windows passes no keys to the shell, so none of its shortcuts work there.
-- Settings > Touchpad turns on swipes with three and four fingers on precision touchpads (off by default).
+- Settings > Keys and mouse > Touchpad turns on swipes with three and four fingers on precision touchpads (off by default).
   For the fingers used there Windows' own swipes are set to "Nothing", and put back when the gestures or the mod are turned off.
-- The shortcuts for windows and workspaces start empty: add the ones you want in Settings > Shortcuts.
+- The shortcuts for windows and workspaces start empty: add the ones you want in Settings > Keys and mouse.
 - The Run panel keeps its own history in the mod's storage. It also shows what
   Windows' Run dialog remembers, but never changes that list.
 - The shell follows Windows' language: English, German, French, Turkish,
   Chinese, Japanese, Korean, Spanish, Italian, Russian, Hindi or Portuguese.
-  Pick another one in Settings > Appearance.
-- Type in Settings to search them. Simple shows the few most people look for, Advanced all of them. In Bar > Layout, drag the parts and quick buttons to
-  where they belong or off the bar. The eye on a part turns its preview on or off.
-  The simple bar of the other displays has a layout of its own.
+  Pick another one in Settings > Look > Language.
+- Settings has nine pages. What most people look for is there at once, the rest under **More** at the end of each page.
+  Type to search all of them. In Bar > Parts and buttons, drag the parts to where they belong or off the bar.
+  The gear on a part opens its settings, the eye turns its preview on or off.
+  The simple bar of the other displays has an order of its own.
 - Older windows follow the theme as well: message boxes, right-click menus, Open
   and Save, Control Panel, Registry Editor, Notepad. For this the mod is loaded
   into every program, except games in the folders of their stores. Each kind has
@@ -119,29 +120,29 @@ bar and follow its layout and scale, independent of the Windows taskbar.
 - In tiling mode a maximized window fills its workspace between the gaps, beside the bar. Press the button
   again and it goes back to its place. Fullscreen windows of programs are left as they are.
 - A hidden bar does not come up over the buttons of a window, nor while a mouse button is held.
-- Bar > The open apps show: the minimized windows only, or every open app like a taskbar.
+- Bar > gear of Open apps: the minimized windows only, or every open app like a taskbar.
 - A dock can hold the open apps and pinned ones of its own at any edge the bar is not at (Settings > Dock, off by default).
   Windows shrink into it, and the bar shows the search button and the window title. Its size can be set, and a button in it opens the search, with the icon of Pebble, Windows or Launchpad.
   Point at an open app there for live previews of its windows: a click brings one to the front, its cross closes it.
   It hides under windows or they leave it room. It cannot be used together with Windows' own taskbar.
-- Appearance > Ready looks sets the shell up like a Mac, like Windows or like Hyprland with one click. **Back to how it was**
+- Look > Ready looks sets the shell up like a Mac, like Windows or like Hyprland with one click. **Back to how it was**
   takes back everything the look has set.
-- The music part of the bar is there while a player is open, playing or paused. Bar > Layout > Music shows it always.
-- Bar > Layout > Resources: rings, or larger with only numbers, and which of RAM, CPU and swap are shown.
+- The music part of the bar is there while a player is open, playing or paused. The gear of Music shows it always.
+- Bar > gear of Resources: rings, or larger with only numbers, and which of RAM, CPU and swap are shown.
 - **The weather on the bar asks the internet by itself.** It is off until you turn it on in
-  Bar > Layout > Weather, and nothing is asked before you have chosen a place. Then [Open-Meteo.com](https://open-meteo.com/) is asked
+  Bar > gear of Weather, and nothing is asked before you have chosen a place. Then [Open-Meteo.com](https://open-meteo.com/) is asked
   every 20 minutes over HTTPS with the coordinates of that place, rounded to about 1 km. While you look for a place it
   gets your text, the country and the language. Your place is never guessed, and it is not in exported settings. Like every website it sees your IP
   address and may keep it for up to 90 days. Weather data: Open-Meteo.com (CC BY 4.0). Places: [GeoNames](https://www.geonames.org/) (CC BY 4.0).
-- Notifications > Shown by gives notifications back to Windows: no cards, no list, and the shell does not read them.
+- Alerts and tools > Shown by gives notifications back to Windows: no cards, no list, and the shell does not read them.
 - A right click on the volume slider lists the output devices and the volume of each app.
-- Apps, files and shortcuts can be pinned to the bar: in Bar > Layout > Pinned apps, by dropping them on it, or
+- Apps, files and shortcuts can be pinned to the bar: in Bar > gear of Pins, by dropping them on it, or
   with a right click on an app in the search. Copies of dropped shortcuts are kept in the shell's own folder and go when
   they are unpinned. Something dragged over an open app brings its window to the front.
 - Off until you turn them on: a strip at the end of the bar that shows the desktop, a light or a drop of glass that
   follows the pointer on glass, and the button Show desktop of the notification center and the bar.
 - Bar and panels come in several shapes, three of them glass. **Panels match the bar**
-  in Bar > How it looks gives the notification center and the small panels the shape
+  in Bar > More gives the notification center and the small panels the shape
   of the bar; turned off, they are chosen by themselves. Glass turns solid with the
   battery saver, over a remote connection and without Windows' transparency effects.
 - Transparent mode can blur what is behind the windows, and windows without the focus
@@ -559,7 +560,7 @@ Licensed under GPL-3.0.
 - showWeather: false
   $name: The weather
   $name:tr: Hava durumu
-  $description: Temperature and sky from Open-Meteo.com. The place is chosen in Pebble's Settings > Bar > Layout > Weather. Nothing is asked before that.
+  $description: Temperature and sky from Open-Meteo.com. The place is chosen in Pebble's Settings > Bar > gear of Weather. Nothing is asked before that.
   $description:tr: Open-Meteo.com'dan sıcaklık ve gökyüzü. Yer, Pebble'ın Ayarlar > Çubuk > Düzen > Hava durumu bölümünde seçilir. Ondan önce hiçbir şey sorulmaz.
 - weatherUnit: celsius
   $name: Temperatures in
@@ -3946,7 +3947,6 @@ Backup|Sicherung|Sauvegarde|Yedek|备份|バックアップ|백업|Copia|Backup|
 About|Über|À propos|Hakkında|关于|情報|정보|Acerca de|Informazioni|О программе|परिचय|Sobre
 Settings|Einstellungen|Paramètres|Ayarlar|设置|設定|설정|Ajustes|Impostazioni|Настройки|सेटिंग|Configurações
 Simple|Einfach|Simple|Basit|简单|シンプル|간단|Simple|Base|Просто|सरल|Simples
-Advanced|Erweitert|Avancé|Gelişmiş|高级|詳細|고급|Avanzado|Avanzate|Больше|उन्नत|Avançado
 Search|Suchen|Rechercher|Ara|搜索|検索|검색|Buscar|Cerca|Поиск|खोजें|Buscar
 Colors|Farben|Couleurs|Renkler|颜色|色|색상|Colores|Colori|Цвета|रंग|Cores
 Color scheme|Farbschema|Palette|Renk teması|配色|配色|색 구성|Paleta|Tavolozza|Цветовая схема|रंग योजना|Paleta
@@ -4583,7 +4583,6 @@ Which workspace an app opens on|Arbeitsbereich, auf dem eine App öffnet|Espace 
 Go there when it opens|Beim Öffnen dorthin wechseln|Y aller à l'ouverture|Açılınca oraya geç|打开时切换过去|開いたらそこへ移動|열리면 그곳으로 이동|Ir allí al abrirse|Vai lì quando si apre|Переходить туда при открытии|खुलने पर वहाँ जाएँ|Ir para lá ao abrir
 Add an app that is open now:|Eine geöffnete App hinzufügen:|Ajouter une appli ouverte :|Şu an açık bir uygulamayı ekle:|添加当前打开的应用：|開いているアプリを追加：|열려 있는 앱 추가:|Añadir una app abierta:|Aggiungi un'app aperta:|Добавить открытое приложение:|अभी खुला ऐप जोड़ें:|Adicionar um app aberto:
 Open the app first, then choose it here.|Öffne zuerst die App und wähle sie dann hier.|Ouvrez d'abord l'appli, puis choisissez-la ici.|Önce uygulamayı aç, sonra buradan seç.|请先打开应用，再在此选择。|先にアプリを開いてから、ここで選びます。|먼저 앱을 연 다음 여기서 선택하세요.|Abre primero la app y luego elígela aquí.|Apri prima l'app, poi sceglila qui.|Сначала откройте приложение, затем выберите его здесь.|पहले ऐप खोलें, फिर उसे यहाँ चुनें।|Abra primeiro o app e depois escolha-o aqui.
-Layout|Aufbau|Disposition|Düzen|布局|配置|배치|Diseño|Disposizione|Макет|लेआउट|Layout
 Parts and buttons of the bar|Teile und Tasten der Leiste|Éléments et boutons de la barre|Çubuğun bölümleri ve düğmeleri|栏的部件和按钮|バーの部品とボタン|바의 항목과 버튼|Partes y botones de la barra|Parti e pulsanti della barra|Части и кнопки панели|बार के हिस्से और बटन|Partes e botões da barra
 Main bar|Hauptleiste|Barre principale|Ana çubuk|主栏|メインバー|기본 바|Barra principal|Barra principale|Главная панель|मुख्य बार|Barra principal
 Simple bar|Einfache Leiste|Barre simple|Basit çubuk|简单栏|シンプルバー|간단한 바|Barra simple|Barra semplice|Простая панель|सरल बार|Barra simples
@@ -4791,12 +4790,14 @@ Notifications, night light, keep awake and the focus timer.|Benachrichtigungen, 
 Cards|Karten|Cartes|Kartlar|卡片|カード|카드|Tarjetas|Schede|Карточки|कार्ड|Cartões
 Night light and focus timer|Nachtlicht und Fokus-Timer|Éclairage nocturne et minuteur|Gece ışığı ve odak zamanlayıcısı|夜间模式和专注计时器|夜間モードと集中タイマー|야간 모드와 집중 타이머|Luz nocturna y temporizador|Luce notturna e timer|Ночной свет и таймер|नाइट लाइट और फ़ोकस टाइमर|Luz noturna e temporizador
 Keys and mouse|Tasten und Maus|Touches et souris|Tuşlar ve fare|按键和鼠标|キーとマウス|키와 마우스|Teclas y ratón|Tasti e mouse|Клавиши и мышь|कुंजियाँ और माउस|Teclas e mouse
-Shortcuts, mouse, touchpad and Alt+Tab. Click a field and press the keys.|Kürzel, Maus, Touchpad und Alt+Tab. Feld anklicken und Tasten drücken.|Raccourcis, souris, pavé tactile et Alt+Tab. Cliquez sur un champ et appuyez.|Kısayollar, fare, touchpad ve Alt+Tab. Bir alana tıklayıp tuşlara bas.|快捷键、鼠标、触摸板和 Alt+Tab。单击字段并按键。|ショートカット、マウス、タッチパッド、Alt+Tab。欄をクリックしてキーを押します。|단축키, 마우스, 터치패드, Alt+Tab. 칸을 클릭하고 키를 누르세요.|Atajos, ratón, panel táctil y Alt+Tab. Haz clic y pulsa las teclas.|Scorciatoie, mouse, touchpad e Alt+Tab. Clicca un campo e premi i tasti.|Сочетания, мышь, тачпад и Alt+Tab. Щёлкните поле и нажмите клавиши.|शॉर्टकट, माउस, टचपैड और Alt+Tab। फ़ील्ड पर क्लिक करके कुंजियाँ दबाएँ।|Atalhos, mouse, touchpad e Alt+Tab. Clique em um campo e pressione as teclas.
 Alt+Tab in detail|Alt+Tab im Einzelnen|Alt+Tab en détail|Alt+Tab ayrıntıları|Alt+Tab 详细设置|Alt+Tab の詳細|Alt+Tab 자세히|Alt+Tab en detalle|Alt+Tab in dettaglio|Alt+Tab подробно|Alt+Tab विस्तार से|Alt+Tab em detalhe
 Keys that hold a window|Tasten, die ein Fenster halten|Touches qui tiennent une fenêtre|Pencereyi tutan tuşlar|按住窗口的按键|ウィンドウをつかむキー|창을 잡는 키|Teclas que sujetan una ventana|Tasti che tengono una finestra|Клавиши, удерживающие окно|विंडो पकड़ने वाली कुंजियाँ|Teclas que seguram uma janela
 Windows of the system|Fenster des Systems|Fenêtres du système|Sistem pencereleri|系统窗口|システムのウィンドウ|시스템 창|Ventanas del sistema|Finestre del sistema|Окна системы|सिस्टम की विंडो|Janelas do sistema
 Pins|Angeheftet|Épinglées|Sabitlenenler|固定|ピン留め|고정|Ancladas|Fissate|Закреплённые|पिन किए|Fixados
 Run window|Ausführen-Fenster|Fenêtre Exécuter|Çalıştır penceresi|运行窗口|「ファイル名を指定して実行」|실행 창|Ventana Ejecutar|Finestra Esegui|Окно «Выполнить»|रन विंडो|Janela Executar
+For windows and workspaces|Für Fenster und Arbeitsbereiche|Pour les fenêtres et les espaces|Pencereler ve çalışma alanları için|用于窗口和工作区|ウィンドウとワークスペース用|창과 작업 공간용|Para ventanas y espacios|Per finestre e aree di lavoro|Для окон и рабочих столов|विंडो और कार्यस्थानों के लिए|Para janelas e áreas de trabalho
+All shortcuts for windows and workspaces|Alle Kürzel für Fenster und Arbeitsbereiche|Tous les raccourcis des fenêtres et espaces|Pencere ve çalışma alanı kısayollarının hepsi|窗口和工作区的所有快捷键|ウィンドウとワークスペースの全ショートカット|창과 작업 공간의 모든 단축키|Todos los atajos de ventanas y espacios|Tutte le scorciatoie di finestre e aree|Все сочетания для окон и столов|विंडो और कार्यस्थानों के सभी शॉर्टकट|Todos os atalhos de janelas e áreas
+Mouse, touchpad, Alt+Tab and shortcuts.|Maus, Touchpad, Alt+Tab und Kürzel.|Souris, pavé tactile, Alt+Tab et raccourcis.|Fare, touchpad, Alt+Tab ve kısayollar.|鼠标、触摸板、Alt+Tab 和快捷键。|マウス、タッチパッド、Alt+Tab、ショートカット。|마우스, 터치패드, Alt+Tab, 단축키.|Ratón, panel táctil, Alt+Tab y atajos.|Mouse, touchpad, Alt+Tab e scorciatoie.|Мышь, тачпад, Alt+Tab и сочетания.|माउस, टचपैड, Alt+Tab और शॉर्टकट।|Mouse, touchpad, Alt+Tab e atalhos.
 Show the dock|Dock anzeigen|Afficher le dock|Dock'u göster|显示程序坞|ドックを表示|독 표시|Mostrar el dock|Mostra il dock|Показывать док|डॉक दिखाएँ|Mostrar a dock
 Size of the dock (%)|Größe des Docks (%)|Taille du dock (%)|Dock'un boyutu (%)|程序坞大小（%）|ドックのサイズ（%）|독 크기(%)|Tamaño del dock (%)|Dimensione del dock (%)|Размер дока (%)|डॉक का आकार (%)|Tamanho da dock (%)
 Your apps at another edge of the screen.|Deine Apps an einem anderen Rand des Bildschirms.|Vos applis sur un autre bord de l'écran.|Uygulamaların ekranın başka bir kenarında.|您的应用，位于屏幕的另一边缘。|画面の別の端に並ぶアプリ。|화면의 다른 가장자리에 있는 앱.|Tus apps en otro borde de la pantalla.|Le tue app su un altro bordo dello schermo.|Ваши приложения у другого края экрана.|स्क्रीन के दूसरे किनारे पर आपके ऐप।|Seus apps em outra borda da tela.
@@ -9811,7 +9812,7 @@ struct Config {
 // The scheme the shell wears: the chosen one, or with "wallpaper" beside one of Pebble's drawings the one from before.
 [[clang::no_destroy]] std::wstring g_wearing;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0.2r1";
+constexpr wchar_t kRelease[] = L"v1.0.2r2";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -29481,6 +29482,8 @@ struct CSection {
 };
 // Where on its page a section is: at first sight, under More, with a part of the bar (kPart and the part), or only in the search.
 constexpr int kMore = 1, kBySearch = 9, kPart = 20;
+constexpr int kInKeys = 11;  // a closed line inside the one of this title
+constexpr const wchar_t* kKeyLines = L"For windows and workspaces";
 constexpr int kHidden = 10;  // nowhere: its value is chosen together with others, see Joined. It is still saved and exported by its own name
 struct CPage { const wchar_t* name; const wchar_t* icon; std::vector<CSection> sections; const wchar_t* hint = L""; };
 
@@ -29765,17 +29768,6 @@ const std::vector<CPage>& Pages() {
             }, kMore},
         }, L"Notifications, night light, keep awake and the focus timer."},
         {L"Keys and mouse", ic::keyboard, {
-            {L"Panels", ic::dashboard, {
-                {L"overviewShortcut", CT::Key, L"Workspaces", ic::grid_view},
-                {L"searchShortcut", CT::Key, L"Search", ic::search},
-                {L"sidebarShortcut", CT::Key, L"Notification center", ic::notifications},
-                {L"sessionShortcut", CT::Key, L"Session screen", ic::lock},
-                {L"clipboardShortcut", CT::Key, L"Clipboard history", ic::content_paste},
-                {L"keysShortcut", CT::Key, L"Shortcut list", ic::keyboard},
-            }, 0, true},
-            {L"Apps", ic::apps, {
-                {L"keys:apps", CT::Keys, L"Shortcuts that open an app", nullptr},
-            }, 0, true},
             {L"Mouse", ic::open_with, {
                 {L"mouseMove", CT::Switch, L"Drag a window with the left button", ic::open_with},
                 {L"mouseResize", CT::Switch, L"Resize a window with the right button", ic::fullscreen},
@@ -29791,33 +29783,50 @@ const std::vector<CPage>& Pages() {
                 {L"altTab", CT::Chips, L"Alt+Tab opens", ic::swap_horiz, {{L"native", L"Windows' own"}, {L"windows", L"Like Windows"}, {L"grid", L"Grid"}, {L"thumbnails", L"Thumbnails"}, {L"list", L"List"}, {L"icons", L"Icons"}, {L"panorama", L"Panorama"}}},
                 {L"altTabNote", CT::Note, L"Tab goes on, Shift+Tab goes back. Arrow keys and the mouse wheel work too. Delete, the middle button or the X closes a window, Esc cancels. Ctrl+Alt+Tab keeps it open.", nullptr},
             }, 0, true},
+            {L"Shortcuts", ic::keyboard, {
+                {L"keysNote", CT::Note, L"Click a field and press the keys.", nullptr},
+            }},
+            {L"Panels", ic::dashboard, {
+                {L"overviewShortcut", CT::Key, L"Workspaces", ic::grid_view},
+                {L"searchShortcut", CT::Key, L"Search", ic::search},
+                {L"sidebarShortcut", CT::Key, L"Notification center", ic::notifications},
+                {L"sessionShortcut", CT::Key, L"Session screen", ic::lock},
+                {L"clipboardShortcut", CT::Key, L"Clipboard history", ic::content_paste},
+                {L"keysShortcut", CT::Key, L"Shortcut list", ic::keyboard},
+            }, 0, true},
+            {L"Apps", ic::apps, {
+                {L"keys:apps", CT::Keys, L"Shortcuts that open an app", nullptr},
+            }, 0, true},
+            {kKeyLines, ic::picture_in_picture, {
+                {L"keys:groups", CT::Custom, L"All shortcuts for windows and workspaces", ic::keyboard},
+            }, 0, true},
             {L"Close, fullscreen, minimize", ic::picture_in_picture, {
                 {L"keys:windows", CT::Keys, L"Close, fullscreen and other window shortcuts", nullptr},
-            }, 0, true},
+            }, kInKeys, true},
             {L"Focus a window", ic::check_circle, {
                 {L"keys:focus", CT::Keys, L"Focus shortcuts", nullptr},
-            }, 0, true},
+            }, kInKeys, true},
             {L"Move a window", ic::open_with, {
                 {L"keys:move", CT::Keys, L"Shortcuts that move windows", nullptr},
-            }, 0, true},
+            }, kInKeys, true},
             {L"Resize a window", ic::fullscreen, {
                 {L"keys:resize", CT::Keys, L"Shortcuts that resize windows", nullptr},
-            }, 0, true},
+            }, kInKeys, true},
             {L"Go to a workspace", ic::grid_view, {
                 {L"keys:workspaces", CT::Keys, L"Workspace shortcuts", nullptr},
-            }, 0, true},
+            }, kInKeys, true},
             {L"Change the layout", ic::dashboard, {
                 {L"keys:layouts", CT::Keys, L"Layout shortcuts", nullptr},
-            }, 0, true},
+            }, kInKeys, true},
             {L"Scratchpad", ic::widgets, {
                 {L"scratchKey", CT::Key, L"Show / hide scratchpad", ic::widgets},
                 {L"scratchSendKey", CT::Key, L"Send to scratchpad", ic::open_in_new},
                 {L"scratchNote", CT::Note, L"It holds one window that comes over everything and goes away again. Send it to a workspace and it is an ordinary window there.", nullptr},
                 {L"keys:scratchpad", CT::Keys, L"Scratchpad shortcuts", nullptr},
-            }, 0, true},
+            }, kInKeys, true},
             {L"Tiling", ic::tune, {
                 {L"keys:tiling", CT::Keys, L"Tiling shortcuts", nullptr},
-            }, 0, true},
+            }, kInKeys, true},
             {L"Three fingers", ic::open_with, {
                 {L"gesture3side", CT::Chips, L"Left and right", nullptr, {{L"none", L"Off"}, {L"workspaces", L"Change the workspace"}}},
                 {L"gesture3up", CT::Chips, L"Up from below", nullptr, {{L"none", L"Off"}, {L"workspaces", L"Workspaces panel"}, {L"notifications", L"Notification panel"}}},
@@ -29842,7 +29851,7 @@ const std::vector<CPage>& Pages() {
                 {L"resizeKey", CT::Key, L"Hold to resize a window", ic::fullscreen},
                 {L"dragNote", CT::Note, L"Hold the keys and move the pointer, no mouse button is needed. While a program running as administrator is in front, Windows passes no keys to the shell.", nullptr},
             }, kMore},
-        }, L"Shortcuts, mouse, touchpad and Alt+Tab. Click a field and press the keys."},
+        }, L"Mouse, touchpad, Alt+Tab and shortcuts."},
         {L"System apps", ic::apps, {
             {L"", nullptr, {
                 {L"explorerEnabled",CT::Switch,L"Theme File Explorer",ic::palette},
@@ -31279,11 +31288,12 @@ float DrawBarEditor(float x,float y,float w,D2D1_RECT_F panel) {
     const float top=y+34,height=most*step+(layoutDrag>=0 && layoutDrag<kTool?step:0)+18;
     auto cell=[&](int z,int i){return R(x+z*(cw+12)+6,top+6+i*step,cw-12,34);};
     // chips one after another, on as many lines as they need
+    auto pillW=[&](int id) { return TextW(label(id),13,500)+(id<kTool && HasPartSettings(id)?70:48); };
     auto flow=[&](const std::vector<int>& ids,float fy,float in_=0) {  // in_: further in, on a card
         const float from=x+8+in_,to=x+w-8-in_;
         float fx=from,line=fy+6;
         for (int id:ids) {
-            const float iw=std::min(to-from,TextW(label(id),13,500)+48);
+            const float iw=std::min(to-from,pillW(id));
             if (fx>from && fx+iw>to) { fx=from; line+=step; }
             places.push_back({id,R(fx,line,iw,34)});
             fx+=iw+6;
@@ -31292,7 +31302,7 @@ float DrawBarEditor(float x,float y,float w,D2D1_RECT_F panel) {
     };
     for (int z=0;z<3;++z) for (int i=0;i<(int)now.zone[z].size();++i) places.push_back({now.zone[z][i],cell(z,i)});
     // The settings of one part, right below the columns. They are drawn first: what follows has to know how high they are.
-    if (SS.part>=0 && (!HasPartSettings(SS.part) || std::find(pool.begin(),pool.end(),SS.part)!=pool.end())) SS.part=-1;
+    if (SS.part>=0 && !HasPartSettings(SS.part)) SS.part=-1;
     // The quick buttons stand there with theirs.
     float opened=0,onY=0,onH=0,offY=0,offH=0;
     const bool parts=layoutDrag>=0 && layoutDrag<kTool;  // a part is on its way: the card makes room for where it may go
@@ -31301,7 +31311,7 @@ float DrawBarEditor(float x,float y,float w,D2D1_RECT_F panel) {
         auto lines=[&](const std::vector<int>& ids) {  // how high flow makes them
             float fx=x+24,high=step+9;
             for (int id:ids) {
-                const float iw=std::min(w-48,TextW(label(id),13,500)+48);
+                const float iw=std::min(w-48,pillW(id));
                 if (fx>x+24 && fx+iw>x+w-24) { fx=x+24; high+=step; }
                 fx+=iw+6;
             }
@@ -31324,10 +31334,10 @@ float DrawBarEditor(float x,float y,float w,D2D1_RECT_F panel) {
     // the small buttons at the end of a part on the bar
     auto knobs=[&](int id,const D2D1_RECT_F& r) {
         std::vector<std::pair<int,D2D1_RECT_F>> k;  // 1 preview, 2 settings
-        if (id>=kTool || std::find(pool.begin(),pool.end(),id)!=pool.end()) return k;
+        if (id>=kTool) return k;
         float at=r.right-32;
         if (HasPartSettings(id)) { k.push_back({2,R(at,(r.top+r.bottom)/2-14,28,28)}); at-=29; }
-        if (PartOf(id).hover && (id!=BTasks || AppsOnBar())) { k.push_back({1,R(at,(r.top+r.bottom)/2-14,28,28)}); at-=29; }
+        if (std::find(pool.begin(),pool.end(),id)==pool.end() && PartOf(id).hover && (id!=BTasks || AppsOnBar())) { k.push_back({1,R(at,(r.top+r.bottom)/2-14,28,28)}); at-=29; }
         return k;
     };
     float nameSize=13;  // the same for all parts: the longest name has to fit
@@ -31451,7 +31461,7 @@ float DrawBarEditor(float x,float y,float w,D2D1_RECT_F panel) {
         } else if (far_) {
             if (my<panel.top+24) SS.scroll-=5;
             if (my>panel.bottom-24) SS.scroll+=5;
-            const float gw=tool || off?TextW(label(id),13,500)+48:cw-12;
+            const float gw=tool || off?pillW(id):cw-12;
             auto ghost=R(mx-gw/2,my-17,gw,34);
             Fill(R(ghost.left,ghost.top+4,gw,37),10,T.shadow.alpha(.22f));
             row(ghost,id,true);
@@ -32722,7 +32732,7 @@ Col SchemeColor(const std::wstring& id){
     for(auto& p:kPresets)if(id==p.id)seed=p.seed;
     return known[id]=MakeScheme(Hex(seed),L"tonalSpot",true,false).primary;
 }
-// ---- three ways to begin, on the first start and in Settings > Appearance: like a Mac, like Windows, like Hyprland. Each only sets what the settings have anyway.
+// ---- three ways to begin, on the first start and in Settings > Look: like a Mac, like Windows, like Hyprland. Each only sets what the settings have anyway.
 struct StartLook {
     const wchar_t *id, *name, *says, *order;
     std::vector<std::pair<const wchar_t*, const wchar_t*>> set;
@@ -33495,8 +33505,6 @@ bool ItemUseful(const CItem& it) {
     if (k.starts_with(L"dock")) return DockOn();
     if (k == L"minimizedOn") return AppsOnBar() && AnyBar(BTasks) && g_mons.size() > 1;
     if (k == L"wallpaperAll") return C.wallpaper != L"off" && g_mons.size() > 1;
-    if (k == L"resourceLook" || k == L"resourceParts") return AnyBar(BStats);
-    if (k == L"musicAlways") return AnyBar(BMusic);
     if (k == L"weather:place" || k == L"weatherUnit") return AnyBar(BWeather);
     if (k == L"runPosition") return C.runPanel;
     if (k == L"clipboardShortcut") return C.showClipboard;
@@ -33509,7 +33517,7 @@ bool ItemUseful(const CItem& it) {
     if (k == L"fileFolders" || k == L"fileNote") return C.fileSearch;
     if (k == L"appWorkspaceFollow") return !TileValue(L"appWorkspaces").empty();
     if (k.starts_with(L"altTab") && k != L"altTab") return C.altStyle != L"native";
-    if (k == L"squareDropHint" || k == L"dropRadius") return TileValue(L"showDropHint") == L"1";
+    if (k == L"squareDropHint" || k == L"dropRadius" || k == L"join:drop") return TileValue(L"showDropHint") == L"1";
     return true;
 }
 // ============================================================================
@@ -34591,7 +34599,7 @@ float DrawItem(const CItem& it, float cx, float y, float cw, D2D1_RECT_F panel) 
 }
 // Whole pages and editors are only linked from the results.
 bool LinkOnly(const CItem& it) { return it.type == CT::Keys || (it.type == CT::Custom && !std::wstring_view(it.key).starts_with(L"opt:")); }
-// Goes to a section; to Advanced when Simple does not have it.
+// Goes to a section, wherever it is.
 void GoToSection(const CPage& page, const CSection& section) {
     auto has = [&](const std::vector<CPage>& pages) {
         for (size_t i = 0; i < pages.size(); i++) {
@@ -34766,7 +34774,7 @@ void DrawSettings(Surface& s) {
     }
     if (Button(close, 18, Col{0, 0, 0, 0}, T.onLayer0)) CloseSettings();
     Icon(ic::close, close.left + 18, close.top + 18, 20, T.onLayer0);
-    // left: search, simple or advanced, pages
+    // left: search, pages
     constexpr float railX = 16, kRail = 184;
     float ry = 70;
     if (SS.editKey.empty() && !AK.picking && !PK.picking && !WX.picking && KR.id.empty()) {
@@ -34863,7 +34871,7 @@ void DrawSettings(Surface& s) {
         Text(page.name, R(cx, y - 2, cw, 34), 24, T.onLayer1, 650);
         if (page.hint[0]) Text(page.hint, R(cx, y + 30, cw, 22), 14, T.subtext);
         y += page.hint[0] ? 66 : 48;
-        auto show = [&](int tab) {
+        auto show = [&](this auto& self, int tab, float cx, float cw) -> void {
             for (auto& sec : page.sections) {
                 if (sec.tab != tab || std::none_of(sec.items.begin(), sec.items.end(), ItemUseful)) continue;
                 if (!SS.jump.empty() && SS.jump == sec.title) {
@@ -34873,9 +34881,10 @@ void DrawSettings(Surface& s) {
                 }
                 if (sec.fold) {  // a line that says what is chosen, and opens
                     const auto header = R(cx, y, cw, 50);
-                    const bool expanded = SS.expanded == sec.title;
+                    const bool outer = sec.title == std::wstring_view(kKeyLines);
+                    const bool expanded = SS.expanded == sec.title || (outer && std::any_of(page.sections.begin(), page.sections.end(), [](auto& in) { return in.tab == kInKeys && SS.expanded == in.title; }));
                     if (Button(header, 14, T.layer2, T.onLayer1)) {
-                        CommitEdit(); SS.expanded = expanded ? L"" : sec.title; g_frameWanted = true;
+                        CommitEdit(); SS.expanded = !expanded ? sec.title : tab == kInKeys ? kKeyLines : L""; g_frameWanted = true;
                     }
                     Icon(sec.icon, cx + 24, y + 25, 19, T.primary);
                     const std::wstring now = expanded ? L"" : ChosenOf(sec);
@@ -34885,6 +34894,7 @@ void DrawSettings(Surface& s) {
                     Icon(expanded ? ic::expand_less : ic::expand_more, cx + cw - 24, y + 25, 22, T.primary);
                     y += 58;
                     if (!expanded) continue;
+                    if (outer) { self(kInKeys, cx + 20, cw - 20); y += 10; continue; }
                     y += 4;
                 } else if (sec.title[0]) {
                     Icon(sec.icon, cx + 12, y + 16, 21, T.primary);
@@ -34895,7 +34905,7 @@ void DrawSettings(Surface& s) {
                 y += 18;
             }
         };
-        show(0);
+        show(0, cx, cw);
         std::wstring rest;  // what is under More, so that nobody has to open it to know
         for (auto& sec : page.sections) if (sec.tab == kMore && std::any_of(sec.items.begin(), sec.items.end(), ItemUseful)) rest += (rest.empty() ? L"" : L"  ·  ") + std::wstring(Tr(sec.title));
         if (!rest.empty()) {
@@ -34917,7 +34927,7 @@ void DrawSettings(Surface& s) {
                 SS.jump.clear();
             }
             y += 76;
-            if (SS.more) show(kMore);
+            if (SS.more) show(kMore, cx, cw);
         }
     }
     if (fade) G.dc->PopLayer();
