@@ -29487,7 +29487,7 @@ struct CSection {
 constexpr int kMore = 1, kBySearch = 9, kPart = 20;
 constexpr int kInKeys = 11;  // a closed line inside the one of this title
 constexpr const wchar_t* kKeyLines = L"For windows and workspaces";
-constexpr int kHidden = 10;  // nowhere: its value is chosen together with others, see Joined. It is still saved and exported by its own name
+constexpr int kNowhere = 10;  // nowhere: its value is chosen together with others, see Joined. It is still saved and exported by its own name
 struct CPage { const wchar_t* name; const wchar_t* icon; std::vector<CSection> sections; const wchar_t* hint = L""; };
 
 const std::vector<CPage>& Pages() {
@@ -29717,7 +29717,7 @@ const std::vector<CPage>& Pages() {
                 {L"squareDropHint", CT::Switch, L"Square corners", ic::dashboard},
                 {L"dropRadius", CT::Spin, L"Corner radius (px)", ic::tune, {}, 1, 80, 1},
                 {L"frameHz", CT::Spin, L"Frame rate (0 = monitor)", ic::graphic_eq, {}, 0, 360, 10},
-            }, kHidden},
+            }, kNowhere},
         }, L"How windows are arranged, framed and moved."},
         {L"Workspaces", ic::grid_view, {
             {L"", nullptr, {
@@ -34653,7 +34653,7 @@ float DrawSearchResults(float cx, float y, float cw, D2D1_RECT_F panel) {
             bool head = false;
             for (auto& it : section.items) {
                 std::wstring_view key = it.key;
-                if (it.type == CT::Note || section.tab == kHidden || !SettingMatches(page, section, it, query)) continue;
+                if (it.type == CT::Note || section.tab == kNowhere || !SettingMatches(page, section, it, query)) continue;
                 if ((key == L"winKeyOpens" || key == L"searchShortcut") && !C.splitSearch) continue;
                 found++;
                 if (!head) {
