@@ -2,7 +2,7 @@
 // @id              pebble-shell
 // @name            Pebble Shell
 // @description     Customize your Windows desktop with a top bar, floating or tiled windows, workspaces, app search, media controls and a notification center.
-// @version         1.0.2
+// @version         1.0.3
 // @author          moksha
 // @github          https://github.com/anlyetim
 // @license         GPL-3.0
@@ -40,7 +40,7 @@
 /*
 # Pebble Shell
 
-**Version: v1.0.2r2**
+**Version: v1.0.3**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -87,7 +87,7 @@ bar and follow its layout and scale, independent of the Windows taskbar.
 - The shell follows Windows' language: English, German, French, Turkish,
   Chinese, Japanese, Korean, Spanish, Italian, Russian, Hindi or Portuguese.
   Pick another one in Settings > Look > Language.
-- Settings has nine pages. What most people look for is there at once, the rest under **More** at the end of each page.
+- Settings has ten pages. What most people look for is there at once, the rest under **More** at the end of each page.
   Type to search all of them. In Bar > Parts and buttons, drag the parts to where they belong or off the bar.
   The gear on a part opens its settings, the eye turns its preview on or off.
   The simple bar of the other displays has an order of its own.
@@ -4790,14 +4790,13 @@ Notifications, night light, keep awake and the focus timer.|Benachrichtigungen, 
 Cards|Karten|Cartes|Kartlar|卡片|カード|카드|Tarjetas|Schede|Карточки|कार्ड|Cartões
 Night light and focus timer|Nachtlicht und Fokus-Timer|Éclairage nocturne et minuteur|Gece ışığı ve odak zamanlayıcısı|夜间模式和专注计时器|夜間モードと集中タイマー|야간 모드와 집중 타이머|Luz nocturna y temporizador|Luce notturna e timer|Ночной свет и таймер|नाइट लाइट और फ़ोकस टाइमर|Luz noturna e temporizador
 Keys and mouse|Tasten und Maus|Touches et souris|Tuşlar ve fare|按键和鼠标|キーとマウス|키와 마우스|Teclas y ratón|Tasti e mouse|Клавиши и мышь|कुंजियाँ और माउस|Teclas e mouse
-Alt+Tab in detail|Alt+Tab im Einzelnen|Alt+Tab en détail|Alt+Tab ayrıntıları|Alt+Tab 详细设置|Alt+Tab の詳細|Alt+Tab 자세히|Alt+Tab en detalle|Alt+Tab in dettaglio|Alt+Tab подробно|Alt+Tab विस्तार से|Alt+Tab em detalhe
 Keys that hold a window|Tasten, die ein Fenster halten|Touches qui tiennent une fenêtre|Pencereyi tutan tuşlar|按住窗口的按键|ウィンドウをつかむキー|창을 잡는 키|Teclas que sujetan una ventana|Tasti che tengono una finestra|Клавиши, удерживающие окно|विंडो पकड़ने वाली कुंजियाँ|Teclas que seguram uma janela
 Windows of the system|Fenster des Systems|Fenêtres du système|Sistem pencereleri|系统窗口|システムのウィンドウ|시스템 창|Ventanas del sistema|Finestre del sistema|Окна системы|सिस्टम की विंडो|Janelas do sistema
 Pins|Angeheftet|Épinglées|Sabitlenenler|固定|ピン留め|고정|Ancladas|Fissate|Закреплённые|पिन किए|Fixados
 Run window|Ausführen-Fenster|Fenêtre Exécuter|Çalıştır penceresi|运行窗口|「ファイル名を指定して実行」|실행 창|Ventana Ejecutar|Finestra Esegui|Окно «Выполнить»|रन विंडो|Janela Executar
 For windows and workspaces|Für Fenster und Arbeitsbereiche|Pour les fenêtres et les espaces|Pencereler ve çalışma alanları için|用于窗口和工作区|ウィンドウとワークスペース用|창과 작업 공간용|Para ventanas y espacios|Per finestre e aree di lavoro|Для окон и рабочих столов|विंडो और कार्यस्थानों के लिए|Para janelas e áreas de trabalho
 All shortcuts for windows and workspaces|Alle Kürzel für Fenster und Arbeitsbereiche|Tous les raccourcis des fenêtres et espaces|Pencere ve çalışma alanı kısayollarının hepsi|窗口和工作区的所有快捷键|ウィンドウとワークスペースの全ショートカット|창과 작업 공간의 모든 단축키|Todos los atajos de ventanas y espacios|Tutte le scorciatoie di finestre e aree|Все сочетания для окон и столов|विंडो और कार्यस्थानों के सभी शॉर्टकट|Todos os atalhos de janelas e áreas
-Mouse, touchpad, Alt+Tab and shortcuts.|Maus, Touchpad, Alt+Tab und Kürzel.|Souris, pavé tactile, Alt+Tab et raccourcis.|Fare, touchpad, Alt+Tab ve kısayollar.|鼠标、触摸板、Alt+Tab 和快捷键。|マウス、タッチパッド、Alt+Tab、ショートカット。|마우스, 터치패드, Alt+Tab, 단축키.|Ratón, panel táctil, Alt+Tab y atajos.|Mouse, touchpad, Alt+Tab e scorciatoie.|Мышь, тачпад, Alt+Tab и сочетания.|माउस, टचपैड, Alt+Tab और शॉर्टकट।|Mouse, touchpad, Alt+Tab e atalhos.
+Mouse, touchpad and shortcuts.|Maus, Touchpad und Kürzel.|Souris, pavé tactile et raccourcis.|Fare, touchpad ve kısayollar.|鼠标、触摸板和快捷键。|マウス、タッチパッド、ショートカット。|마우스, 터치패드, 단축키.|Ratón, panel táctil y atajos.|Mouse, touchpad e scorciatoie.|Мышь, тачпад и сочетания.|माउस, टचपैड और शॉर्टकट।|Mouse, touchpad e atalhos.
 Show the dock|Dock anzeigen|Afficher le dock|Dock'u göster|显示程序坞|ドックを表示|독 표시|Mostrar el dock|Mostra il dock|Показывать док|डॉक दिखाएँ|Mostrar a dock
 Size of the dock (%)|Größe des Docks (%)|Taille du dock (%)|Dock'un boyutu (%)|程序坞大小（%）|ドックのサイズ（%）|독 크기(%)|Tamaño del dock (%)|Dimensione del dock (%)|Размер дока (%)|डॉक का आकार (%)|Tamanho da dock (%)
 Your apps at another edge of the screen.|Deine Apps an einem anderen Rand des Bildschirms.|Vos applis sur un autre bord de l'écran.|Uygulamaların ekranın başka bir kenarında.|您的应用，位于屏幕的另一边缘。|画面の別の端に並ぶアプリ。|화면의 다른 가장자리에 있는 앱.|Tus apps en otro borde de la pantalla.|Le tue app su un altro bordo dello schermo.|Ваши приложения у другого края экрана.|स्क्रीन के दूसरे किनारे पर आपके ऐप।|Seus apps em outra borda da tela.
@@ -9812,7 +9811,7 @@ struct Config {
 // The scheme the shell wears: the chosen one, or with "wallpaper" beside one of Pebble's drawings the one from before.
 [[clang::no_destroy]] std::wstring g_wearing;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0.2r2";
+constexpr wchar_t kRelease[] = L"v1.0.3";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -29719,6 +29718,23 @@ const std::vector<CPage>& Pages() {
                 {L"frameHz", CT::Spin, L"Frame rate (0 = monitor)", ic::graphic_eq, {}, 0, 360, 10},
             }, kNowhere},
         }, L"How windows are arranged, framed and moved."},
+        {L"Alt+Tab", ic::swap_horiz, {
+            {L"", nullptr, {
+                {L"altTab", CT::Chips, L"Alt+Tab opens", ic::swap_horiz, {{L"native", L"Windows' own"}, {L"windows", L"Like Windows"}, {L"grid", L"Grid"}, {L"thumbnails", L"Thumbnails"}, {L"list", L"List"}, {L"icons", L"Icons"}, {L"panorama", L"Panorama"}}},
+                {L"altTabNote", CT::Note, L"Tab goes on, Shift+Tab goes back. Arrow keys and the mouse wheel work too. Delete, the middle button or the X closes a window, Esc cancels. Ctrl+Alt+Tab keeps it open.", nullptr},
+                {L"altTabSize", CT::Spin, L"Size (%)", ic::open_with, {}, 60, 140, 5},
+                {L"altTabBackdrop", CT::Chips, L"Behind it", nullptr, {{L"none", L"Nothing"}, {L"dim", L"Darker"}, {L"blur", L"Blurred"}}},
+            }},
+            {L"Windows in it", ic::apps, {
+                {L"altTabWindows", CT::Chips, L"Show", nullptr, {{L"screen", L"Windows on the screens"}, {L"monitor", L"Only this monitor"}, {L"all", L"Every workspace"}}},
+                {L"altTabMonitor", CT::Chips, L"It opens on", nullptr, {{L"pointer", L"The monitor with the pointer"}, {L"active", L"The monitor in use"}}},
+                {L"altTabExclude", CT::Text, L"Apps to leave out (vlc.exe, ...)", nullptr},
+            }},
+            {L"Behavior", ic::tune, {
+                {L"altTabDelay", CT::Spin, L"Wait before it shows (ms)", ic::timer, {}, 0, 500, 20},
+                {L"altTabClose", CT::Switch, L"Close windows from it", ic::close},
+            }},
+        }, L"How the window switcher looks and what it lists."},
         {L"Workspaces", ic::grid_view, {
             {L"", nullptr, {
                 {L"ws:editor", CT::Custom, L"Layout of each workspace and monitor", ic::grid_view},
@@ -29782,10 +29798,6 @@ const std::vector<CPage>& Pages() {
                 {L"gestureWindows", CT::Switch, L"Turn off Windows' own swipes for these fingers", ic::desktop_windows},
                 {L"gesture:state", CT::Custom, L"Windows' touchpad settings", ic::settings},
             }, 0, true},
-            {L"Alt+Tab", ic::swap_horiz, {
-                {L"altTab", CT::Chips, L"Alt+Tab opens", ic::swap_horiz, {{L"native", L"Windows' own"}, {L"windows", L"Like Windows"}, {L"grid", L"Grid"}, {L"thumbnails", L"Thumbnails"}, {L"list", L"List"}, {L"icons", L"Icons"}, {L"panorama", L"Panorama"}}},
-                {L"altTabNote", CT::Note, L"Tab goes on, Shift+Tab goes back. Arrow keys and the mouse wheel work too. Delete, the middle button or the X closes a window, Esc cancels. Ctrl+Alt+Tab keeps it open.", nullptr},
-            }, 0, true},
             {L"Shortcuts", ic::keyboard, {
                 {L"keysNote", CT::Note, L"Click a field and press the keys.", nullptr},
             }},
@@ -29840,21 +29852,12 @@ const std::vector<CPage>& Pages() {
                 {L"gesture4up", CT::Chips, L"Up from below", nullptr, {{L"none", L"Off"}, {L"workspaces", L"Workspaces panel"}, {L"notifications", L"Notification panel"}}},
                 {L"gesture4down", CT::Chips, L"Down from above", nullptr, {{L"none", L"Off"}, {L"workspaces", L"Workspaces panel"}, {L"notifications", L"Notification panel"}}},
             }, kMore},
-            {L"Alt+Tab in detail", ic::swap_horiz, {
-                {L"altTabSize", CT::Spin, L"Size (%)", ic::open_with, {}, 60, 140, 5},
-                {L"altTabBackdrop", CT::Chips, L"Behind it", nullptr, {{L"none", L"Nothing"}, {L"dim", L"Darker"}, {L"blur", L"Blurred"}}},
-                {L"altTabWindows", CT::Chips, L"Show", nullptr, {{L"screen", L"Windows on the screens"}, {L"monitor", L"Only this monitor"}, {L"all", L"Every workspace"}}},
-                {L"altTabExclude", CT::Text, L"Apps to leave out (vlc.exe, ...)", nullptr},
-                {L"altTabMonitor", CT::Chips, L"It opens on", nullptr, {{L"pointer", L"The monitor with the pointer"}, {L"active", L"The monitor in use"}}},
-                {L"altTabDelay", CT::Spin, L"Wait before it shows (ms)", ic::timer, {}, 0, 500, 20},
-                {L"altTabClose", CT::Switch, L"Close windows from it", ic::close},
-            }, kMore},
             {L"Keys that hold a window", ic::keyboard, {
                 {L"moveKey", CT::Key, L"Hold to move a window", ic::open_with},
                 {L"resizeKey", CT::Key, L"Hold to resize a window", ic::fullscreen},
                 {L"dragNote", CT::Note, L"Hold the keys and move the pointer, no mouse button is needed. While a program running as administrator is in front, Windows passes no keys to the shell.", nullptr},
             }, kMore},
-        }, L"Mouse, touchpad, Alt+Tab and shortcuts."},
+        }, L"Mouse, touchpad and shortcuts."},
         {L"System apps", ic::apps, {
             {L"", nullptr, {
                 {L"explorerEnabled",CT::Switch,L"Theme File Explorer",ic::palette},
@@ -33226,29 +33229,6 @@ void DrawKeySheet(Surface& s, float t) {
     else if (leave) CloseOverview();
 }
 
-void ExplorerSample(float x,float y,float width,int index){
-    auto panel=R(x,y,width,150);
-    Fill(panel,19,T.layer0);
-    Stroke(panel,19,T.outlineVariant);
-    float left=x+21;
-    for(int j=0;j<3;++j)Circle(left+j*12,y+18,3,T.subtext.alpha(.7f));
-    Fill(R(left+52,y+8,width-96,22),11,T.layer2);
-    Text(L"Home    /    Pebble",R(left+68,y+8,width-118,22),12,T.onLayer1);
-    float top=y+40,w=(width-28)/4;
-    auto art=FolderArt(index,48);
-    auto bmp=BitmapFromHicon(art);
-    if(art)DestroyIcon(art);
-    const wchar_t* labels[]={L"Projects",L"Photos",L"Music",L"Notes"};
-    for(int j=0;j<4;j++){
-        float cx=x+14+w*(j+.5f);
-        auto tile=R(cx-w*.47f,top,w*.94f,78);
-        float hover=Animate(Key("folder-demo",j),Hover(tile)?1.f:0.f,170,kExprFast);
-        Fill(tile,12,j==1?T.secondaryContainer:T.primary.alpha(.11f*hover));
-        if(bmp)Image(bmp.Get(),R(cx-24,top+3-3*hover,48,48));
-        else Icon(ic::widgets,cx,top+27,23,T.subtext);
-        Text(labels[j],R(tile.left,top+50,w*.94f,22),13,j==1?T.onSecondaryContainer:T.onLayer0,500,1);
-    }
-}
 
 // ---- finding a setting
 // Turkish letters without their marks, so that "calisma" finds "çalışma".
@@ -34737,7 +34717,7 @@ std::wstring ChosenOf(const CSection& sec) {
     if (k == L"opt:awake") return Tr(S.keepAwake ? L"On" : L"Off");
     if (k == L"groupKey") return CurrentValue(it.key);
     // A switch that the rest hangs on, or the only one there.
-    const bool leads = sec.items.size() == 1 || k == L"transparentMode" || k == L"leaveGames" || k == L"gestures" || k == L"altTab";
+    const bool leads = sec.items.size() == 1 || k == L"transparentMode" || k == L"leaveGames" || k == L"gestures";
     if (!leads || it.type == CT::Custom || it.type == CT::Keys) return L"";
     const std::wstring now = CurrentValue(it.key);
     for (auto& o : it.opts) if (now == o.value) return Tr(o.label);
