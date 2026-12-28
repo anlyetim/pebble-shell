@@ -288,7 +288,7 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
         case 27: return OwnsQuiet();
         case 29: { ICONINFO i{}; bool ok = !g_tray.empty() && GetIconInfo(g_tray[0].icon, &i); if (ok) { DeleteObject(i.hbmColor); DeleteObject(i.hbmMask); } return ok; }
         case 30: SS.page = 1; if (g_settings) g_settings->dirty = true; return 1;
-        case 31: SS.page = 5; if (g_settings) g_settings->dirty = true; return 1;
+        case 31: for (size_t i = 0; i < Pages().size(); i++) if (!wcscmp(Pages()[i].name, L"Alerts and tools")) SS.page = int(i); if (g_settings) g_settings->dirty = true; return 1;
         case 33: SetOverride(L"gestures", L"1", true); ApplyConfigChange(); return C.gestures;
         case 34: SetOverride(L"gestures", L"0", true); ApplyConfigChange(); return !C.gestures;
         case 35: SetOverride(L"transparentMode", L"1", true); ApplyConfigChange(); return C.transparentMode;
