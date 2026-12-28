@@ -10,6 +10,7 @@
 #include <vector>
 #include <functional>
 #include <atomic>
+#include <thread>
 #include <algorithm>
 static HANDLE job; static std::wstring exe, dir, self; static int failed = 0;
 static void Say(bool ok, const char* what) { printf("%s  %s\n", ok ? "ok  " : "FAIL", what); failed += !ok; fflush(stdout); }
@@ -26,8 +27,13 @@ static bool HasModule(DWORD pid, const wchar_t* part) {
     for (BOOL k = Module32FirstW(s, &e); k && !found; k = Module32NextW(s, &e)) { std::wstring n = e.szModule, w = part; for (auto* s : {&n, &w}) CharLowerW(s->data()); if (n.find(w) != n.npos) found = true; }
     CloseHandle(s); return found;
 }
+// With the property "Slow" it takes its time to show itself and to take a size, as real programs do.
+static LRESULT CALLBACK SampleProc(HWND h, UINT m, WPARAM w, LPARAM l) {
+    if (m == WM_WINDOWPOSCHANGING) if (const DWORD ms = DWORD((UINT_PTR)GetPropW(h, L"Slow"))) { auto* p = (WINDOWPOS*)l; if (p->flags & SWP_SHOWWINDOW) Sleep(ms); else if (!(p->flags & SWP_NOSIZE)) Sleep(ms / 2); }
+    return Proc(h, m, w, l);
+}
 static int Window(int n) {
-    WNDCLASSW c{}; c.lpfnWndProc = Proc; c.lpszClassName = L"SampleApp"; c.hInstance = GetModuleHandleW(nullptr); c.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
+    WNDCLASSW c{}; c.lpfnWndProc = SampleProc; c.lpszClassName = L"SampleApp"; c.hInstance = GetModuleHandleW(nullptr); c.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
     RegisterClassW(&c);
     HWND h = CreateWindowExW(0, L"SampleApp", (L"Sample " + std::to_wstring(n)).c_str(), WS_OVERLAPPEDWINDOW | WS_VISIBLE, 60 * n, 60 * n, 640, 420, nullptr, nullptr, c.hInstance, nullptr);
     CreateWindowExW(0, L"EDIT", (L"unsaved " + std::to_wstring(n)).c_str(), WS_CHILD | WS_VISIBLE, 10, 10, 300, 30, h, nullptr, c.hInstance, nullptr);
@@ -88,6 +94,7 @@ static void Drop(HWND t, HWND w, int ws) { Ask(t, WM_APP + 175, (WPARAM)w, ws); 
 #include "circles.h"
 #include "pins.h"
 #include "news.h"
+#include "flash.h"
 int wmain(int argc, wchar_t** argv) {
     if (argc == 3 && !wcscmp(argv[1], L"--window")) return Window(_wtoi(argv[2]));
     if (argc > 2 && !wcscmp(argv[1], L"--stand")) { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); return Stand(argc, argv); }
@@ -126,6 +133,31 @@ int wmain(int argc, wchar_t** argv) {
         for (int k : {1, 2, 5, 6, 7, 11, 3}) { Cmd(100, k); Sleep(900); LRESULT n = Cmd(101); printf("      panel %d: %lld surfaces drawn\n", k, (long long)n); Cmd(100, k); Sleep(500); }
         Cmd(100, 36); auto rep = File(L"report.txt"); size_t at = rep.find("\nVersion: v"); Say(at != rep.npos, "the problem report names the exact version"); if (at != rep.npos) printf("      %s\n", rep.substr(at + 1, rep.find('\n', at + 1) - at - 1).c_str());
         printf("      notification access %lld (1 allowed, 2 not)\n", (long long)Cmd(100, 21));
+    }
+    if (what == L"scale") {
+        Cmd(100, 18); Sleep(900);
+        auto look = [&](int c, const char* want, const wchar_t* as) { DeleteFileW((dir + L"\\scale.txt").c_str()); if (!Cmd(100, c)) { Cmd(100, 4); Sleep(900); Cmd(100, c); } auto got = File(L"scale.txt"); if (got != want) printf("      %s\n", got.c_str()); Say(got == want, want); WIN32_FIND_DATAW f; HANDLE h = FindFirstFileW((dir + L"\\shot-8-*.png").c_str(), &f); Say(h != INVALID_HANDLE_VALUE, "it was shown at once"); if (h == INVALID_HANDLE_VALUE) return; FindClose(h); MoveFileExW((dir + L"\\" + f.cFileName).c_str(), (dir + L"\\" + as).c_str(), MOVEFILE_REPLACE_EXISTING); };
+        look(300, "window 1225 875 chain 1225 875 dpi 120", L"to125.png"); look(301, "window 980 700 chain 980 700 dpi 96", L"to100.png"); look(300, "window 1225 875 chain 1225 875 dpi 120", L"to125b.png"); look(301, "window 980 700 chain 980 700 dpi 96", L"to100b.png");
+        for (int i = 0; i < 100; i++) Cmd(100, 300 + i % 2);
+        const double before = Private(p); for (int i = 0; i < 300; i++) Cmd(100, 300 + i % 2);
+        printf("      %.1f MB, 300 crossings later %.1f MB\n", before, Private(p)); Say(Private(p) - before < 30, "crossings keep no memory");
+        Say(WaitForSingleObject(p, 0) == WAIT_TIMEOUT, "the shell goes on");
+    }
+    Flash(what, t); DockApps(what, t);
+    if (what == L"groups") {
+        Cmd(100, 18); Sleep(300); auto w = Samples(); auto lines = [&] { Cmd(100, 311); return File(L"groups2.txt"); }; auto dark = [] { int n = 0; for (HWND h = nullptr; (h = FindWindowExW(nullptr, h, L"PebbleDark", nullptr));) n += IsWindowVisible(h); return n; };
+        auto num = [&](const char* k) { auto s = lines(); auto a = s.find(k); return a == s.npos ? -1ll : atoll(s.c_str() + a + strlen(k)); };
+        Ask(t, WM_APP + 176, (WPARAM)w[0], 0); Sleep(900); printf("      in front: %d\n", GetForegroundWindow() == w[0]);
+        Measure(p, g, "before", 5); Say(Cmd(100, 310) == 1, "Win+G has its action"); Sleep(300); Cmd(100, 317); Sleep(1300);
+        printf("      %s", lines().c_str()); Say(!dark() && num("pages ") == 2, "a group of two"); Say(Seen() == 3, "  three of the four windows are seen"); Say(num("shown ") == 1 && num("over ") == 1 && num("top ") == 0, "  its notch lies over its window and is no topmost window");
+        Cmd(100, 312); Sleep(900); Cmd(101); Say(num("open ") == 1, "the strip opens"); printf("      %s", lines().c_str()); Sleep(1600); Say(num("open ") == 0, "  and closes");
+        HWND front = (HWND)num("front "); if (failed) return 1; std::vector<HWND> rest; for (HWND h : Samples()) if (!IsWindowVisible(h)) rest.push_back(h); Ask(t, WM_APP + 176, (WPARAM)rest[0], 0); Sleep(1300); Say(IsWindowVisible(rest[0]) && !IsWindowVisible(front) && (HWND)num("front ") == rest[0] && num("over ") == 1, "the other page: the notch is over that one"); SetWindowPos(rest[0], HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); SetWindowPos(rest[0], HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); { const int at = (int)num("over "); Sleep(500); printf("      right after %d\n", at); Say(num("over ") == 1 && num("top ") == 0, "the window comes to the front: its notch follows"); } Cmd(100, 1); Sleep(1500); Cmd(101); Cmd(100, 1); Sleep(600);
+        double before = Private(p); for (int i = 0; i < 60; i++) { Ask(t, WM_APP + 176, (WPARAM)(i % 2 ? rest[0] : front), 0); Sleep(60); } Sleep(1500); printf("      %.1f MB, sixty pages later %.1f MB\n", before, Private(p)); Say(Seen() == 3 && Private(p) - before < 25, "sixty pages: one is seen, no memory is kept");
+        Measure(p, g, "a group at rest", 5); Sleep(12000); Measure(p, g, "  after some seconds", 8);
+        Ask(t, WM_APP + 179, (WPARAM)rest[0], 1); Sleep(1000); Say(Seen() == 4 && !lines().size(), "the cross: four windows, no notch"); Sleep(12000); Measure(p, g, "without a group", 8);
+        Cmd(100, 315); Cmd(100, 313); Sleep(700); Say(Cmd(100, 314) == 1, "the clipboard history opens on its first entry"); Cmd(101); Cmd(100, 313); Sleep(700); printf("      %lld\n", (long long)Cmd(100, 314)); Say((int)Cmd(100, 314) == -5, "  closed, the keys are free");
+        Cmd(100, 317); Sleep(1300); Say(Seen() == 3, "(a group again)");
+        if (_wgetenv(L"PEBBLE_KILL")) { TerminateProcess(p, 1); Say(Until([] { return Seen() == 4; }, 25000), "the shell is killed: every window is back"); return failed ? 1 : 0; }
     }
     if (what == L"windows" || what == L"crash" || what == L"nextstart") {
         auto s = Samples(); LRESULT n = Ask(t, WM_APP + 170, 0, 0); int managed = 0; for (int i = 0; i < n; i++) managed += (int)Cmd(103, i);
