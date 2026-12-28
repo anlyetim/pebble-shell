@@ -60,9 +60,10 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
         g_dump = false;
         return g_dumped;
     }
-    if (what == 103 || what == 104) {  // of one workspace: how many windows, whether it is shown
+    if (what == 103 || what == 104 || what == 106) {  // of one workspace: how many windows, whether it is shown
         PollTiling();
         if (v < 0 || v >= (LPARAM)g_tiling.ws.size()) return -1;
+        if (what == 106) return g_tiling.ws[v].mon;  // its display
         return what == 103 ? LRESULT(g_tiling.ws[v].wins.size()) : g_tiling.ws[v].shown;
     }
     if (what == 203) {  // a window as if it was in front: a hidden desktop has none there
@@ -154,7 +155,7 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
         }
         return MAKELONG(out, int(most));
     }
-    if (what == 213) { SS.page = int(v / 100000); SS.tab = 0; SS.scroll = float(v % 100000); if (!SS.open) OpenSettings(); SS.welcome = false; g_settings->dirty = true; return 1; }
+    if (what == 213) { SS.page = int(v / 100000); SS.more = false; SS.part = -1; SS.scroll = float(v % 100000); if (!SS.open) OpenSettings(); SS.welcome = false; g_settings->dirty = true; return 1; }
     if (what == 217) {  // something dragged over the bar, as OLE tells it. v / 100000: 1 a file comes (its path in pin.txt), 2 something else comes, 3 moves, 4 leaves, 5 is dropped; the rest: where along the bar
         const HWND bar = g_ms[0].bar->hwnd;
         auto* target = (IDropTarget*)GetPropW(bar, L"OleDropTargetInterface");
@@ -211,6 +212,54 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
     if (what == 211) return g_frameWanted || AnyDirty();
     if (what == CmdPanel) switch (v) {
         case 1: ToggleOverview(0); return 1;
+        case 320: {  // what each dock shows, a line each: "0 pin <id> 2*" or "1 app <titles>"
+            std::string all;
+            for (int m = 0; m < (int)g_mons.size(); m++) {
+                for (int i : PinView(true)) all += std::to_string(m) + " pin " + winrt::to_string(pins[i].name) + " " + std::to_string(PinWindowsAt(pins[i], m).size()) + "\n";
+                for (auto& t : miniTasks) if (!t.leaving && MiniOn(t, m, true)) { all += std::to_string(m) + (t.folder ? " folder" : " app"); for (HWND h : t.windows) { wchar_t b[64]{}; InternalGetWindowText(h, b, 64); all += " " + winrt::to_string(std::wstring(b).substr(std::wstring(b).rfind(L' ') + 1)); } all += "\n"; }
+            }
+            TestWorld::Put(TestWorld::File(L"dock.txt"), all.data(), all.size());
+            return 1;
+        }
+        case 310: {  // as Win+G does it
+            for (size_t i = 0; i < WPTiling::S.bindings.size(); i++) if (WPTiling::S.bindings[i].action == L"group") { PostMessageW(WPTiling::g_hwnd, WPTiling::WM_APP_BINDING, i, 0); return 1; }
+            return 0;
+        }
+        case 311: {  // the groups, what is seen of their notches: number, pages, front, notch window, its place, open, the order
+            std::string s;
+            for (auto& n : g_notches) {
+                HWND above = GetWindow(n.group.front, GW_HWNDPREV); int steps = 0;
+                for (; above && above != n.s->hwnd && steps < 8; above = GetWindow(above, GW_HWNDPREV)) steps++;
+                s += Utf8(Fmt(L"%d pages %d front %lld notch %lld shown %d open %d at %d %d %d %d window %d %d over %d top %d\n", n.number, int(n.group.all.size()), (long long)(INT_PTR)n.group.front, (long long)(INT_PTR)n.s->hwnd, int(n.s->shown), int(n.open), int(n.s->rc.left), int(n.s->rc.top), n.s->pw, n.s->ph, int(n.group.at.left), int(n.group.at.top), above == n.s->hwnd, int((GetWindowLongW(n.s->hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0)));
+            }
+            TestWorld::Put(TestWorld::File(L"groups2.txt"), s.data(), s.size());
+            return LRESULT(g_notches.size());
+        }
+        case 312: { if (g_notches.empty()) return 0; g_notches[0].until = NowMs() + 1500; return 1; }  // open for a moment
+        case 313: { SyncClipKeys(); ToggleClipboard(0); return 1; }
+        case 314: { SyncClipKeys(); return g_clipKeys ? 1 + ClipSelected() : -5; }
+        case 315: { C.showClipboard = true; for (int i = 0; i < 9; i++) { ClipItem c; c.id = ++g_clipSeq; c.text = Fmt(L"Entry %d", i); g_clips.push_back(c); } return LRESULT(g_clips.size()); }
+        case 317: {  // the first two samples, as after the choice: on a desktop nobody sees no window has the focus
+            HWND a = FindWindowW(L"SampleApp", L"Sample 1"), b = FindWindowW(L"SampleApp", L"Sample 2");
+            WPTiling::choosing = {a, nullptr, 0}; PostMessageW(WPTiling::g_hwnd, PebbleGroups::kChosen, (WPARAM)b, 0); return 1;
+        }
+        case 316: return PebbleDark::thread != 0;
+        case 300: case 301: {  // Settings goes to a display with 125 or 100 %, as Windows says it; nothing else runs meanwhile
+            if (!g_settings || !g_settings->shown) return 0;
+            HWND h = g_settings->hwnd; const int dpi = v == 300 ? 120 : 96; RECT w; GetWindowRect(h, &w);
+            SIZE z{MulDiv(w.right - w.left, dpi, (int)g_settings->dpi), MulDiv(w.bottom - w.top, dpi, (int)g_settings->dpi)};
+            SendMessageW(h, WM_GETDPISCALEDSIZE, dpi, (LPARAM)&z);
+            RECT r{w.left, w.top, w.left + z.cx, w.top + z.cy};
+            g_dump = true;
+            SendMessageW(h, WM_DPICHANGED, MAKEWPARAM(dpi, dpi), (LPARAM)&r);
+            SetWindowPos(h, nullptr, r.left, r.top, z.cx, z.cy, SWP_NOZORDER | SWP_NOACTIVATE);
+            g_dump = false;
+            GetWindowRect(h, &w);
+            DXGI_SWAP_CHAIN_DESC1 d{}; g_settings->chain->GetDesc1(&d);
+            auto t = Utf8(Fmt(L"window %d %d chain %u %u dpi %d", int(w.right - w.left), int(w.bottom - w.top), d.Width, d.Height, int(g_settings->dpi)));
+            TestWorld::Put(TestWorld::File(L"scale.txt"), t.data(), t.size());
+            return 1;
+        }
         case 2: ToggleSidebar(0); return 1;
         case 3: S.sessionOpen ? CloseSession() : OpenSession(); return 1;
         case 4: SS.open ? CloseSettings() : OpenSettings(); return 1;
@@ -222,13 +271,13 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
         case 10: AltHide(); return 1;
         case 11: TogglePopup(PopKind::Clock, 0, R(900, 0, 120, 40)); return 1;
         case 12: ApplyNightLight(true); SaveStates(); return S.nightLight;
-        case 13: SS.page = int(SettingsPages(SS.advanced).size()) - 1; if (g_settings) g_settings->dirty = true; return 1;
+        case 13: SS.page = int(Pages().size()) - 1; if (g_settings) g_settings->dirty = true; return 1;
         case 14: SetOverride(L"innerGap", L"24", true); return 1;
         case 15: { auto s = ExportProfile(); TestWorld::Put(TestWorld::File(L"profile.json"), s.data(), s.size()); return LRESULT(s.size()); }
         case 16: { std::string s; return ReadAll(TestWorld::File(L"import.json"), s) && ImportProfile(s, true); }
         case 17: { volatile int* p = nullptr; *p = 1; return 0; }
         case 18: SS.welcome = false; return 1;
-        case 19: return SettingsPages(true).size();
+        case 19: return Pages().size();
         case 20: SetOverride(L"hideTaskbar", L"1", true); ApplyConfigChange(); return 1;
         case 21: return g_shared.access;
         case 22: SetDnd(!g_dnd); return 1;
@@ -332,18 +381,26 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
             char page[40]{};
             int tab = 0, down = 0;
             sscanf(text.c_str(), "%39s %d %d", page, &tab, &down);
+            if (page[0] == '+') {  // further down from where it is
+                SS.scroll += float(atoi(page + 1));
+                if (g_settings) g_settings->dirty = true;
+                return g_settings ? (LRESULT)g_settings->hwnd : 0;
+            }
             SS.welcome = false;
             if (!SS.open) OpenSettings();
-            auto& pages = SettingsPages(SS.advanced);
-            for (size_t i = 0; i < pages.size(); i++) if (pages[i].name == Wide(page)) SS.page = int(i);
-            SS.tab = tab;
+            // "@key": to that setting, as from the search. Otherwise the name of a page, 1 with More open, how far down.
+            SS.more = tab == 1;
+            SS.part = -1;
             SS.scroll = float(down);
             SS.search.clear();
+            if (page[0] == '@') {
+                for (auto& p : Pages()) for (auto& sec : p.sections) for (auto& it : sec.items) if (it.key == Wide(page + 1)) GoToSection(p, sec);
+            } else for (size_t i = 0; i < Pages().size(); i++) if (Pages()[i].name == Wide(page)) SS.page = int(i);
             SS.tiles.clear();
             if (g_settings) g_settings->dirty = true;
             return g_settings ? (LRESULT)g_settings->hwnd : 0;
         }
-        case 63: SS.advanced = !SS.advanced; if (g_settings) g_settings->dirty = true; return SS.advanced;
+        case 63: SS.more = !SS.more; if (g_settings) g_settings->dirty = true; return SS.more;
         case 64: {  // the groups of tiles on the page and the one with the keyboard
             std::string s;
             for (auto& g : SS.groups) s += Utf8(g) + (g == SS.tiles ? "*" + std::to_string(SS.tile) : "") + "\n";
@@ -360,7 +417,7 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
             g_settings->dirty = true;
             return 1;
         }
-        case 69: {  // settings only the search shows and no part or button of the bar's layout switches; how often "Minimized apps on" stands on a page (Simple and Advanced)
+        case 69: {  // settings only the search shows and no part or button of the bar's layout switches; how often "Minimized apps on" stands on a page
             std::string s;
             for (auto& page : Pages()) for (auto& sec : page.sections) if (sec.tab == kBySearch) for (auto& it : sec.items) {
                 bool there = false;
@@ -369,7 +426,7 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
                 if (!there) s += Utf8(it.key) + " ";
             }
             int shown = 0, open = 0;
-            for (bool advanced : {false, true}) for (auto& page : SettingsPages(advanced)) for (auto& sec : page.sections) if (sec.tab != kBySearch) for (auto& it : sec.items) { shown += !wcscmp(it.key, L"minimizedOn"); open += !wcscmp(it.key, L"openApps"); }
+            for (auto& page : Pages()) for (auto& sec : page.sections) if (sec.tab != kBySearch) for (auto& it : sec.items) { shown += !wcscmp(it.key, L"minimizedOn"); open += !wcscmp(it.key, L"openApps"); }
             TestWorld::Put(TestWorld::File(L"unreached.txt"), s.data(), s.size());
             return MAKELONG(shown, open);
         }
@@ -447,7 +504,7 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
         case 190: { std::string f; return ReadAll(TestWorld::File(L"pin.txt"), f) && PinFile(Wide(f), true); }  // pinned to the dock
         case 186: PebbleWall::g_idle = [](bool) { return true; }; PebbleWall::Warm(WallpaperOrder()); return 1;  // the page with the wallpapers is open
         case 165: return (LRESULT)(g_popup && g_popup->shown ? g_popup->hwnd : nullptr);
-        case 166: if (!SS.open) OpenSettings(); SS.welcome = false; SS.page = 2; SS.tab = 1; SS.scroll = 1000; if (g_settings) g_settings->dirty = true; return (LRESULT)(g_settings ? g_settings->hwnd : nullptr);
+        case 166: if (!SS.open) OpenSettings(); SS.welcome = false; for (auto& p : Pages()) for (auto& sec : p.sections) for (auto& it : sec.items) if (it.key == std::wstring_view(L"bar:pins")) GoToSection(p, sec); if (g_settings) g_settings->dirty = true; return (LRESULT)(g_settings ? g_settings->hwnd : nullptr);
         case 167: if (!g_appsLoaded) LoadApps(); PK.picking = !PK.picking; if (g_settings) g_settings->dirty = true; return LRESULT(g_apps.size());
         case 168: return LRESULT(S.popKind) | (S.popPinned ? 256 : 0);
         case 170: { const int n = (int)pins.size(); Unpin(n - 1); return n - (int)pins.size(); }
