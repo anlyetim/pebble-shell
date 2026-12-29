@@ -99,7 +99,7 @@ The files are not signed, and the app loads code into other programs, so SmartSc
 (Get-FileHash .\PebbleShellAppSetup.exe).Hash
 ```
 
-SHA-256: `598c7d66e3873609669bab8d4138cc906306bc15cda30d0973b0272569bdf45b`
+SHA-256: `8d3c627f518900c25fdcbfad2ad50383caea978edcdde7ef80e2ba602a1246cd`
 
 ## Build it yourself
 

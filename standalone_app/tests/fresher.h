@@ -14,7 +14,7 @@ static void Fresher(const std::wstring& what, HANDLE p, DWORD pid) {
     // Claude's usage
     Say(Cmd(100, 195) == 168, "a new value: no Refresh"); Say(Cmd(100, 196) == 184, "an old one, Claude's app has no tray icon: only the line");
     Start(as(L"claude.exe"), L"--icon"); HWND a = nullptr; Until([&] { return (a = FindWindowW(L"IconApp", nullptr)) != nullptr; }); SetPropW(a, L"Told", (HANDLE)1); Say(Until([] { return Cmd(100, 23) == 1; }, 6000), "a program claude.exe has a tray icon");
-    Say(Cmd(100, 196) == 222, "with it there is a button"); Sleep(700); Cmd(101); Say(!GetPropW(a, L"clicked"), "nothing is clicked by itself"); Cmd(100, 197); Say(Until([&] { return GetPropW(a, L"clicked") != nullptr; }, 3000), "Refresh clicks the icon");
+    Say(Cmd(100, 196) == 222, "with it there is a button"); Sleep(700); Cmd(101); Say(!GetPropW(a, L"clicked") && !GetPropW(a, L"menu"), "nothing is clicked by itself"); Cmd(100, 197); Say(Until([&] { return GetPropW(a, L"menu") != nullptr; }, 3000) && !GetPropW(a, L"clicked"), "Refresh opens the menu of the icon, with a right click only");
     // Steam
     auto look = [&](const std::wstring& file, const wchar_t* title) {
         const LRESULT was = Cmd(103, 0); HANDLE q = Start(file, std::wstring(L"--toast ") + title); HWND h = nullptr; Until([&] { return (h = FindWindowW(L"SampleToast", nullptr)) != nullptr; }); Sleep(2000);
