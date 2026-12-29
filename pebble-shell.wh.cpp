@@ -2,7 +2,7 @@
 // @id              pebble-shell
 // @name            Pebble Shell
 // @description     Customize your Windows desktop with a top bar, floating or tiled windows, workspaces, app search, media controls and a notification center.
-// @version         1.0.3
+// @version         1.0.4
 // @author          moksha
 // @github          https://github.com/anlyetim
 // @license         GPL-3.0
@@ -40,7 +40,7 @@
 /*
 # Pebble Shell
 
-**Version: v1.0.3**
+**Version: v1.0.4**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -127,7 +127,8 @@ bar and follow its layout and scale, independent of the Windows taskbar.
   It hides under windows or they leave it room. It cannot be used together with Windows' own taskbar.
 - Look > Ready looks sets the shell up like a Mac, like Windows or like Hyprland with one click. **Back to how it was**
   takes back everything the look has set.
-- The music part of the bar is there while a player is open, playing or paused. The gear of Music shows it always.
+- The music part of the bar is there while a player is open, playing or paused. The gear of Music shows it always,
+  and lets titles that are too long scroll, under the pointer (as it is at first) or while they play.
 - Bar > gear of Resources: rings, or larger with only numbers, and which of RAM, CPU and swap are shown.
 - **The weather on the bar asks the internet by itself.** It is off until you turn it on in
   Bar > gear of Weather, and nothing is asked before you have chosen a place. Then [Open-Meteo.com](https://open-meteo.com/) is asked
@@ -173,7 +174,9 @@ bar and follow its layout and scale, independent of the Windows taskbar.
 
 Hover over a provider icon to see usage for the last five hours and week
 when available. A dash means that the provider has no data for that period.
-The indicators use local Codex session records and Claude usage history.
+The indicators use local Codex session records and Claude usage history. Claude's app only writes that
+history for a day after its tray icon was opened. After half an hour without a new value the ring is gray,
+and its panel has a button that opens the tray icon.
 When the indicators are enabled and Antigravity is installed, Pebble Shell
 automatically runs `agy usage --json` every five minutes. The CLI may contact
 its provider. Turn off AI usage indicators in Settings to stop these checks.
@@ -223,7 +226,8 @@ Notification cards adapted from Compact Notifications 1.2 by Wheatlay,
 with detection techniques from Toast auto-dismiss by nikitor32 and
 Notifications placement by m417z.
 
-The width of the clock panel and the input language button were contributed by DaeyangTQH.
+The width of the clock panel, the input language button, the scrolling song titles and
+the readable numbers of battery and notifications were contributed by DaeyangTQH.
 
 These mods were studied while Pebble Shell was developed. Thank you to
 their authors:
@@ -4812,6 +4816,8 @@ Run window|Ausführen-Fenster|Fenêtre Exécuter|Çalıştır penceresi|运行�
 For windows and workspaces|Für Fenster und Arbeitsbereiche|Pour les fenêtres et les espaces|Pencereler ve çalışma alanları için|用于窗口和工作区|ウィンドウとワークスペース用|창과 작업 공간용|Para ventanas y espacios|Per finestre e aree di lavoro|Для окон и рабочих столов|विंडो और कार्यस्थानों के लिए|Para janelas e áreas de trabalho
 All shortcuts for windows and workspaces|Alle Kürzel für Fenster und Arbeitsbereiche|Tous les raccourcis des fenêtres et espaces|Pencere ve çalışma alanı kısayollarının hepsi|窗口和工作区的所有快捷键|ウィンドウとワークスペースの全ショートカット|창과 작업 공간의 모든 단축키|Todos los atajos de ventanas y espacios|Tutte le scorciatoie di finestre e aree|Все сочетания для окон и столов|विंडो और कार्यस्थानों के सभी शॉर्टकट|Todos os atalhos de janelas e áreas
 Mouse, touchpad and shortcuts.|Maus, Touchpad und Kürzel.|Souris, pavé tactile et raccourcis.|Fare, touchpad ve kısayollar.|鼠标、触摸板和快捷键。|マウス、タッチパッド、ショートカット。|마우스, 터치패드, 단축키.|Ratón, panel táctil y atajos.|Mouse, touchpad e scorciatoie.|Мышь, тачпад и сочетания.|माउस, टचपैड और शॉर्टकट।|Mouse, touchpad e atalhos.
+Claude's app is not measuring|Die Claude-App misst gerade nicht|L'appli Claude ne mesure plus|Claude uygulaması ölçmüyor|Claude 应用当前未测量|Claude アプリは計測していません|Claude 앱이 측정하지 않음|La app de Claude no está midiendo|L'app Claude non sta misurando|Приложение Claude не измеряет|Claude ऐप अभी माप नहीं रहा|O app do Claude não está medindo
+Refresh|Aktualisieren|Actualiser|Yenile|刷新|更新|새로 고침|Actualizar|Aggiorna|Обновить|ताज़ा करें|Atualizar
 Show the dock|Dock anzeigen|Afficher le dock|Dock'u göster|显示程序坞|ドックを表示|독 표시|Mostrar el dock|Mostra il dock|Показывать док|डॉक दिखाएँ|Mostrar a dock
 Size of the dock (%)|Größe des Docks (%)|Taille du dock (%)|Dock'un boyutu (%)|程序坞大小（%）|ドックのサイズ（%）|독 크기(%)|Tamaño del dock (%)|Dimensione del dock (%)|Размер дока (%)|डॉक का आकार (%)|Tamanho da dock (%)
 Your apps at another edge of the screen.|Deine Apps an einem anderen Rand des Bildschirms.|Vos applis sur un autre bord de l'écran.|Uygulamaların ekranın başka bir kenarında.|您的应用，位于屏幕的另一边缘。|画面の別の端に並ぶアプリ。|화면의 다른 가장자리에 있는 앱.|Tus apps en otro borde de la pantalla.|Le tue app su un altro bordo dello schermo.|Ваши приложения у другого края экрана.|स्क्रीन के दूसरे किनारे पर आपके ऐप।|Seus apps em outra borda da tela.
@@ -9828,7 +9834,7 @@ struct Config {
 // The scheme the shell wears: the chosen one, or with "wallpaper" beside one of Pebble's drawings the one from before.
 [[clang::no_destroy]] std::wstring g_wearing;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0.3";
+constexpr wchar_t kRelease[] = L"v1.0.4";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -13346,13 +13352,15 @@ void StepBrightness(HMONITOR hm, int delta) {
 }
 
 #if PEBBLE_SHELL
+std::atomic<ULONGLONG> aiSoon{};  // until then Claude's file is read often, see AskClaudeAgain
 void PollAi(AgyPoll& agy) {
     static ULONGLONG next{};
     static unsigned lastMask{};
     unsigned mask=aiMask.load();
     auto now=GetTickCount64();
+    if (now<aiSoon) next=std::min(next,now+3000);
     bool due=now>=next || mask!=lastMask;
-    if (due) { next=now+15000; lastMask=mask; }
+    if (due) { next=now+(now<aiSoon?3000:15000); lastMask=mask; }
     for (int i=0;i<AiCount;++i) {
         AiUsage value;
         if (!(mask&(1u<<i))) {
@@ -16442,9 +16450,28 @@ int AiUsed(int i,int k) {
         (!u.reset[k] && now-u.sampled>(k?604800:18000))) return -1;
     return 100-u.left[k];
 }
-Col AiColor(int used) {
-    return used>=90?T.error:used>=70?T.secondary:T.primary;
+// Claude's app writes its usage down only for a day after its tray icon was opened. Then the last value stays: it has to look like it.
+bool AiOld(int i) { return i==AiClaude && S.usage[i].sampled && time(nullptr)-S.usage[i].sampled>1800; }
+Col AiColor(int i,int used) {
+    return AiOld(i)?T.subtext.alpha(.55f):used>=90?T.error:used>=70?T.secondary:T.primary;
 }
+#if PEBBLE_SHELL
+const TrayItem* ClaudeTray() {
+    for (auto& t:g_trayAll) if (AiWindow(AiClaude,t.identity.substr(0,t.identity.rfind(L'|')))) return &t;
+    return nullptr;
+}
+void AskClaudeAgain() {  // only ever for a click on the button
+    PollTray();
+    const auto* found=ClaudeTray();
+    if (!found) return;
+    const TrayItem t=*found;
+    POINT pt{};
+    GetCursorPos(&pt);
+    TrayClick(t,false,pt);
+    aiSoon=GetTickCount64()+90000;
+    if (g_workEvent) SetEvent(g_workEvent);
+}
+#endif
 void AiLogo(int i,float x,float y,float size) {
     auto rect=R(x-size/2,y-size/2,size,size);
     if (aiIcon[i]) Image(aiIcon[i].Get(),rect,size*.22f,1,false);
@@ -16476,7 +16503,7 @@ D2D1_RECT_F DrawAiStrip(float right,float cy,float space,int mon,int& hot,float&
         int used=std::max(AiUsed(i,0),AiUsed(i,1));
         Circle(cx,cy,rad,T.primary.alpha(.13f*hover));
         Ring(cx,cy,rad,Animate(Key("ai-usage",i,mon),std::max(0,used)/100.f,400),
-             T.onLayer0.alpha(.20f),AiColor(used),2*scale);
+             T.onLayer0.alpha(.20f),AiColor(i,used),2*scale);
         AiLogo(i,cx,cy,rad*1.278f);
         if (used<0) Circle(cx+rad*.72f,cy+rad*.72f,2.2f*scale,T.subtext);
         x+=pitch;
@@ -16498,11 +16525,20 @@ void DrawAiPanel(D2D1_RECT_F box) {
         int used=AiUsed(i,k);
         float cx=x+68+k*120.f,cy=y+105;
         Ring(cx,cy,42,Animate(Key("ai-detail",i,k),std::max(0,used)/100.f,330),
-             T.onLayer0.alpha(.14f),AiColor(used),5);
+             T.onLayer0.alpha(.14f),AiColor(i,used),5);
         Text(k?L"Week":L"5h",R(cx-37,cy-23,74,19),13,T.subtext,500,1);
-        Text(used<0?L"—":Fmt(L"%d%%",used),R(cx-38,cy-5,76,28),20,used<0?T.subtext:T.onLayer0,600,1);
+        Text(used<0?L"—":Fmt(L"%d%%",used),R(cx-38,cy-5,76,28),20,used<0 || AiOld(i)?T.subtext:T.onLayer0,600,1);
     }
+    if (!AiOld(i)) return;
+    Text(L"Claude's app is not measuring",R(x+10,y+156,236,18),12,T.subtext,500,1);
+    if (!ClaudeTray()) return;
+    const std::wstring word=Tr(L"Refresh");
+    const float w=TextW(word,13,600)+32;
+    const auto again=R(x+128-w/2,y+180,w,30);
+    if (Button(again,15,T.secondaryContainer,T.onSecondaryContainer)) PostMessageW(g_msgWnd,WM_OPEN_AI,AiClaude,1);
+    Text(word,again,13,T.onSecondaryContainer,600,1);
 }
+float AiPanelHigh() { return !AiOld(aiPopup)?168.f:ClaudeTray()?222.f:184.f; }
 #endif
 
 // Pebble as a ninja, for KATANA: the head of the logo under a hood, a slit with two narrow eyes, and the knot of its band. In the
@@ -17471,7 +17507,7 @@ D2D1_SIZE_F PopupSize(PopKind k) {
             const auto g=PeekGridOf((int)PeekWindows().size());
             return {g.cols*kPeekStep+2*kPeekEdge,g.rows*kPeekRow+2*kPeekEdge};
         }
-        case PopKind::AiUsagePanel: return {256,168};
+        case PopKind::AiUsagePanel: return {256,AiPanelHigh()};
         case PopKind::PinName: {
             auto* p=PinByKey(pinPopup);
             return {std::ceil(std::min(320.f,p?TextW(p->name,13,550)+1:0.f))+26,34};
@@ -18308,6 +18344,24 @@ bool MonitorFullscreen(int mon, bool closely = true) {
 // Capture overlays show a frozen desktop, bar included. The live bar stays, just below them.
 // Newer Snipping Tools give the overlay of each display a caption style. What tells it from the tool's own window then:
 // it is a topmost tool window. Taken for an ordinary window it would be moved to the pointer's display, over that one's own.
+// Steam's notifications and menus: windows without a frame above all others, made by its web helper. It places them itself.
+bool SteamToast(HWND h) {
+    const LONG style = GetWindowLongW(h, GWL_STYLE);
+    if (style & (WS_CHILD | WS_THICKFRAME)) return false;  // most windows end here. One without a frame may still have the bit of a caption
+    wchar_t title[32]{};
+    InternalGetWindowText(h, title, ARRAYSIZE(title));
+    if (_wcsnicmp(title, L"notificationtoasts", 18)) {
+        // Without a name: above all others and small.
+        RECT r{};
+        MONITORINFO mi{sizeof(mi)};
+        if (title[0] || !(GetWindowLongW(h, GWL_EXSTYLE) & WS_EX_TOPMOST) || !GetWindowRect(h, &r) ||
+            !GetMonitorInfoW(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mi) ||
+            (r.right - r.left) * 2 > mi.rcMonitor.right - mi.rcMonitor.left || (r.bottom - r.top) * 2 > mi.rcMonitor.bottom - mi.rcMonitor.top) return false;
+    }
+    const auto path = ProcessPath(h);
+    const auto exe = PathFindFileNameW(path.c_str());
+    return !_wcsicmp(exe, L"steamwebhelper.exe") || !_wcsicmp(exe, L"steam.exe");
+}
 bool CaptureOverlay(HWND h) {
     if (!h || !IsWindowVisible(h) || IsIconic(h)) return false;
     const LONG style = GetWindowLongW(h, GWL_STYLE);
@@ -20959,6 +21013,7 @@ void ShowLockKey(int key, bool on);
 void WatchWallpaper();
 void OnWallpaper(WPARAM what);
 void DropWallShots();
+void OnAppsRead();
 LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     static const UINT explorerStarted = RegisterWindowMessageW(L"TaskbarCreated");
     if (msg == explorerStarted) { windowsSwipes.Look(); AskWallpaper(true); }
@@ -21186,7 +21241,8 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_CLIP_KEY: OnClipKey((UINT)wp); return 0;
         case PebbleGroups::kTold: OnGroups(); return 0;
         case PebbleGroups::kSays: OnGroupSays((int)wp, {(short)LOWORD(lp), (short)HIWORD(lp)}); return 0;
-        case WM_OPEN_AI: OpenAi((int)wp); return 0;
+        case WM_OPEN_AI: if (lp) AskClaudeAgain(); else OpenAi((int)wp); return 0;  // lp: its Refresh button
+        case WM_APP + 353: OnAppsRead(); return 0;  // WM_APPS_READ
         case WM_APP + 332:  // WM_APP_MENU: an app's right-click menu in the search results
             OnAppMenu(wp, lp);
             return 0;
@@ -26470,7 +26526,6 @@ void ReadyApps(std::vector<AppEntry>& apps) {
             if (!look(names) && phrase.size() >= 8) look(leads);
         });
     }
-    g_appsRead++;
 }
 // How well an app fits, 0 the best, -1 not at all. A name that was really typed stays in front of a short one; only letters
 // from the middle of a word ("ps" in "Steps") come after a short name that fits exactly.
@@ -26716,25 +26771,76 @@ void AppMenuDraw(Surface& s) {
 }
 
 
-void LoadApps() {
-    g_appsLoaded = true;
+bool ReadApps(std::vector<AppEntry>& apps) {  // false: Windows did not say, or the shell ends
     ComPtr<IShellItem> folder;
-    if (FAILED(SHGetKnownFolderItem(FOLDERID_AppsFolder, KF_FLAG_DEFAULT, nullptr, IID_PPV_ARGS(&folder)))) return;
+    if (FAILED(SHGetKnownFolderItem(FOLDERID_AppsFolder, KF_FLAG_DEFAULT, nullptr, IID_PPV_ARGS(&folder)))) return false;
     ComPtr<IEnumShellItems> items;
-    if (FAILED(folder->BindToHandler(nullptr, BHID_EnumItems, IID_PPV_ARGS(&items)))) return;
+    if (FAILED(folder->BindToHandler(nullptr, BHID_EnumItems, IID_PPV_ARGS(&items)))) return false;
     ComPtr<IShellItem> it;
-    while (items->Next(1, &it, nullptr) == S_OK) {
+    HRESULT more;
+    while ((more = items->Next(1, &it, nullptr)) == S_OK) {
+        if (g_stop && WaitForSingleObject(g_stop, 0) == WAIT_OBJECT_0) return false;
         LPWSTR name = nullptr, parsing = nullptr;
         if (SUCCEEDED(it->GetDisplayName(SIGDN_NORMALDISPLAY, &name)) && SUCCEEDED(it->GetDisplayName(SIGDN_PARENTRELATIVEPARSING, &parsing))) {
             std::wstring n = name;
-            if (Lower(n).find(L"uninstall") == std::wstring::npos) g_apps.push_back({.name = n, .parsing = parsing, .lower = Lower(n)});
+            if (Lower(n).find(L"uninstall") == std::wstring::npos) apps.push_back({.name = n, .parsing = parsing, .lower = Lower(n)});
         }
         CoTaskMemFree(name);
         CoTaskMemFree(parsing);
         it.Reset();
     }
-    std::sort(g_apps.begin(), g_apps.end(), [](const AppEntry& a, const AppEntry& b) { return a.lower < b.lower; });
-    ReadyApps(g_apps);
+    if (FAILED(more)) return false;
+    std::sort(apps.begin(), apps.end(), [](const AppEntry& a, const AppEntry& b) { return std::tie(a.lower, a.parsing) < std::tie(b.lower, b.parsing); });
+    ReadyApps(apps);
+    return true;
+}
+void LoadApps() {
+    g_appsLoaded = true;
+    ReadApps(g_apps);
+    g_appsRead++;
+}
+// Something may have been installed or removed since. Read beside, by the worker: the list there is stays until then.
+constexpr UINT WM_APPS_READ = WM_APP + 353;
+std::mutex g_newAppsLock;
+[[clang::no_destroy]] std::optional<std::vector<AppEntry>> g_newApps;
+std::atomic<bool> g_readingApps{false};
+void ReadAppsAgain() {
+    static ULONGLONG last = 0;
+    if (GetTickCount64() - last < 3000 || g_readingApps.exchange(true)) return;
+    last = GetTickCount64();
+    Work([] {
+        struct Done { ~Done() { g_readingApps = false; } } done;
+        std::vector<AppEntry> apps;
+        if (!ReadApps(apps) || apps.empty()) return;
+        {
+            std::lock_guard l(g_newAppsLock);
+            g_newApps = std::move(apps);
+        }
+        if (g_msgWnd) PostMessageW(g_msgWnd, WM_APPS_READ, 0, 0);
+    });
+}
+void OnAppsRead() { if (g_overview) g_overview->dirty = true; }
+// Only at the beginning of a picture of the search: nobody holds an entry of the old list then.
+bool TakeNewApps() {
+    std::optional<std::vector<AppEntry>> apps;
+    {
+        std::lock_guard l(g_newAppsLock);
+        apps.swap(g_newApps);
+    }
+    if (!apps) return false;
+    auto ids = [](const std::vector<AppEntry>& list) {
+        std::set<std::pair<std::wstring, std::wstring>> all;
+        for (auto& a : list) all.emplace(a.parsing, a.name);
+        return all;
+    };
+    const auto was = ids(g_apps), is = ids(*apps);
+    if (was == is) return false;
+    std::vector<std::pair<std::wstring, std::wstring>> other;
+    std::set_symmetric_difference(was.begin(), was.end(), is.begin(), is.end(), std::back_inserter(other));
+    for (auto& [id, name] : other) for (auto kept : {L"item:shell:AppsFolder\\", L"appkey:"}) g_iconCache.erase(kept + id);  // it may have another icon now, or one at last
+    g_apps = std::move(*apps);
+    g_appsRead++;
+    return true;
 }
 
 ComPtr<ID2D1Bitmap> PanelAppIcon(const NoteGroup& group) {
@@ -27334,6 +27440,7 @@ void ToggleOverview(int mon, int mode) {
     if (!g_overview) g_overview = CreateSurface(Kind::Overview, mon, false, true);
     if (!g_overview || mon >= (int)g_mons.size()) return;
     if (!g_appsLoaded) LoadApps();
+    else if (mode == OvSearch || mode == OvBoth) ReadAppsAgain();
     if (swap) {
         CloseAppMenu();
         mon = g_overview->mon;
@@ -28276,7 +28383,7 @@ bool AltEligible(HWND h) {
     }
     DWORD cloaked = 0;
     DwmGetWindowAttribute(h, DWMWA_CLOAKED, &cloaked, sizeof(cloaked));
-    if (cloaked || IsStartHost(h) || CaptureOverlay(h)) return false;
+    if (cloaked || IsStartHost(h) || CaptureOverlay(h) || SteamToast(h)) return false;
     wchar_t cls[64]{};
     GetClassNameW(h, cls, 64);
     for (auto no : {L"Progman", L"WorkerW", L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd", L"Windows.UI.Core.CoreWindow"})
@@ -28609,7 +28716,8 @@ bool PinFile(const std::wstring& path, bool dock = false) {
     ResolvePin(look);
     if (!g_appsLoaded) LoadApps();
     const std::wstring name = Lower(look.name);
-    for (auto& a : g_apps) {
+    const auto apps = g_apps;  // a copy: what follows lets messages in, and the list may change
+    for (auto& a : apps) {
         if (!look.app.empty() && Lower(a.parsing) == look.app) return PinApp(a.parsing, a.name, dock);
         if (a.lower != name || look.exe.empty()) continue;
         PinnedApp same{a.parsing, a.name};
@@ -29386,6 +29494,7 @@ void DrawOverview(Surface& s) {
         return;
     }
     if (OV.mode == OvKeys) return DrawKeySheet(s, t);
+    TakeNewApps();
     float W = s.W(), H = s.H(), sc = s.S();
     if (g_overviewShot) DrawBlurred(g_overviewShot.Get(), t, 0.35f * t, W, H);
     else Fill(R(0, 0, W, H), 0, Col{0, 0, 0, 0.45f * t});
@@ -29432,8 +29541,18 @@ void DrawOverview(Surface& s) {
         static std::vector<const AppEntry*> starts;  // looked up again when something was typed, not in every frame
         static std::wstring startsFor;
         static unsigned startsOf = 0;
+        static std::vector<std::wstring> startIds;
         if (startsFor != OV.query || startsOf != g_appsRead) {
+            const int at = OV.selected - base;
+            const std::wstring chosen = startsFor == OV.query && at >= 0 && at < (int)startIds.size() ? startIds[at] : L"";
+            const int others = startsFor == OV.query && at >= (int)startIds.size() ? at - (int)startIds.size() : -1;
             starts = FindApps(g_apps, OV.query);
+            startIds.clear();
+            for (auto* a : starts) startIds.push_back(a->parsing);
+            if (!chosen.empty()) {
+                const auto it = std::find(startIds.begin(), startIds.end(), chosen);
+                OV.selected = base + (it == startIds.end() ? 0 : int(it - startIds.begin()));
+            } else if (others >= 0) OV.selected = base + (int)startIds.size() + others;
             startsFor = OV.query;
             startsOf = g_appsRead;
         }
@@ -30769,7 +30888,6 @@ const AppEntry* DrawAppPicker(AppPicker& P, float x, float& y, float w) {
         P.picking = !P.picking;
         if (P.picking) {  // read again: something may have been installed since
             g_apps.clear();
-            g_appsRead++;
             LoadApps();
         }
         P.search.clear();
@@ -49049,7 +49167,7 @@ bool OpenedAsMenu(HWND h) {
 // Tooltips, lists, helpers: never taken in (see ShouldManage), and nothing about them shows on the bar.
 bool PassingWindow(HWND h) {
     const LONG style = GetWindowLongW(h, GWL_STYLE), ex = GetWindowLongW(h, GWL_EXSTYLE);
-    return (style & WS_CHILD) || (ex & WS_EX_NOACTIVATE) || GetAncestor(h, GA_ROOT) != h ||
+    return (style & WS_CHILD) || (ex & WS_EX_NOACTIVATE) || GetAncestor(h, GA_ROOT) != h || SteamToast(h) ||
            ((ex & WS_EX_TOOLWINDOW) && !(style & (WS_THICKFRAME | WS_SYSMENU)) && (style & WS_CAPTION) != WS_CAPTION);
 }
 bool BackIntoGroup(Node* n);
