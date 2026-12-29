@@ -31,15 +31,15 @@
 - Seçtiğin tuş (Win, Ctrl, Alt ya da Shift) basılıyken fareyle taşıma, boyutlandırma ve çalışma alanı değiştirme; Win+X ve Win+Z imlecin altındaki pencereyi taşır ya da boyutlandırır; Win+V pano geçmişini açar, ok tuşları ve Enter ile ya da fareyle kullanılır
 - Gizli pencere (scratchpad): Win+Y ile her şeyin üstüne gelen ve yine kaybolan tek bir pencere; Win+Shift+Y öndeki pencereyi oraya gönderir
 - Çalışma alanları ve paneller için Win + fare tekerleği ile üç ve dört parmaklı touchpad hareketleri
-- Uygulamaları kısa adlarıyla da bulan arama (lol, vscode, ps); Çalıştır, emoji ve pano panelleri
+- Uygulamaları kısa adlarıyla da bulan arama (lol, vscode, ps), yeni kurduklarını da; Çalıştır, emoji ve pano panelleri
 - Hızlı ayarlar, takvim, yapılacaklar ve zamanlayıcılarla yan panel; Pebble'ın kendi bildirim kartları, istersen bildirimler Windows'a kalır
-- Ses çubuğuna sağ tıklayınca her uygulamanın kendi sesi; bir AI halkasına tıklayınca o yapay zekâ açılır
+- Ses çubuğuna sağ tıklayınca her uygulamanın kendi sesi; bir AI halkasına tıklayınca o yapay zekâ açılır. Claude'un uygulaması yarım saattir ölçmediyse halkası gri olur; o uygulamanın tepsi simgesi varsa panelde **Yenile** düğmesi çıkar
 - Dosya Gezgini, eski pencereler, mesaj kutuları, Aç ve Kaydet, kayarak açılan sağ tık menüleri, Windows'un Ayarlar uygulaması ve Görev Yöneticisi Pebble'ın renklerinde; açarsan Terminal, PowerShell ve cmd de
 - Seçtiğin yerin hava durumu çubukta (başta kapalı)
-- Müzik, sistem yükü, oturum ekranı, Caps, Num ve Scroll Lock göstergesi, giriş dili düğmesi, on renk şeması (KATANA yeni), kendi yaptığın temalar ve duvar kâğıdından renkler, birlikte gelen beş yazı tipi, yedi simge paketi ve 12 dil
+- Uzun şarkı adları kayan müzik bölümü, sistem yükü, oturum ekranı, Caps, Num ve Scroll Lock göstergesi, giriş dili düğmesi, on renk şeması (KATANA yeni), kendi yaptığın temalar ve duvar kâğıdından renkler, birlikte gelen beş yazı tipi, yedi simge paketi ve 12 dil
 - Temanın renklerinde kendi duvar kâğıtları ya da senin seçtiğin bir resim (başta kapalı)
 
-Bu sürüm **v1.0.3**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) ile aynı.
+Bu sürüm **v1.0.4**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) ile aynı.
 
 ## Uygulama mı, mod mu?
 
@@ -99,7 +99,7 @@ Dosyalar imzasız ve uygulama diğer programlara kod yüklediği için SmartScre
 (Get-FileHash .\PebbleShellAppSetup.exe).Hash
 ```
 
-SHA-256: `04bbfec7b7766900e41775fa6a82aa273f112f6cbdce3d7b4eb9bb08864d1326`
+SHA-256: `598c7d66e3873609669bab8d4138cc906306bc15cda30d0973b0272569bdf45b`
 
 ## Kendin derle
 
