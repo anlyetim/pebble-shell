@@ -33,7 +33,7 @@ Everything the [Windhawk mod](../README.md) has:
 - Win + mouse wheel, and three- and four-finger touchpad swipes, for workspaces and panels
 - Search that knows apps by their short names too (lol, vscode, ps), also those you have just installed, Run, emoji and clipboard panels
 - Side panel with quick settings, calendar, tasks and timers, and Pebble's own notification cards, or leave notifications to Windows
-- The volume of each app, with a right-click on the volume slider; a click on an AI ring opens that AI. Claude's ring turns gray when its app has not measured for half an hour, and its panel then has a **Refresh** button while that app has a tray icon
+- The volume of each app, with a right-click on the volume slider; a click on an AI ring opens that AI. Claude's ring turns gray when its app has not measured for half an hour, and its panel then has a **Refresh** button that opens Claude's tray menu, while that app has a tray icon
 - File Explorer, older windows, message boxes, Open and Save, right-click menus that slide open, Windows' Settings app and Task Manager in Pebble's colors, and Terminal, PowerShell and cmd too if you turn that on
 - The weather of a place you choose, on the bar (off at first)
 - Music with long titles that scroll, system load, session screen, a sign for Caps, Num and Scroll Lock, a button for the input language, ten color schemes (KATANA is new), your own ones and colors from the wallpaper, five included fonts, seven icon packs and 12 languages

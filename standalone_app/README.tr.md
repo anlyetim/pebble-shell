@@ -33,7 +33,7 @@
 - Çalışma alanları ve paneller için Win + fare tekerleği ile üç ve dört parmaklı touchpad hareketleri
 - Uygulamaları kısa adlarıyla da bulan arama (lol, vscode, ps), yeni kurduklarını da; Çalıştır, emoji ve pano panelleri
 - Hızlı ayarlar, takvim, yapılacaklar ve zamanlayıcılarla yan panel; Pebble'ın kendi bildirim kartları, istersen bildirimler Windows'a kalır
-- Ses çubuğuna sağ tıklayınca her uygulamanın kendi sesi; bir AI halkasına tıklayınca o yapay zekâ açılır. Claude'un uygulaması yarım saattir ölçmediyse halkası gri olur; o uygulamanın tepsi simgesi varsa panelde **Yenile** düğmesi çıkar
+- Ses çubuğuna sağ tıklayınca her uygulamanın kendi sesi; bir AI halkasına tıklayınca o yapay zekâ açılır. Claude'un uygulaması yarım saattir ölçmediyse halkası gri olur; o uygulamanın tepsi simgesi varsa panelde, Claude'un tepsi menüsünü açan **Yenile** düğmesi çıkar
 - Dosya Gezgini, eski pencereler, mesaj kutuları, Aç ve Kaydet, kayarak açılan sağ tık menüleri, Windows'un Ayarlar uygulaması ve Görev Yöneticisi Pebble'ın renklerinde; açarsan Terminal, PowerShell ve cmd de
 - Seçtiğin yerin hava durumu çubukta (başta kapalı)
 - Uzun şarkı adları kayan müzik bölümü, sistem yükü, oturum ekranı, Caps, Num ve Scroll Lock göstergesi, giriş dili düğmesi, on renk şeması (KATANA yeni), kendi yaptığın temalar ve duvar kâğıdından renkler, birlikte gelen beş yazı tipi, yedi simge paketi ve 12 dil
