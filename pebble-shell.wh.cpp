@@ -175,8 +175,8 @@ bar and follow its layout and scale, independent of the Windows taskbar.
 Hover over a provider icon to see usage for the last five hours and week
 when available. A dash means that the provider has no data for that period.
 The indicators use local Codex session records and Claude usage history. Claude's app only writes that
-history for a day after its tray icon was opened. After half an hour without a new value the ring is gray,
-and its panel has a button that opens the tray icon.
+history for a day after its tray menu was opened. After half an hour without a new value the ring is gray,
+and its panel has a button that opens this menu, like a right click on the icon.
 When the indicators are enabled and Antigravity is installed, Pebble Shell
 automatically runs `agy usage --json` every five minutes. The CLI may contact
 its provider. Turn off AI usage indicators in Settings to stop these checks.
@@ -16450,7 +16450,7 @@ int AiUsed(int i,int k) {
         (!u.reset[k] && now-u.sampled>(k?604800:18000))) return -1;
     return 100-u.left[k];
 }
-// Claude's app writes its usage down only for a day after its tray icon was opened. Then the last value stays: it has to look like it.
+// Claude's app writes its usage down only for a day after the menu of its tray icon was opened. Then the last value stays: it has to look like it.
 bool AiOld(int i) { return i==AiClaude && S.usage[i].sampled && time(nullptr)-S.usage[i].sampled>1800; }
 Col AiColor(int i,int used) {
     return AiOld(i)?T.subtext.alpha(.55f):used>=90?T.error:used>=70?T.secondary:T.primary;
@@ -16467,7 +16467,10 @@ void AskClaudeAgain() {  // only ever for a click on the button
     const TrayItem t=*found;
     POINT pt{};
     GetCursorPos(&pt);
-    TrayClick(t,false,pt);
+    S.popPinned=false;  // its menu comes up at the pointer, where the panel is
+    S.popClosing=true;
+    if (g_popup) g_popup->dirty=true;
+    TrayClick(t,true,pt);  // only a right click counts for its app; a left one brings its window
     aiSoon=GetTickCount64()+90000;
     if (g_workEvent) SetEvent(g_workEvent);
 }
