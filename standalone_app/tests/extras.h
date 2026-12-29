@@ -7,6 +7,7 @@ static LRESULT CALLBACK IconProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         HICON i = CopyIcon(LoadIconW(nullptr, IDI_INFORMATION)); NOTIFYICONDATAW n{sizeof(n)}; n.hWnd = h; n.uID = 7; n.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP; n.uCallbackMessage = WM_APP + 9; n.hIcon = i; wcscpy_s(n.szTip, L"sample");
         SetPropW(h, L"added", (HANDLE)(INT_PTR)(Shell_NotifyIconW(NIM_ADD, &n) ? 1 : 2)); DestroyIcon(i); }
     if (m == WM_APP + 9 && l == WM_LBUTTONUP) SetPropW(h, L"clicked", (HANDLE)1);
+    if (m == WM_APP + 9 && l == WM_RBUTTONUP) SetPropW(h, L"menu", (HANDLE)1);
     if (m == WM_APP + 10) { NOTIFYICONDATAW n{sizeof(n)}; n.hWnd = h; n.uID = 7; Shell_NotifyIconW(NIM_DELETE, &n); }
     return DefWindowProcW(h, m, w, l);
 }

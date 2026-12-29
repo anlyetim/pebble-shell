@@ -5,6 +5,7 @@ bool g_dump = false;
 double g_probe = -1;  // how much of the bare desktop is seen through the drop, percent
 int g_dumped = 0;
 uint32_t g_osdPixel[2];  // of the indicator as drawn (alpha, red, green, blue): on its background, and just inside its corner
+[[clang::no_destroy]] std::wstring g_goneApp;  // see 192
 int g_barFrames = 0;     // how often a bar was drawn
 void Presenting(void* chain, int kind, HWND window) {
     g_barFrames += kind == (int)Kind::Bar;
@@ -288,7 +289,7 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
         case 27: return OwnsQuiet();
         case 29: { ICONINFO i{}; bool ok = !g_tray.empty() && GetIconInfo(g_tray[0].icon, &i); if (ok) { DeleteObject(i.hbmColor); DeleteObject(i.hbmMask); } return ok; }
         case 30: SS.page = 1; if (g_settings) g_settings->dirty = true; return 1;
-        case 31: SS.page = 5; if (g_settings) g_settings->dirty = true; return 1;
+        case 31: for (size_t i = 0; i < Pages().size(); i++) if (!wcscmp(Pages()[i].name, L"Alerts and tools")) SS.page = int(i); if (g_settings) g_settings->dirty = true; return 1;
         case 33: SetOverride(L"gestures", L"1", true); ApplyConfigChange(); return C.gestures;
         case 34: SetOverride(L"gestures", L"0", true); ApplyConfigChange(); return !C.gestures;
         case 35: SetOverride(L"transparentMode", L"1", true); ApplyConfigChange(); return C.transparentMode;
@@ -502,6 +503,22 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
         }
         case 191: { if (g_ms.empty() || !g_ms[0].dock) return -1; auto& d = *g_ms[0].dock; return LRESULT(d.reveal * 100) | (g_docks[0].covered ? 256 : 0) | (C.dockDodge ? 512 : 0) | LRESULT(d.dragHits.size()) << 12; }  // how much of the dock is there, whether a window lies on it, whether it hides then, its icons
         case 190: { std::string f; return ReadAll(TestWorld::File(L"pin.txt"), f) && PinFile(Wide(f), true); }  // pinned to the dock
+        // The search and an app that is new to it: 192 opens it and takes one out of the list, 193 whether that one is there, 194 opens or closes the search.
+        case 192: { ToggleOverview(0, OvSearch); if (g_apps.empty()) return 0; g_goneApp = g_apps.back().parsing; g_apps.pop_back(); g_appsRead++; return LRESULT(g_apps.size()); }
+        case 193: return std::any_of(g_apps.begin(), g_apps.end(), [](auto& a) { return a.parsing == g_goneApp; });
+        case 194: ToggleOverview(0, OvSearch); return 1;
+        // Claude's usage: 195 just measured, 196 an hour old and its panel is open, both answer how high the panel is; 197 as its button does it.
+        case 195: case 196: {
+            auto& u = S.usage[AiClaude];
+            u.left[0] = 60; u.left[1] = 30;
+            u.sampled = time(nullptr) - (v == 196 ? 3600 : 0);
+            aiPopup = AiClaude;
+            PollTray();
+            const LRESULT high = LRESULT(AiPanelHigh());
+            if (v == 196 && high > 200) TogglePopup(PopKind::AiUsagePanel, 0, R(600, 0, 40, 40));
+            return high;
+        }
+        case 197: PostMessageW(g_msgWnd, WM_OPEN_AI, AiClaude, 1); return 1;
         case 186: PebbleWall::g_idle = [](bool) { return true; }; PebbleWall::Warm(WallpaperOrder()); return 1;  // the page with the wallpapers is open
         case 165: return (LRESULT)(g_popup && g_popup->shown ? g_popup->hwnd : nullptr);
         case 166: if (!SS.open) OpenSettings(); SS.welcome = false; for (auto& p : Pages()) for (auto& sec : p.sections) for (auto& it : sec.items) if (it.key == std::wstring_view(L"bar:pins")) GoToSection(p, sec); if (g_settings) g_settings->dirty = true; return (LRESULT)(g_settings ? g_settings->hwnd : nullptr);

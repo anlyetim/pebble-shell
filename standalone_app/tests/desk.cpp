@@ -40,8 +40,14 @@ static int Window(int n) {
     MSG m; while (GetMessageW(&m, nullptr, 0, 0) > 0) { TranslateMessage(&m); DispatchMessageW(&m); }
     return 0;
 }
+// Answers for the icon of a window IconApp with the property "Told", as the library in Explorer does (see PollTray).
+static LRESULT CALLBACK TrayProc(HWND h, UINT m, WPARAM w, LPARAM l) {
+    static const UINT ask = RegisterWindowMessageW(L"PebbleShell.TraySnapshot.v1");
+    if (m == ask) { const HWND a = FindWindowW(L"IconApp", nullptr); if (!a || !GetPropW(a, L"Told")) return 0; switch (w) { case 20: return 1; case 21: return (LRESULT)a; case 22: return 7; case 23: return WM_APP + 9; case 24: return (LRESULT)LoadIconW(nullptr, IDI_INFORMATION); } return 0; }
+    return Proc(h, m, w, l);
+}
 static int Tray() {  // stands in for the taskbar, which this desktop does not have
-    WNDCLASSW c{}; c.lpfnWndProc = Proc; c.lpszClassName = L"Shell_TrayWnd"; c.hInstance = GetModuleHandleW(nullptr); RegisterClassW(&c);
+    WNDCLASSW c{}; c.lpfnWndProc = TrayProc; c.lpszClassName = L"Shell_TrayWnd"; c.hInstance = GetModuleHandleW(nullptr); RegisterClassW(&c);
     int w = GetSystemMetrics(SM_CXSCREEN), h = GetSystemMetrics(SM_CYSCREEN);
     CreateWindowExW(WS_EX_TOOLWINDOW, L"Shell_TrayWnd", L"", WS_POPUP | WS_VISIBLE, 0, GetEnvironmentVariableW(L"PEBBLE_TEST_TOP", nullptr, 0) ? 0 : h - 48, w, 48, nullptr, nullptr, c.hInstance, nullptr);
     MSG m; while (GetMessageW(&m, nullptr, 0, 0) > 0) DispatchMessageW(&m);
@@ -95,6 +101,7 @@ static void Drop(HWND t, HWND w, int ws) { Ask(t, WM_APP + 175, (WPARAM)w, ws); 
 #include "pins.h"
 #include "news.h"
 #include "flash.h"
+#include "fresher.h"
 int wmain(int argc, wchar_t** argv) {
     if (argc == 3 && !wcscmp(argv[1], L"--window")) return Window(_wtoi(argv[2]));
     if (argc > 2 && !wcscmp(argv[1], L"--stand")) { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); return Stand(argc, argv); }
@@ -102,6 +109,7 @@ int wmain(int argc, wchar_t** argv) {
     if (argc == 2 && !wcscmp(argv[1], L"--tray")) return Tray();
     if (argc == 2 && !wcscmp(argv[1], L"--desk")) return Painter(false);
     if (argc == 2 && !wcscmp(argv[1], L"--painter")) return Painter(true);
+    if (argc == 3 && !wcscmp(argv[1], L"--toast")) return ToastWindow(argv[2]);
     if (argc == 2 && !wcscmp(argv[1], L"--icon")) return IconApp();
     if (argc == 2 && !wcscmp(argv[1], L"--typed")) return Typed();
     if (argc == 2 && !wcscmp(argv[1], L"--dialog")) return Dialog();
@@ -143,7 +151,7 @@ int wmain(int argc, wchar_t** argv) {
         printf("      %.1f MB, 300 crossings later %.1f MB\n", before, Private(p)); Say(Private(p) - before < 30, "crossings keep no memory");
         Say(WaitForSingleObject(p, 0) == WAIT_TIMEOUT, "the shell goes on");
     }
-    Flash(what, t); DockApps(what, t);
+    Fresher(what, p, pid); Flash(what, t); DockApps(what, t);
     if (what == L"groups") {
         Cmd(100, 18); Sleep(300); auto w = Samples(); auto lines = [&] { Cmd(100, 311); return File(L"groups2.txt"); }; auto dark = [] { int n = 0; for (HWND h = nullptr; (h = FindWindowExW(nullptr, h, L"PebbleDark", nullptr));) n += IsWindowVisible(h); return n; };
         auto num = [&](const char* k) { auto s = lines(); auto a = s.find(k); return a == s.npos ? -1ll : atoll(s.c_str() + a + strlen(k)); };

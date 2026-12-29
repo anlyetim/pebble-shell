@@ -31,15 +31,15 @@ Everything the [Windhawk mod](../README.md) has:
 - Drag, resize and change workspaces with the mouse while you hold Win, Ctrl, Alt or Shift, as you choose; Win+X and Win+Z move or resize the window under the pointer; Win+V opens the clipboard history, with the arrow keys and Enter or the mouse
 - A scratchpad: one window that comes over everything and goes away again, with Win+Y; Win+Shift+Y sends the window in front there
 - Win + mouse wheel, and three- and four-finger touchpad swipes, for workspaces and panels
-- Search that knows apps by their short names too (lol, vscode, ps), Run, emoji and clipboard panels
+- Search that knows apps by their short names too (lol, vscode, ps), also those you have just installed, Run, emoji and clipboard panels
 - Side panel with quick settings, calendar, tasks and timers, and Pebble's own notification cards, or leave notifications to Windows
-- The volume of each app, with a right-click on the volume slider; a click on an AI ring opens that AI
+- The volume of each app, with a right-click on the volume slider; a click on an AI ring opens that AI. Claude's ring turns gray when its app has not measured for half an hour, and its panel then has a **Refresh** button that opens Claude's tray menu, while that app has a tray icon
 - File Explorer, older windows, message boxes, Open and Save, right-click menus that slide open, Windows' Settings app and Task Manager in Pebble's colors, and Terminal, PowerShell and cmd too if you turn that on
 - The weather of a place you choose, on the bar (off at first)
-- Music, system load, session screen, a sign for Caps, Num and Scroll Lock, a button for the input language, ten color schemes (KATANA is new), your own ones and colors from the wallpaper, five included fonts, seven icon packs and 12 languages
+- Music with long titles that scroll, system load, session screen, a sign for Caps, Num and Scroll Lock, a button for the input language, ten color schemes (KATANA is new), your own ones and colors from the wallpaper, five included fonts, seven icon packs and 12 languages
 - Wallpapers of its own in the colors of the theme, or a picture of yours (off at first)
 
-This is **v1.0.3**, the same version as [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) in this repository.
+This is **v1.0.4**, the same version as [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) in this repository.
 
 ## App or mod?
 
@@ -99,7 +99,7 @@ The files are not signed, and the app loads code into other programs, so SmartSc
 (Get-FileHash .\PebbleShellAppSetup.exe).Hash
 ```
 
-SHA-256: `04bbfec7b7766900e41775fa6a82aa273f112f6cbdce3d7b4eb9bb08864d1326`
+SHA-256: `8d3c627f518900c25fdcbfad2ad50383caea978edcdde7ef80e2ba602a1246cd`
 
 ## Build it yourself
 
