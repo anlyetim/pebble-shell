@@ -593,6 +593,17 @@ Licensed under GPL-3.0.
   $name:tr: Müzik bölümü, çalar açık değilken de görünür
   $description: Off, it comes with the player and goes with it. Paused music stays.
   $description:tr: Kapalıyken çalarla birlikte gelir ve onunla gider. Duraklatılmış müzik kalır.
+- musicScroll: pointer
+  $name: Song titles that are too long for the bar
+  $name:tr: Çubuğa sığmayan şarkı adları
+  $options:
+  - off: Are cut off
+  - pointer: Scroll while the pointer is on them
+  - always: Scroll while the music plays
+  $options:tr:
+  - off: Kesilsin
+  - pointer: İmleç üstündeyken kaysın
+  - always: Müzik çalarken kaysın
 - showMedia: true
   $name: Show media
   $name:tr: Medyayı göster
@@ -4755,6 +4766,10 @@ Of this display|Dieses Bildschirms|De cet écran|Bu ekranınkiler|当前显示�
 All|Alle|Toutes|Hepsi|全部|すべて|모두|Todas|Tutte|Все|सभी|Todos
 Win + wheel turns the page of a group|Win + Mausrad blättert in einer Gruppe|Win + molette change de page dans un groupe|Win + tekerlek grupta sayfa değiştirir|Win + 滚轮切换组内窗口|Win + ホイールでグループ内を切り替え|Win + 휠로 그룹에서 넘기기|Win + rueda pasa de página en un grupo|Win + rotella cambia pagina in un gruppo|Win + колесо листает группу|Win + व्हील से समूह में पन्ना बदलें|Win + roda muda de página em um grupo
 Also shown when no player is open|Auch zeigen, wenn kein Player offen ist|Aussi affiché sans lecteur ouvert|Çalar açık değilken de görünsün|没有播放器时也显示|プレーヤーがないときも表示|플레이어가 없을 때도 표시|Mostrar también sin reproductor abierto|Mostra anche senza lettore aperto|Показывать и без открытого плеера|कोई प्लेयर खुला न हो तब भी दिखाएँ|Mostrar também sem player aberto
+Long song titles|Lange Songtitel|Titres de chansons longs|Uzun şarkı adları|较长的歌曲名|長い曲名|긴 노래 제목|Títulos de canciones largos|Titoli lunghi dei brani|Длинные названия песен|गानों के लंबे नाम|Títulos longos de músicas
+Cut off|Abschneiden|Couper|Kesilsin|截断|省略する|잘라서 표시|Cortar|Troncare|Обрезать|काट दें|Cortar
+Scroll under the pointer|Unter dem Zeiger durchlaufen|Défiler sous le pointeur|İmlecin altında kaysın|指针悬停时滚动|ポインターを置くとスクロール|포인터를 올리면 스크롤|Desplazar bajo el puntero|Scorrere sotto il puntatore|Прокручивать под указателем|पॉइंटर रखने पर स्क्रॉल करें|Rolar sob o ponteiro
+Scroll while playing|Beim Abspielen durchlaufen|Défiler pendant la lecture|Çalarken kaysın|播放时滚动|再生中にスクロール|재생 중에 스크롤|Desplazar al reproducir|Scorrere durante la riproduzione|Прокручивать при воспроизведении|बजते समय स्क्रॉल करें|Rolar durante a reprodução
 More|Mehr|Plus|Daha fazla|更多|その他|더 보기|Más|Altro|Ещё|और|Mais
 Sizes|Größen|Tailles|Boyutlar|大小|サイズ|크기|Tamaños|Dimensioni|Размеры|आकार|Tamanhos
 Displays|Bildschirme|Écrans|Ekranlar|显示器|ディスプレイ|디스플레이|Pantallas|Schermi|Экраны|डिस्प्ले|Telas
@@ -9748,6 +9763,7 @@ struct Config {
     bool wallpaperAll = true;
     int iconStyle = 0;
     bool iconFilled = false;
+    bool wideBell = false;  // the bell of these icons is wider than that of the others
     std::wstring font = L"Segoe UI Variable Text";
     std::wstring edge=L"top";
     bool dock=false,dockDodge=true,dockGrow=true,dockPeek=true,dockPeekClose=true,dockLogo=true;  // see DockOn
@@ -9765,6 +9781,7 @@ struct Config {
     std::wstring workspaceStyle = L"icons";
     bool showResources = true, showMedia = true;
     bool musicAlways = false;     // the music part also without any player
+    std::wstring musicScroll = L"pointer";  // a title that is too long: off, pointer, always
     bool plainResources = false;  // name and number, larger, instead of the rings
     std::wstring resourceParts = L"all";
     bool showWeather = false, hoverWeather = true, fahrenheit = false;  // it asks the internet: off from the start
@@ -10006,6 +10023,8 @@ void LoadConfig() {
     c.wallpaperAll = BoolSetting(L"wallpaperAll", true);
 #if PEBBLE_SHELL
     c.iconStyle = PackOf(Setting(L"iconStyle", L"rounded"), c.iconFilled);
+    const std::wstring_view pack = kIconPacks[c.iconStyle].key;
+    c.wideBell = pack == L"phosphor" || pack == L"fluent" || pack == L"pixel";
 #endif
     c.font = Setting(L"fontFamily", L"Segoe UI Variable Text");
     c.explorerEnabled=BoolSetting(L"explorerEnabled",true);
@@ -10045,6 +10064,7 @@ void LoadConfig() {
     c.fahrenheit = Setting(L"weatherUnit", L"celsius") == L"fahrenheit";
     c.showMedia = BoolSetting(L"showMedia", true);
     c.musicAlways = BoolSetting(L"musicAlways", false);
+    c.musicScroll = Setting(L"musicScroll", L"pointer");
     c.showScreenshot = BoolSetting(L"showScreenshot", true);
     c.showPicker = BoolSetting(L"showPicker", true);
     c.showTheme = BoolSetting(L"showTheme", true);
@@ -14585,6 +14605,24 @@ void Group(const D2D1_RECT_F& r) {
     Fill(r, PillBar() ? (r.bottom-r.top)/2 : 12.f, T.layer1);
 }
 
+// A line that is too long for its place runs through it and rests at its beginning. How far it is now, on its way of that length.
+// One that is no longer wanted runs on to its end, so it does not jump back.
+struct RunningLine { std::wstring text; double from = 0; };  // from: when it sets off, 0: it stays
+std::map<int, RunningLine> g_running;  // by display
+float RunLine(int mon, const std::wstring& text, float way, bool wanted, double wait) {
+    constexpr double speed = .03, rest = 3000;  // 30 a second
+    auto& r = g_running[mon];
+    const double now = NowMs();
+    if (r.text != text) r = {text};
+    if (!r.from && wanted) r.from = now + wait;
+    if (r.from && now >= r.from + way / speed) r.from = wanted ? now + rest : 0;
+    if (r.from > now && !wanted) r.from = 0;
+    if (!r.from) return 0;
+    if (r.from > now) { WakeIn(r.from - now + 1); return 0; }  // no frames while it rests
+    g_frameWanted = true;
+    return float((now - r.from) * speed);
+}
+
 float ResourceWidth() { return Vertical()?35.f:22+TextW(L"100",15)+2; }
 
 // ii Resource: clipped circular progress with an icon, then the percentage.
@@ -16652,6 +16690,7 @@ void DrawBar(Surface& s) {
     float W = Vertical()?s.H():s.W(), m = BarMargin();
     BarRects& br = g_barRects[s.mon];
     D2D1_RECT_F bar = R(m, m, W - 2 * m, Hb());
+    const Col onFilled = T.secondaryContainer;  // of the theme, for what stands on a filled part: on glass it is only a light veil
     OnGlass colors(IsGlass(C.barLook));
     if (C.barLook == L"floatGlass") GlassSheet(bar, 20);
     else if (C.barLook == L"rectGlass") {  // its light only on the side towards the windows
@@ -16708,7 +16747,14 @@ void DrawBar(Surface& s) {
         icons.push_back(NetworkIcon());
         icons.push_back(S.bluetooth == 1 ? ic::bluetooth : ic::bluetooth_disabled);
     }
-    float iw = icons.size() * 19 + (icons.size() - 1) * 8.f + 20;
+    std::wstring noteCount;
+    if (C.notes && !S.quiet && !g_dnd && !S.notes.empty()) noteCount = S.notes.size() > 99 ? L"99" : Fmt(L"%d", (int)S.notes.size());
+    const float countW = noteCount.empty() ? 0 : TextW(noteCount, 10, 600);
+    // Without a badge around it the number stands beside the bell, as near as it can without touching it: some packs have a wide one.
+    const float besideBell = C.wideBell ? 6 : 5;
+    // Two digits need a little more room there.
+    const float bellMore = countW && FlatBar() && !Vertical() ? std::max(0.f, besideBell + countW + 2 - 17.5f) : 0;
+    float iw = icons.size() * 19 + (icons.size() - 1) * 8.f + 20 + bellMore;
     BarPlan plan;
     int providers=0;
     if (has(BAi)) for (int i=0;i<AiCount;++i) if (aiMask.load()&(1u<<i)) ++providers;
@@ -16721,7 +16767,10 @@ void DrawBar(Surface& s) {
     constexpr float step=28;
     float open=Animate(Key("tray-open",s.mon),g_trayOpen?1.f:0.f,280,kEmphDecel);
     float full=hidden.size()*step;
-    float batW=bat?48.f:0;
+    // Without a pill the battery is written like the resources. A bar at the side has no room for that.
+    const bool batLarge=FlatBar() && !Vertical();
+    const float batRoom=batLarge?std::ceil(TextW(L"100%",15))+2:36.f;
+    float batW=bat?batRoom+12:0;
     const auto minis=std::count_if(miniTasks.begin(),miniTasks.end(),[&](auto& t){return MiniOn(t,s.mon,false);});
     const bool taskIcons=miniMode && AppsOnBar();
     plan.w[BTasks]=!has(BTasks)?0:taskIcons?(minis?10+34.f*minis:0):Vertical()?46.f:254.f;
@@ -16812,7 +16861,25 @@ void DrawBar(Surface& s) {
         if (pk < 0.99f) Icon(ic::music_note, x + 10, cy, 13 * std::clamp(1.3f - pk, 0.3f, 1.f), T.onSecondaryContainer.alpha(std::clamp(1 - pk, 0.f, 1.f)));
         if (pk > 0.01f) Icon(ic::pause, x + 10, cy, 13 * std::clamp(0.3f + pk, 0.3f, 1.f), T.onSecondaryContainer.alpha(std::clamp(pk, 0.f, 1.f)));
         std::wstring label = S.hasMedia || !C.musicAlways ? lastSong : std::wstring(Tr(L"No media"));
-        if(!Vertical())Text(label, R(x + 24, gTop, mr.right - x - 30, gH), 15, T.onLayer1, 450, 1);
+        if (const float room = mr.right - x - 30, wide = Vertical() ? 0 : TextW(label, 15); !Vertical() && room > 0) {
+            const D2D1_RECT_F place = R(x + 24, gTop, room, gH);
+            constexpr float gap = 32;  // between its end and its next beginning
+            const bool always = C.musicScroll == L"always", runs = wide > room && music > .999f && C.musicScroll != L"off";
+            const float at = runs ? RunLine(s.mon, label, wide + gap, always ? S.playing : hov, always ? 3000 : 400) : 0;
+            if (at > 0) {
+                // Moved as a whole: the text keeps its layout, only the place changes.
+                G.dc->PushAxisAlignedClip(place, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+                D2D1_MATRIX_3X2_F there;
+                G.dc->GetTransform(&there);
+                for (float to : {-at, wide + gap - at}) {
+                    if (to >= room || to + wide <= 0) continue;
+                    G.dc->SetTransform(D2D1::Matrix3x2F::Translation(to, 0) * there);
+                    Text(label, R(place.left, gTop, wide + 2, gH), 15, T.onLayer1);
+                }
+                G.dc->SetTransform(there);
+                G.dc->PopAxisAlignedClip();
+            } else Text(label, place, 15, T.onLayer1, 450, wide > room ? 0 : 1);
+        }
         if (song && RightClicked(lg)) MediaCommand(1);
         if (song && MiddleClicked(lg)) MediaCommand(-1);
         G.dc->PopAxisAlignedClip();
@@ -16975,7 +17042,9 @@ void DrawBar(Surface& s) {
         bool low = g_stats.battery <= 20 && !g_stats.charging;
         Col hi = low ? T.error : T.onSecondaryContainer;
         if (FlatBar()) {
-            Text(Fmt(L"%d%%",g_stats.battery),pill,12,low ? T.error : T.onLayer1,600,1);
+            const Col ink = low ? T.error : T.onLayer1;
+            if (batLarge) Text(Fmt(L"%d%%",g_stats.battery),R(x+6,cy-12,batRoom,24),15,ink,450,1);
+            else Text(Fmt(L"%d%%",g_stats.battery),pill,12,ink,600,1);
         } else {
         Fill(pill, 9, T.secondaryContainer);
         float fw = 36 * std::clamp(g_stats.battery / 100.f, 0.f, 1.f);
@@ -16984,7 +17053,14 @@ void DrawBar(Surface& s) {
         G.dc->PopAxisAlignedClip();
         std::wstring pct = Fmt(L"%d", g_stats.battery);
         if (g_stats.charging && g_stats.battery < 100) Icon(ic::bolt, pill.left + 8, cy, 12, T.onSecondaryContainer.alpha(0.9f));
-        Text(pct, pill, 12, fw > 22 ? (low ? T.onError : T.secondaryContainer) : T.onSecondaryContainer, 600, 1);
+        // The number has another color on the filled part than beside it.
+        for (bool filled : {true, false}) {
+            const float from = filled ? pill.left : pill.left + fw, to = filled ? pill.left + fw : pill.right;
+            if (to <= from) continue;
+            G.dc->PushAxisAlignedClip({from, pill.top, to, pill.bottom}, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+            Text(pct, pill, 12, !filled ? T.onSecondaryContainer : low ? T.onError : onFilled, 600, 1);
+            G.dc->PopAxisAlignedClip();
+        }
         }
     }
 
@@ -17057,12 +17133,14 @@ void DrawBar(Surface& s) {
             if (dndT < .99f) Icon(icn, px, cy, 19 * (1 - .3f * dndT), fg.alpha(1 - dndT));
             if (dndT > .01f) Icon(ic::do_not_disturb_on, px, cy, 19 * (.7f + .3f * dndT), fg.alpha(dndT));
         } else Icon(icn, px, cy, 19, fg);
-        if (icn == ic::notifications && !g_dnd && !S.notes.empty()) {
+        if (icn == ic::notifications && countW) {
             float bx = px + 6, by = cy - 7;
-            std::wstring cnt = S.notes.size() > 99 ? L"99" : Fmt(L"%d", (int)S.notes.size());
-            float bwid = std::max(13.f, TextW(cnt, 10, 600) + 5);
+            if (FlatBar() && Vertical()) { bx = px - 5; by = cy - std::min(besideBell + countW / 2, Hb() / 2 - 1 - countW / 2); }
+            else if (FlatBar()) bx = px + besideBell + countW / 2;
+            float bwid = std::max(13.f, countW + 5);
             if (!FlatBar()) Fill(R(bx-bwid/2,by-6.5f,bwid,13),6.5f,fg);
-            Text(cnt,R(bx-bwid/2,by-6.5f,bwid,13),10,FlatBar()?T.primary:(on?T.secondaryContainer:T.layer0),600,1);
+            Text(noteCount,R(bx-bwid/2,by-6.5f,bwid,13),10,FlatBar()?T.primary:(on?T.secondaryContainer:T.layer0),600,1);
+            px += bellMore;
         }
         px += 27;
     }
@@ -29574,6 +29652,7 @@ const std::vector<CPage>& Pages() {
             }, kPart + BStats},
             {L"Music", ic::music_note, {
                 {L"musicAlways", CT::Switch, L"Also shown when no player is open", ic::music_note},
+                {L"musicScroll", CT::Chips, L"Long song titles", nullptr, {{L"off", L"Cut off"}, {L"pointer", L"Scroll under the pointer"}, {L"always", L"Scroll while playing"}}},
             }, kPart + BMusic},
             {L"Weather", ic::light_mode, {
                 {L"weather:place", CT::Custom, L"Place", ic::search},
@@ -29982,6 +30061,7 @@ std::wstring CurrentValue(const wchar_t* key) {
     if (k == L"resourceParts") return C.resourceParts == L"ram" || C.resourceParts == L"ramCpu" ? C.resourceParts : L"all";
     if (k == L"showMedia") return b(C.showMedia);
     if (k == L"musicAlways") return b(C.musicAlways);
+    if (k == L"musicScroll") return C.musicScroll == L"off" || C.musicScroll == L"always" ? C.musicScroll : L"pointer";
     if (k == L"showScreenshot") return b(C.showScreenshot);
     if (k == L"showPicker") return b(C.showPicker);
     if (k == L"showTheme") return b(C.showTheme);
@@ -33303,6 +33383,7 @@ const std::map<std::wstring_view, const wchar_t*>& SettingWords() {
         {L"showAiUsage", L"yapay zeka kullanım claude codex chatgpt"},
         {L"showResources", L"işlemci bellek ram cpu kaynak"},
         {L"musicAlways", L"müzik şarkı çalar oynatıcı her zaman göster gizle medya yok music media player no media always"},
+        {L"musicScroll", L"müzik şarkı adı başlık uzun kayan yazı kaydır medya music media title marquee scroll ticker"},
         {L"showWeather", L"hava durumu sıcaklık derece weather temperature forecast"},
         {L"hoverWeather", L"hava durumu önizleme hover"},
         {L"weather:place", L"hava durumu yer konum şehir il ilçe ülke city state country location"},
