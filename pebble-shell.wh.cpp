@@ -137,6 +137,9 @@ bar and follow its layout and scale, independent of the Windows taskbar.
   address and may keep it for up to 90 days. Weather data: Open-Meteo.com (CC BY 4.0). Places: [GeoNames](https://www.geonames.org/) (CC BY 4.0).
 - Alerts and tools > Shown by gives notifications back to Windows: no cards, no list, and the shell does not read them.
 - A right click on the volume slider lists the output devices and the volume of each app.
+- A right click on Wi-Fi in the notification center lists the networks around: a click joins one or leaves it, and a new
+  one asks for its password there. Windows keeps the password, not the shell. From Windows 11 24H2 on, Windows shows
+  networks only to programs that may use the location.
 - Apps, files and shortcuts can be pinned to the bar: in Bar > gear of Pins, by dropping them on it, or
   with a right click on an app in the search. Copies of dropped shortcuts are kept in the shell's own folder and go when
   they are unpinned. Something dragged over an open app brings its window to the front.
@@ -1746,6 +1749,7 @@ Licensed under GPL-3.0.
 #endif
 #if PEBBLE_SHELL
 #include <winrt/Windows.Devices.Bluetooth.h>
+#include <wlanapi.h>
 #endif
 #include <devicetopology.h>
 #include <random>
@@ -4467,6 +4471,16 @@ Connect|Verbinden|Connecter|Bağlan|连接|接続|연결|Conectar|Connetti|По�
 Connecting…|Verbinde…|Connexion…|Bağlanıyor…|正在连接…|接続中…|연결 중…|Conectando…|Connessione…|Подключение…|कनेक्ट हो रहा है…|Conectando…
 Disconnecting…|Trenne…|Déconnexion…|Kesiliyor…|正在断开…|切断中…|연결 해제 중…|Desconectando…|Disconnessione…|Отключение…|डिस्कनेक्ट हो रहा है…|Desconectando…
 Pair or manage devices|Geräte koppeln oder verwalten|Associer ou gérer des appareils|Aygıt eşleştir ya da yönet|配对或管理设备|デバイスのペアリングと管理|장치 페어링 또는 관리|Vincular o gestionar dispositivos|Associa o gestisci dispositivi|Сопряжение и управление|डिवाइस युग्मित या प्रबंधित करें|Parear ou gerenciar dispositivos
+Wi-Fi is off|WLAN ist aus|Le Wi-Fi est désactivé|Wi-Fi kapalı|WLAN 已关闭|Wi-Fi はオフです|Wi-Fi가 꺼져 있음|El Wi-Fi está apagado|Il Wi-Fi è spento|Wi-Fi выключен|वाई-फ़ाई बंद है|O Wi-Fi está desligado
+Looking for networks…|Suche Netzwerke…|Recherche de réseaux…|Ağlar aranıyor…|正在查找网络…|ネットワークを検索中…|네트워크 찾는 중…|Buscando redes…|Ricerca reti…|Поиск сетей…|नेटवर्क खोजे जा रहे हैं…|Procurando redes…
+No Wi-Fi adapter|Kein WLAN-Adapter|Aucune carte Wi-Fi|Wi-Fi bağdaştırıcısı yok|没有 WLAN 适配器|Wi-Fi アダプターなし|Wi-Fi 어댑터 없음|Sin adaptador Wi-Fi|Nessuna scheda Wi-Fi|Нет адаптера Wi-Fi|कोई वाई-फ़ाई एडाप्टर नहीं|Nenhum adaptador Wi-Fi
+Allow location access to see the networks|Standortzugriff erlauben, um Netzwerke zu sehen|Autoriser la localisation pour voir les réseaux|Ağları görmek için konum erişimine izin ver|允许位置访问以查看网络|ネットワークの表示には位置情報の許可が必要|네트워크를 보려면 위치 액세스 허용|Permitir la ubicación para ver las redes|Consenti la posizione per vedere le reti|Разрешите доступ к местоположению, чтобы видеть сети|नेटवर्क देखने के लिए स्थान की अनुमति दें|Permitir a localização para ver as redes
+Saved|Gespeichert|Enregistré|Kayıtlı|已保存|保存済み|저장됨|Guardada|Salvata|Сохранена|सहेजा गया|Salva
+Disconnect|Trennen|Déconnecter|Bağlantıyı kes|断开连接|切断|연결 끊기|Desconectar|Disconnetti|Отключить|डिस्कनेक्ट|Desconectar
+Couldn't connect|Keine Verbindung|Connexion impossible|Bağlanamadı|无法连接|接続できません|연결할 수 없음|No se pudo conectar|Connessione non riuscita|Не удалось подключиться|कनेक्ट नहीं हो सका|Não foi possível conectar
+Couldn't connect. Check the password.|Keine Verbindung. Prüfe das Passwort.|Connexion impossible. Vérifiez le mot de passe.|Bağlanamadı. Parolayı kontrol et.|无法连接。请检查密码。|接続できません。パスワードを確認してください。|연결할 수 없습니다. 비밀번호를 확인하세요.|No se pudo conectar. Revisa la contraseña.|Connessione non riuscita. Controlla la password.|Не удалось подключиться. Проверьте пароль.|कनेक्ट नहीं हो सका। पासवर्ड जाँचें।|Não foi possível conectar. Verifique a senha.
+Password|Passwort|Mot de passe|Parola|密码|パスワード|비밀번호|Contraseña|Password|Пароль|पासवर्ड|Senha
+Wi-Fi settings|WLAN-Einstellungen|Paramètres Wi-Fi|Wi-Fi ayarları|WLAN 设置|Wi-Fi の設定|Wi-Fi 설정|Ajustes de Wi-Fi|Impostazioni Wi-Fi|Настройки Wi-Fi|वाई-फ़ाई सेटिंग|Configurações de Wi-Fi
 Unavailable|Nicht verfügbar|Indisponible|Kullanılamıyor|不可用|利用不可|사용 불가|No disponible|Non disponibile|Недоступно|उपलब्ध नहीं|Indisponível
 Not connected|Nicht verbunden|Non connecté|Bağlı değil|未连接|未接続|연결 안 됨|Sin conexión|Non connesso|Не подключено|कनेक्ट नहीं|Não conectado
 Pick from the screen|Farbe wählen|À l'écran|Ekrandan seç|从屏幕取色|画面から選ぶ|화면에서 추출|De la pantalla|Dallo schermo|Взять с экрана|स्क्रीन से चुनें|Escolher da tela
@@ -13130,13 +13144,15 @@ void MuteSystemSounds(bool mute);
 
 #if PEBBLE_SHELL
 std::vector<wr::Radio> g_radios;
-bool g_radiosReady = false;
+bool g_radiosReady = false, g_radiosAllowed = false;
+namespace wlan { int Power(std::optional<bool> to = {}); }
 
 void PollRadios() {
     try {
         if (!g_radiosReady) {
             g_radiosReady = true;
-            if (wr::Radio::RequestAccessAsync().get() == wr::RadioAccessStatus::Allowed)
+            g_radiosAllowed = wr::Radio::RequestAccessAsync().get() == wr::RadioAccessStatus::Allowed;
+            if (g_radiosAllowed)
                 for (auto const& r : wr::Radio::GetRadiosAsync().get()) g_radios.push_back(r);
         }
     } catch (...) {
@@ -13150,6 +13166,7 @@ void PollRadios() {
         } catch (...) {
         }
     }
+    if (wifi < 0) wifi = wlan::Power();  // Windows leaves Wi-Fi out of the radios for a 32-bit program, as the app is
     std::wstring name;
     bool wlan = false, online = false;
     int bars = 0;
@@ -13177,15 +13194,18 @@ void PollRadios() {
 
 void ToggleRadio(bool wifi) {
     Work([wifi] {
-        bool done = false;
+        bool done = false, listed = false;
         for (auto& r : g_radios) {
             try {
                 if (r.Kind() != (wifi ? wr::RadioKind::WiFi : wr::RadioKind::Bluetooth)) continue;
+                listed = true;
                 auto to = r.State() == wr::RadioState::On ? wr::RadioState::Off : wr::RadioState::On;
                 done = r.SetStateAsync(to).get() == wr::RadioAccessStatus::Allowed;
             } catch (...) {
             }
         }
+        if (wifi && !listed && g_radiosAllowed)
+            if (const int was = wlan::Power(); was >= 0) done = wlan::Power(!was) == !was;
         if (!done) ShellExecuteW(nullptr, nullptr, wifi ? L"ms-settings:network-wifi" : L"ms-settings:bluetooth", nullptr, nullptr, SW_SHOWNORMAL);
         PollRadios();
         Notify();
@@ -14490,7 +14510,7 @@ void SetDnd(bool on) {
 }
 
 // A bar button's panel (clipboard, calculator): opens pinned under the button, a second click closes it.
-enum OptionKind { OptNone, OptBluetooth, OptMic, OptAwake, OptNight, OptTheme, OptDesktop };
+enum OptionKind { OptNone, OptBluetooth, OptMic, OptAwake, OptNight, OptTheme, OptDesktop, OptWifi };
 int g_optPopup = OptNone;  // what the option pop-up shows
 void OpenOptionPopup(int kind, int mon, D2D1_RECT_F anchor);
 void DrawOptionPopup(D2D1_RECT_F box);
@@ -20573,6 +20593,7 @@ void OnCardAnswered(const std::wstring& data);
 void OnAppMenu(WPARAM wp, LPARAM lp);
 void OnAudioSwitch(WPARAM what, LPARAM step);
 void OnBluetoothList(bool done, LPARAM list);  // the option panels
+void OnWifiList(LPARAM list);
 void OptionsTick(unsigned heartbeat);
 void ChangePalette();
 void SyncClipListener(bool enable);
@@ -21211,6 +21232,7 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             OnBluetoothList(wp != 0, lp);
             return 0;
         }
+        case WM_APP + 355: OnWifiList(lp); return 0;  // WM_WIFI_LIST
         case WM_APP + 341:  // Run: started, or not found
             OnRunResult(wp != 0, (std::wstring*)lp);
             return 0;
@@ -24399,18 +24421,41 @@ void QuickSlider(int id, const D2D1_RECT_F& r, float value, const wchar_t* icon,
 // ============================================================================
 
 struct BtDevice { std::wstring id, name; GUID container{}; bool connected = false, audio = false; };
+enum WifiWay { WifiOpen, WifiPassword, WifiElsewhere };  // how a new one is joined; elsewhere: in Windows' settings
+struct WifiNet {
+    std::wstring id, name, profile;  // profile: as Windows has saved it, empty for a new one
+    DOT11_SSID ssid{};
+    GUID adapter{};
+    WifiWay way = WifiElsewhere;
+    int auth = 0, cipher = 0, quality = 0;  // quality: 0..100
+    bool connected = false;
+};
+enum WifiEnd { WifiNone, WifiJoined, WifiLeft, WifiBadKey, WifiFailed };
+struct WifiSeen {
+    std::vector<WifiNet> nets;
+    bool adapter = false, denied = false;
+    WifiEnd end = WifiNone;  // how joining or leaving that one ended
+    std::wstring which;
+};
 struct Plan { bool on = false; int from = 0, to = 0; long long last = -1; };  // minutes of the day; last: the switch time it acted on
 struct Options {
     std::vector<AudioDevice> inputs;
     std::vector<BtDevice> bt;
     bool btRead = false;
     std::wstring btBusy;           // the device being connected or disconnected
+    std::vector<WifiNet> wifi;
+    bool wifiRead = false, wifiAdapter = true, wifiDenied = false;
+    std::wstring wifiBusy, wifiAsk, wifiFailed;  // the network being joined or left, the one whose password is asked for, the last that failed
+    std::wstring wifiKey;          // the password as typed, only while it is asked for
+    bool wifiKeyShown = false;
+    float wifiScroll = 0;
     bool awakeForever = true;
     int awakeMinutes = 60;
     double awakeUntil = 0;         // 0: no end
     Plan night{false, 21 * 60, 7 * 60}, theme{false, 19 * 60, 7 * 60};
 } OP;
 constexpr UINT WM_BT_LIST = WM_APP + 343;
+constexpr UINT WM_WIFI_LIST = WM_APP + 355;
 
 std::wstring OptionsText(const Options& o) {
     return Fmt(L"%d|%d|%d|%d|%d|%d|%d|%d", o.awakeForever, o.awakeMinutes, o.night.on, o.night.from, o.night.to, o.theme.on, o.theme.from, o.theme.to);
@@ -24602,9 +24647,291 @@ void SwitchBluetooth(const BtDevice& d) {
 #endif
 }
 
+// ---- Wi-Fi. The worker reads the list; joining a network has a thread of its own, as it takes until the network has answered.
+namespace wlan {
+constexpr int kSae = 9, kOwe = 10;  // DOT11_AUTH_ALGO_WPA3_SAE and _OWE, which older headers do not have
+constexpr DWORD kOneUser = 2;       // WLAN_PROFILE_USER
+// Looked for when it is needed: a Windows without wireless networks may not have it.
+struct Calls {
+    HMODULE dll = LoadLibraryExW(L"wlanapi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+#define PEBBLE_WLAN(as, name) decltype(&::name) as = dll ? (decltype(&::name))(void*)GetProcAddress(dll, #name) : nullptr
+    PEBBLE_WLAN(open, WlanOpenHandle);
+    PEBBLE_WLAN(close, WlanCloseHandle);
+    PEBBLE_WLAN(release, WlanFreeMemory);
+    PEBBLE_WLAN(adapters, WlanEnumInterfaces);
+    PEBBLE_WLAN(ask, WlanQueryInterface);
+    PEBBLE_WLAN(tell, WlanSetInterface);
+    PEBBLE_WLAN(scan, WlanScan);
+    PEBBLE_WLAN(networks, WlanGetAvailableNetworkList);
+    PEBBLE_WLAN(listen, WlanRegisterNotification);
+    PEBBLE_WLAN(join, WlanConnect);
+    PEBBLE_WLAN(leave, WlanDisconnect);
+    PEBBLE_WLAN(getProfile, WlanGetProfile);
+    PEBBLE_WLAN(setProfile, WlanSetProfile);
+    PEBBLE_WLAN(dropProfile, WlanDeleteProfile);
+#undef PEBBLE_WLAN
+    bool ok = open && close && release && adapters && ask && tell && scan && networks && listen && join && leave && getProfile && setProfile && dropProfile;
+};
+const Calls& Api() {
+    static const Calls calls;
+    return calls;
+}
+struct Session {
+    HANDLE h = nullptr;
+    Session() {
+        DWORD version = 0;
+        if (!Api().ok || Api().open(2, nullptr, &version, &h) != ERROR_SUCCESS) h = nullptr;
+    }
+    ~Session() { if (h) Api().close(h, nullptr); }
+    Session(const Session&) = delete;
+};
+std::wstring NameOf(const DOT11_SSID& ssid) {  // any bytes, nearly always UTF-8
+    for (auto [page, flags] : {std::pair<UINT, DWORD>{CP_UTF8, MB_ERR_INVALID_CHARS}, {CP_ACP, 0}}) {
+        wchar_t name[DOT11_SSID_MAX_LENGTH + 1]{};
+        if (MultiByteToWideChar(page, flags, (const char*)ssid.ucSSID, (int)ssid.uSSIDLength, name, DOT11_SSID_MAX_LENGTH)) return name;
+    }
+    return L"?";
+}
+// Whether Wi-Fi is on, -1 without an adapter; switched first when that is asked for.
+int Power(std::optional<bool> to) {
+    Session s;
+    WLAN_INTERFACE_INFO_LIST* adapters = nullptr;
+    if (!s.h || Api().adapters(s.h, nullptr, &adapters) != ERROR_SUCCESS || !adapters) return -1;
+    auto pass = [&](bool change) {
+        int on = -1;
+        for (DWORD a = 0; a < adapters->dwNumberOfItems; a++) {
+            const GUID adapter = adapters->InterfaceInfo[a].InterfaceGuid;
+            WLAN_RADIO_STATE* radio = nullptr;
+            DWORD size = 0;
+            if (Api().ask(s.h, &adapter, wlan_intf_opcode_radio_state, nullptr, &size, (void**)&radio, nullptr) != ERROR_SUCCESS || !radio) continue;
+            for (DWORD i = 0; i < radio->dwNumberOfPhys; i++) {  // one for each kind of Wi-Fi the adapter knows
+                WLAN_PHY_RADIO_STATE phy = radio->PhyRadioState[i];
+                on = std::max(on, int(phy.dot11SoftwareRadioState != dot11_radio_state_off && phy.dot11HardwareRadioState != dot11_radio_state_off));
+                if (!change) continue;
+                phy.dot11SoftwareRadioState = *to ? dot11_radio_state_on : dot11_radio_state_off;
+                Api().tell(s.h, &adapter, wlan_intf_opcode_radio_state, sizeof(phy), &phy, nullptr);
+            }
+            Api().release(radio);
+        }
+        return on;
+    };
+    if (to) pass(true);
+    int on = pass(false);
+    for (int i = 0; to && on == !*to && i < 20; i++) {  // it is told as it was for a moment longer
+        Sleep(100);
+        on = pass(false);
+    }
+    Api().release(adapters);
+    return on;
+}
+// listen: the adapters look around again. What they hear comes with one of the next lists.
+WifiSeen List(bool listen) {
+    WifiSeen out;
+    Session s;
+    WLAN_INTERFACE_INFO_LIST* adapters = nullptr;
+    if (!s.h || Api().adapters(s.h, nullptr, &adapters) != ERROR_SUCCESS || !adapters) return out;
+    for (DWORD a = 0; a < adapters->dwNumberOfItems; a++) {
+        const GUID adapter = adapters->InterfaceInfo[a].InterfaceGuid;
+        out.adapter = true;
+        if (listen) Api().scan(s.h, &adapter, nullptr, nullptr, nullptr);
+        WLAN_AVAILABLE_NETWORK_LIST* list = nullptr;
+        const DWORD error = Api().networks(s.h, &adapter, 0, nullptr, &list);
+        if (error == ERROR_ACCESS_DENIED) out.denied = true;  // the location setting, since Windows 11 24H2
+        if (error != ERROR_SUCCESS || !list) continue;
+        for (DWORD i = 0; i < list->dwNumberOfItems; i++) {
+            auto& n = list->Network[i];
+            if (!n.dot11Ssid.uSSIDLength || n.dot11Ssid.uSSIDLength > DOT11_SSID_MAX_LENGTH || n.dot11BssType != dot11_BSS_type_infrastructure) continue;  // hidden, or no access point
+            WifiNet w;
+            w.adapter = adapter;
+            w.ssid = n.dot11Ssid;
+            w.name = NameOf(n.dot11Ssid);
+            w.auth = n.dot11DefaultAuthAlgorithm;
+            w.cipher = n.dot11DefaultCipherAlgorithm;
+            w.quality = (int)n.wlanSignalQuality;
+            w.connected = n.dwFlags & WLAN_AVAILABLE_NETWORK_CONNECTED;
+            if (n.dwFlags & WLAN_AVAILABLE_NETWORK_HAS_PROFILE) w.profile = n.strProfileName;
+            w.way = !n.bSecurityEnabled || w.auth == kOwe ? WifiOpen
+                  : w.auth == DOT11_AUTH_ALGO_WPA_PSK || w.auth == DOT11_AUTH_ALGO_RSNA_PSK || w.auth == kSae ? WifiPassword : WifiElsewhere;
+            // An open network with the name of a protected one is another network.
+            w.id = w.way == WifiOpen ? L"o" : L"p";
+            for (ULONG c = 0; c < n.dot11Ssid.uSSIDLength; c++) w.id += (wchar_t)n.dot11Ssid.ucSSID[c];
+            // Windows lists a network once for each of its profiles, and once more for each adapter.
+            auto same = std::find_if(out.nets.begin(), out.nets.end(), [&](auto& o) { return o.id == w.id; });
+            auto worth = [](const WifiNet& o) { return std::tuple(o.connected, !o.profile.empty(), o.quality); };
+            if (same == out.nets.end()) out.nets.push_back(std::move(w));
+            else if (worth(w) > worth(*same)) *same = std::move(w);
+        }
+        Api().release(list);
+    }
+    Api().release(adapters);
+    return out;
+}
+std::wstring Xml(const std::wstring& text) {
+    std::wstring out;
+    for (wchar_t c : text)
+        switch (c) {
+            case L'&': out += L"&amp;"; break;
+            case L'<': out += L"&lt;"; break;
+            case L'>': out += L"&gt;"; break;
+            case L'"': out += L"&quot;"; break;
+            case L'\'': out += L"&apos;"; break;
+            default: out += c < 32 ? L'?' : c;
+        }
+    return out;
+}
+std::wstring KeyXml(const std::wstring& password) {
+    const bool raw = password.size() == 64 && std::all_of(password.begin(), password.end(), [](wchar_t c) { return c < 128 && iswxdigit(c); });
+    return std::wstring(L"<sharedKey><keyType>") + (raw ? L"networkKey" : L"passPhrase") + L"</keyType><protected>false</protected><keyMaterial>" +
+           Xml(password) + L"</keyMaterial></sharedKey>";
+}
+std::wstring ProfileXml(const WifiNet& n, const std::wstring& name, const std::wstring& password) {
+    const bool open = n.way == WifiOpen, owe = n.auth == kOwe;
+    std::wstring ssid;
+    for (ULONG i = 0; i < n.ssid.uSSIDLength; i++) ssid += Fmt(L"%02X", n.ssid.ucSSID[i]);
+    return L"<?xml version=\"1.0\"?><WLANProfile xmlns=\"http://www.microsoft.com/networking/WLAN/profile/v1\"><name>" + Xml(name) +
+           L"</name><SSIDConfig><SSID><hex>" + ssid + L"</hex></SSID></SSIDConfig><connectionType>ESS</connectionType><connectionMode>" +
+           (open ? L"manual" : L"auto") +  // anybody can give an open network any name: joined only when it is asked for
+           L"</connectionMode><MSM><security><authEncryption><authentication>" +
+           (owe ? L"OWE" : open ? L"open" : n.auth == kSae ? L"WPA3SAE" : n.auth == DOT11_AUTH_ALGO_WPA_PSK ? L"WPAPSK" : L"WPA2PSK") +
+           L"</authentication><encryption>" + (open && !owe ? L"none" : n.cipher == DOT11_CIPHER_ALGO_TKIP ? L"TKIP" : L"AES") +
+           L"</encryption><useOneX>false</useOneX></authEncryption>" + (open ? L"" : KeyXml(password)) + L"</security></MSM></WLANProfile>";
+}
+DWORD Save(const Session& s, const GUID& adapter, const std::wstring& xml, DWORD flags, bool over) {
+    DWORD why = 0;
+    const DWORD error = Api().setProfile(s.h, &adapter, flags, xml.c_str(), nullptr, over, nullptr, &why);
+    return error == ERROR_ACCESS_DENIED && !flags ? Api().setProfile(s.h, &adapter, kOneUser, xml.c_str(), nullptr, over, nullptr, &why) : error;
+}
+struct Attempt {
+    std::wstring profile;
+    GUID adapter;
+    HANDLE over = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    std::atomic<DWORD> reason{WLAN_REASON_CODE_SUCCESS};
+    std::atomic<bool> badKey{false};
+    ~Attempt() { if (over) CloseHandle(over); }
+};
+void WINAPI Told(PWLAN_NOTIFICATION_DATA d, PVOID context) {
+    auto& a = *(Attempt*)context;
+    if (!d || d->NotificationSource != WLAN_NOTIFICATION_SOURCE_ACM || !IsEqualGUID(d->InterfaceGuid, a.adapter) || !d->pData ||
+        (d->NotificationCode != wlan_notification_acm_connection_complete && d->NotificationCode != wlan_notification_acm_connection_attempt_fail) ||
+        d->dwDataSize < offsetof(WLAN_CONNECTION_NOTIFICATION_DATA, dwFlags)) return;
+    auto* c = (WLAN_CONNECTION_NOTIFICATION_DATA*)d->pData;
+    if (a.profile != std::wstring_view(c->strProfileName, wcsnlen(c->strProfileName, WLAN_MAX_NAME_LENGTH))) return;
+    if (c->wlanReasonCode == WLAN_REASON_CODE_MSMSEC_PSK_MISMATCH_SUSPECTED || c->wlanReasonCode == WLAN_REASON_CODE_KEY_MISMATCH) a.badKey = true;
+    if (d->NotificationCode != wlan_notification_acm_connection_complete) return;
+    a.reason = c->wlanReasonCode;
+    SetEvent(a.over);
+}
+WifiEnd Await(const Session& s, const GUID& adapter, const std::wstring& profile) {
+    Attempt a;
+    a.profile = profile;
+    a.adapter = adapter;
+    if (!a.over || Api().listen(s.h, WLAN_NOTIFICATION_SOURCE_ACM, TRUE, Told, &a, nullptr, nullptr) != ERROR_SUCCESS) return WifiFailed;
+    WLAN_CONNECTION_PARAMETERS ask{};
+    ask.wlanConnectionMode = wlan_connection_mode_profile;
+    ask.strProfile = profile.c_str();
+    ask.dot11BssType = dot11_BSS_type_infrastructure;
+    HANDLE waits[2] = {a.over, g_stop};
+    const bool answered = Api().join(s.h, &adapter, &ask, nullptr) == ERROR_SUCCESS && WaitForMultipleObjects(2, waits, FALSE, 40000) == WAIT_OBJECT_0;
+    Api().listen(s.h, WLAN_NOTIFICATION_SOURCE_NONE, TRUE, nullptr, nullptr, nullptr, nullptr);  // returns when Told is through
+    return answered && a.reason == WLAN_REASON_CODE_SUCCESS ? WifiJoined : a.badKey ? WifiBadKey : WifiFailed;
+}
+// With a password: a new network, or a saved one whose password has changed. What did not work is not kept.
+WifiEnd Join(const WifiNet& net, const std::wstring& password) {
+    Session s;
+    if (!s.h) return WifiFailed;
+    if (net.profile.empty()) {
+        std::wstring name;
+        DWORD error = ERROR_ALREADY_EXISTS;
+        for (int i = 1; i < 10 && error == ERROR_ALREADY_EXISTS; i++) {  // a profile of that name belongs to another network
+            name = i == 1 ? net.name : Fmt(L"%ls %d", net.name.c_str(), i);
+            error = Save(s, net.adapter, ProfileXml(net, name, password), 0, false);
+        }
+        if (error != ERROR_SUCCESS) return password.empty() ? WifiFailed : WifiBadKey;
+        const WifiEnd end = Await(s, net.adapter, name);
+        if (end != WifiJoined) Api().dropProfile(s.h, &net.adapter, name.c_str(), nullptr);
+        return end;
+    }
+    if (password.empty()) return Await(s, net.adapter, net.profile);
+    LPWSTR text = nullptr;
+    DWORD flags = 0;
+    if (Api().getProfile(s.h, &net.adapter, net.profile.c_str(), nullptr, &text, &flags, nullptr) != ERROR_SUCCESS || !text) return WifiFailed;
+    const std::wstring before = text, last = L"</sharedKey>";
+    Api().release(text);
+    const size_t from = before.find(L"<sharedKey>"), to = before.find(last);
+    if (from == before.npos || to == before.npos || to < from) return WifiFailed;
+    flags &= kOneUser;
+    if (Save(s, net.adapter, before.substr(0, from) + KeyXml(password) + before.substr(to + last.size()), flags, true) != ERROR_SUCCESS) return WifiBadKey;
+    const WifiEnd end = Await(s, net.adapter, net.profile);
+    if (end != WifiJoined) Save(s, net.adapter, before, flags, true);
+    return end;
+}
+WifiEnd Leave(const WifiNet& net) {
+    {
+        Session s;
+        if (!s.h || Api().leave(s.h, &net.adapter, nullptr) != ERROR_SUCCESS) return WifiFailed;
+    }
+    for (int i = 0; i < 12 && WaitForSingleObject(g_stop, 250) == WAIT_TIMEOUT; i++) {
+        const auto now = List(false).nets;
+        if (std::none_of(now.begin(), now.end(), [&](auto& n) { return n.id == net.id && n.connected; })) break;
+    }
+    return WifiLeft;
+}
+}  // namespace wlan
+[[clang::no_destroy]] std::thread g_wifiThread;
+void ReadWifi() {
+#ifndef WP_TEST
+    static std::atomic<bool> busy{};
+    static double listened = -1e9;
+    static int was = -1;
+    if (busy.exchange(true)) return;
+    if (std::exchange(was, S.wifi) != S.wifi) listened = -1e9;  // just switched on
+    const bool listen = NowMs() - listened > 15000;
+    if (listen) listened = NowMs();
+    Work([listen] {
+        auto* seen = new WifiSeen(wlan::List(listen));
+        busy = false;
+        if (!PostMessageW(g_msgWnd, WM_WIFI_LIST, 0, (LPARAM)seen)) delete seen;
+    });
+#endif
+}
+// Joins the network, or leaves it when it is the one in use.
+void SwitchWifi(const WifiNet& net, const std::wstring& password = L"") {
+    if (!OP.wifiBusy.empty()) return;
+    OP.wifiBusy = net.id;
+    OP.wifiFailed.clear();
+    g_frameWanted = true;
+#ifndef WP_TEST
+    if (g_wifiThread.joinable()) g_wifiThread.join();  // it has told how the last one ended
+    g_wifiThread = std::thread([net, key = std::wstring(password)]() mutable {
+        const WifiEnd end = net.connected ? wlan::Leave(net) : wlan::Join(net, key);
+        SecureZeroMemory(key.data(), key.size() * sizeof(wchar_t));
+        auto* seen = new WifiSeen(wlan::List(false));
+        seen->end = end;
+        seen->which = net.id;
+        Work([] { PollRadios(); Notify(); });
+        if (!PostMessageW(g_msgWnd, WM_WIFI_LIST, 0, (LPARAM)seen)) delete seen;
+    });
+#endif
+}
+void ForgetWifiKey() {
+    OP.wifiKey.resize(OP.wifiKey.capacity());  // with what was typed and taken back
+    SecureZeroMemory(OP.wifiKey.data(), OP.wifiKey.size() * sizeof(wchar_t));
+    OP.wifiKey.clear();
+    OP.wifiKeyShown = false;
+    OP.wifiAsk.clear();
+}
+void AskWifiKey(const std::wstring& id) {
+    ForgetWifiKey();
+    OP.wifiKey.reserve(128);  // it stays in one place, which is wiped
+    OP.wifiAsk = id;
+    SB.inputFocus = false;
+    SB.replyId = 0;
+}
+
 void ApplyConfigChange();
 void ReadOptions(int kind) {
     if (kind == OptBluetooth) ReadBluetooth();
+    if (kind == OptWifi) ReadWifi();
     if (kind == OptMic) RequestAudio(8);
 }
 void OpenOptionPopup(int kind, int mon, D2D1_RECT_F anchor) {
@@ -24615,6 +24942,110 @@ void OpenOptionPopup(int kind, int mon, D2D1_RECT_F anchor) {
 }
 
 constexpr float kOptRow = 38;
+void ScrollThumb(D2D1_RECT_F view, float offset, float limit);
+// The networks. Six are seen, the others scroll. The one whose password is asked for has the field under it.
+constexpr int kWifiRows = 6;
+float WifiAskHigh(const WifiNet& n) { return OP.wifiAsk != n.id ? 0.f : OP.wifiFailed == n.id ? 62.f : 42.f; }
+float WifiFull() {
+    float high = 0;
+    for (auto& n : OP.wifi) high += kOptRow + WifiAskHigh(n);
+    return high;
+}
+float WifiHigh() {
+    if (S.wifi == 0 || OP.wifiDenied || OP.wifi.empty()) return kOptRow;
+    float asked = 0;
+    for (auto& n : OP.wifi) asked = std::max(asked, WifiAskHigh(n));
+    return std::min(WifiFull(), kWifiRows * kOptRow + asked);
+}
+void WifiBars(float cx, float cy, int quality, Col c) {
+    const int lit = quality >= 75 ? 4 : quality >= 50 ? 3 : quality >= 25 ? 2 : 1;
+    for (int i = 0; i < 4; i++) {
+        const float high = 4.5f + 3.2f * i;
+        Fill(R(cx - 8.5f + 4.7f * i, cy + 7 - high, 3, high), 1.5f, c.alpha(i < lit ? 1.f : .28f));
+    }
+}
+// An eye; crossed out while the password is seen. The icon fonts here have none.
+void EyeIcon(float cx, float cy, Col c, bool crossed) {
+    G.brush->SetColor(c.d2d());
+    G.dc->DrawEllipse({{cx, cy}, 8, 5.2f}, G.brush.Get(), 1.5f);
+    G.dc->FillEllipse({{cx, cy}, 2.4f, 2.4f}, G.brush.Get());
+    if (crossed) Line(cx - 6.5f, cy + 6.5f, cx + 6.5f, cy - 6.5f, c, 1.6f);
+}
+void DrawWifiKey(const WifiNet& n, float x, float y, float w) {
+    auto& in = g_cur->in;
+    const bool busy = !OP.wifiBusy.empty(), focus = S.sidebarOpen && !SB.inputFocus && !SB.replyId;
+    const D2D1_RECT_F field = R(x, y, w, 36);
+    if (focus && std::erase(in.keys, (UINT)VK_ESCAPE)) { ForgetWifiKey(); in.chars.clear(); g_frameWanted = true; return; }
+    if (focus && !OP.wifiKeyShown) std::erase_if(in.keys, [](UINT k) { return k == 'C' || k == 'X'; });  // covered, it is not copied either
+    const int done = focus && !busy ? EditInput(OP.wifiKey, in) : 0;
+    const bool ready = !busy && OP.wifiKey.size() >= 8;  // no such network takes a shorter one
+    Fill(field, 18, T.layer2);
+    Stroke(field, 18, focus ? T.primary : T.outlineVariant, 1.5f);
+    const float goW = std::max(64.f, TextW(Tr(L"Connect"), 13, 600) + 26);
+    const D2D1_RECT_F go = R(field.right - goW - 4, y + 4, goW, 28), eye = R(go.left - 32, y + 4, 28, 28);
+    const bool pressed = Button(go, 14, ready ? T.primary : T.layer3, ready ? T.onPrimary : T.subtext);
+    Text(L"Connect", go, 13, ready ? T.onPrimary : T.subtext, 600, 1);
+    if (Button(eye, 14, Col{0, 0, 0, 0}, T.onLayer2)) { OP.wifiKeyShown = !OP.wifiKeyShown; g_frameWanted = true; }
+    EyeIcon(eye.left + 14, eye.top + 14, T.subtext, OP.wifiKeyShown);
+    // Covered, a row of dots is drawn in its place, with the caret and the selection of the password.
+    static std::wstring dots;
+    if (!OP.wifiKeyShown) {
+        dots.assign(OP.wifiKey.size(), L'●');
+        EditOf(dots) = EditOf(OP.wifiKey);
+    }
+    EditDraw(OP.wifiKeyShown ? OP.wifiKey : dots, R(x + 14, y, eye.left - x - 20, 36), OP.wifiKeyShown || dots.empty() ? 13.f : 10.f, T.onLayer2, focus && !busy, L"Password", T.outline);
+    if (!OP.wifiKeyShown) EditOf(OP.wifiKey) = EditOf(dots);
+    if (Clicked(field)) { SB.inputFocus = false; SB.replyId = 0; g_frameWanted = true; }
+    if (OP.wifiFailed == n.id) Text(L"Couldn't connect. Check the password.", R(x + 14, y + 38, w - 20, 18), 12, T.error, 500);
+    if (ready && (done == 13 || pressed)) SwitchWifi(n, OP.wifiKey);
+}
+void DrawWifi(float x, float y, float w) {
+    if (S.wifi == 0 || (OP.wifi.empty() && !OP.wifiDenied)) {
+        Text(S.wifi == 0 ? L"Wi-Fi is off" : OP.wifiAdapter ? L"Looking for networks…" : L"No Wi-Fi adapter", R(x + 16, y, w - 30, kOptRow), 13, T.subtext, 450);
+        return;
+    }
+    if (OP.wifiDenied) {
+        const D2D1_RECT_F row = R(x + 6, y, w - 12, kOptRow - 2);
+        if (Button(row, 12, Col{0, 0, 0, 0}, T.onLayer1)) Launch(L"ms-settings:privacy-location");
+        Icon(ic::warning, row.left + 20, y + (kOptRow - 2) / 2, 18, T.primary);
+        Text(L"Allow location access to see the networks", R(row.left + 40, y, row.right - row.left - 52, kOptRow - 2), 13, T.onLayer1, 500);
+        return;
+    }
+    const float high = WifiHigh(), limit = std::max(0.f, WifiFull() - high);
+    const D2D1_RECT_F list = R(x, y, w, high);
+    if (limit > 0) OP.wifiScroll -= WheelIn(list) * kOptRow;
+    OP.wifiScroll = std::clamp(OP.wifiScroll, 0.f, limit);
+    G.dc->PushAxisAlignedClip(list, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+    {
+        Within within(list);
+        float ry = y - OP.wifiScroll;
+        for (auto& n : OP.wifi) {
+            const D2D1_RECT_F row = R(x + 6, ry, w - 12, kOptRow - 2);
+            const float whole = kOptRow + WifiAskHigh(n), cy = ry + (kOptRow - 2) / 2;
+            ry += whole;
+            if (ry <= list.top || row.top >= list.bottom) continue;
+            const bool on = n.connected, busy = OP.wifiBusy == n.id, asked = OP.wifiAsk == n.id;
+            const Col ink = on ? T.onSecondaryContainer : T.onLayer1;
+            const bool hit = Button(row, 12, on ? T.secondaryContainer : Col{0, 0, 0, 0}, ink) && OP.wifiBusy.empty();
+            WifiBars(row.left + 20, cy, n.quality, ink);
+            const std::wstring says = busy ? Tr(on ? L"Disconnecting…" : L"Connecting…") : OP.wifiFailed == n.id && !asked ? Tr(L"Couldn't connect")
+                                    : on ? Hover(row) ? Tr(L"Disconnect") : L"" : !n.profile.empty() ? Tr(L"Saved") : L"";
+            const float saysW = says.empty() ? 0 : TextW(says, 12, 500) + 8, mark = on || n.way != WifiOpen ? 22.f : 0.f;
+            Text(n.name, R(row.left + 40, row.top, row.right - row.left - 52 - saysW - mark, kOptRow - 2), 13, ink, on ? 600 : 450);
+            if (saysW) Text(says, R(row.right - saysW - 10 - mark, row.top, saysW, kOptRow - 2), 12, OP.wifiFailed == n.id && !busy && !asked ? T.error : on ? ink : T.subtext, 500, 2);
+            if (mark) Icon(on ? ic::check : ic::lock, row.right - 18, cy, on ? 18 : 14, on ? ink : T.subtext);
+            if (asked) DrawWifiKey(n, row.left + 4, row.top + kOptRow, row.right - row.left - 8);
+            if (!hit) continue;
+            if (asked) ForgetWifiKey();
+            else if (on || !n.profile.empty() || n.way == WifiOpen) { ForgetWifiKey(); SwitchWifi(n); }
+            else if (n.way == WifiPassword) { OP.wifiFailed.clear(); AskWifiKey(n.id); }
+            else Launch(L"ms-settings:network-wifi");  // with an account, a certificate or an old kind of key
+            g_frameWanted = true;
+        }
+    }
+    G.dc->PopAxisAlignedClip();
+    ScrollThumb(R(x, y, w - 8, high), OP.wifiScroll, limit);
+}
 float OptionHeight(int kind) {
     float rows = 0;
     switch (kind) {
@@ -24623,6 +25054,7 @@ float OptionHeight(int kind) {
         case OptAwake: rows = 3; break;
         case OptNight: case OptTheme: rows = 3; break;
         case OptDesktop: rows = 1; break;
+        case OptWifi: return 44 + WifiHigh() + kOptRow + 8;
     }
     return 44 + rows * kOptRow + 8;
 }
@@ -24667,6 +25099,7 @@ void DrawOptions(int kind, float x, float y, float w, bool head_ = true) {  // h
         case OptNight: head = {ic::nightlight, L"Night light", S.nightLight}; break;
         case OptTheme: head = {T.dark ? ic::dark_mode : ic::light_mode, L"Dark theme", T.dark}; break;
         case OptDesktop: head = {ic::desktop_windows, L"Show desktop strip", C.desktopStrip != L"off"}; break;
+        case OptWifi: head = {S.wifi == 0 ? ic::wifi_off : ic::wifi, L"Wi-Fi", S.wifi == 1 || (S.wifi < 0 && S.wlan)}; break;
         default: return;
     }
     const float left = x + 16, right = x + w - 14;
@@ -24693,6 +25126,7 @@ void DrawOptions(int kind, float x, float y, float w, bool head_ = true) {  // h
     if (head_ && OptionSwitch(right, y + 23, head.on, kind * 10)) {
         switch (kind) {
             case OptBluetooth: ToggleRadio(false); break;
+            case OptWifi: ToggleRadio(true); break;
             case OptMic: RequestAudio(4); break;
             case OptAwake: KeepAwake(!S.keepAwake); break;
             case OptNight: SwitchNight(!S.nightLight); break;
@@ -24718,6 +25152,12 @@ void DrawOptions(int kind, float x, float y, float w, bool head_ = true) {  // h
         ry += kOptRow;
         return hit;
     };
+    auto more = [&](const wchar_t* text, const wchar_t* page) {  // the last row: the rest is in Windows' settings
+        D2D1_RECT_F row = R(x + 6, ry, w - 12, kOptRow - 2);
+        if (Button(row, 12, Col{0, 0, 0, 0}, T.onLayer1)) Launch(page);
+        Icon(ic::settings, row.left + 20, row.top + (kOptRow - 2) / 2, 18, T.subtext);
+        Text(text, R(row.left + 40, row.top, row.right - row.left - 52, kOptRow - 2), 13, T.subtext, 500);
+    };
     if (kind == OptBluetooth) {
         if (S.bluetooth == 0) { note(L"Bluetooth is off"); ry += kOptRow * std::max<size_t>(1, OP.bt.size()); }
         else if (OP.bt.empty()) { note(OP.btRead ? L"No paired devices" : L"Looking for devices…"); ry += kOptRow; }
@@ -24728,10 +25168,11 @@ void DrawOptions(int kind, float x, float y, float w, bool head_ = true) {  // h
                        busy ? (d.connected ? L"Disconnecting…" : L"Connecting…") : d.connected ? L"" : d.audio ? L"Connect" : L"", d.connected, d.audio && !busy))
                 SwitchBluetooth(d);
         }
-        D2D1_RECT_F more = R(x + 6, ry, w - 12, kOptRow - 2);
-        if (Button(more, 12, Col{0, 0, 0, 0}, T.onLayer1)) Launch(L"ms-settings:bluetooth");
-        Icon(ic::settings, more.left + 20, more.top + (kOptRow - 2) / 2, 18, T.subtext);
-        Text(L"Pair or manage devices", R(more.left + 40, more.top, more.right - more.left - 52, kOptRow - 2), 13, T.subtext, 500);
+        more(L"Pair or manage devices", L"ms-settings:bluetooth");
+    } else if (kind == OptWifi) {
+        DrawWifi(x, ry, w);
+        ry += WifiHigh();
+        more(L"Wi-Fi settings", L"ms-settings:network-wifi");
     } else if (kind == OptMic) {
         if (OP.inputs.empty()) note(L"No input devices");
         for (auto& d : OP.inputs)
@@ -24798,9 +25239,42 @@ void OnBluetoothList(bool done, LPARAM lp) {
     PlacePopup();
     DirtyBars();
 }
+void OnWifiList(LPARAM lp) {
+    std::unique_ptr<WifiSeen> seen((WifiSeen*)lp);
+    if (!seen) return;
+    auto& nets = seen->nets;
+    // One that is being joined or asked about stays, also when it is not heard for a moment.
+    for (auto& o : OP.wifi)
+        if ((o.id == OP.wifiBusy || o.id == OP.wifiAsk) && std::none_of(nets.begin(), nets.end(), [&](auto& n) { return n.id == o.id; })) nets.push_back(o);
+    // The strongest first when the panel opens. Then each keeps its place: a row must not move away under the pointer.
+    std::map<std::wstring, size_t> place;
+    if (OP.wifiRead) for (auto& o : OP.wifi) place.emplace(o.id, place.size());
+    auto rank = [&](const WifiNet& n) {
+        auto it = place.find(n.id);
+        return std::tuple(!n.connected, n.profile.empty(), it == place.end() ? place.size() : it->second, -n.quality);
+    };
+    std::stable_sort(nets.begin(), nets.end(), [&](auto& a, auto& b) { return rank(a) < rank(b); });
+    OP.wifi = std::move(nets);
+    OP.wifiAdapter = seen->adapter;
+    OP.wifiDenied = seen->denied;
+    OP.wifiRead = true;
+    if (seen->end != WifiNone) {
+        OP.wifiBusy.clear();
+        if (seen->end == WifiJoined && OP.wifiAsk == seen->which) ForgetWifiKey();
+        if (seen->end == WifiFailed || seen->end == WifiBadKey) OP.wifiFailed = seen->which;
+        if (seen->end == WifiBadKey && OP.wifiAsk != seen->which && S.sidebarOpen && SB.option == OptWifi) AskWifiKey(seen->which);  // a saved one that has changed
+    }
+    DirtyBars();
+}
 void OptionsTick(unsigned heartbeat) {
     TickPlans();
     int kind = S.popKind == PopKind::Options ? g_optPopup : S.sidebarOpen ? SB.option : 0;
+    if (kind != OptWifi) {
+        if (!OP.wifiAsk.empty()) ForgetWifiKey();
+        OP.wifiFailed.clear();
+        OP.wifiRead = false;
+        OP.wifiScroll = 0;
+    }
     if (!kind) return;
     if (heartbeat % 3 == 0) ReadOptions(kind);
     if (kind == OptAwake) DirtyBars();  // the minutes left
@@ -25421,26 +25895,34 @@ void DrawNotifications(D2D1_RECT_F area) {
     const float statusH = 36;
     D2D1_RECT_F list = {area.left, area.top, area.right, area.bottom - statusH - 8};
     float w = list.right - list.left;
+    const float room = list.bottom - list.top;  // little of it while the options of a button are open: what does not fit is left out
     if (S.access == 2) {
-        float cy = (list.top + list.bottom) / 2;
-        Icon(ic::notifications_paused, (list.left + list.right) / 2, cy - 40, 48, T.subtext);
-        Text(L"Allow notification access for desktop apps", R(list.left, cy, w, 22), 15, T.subtext, 450, 1);
-        D2D1_RECT_F b = R((list.left + list.right) / 2 - 80, cy + 32, 160, 36);
-        if (Button(b, 18, T.secondaryContainer, T.onSecondaryContainer)) Launch(L"ms-settings:privacy-notifications");
-        Text(L"Open settings", b, 13, T.onSecondaryContainer, 500, 1);
+        if (room >= 132) {
+            float cy = (list.top + list.bottom) / 2;
+            Icon(ic::notifications_paused, (list.left + list.right) / 2, cy - 40, 48, T.subtext);
+            Text(L"Allow notification access for desktop apps", R(list.left, cy, w, 22), 15, T.subtext, 450, 1);
+            D2D1_RECT_F b = R((list.left + list.right) / 2 - 80, cy + 32, 160, 36);
+            if (Button(b, 18, T.secondaryContainer, T.onSecondaryContainer)) Launch(L"ms-settings:privacy-notifications");
+            Text(L"Open settings", b, 13, T.onSecondaryContainer, 500, 1);
+        }
     } else if (notes.empty()) {
-        float cy = (list.top + list.bottom) / 2;
-        Icon(ic::notifications_active, (list.left + list.right) / 2, cy - 18, 56, T.outlineVariant);
-        Text(L"No notifications", R(list.left, cy + 22, w, 22), 15, T.outline, 450, 1);
+        if (room >= 92) {
+            float cy = (list.top + list.bottom) / 2;
+            Icon(ic::notifications_active, (list.left + list.right) / 2, cy - 18, 56, T.outlineVariant);
+            Text(L"No notifications", R(list.left, cy + 22, w, 22), 15, T.outline, 450, 1);
+        }
     } else if (g_dnd && !SB.reveal) {
         float cx = (list.left + list.right) / 2, cy = (list.top + list.bottom) / 2;
-        Fill(R(cx - 36, cy - 86, 72, 72), 36, T.layer2);
-        Icon(ic::lock, cx, cy - 50, 36, T.primary);
-        Text(L"Your notifications are hidden", R(list.left, cy + 2, w, 22), 16, T.onLayer1, 600, 1);
-        Text(L"Do not disturb is on", R(list.left, cy + 26, w, 20), 13, T.subtext, 450, 1);
-        D2D1_RECT_F view = R(cx - 56, cy + 58, 112, 36);
-        if (Button(view, 18, T.primary, T.onPrimary)) { SB.reveal = true; SB.scroll = 0; g_frameWanted = true; }
-        Text(L"View", view, 14, T.onPrimary, 600, 1);
+        const bool whole = room >= 184;
+        if (whole) {
+            Fill(R(cx - 36, cy - 86, 72, 72), 36, T.layer2);
+            Icon(ic::lock, cx, cy - 50, 36, T.primary);
+            Text(L"Your notifications are hidden", R(list.left, cy + 2, w, 22), 16, T.onLayer1, 600, 1);
+            Text(L"Do not disturb is on", R(list.left, cy + 26, w, 20), 13, T.subtext, 450, 1);
+        }
+        D2D1_RECT_F view = R(cx - 56, whole ? cy + 58 : cy - 18, 112, 36);
+        if (room >= 40 && Button(view, 18, T.primary, T.onPrimary)) { SB.reveal = true; SB.scroll = 0; g_frameWanted = true; }
+        if (room >= 40) Text(L"View", view, 14, T.onPrimary, 600, 1);
     } else {
         auto groups=GroupNotes(notes);
         // a card came or went: for a moment the others glide to their new places
@@ -26030,7 +26512,7 @@ void DrawSidebar(Surface& s) {
     const std::vector<Toggle> all = {
         {S.wlan || S.wifi >= 0 ? (wifiOn ? ic::wifi : ic::wifi_off) : ic::lan, S.wlan ? L"Wi-Fi" : L"Internet",
          S.network.empty() ? (wifiOn ? L"Not connected" : L"Off") : S.network, wifiOn || S.online, 2,
-         [] { ToggleRadio(true); }, [] { Launch(L"ms-settings:network"); }},
+         [] { ToggleRadio(true); }, S.wifi >= 0 || S.wlan ? std::function<void()>(option(OptWifi)) : [] { Launch(L"ms-settings:network"); }},
         {S.bluetooth == 1 ? ic::bluetooth : ic::bluetooth_disabled, L"Bluetooth", S.bluetooth == 1 ? L"On" : S.bluetooth == 0 ? L"Off" : L"Unavailable",
          S.bluetooth == 1, 2, [] { ToggleRadio(false); }, option(OptBluetooth)},
         {g_audio.micMuted ? ic::mic_off : ic::mic, L"Microphone", g_audio.micMuted ? L"Off" : L"On", !g_audio.micMuted, 1, [] { RequestAudio(4); }, option(OptMic)},
@@ -35724,6 +36206,7 @@ void UiMain() {
     RestoreGamma();
     StopHookThread();
     if (g_worker.joinable()) g_worker.join();
+    if (g_wifiThread.joinable()) g_wifiThread.join();
     if (g_inputWake) SetEvent(g_inputWake);
     if (g_inputThread.joinable()) g_inputThread.join();
     if (g_inputWake) CloseHandle(g_inputWake);
