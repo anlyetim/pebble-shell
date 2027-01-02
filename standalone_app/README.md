@@ -40,7 +40,7 @@ Everything the [Windhawk mod](../README.md) has:
 - Music with long titles that scroll, system load, session screen, a sign for Caps, Num and Scroll Lock, a button for the input language, ten color schemes (KATANA is new), your own ones and colors from the wallpaper, five included fonts, seven icon packs and 12 languages
 - Wallpapers of its own in the colors of the theme, or a picture of yours (off at first)
 
-This is **v1.0.4**, the same version as [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) in this repository.
+This is **v1.0.5**, the same version as [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) in this repository.
 
 ## App or mod?
 
@@ -70,8 +70,8 @@ Coming from the mod? Export your settings there under **Settings > About > Backu
 
 ## Good to know
 
-- **It is new** and was tried on one Windows 11 computer. Please [report problems](https://github.com/anlyetim/pebble-shell/issues).
-- **ARM computers:** on Windows 11 for ARM the same setup puts in the files for ARM64, so that Explorer and other ARM64 programs can take Pebble's colors too. Pebble Shell itself and 32-bit programs run emulated there; emulated x64 programs keep their own colors. There was no ARM computer to try the whole app on, so please [report](https://github.com/anlyetim/pebble-shell/issues) what you see.
+- **It is new** and was tried on one Windows 11 computer, for ARM on a test machine. Please [report problems](https://github.com/anlyetim/pebble-shell/issues).
+- **ARM computers:** on Windows 11 for ARM the same setup puts in the files for ARM64, so that Explorer and other ARM64 programs can take Pebble's colors too. Pebble Shell itself and 32-bit programs run emulated there; emulated x64 programs keep their own colors. It passed a test on a real ARM64 Windows 11 test machine, GitHub's, but has not run on somebody's own ARM computer yet. Please [report](https://github.com/anlyetim/pebble-shell/issues) what you see.
 - To color the programs, two small helpers load Pebble's coloring library into them, as Windhawk does for the mod. Games and anti-cheat programs are left alone. When Pebble Shell closes or crashes, the programs take their colors back.
 - Task Manager runs as administrator. To color it, turn on **Settings > System apps > More > Reach Task Manager**: Windows asks once and a scheduled task is set up. Removing Pebble Shell removes it.
 - Touchpad gestures are off at first (**Settings > Keys and mouse**). While they are on, Windows' own swipes for the same fingers are off; they come back when Pebble Shell closes, crashes or is removed.
@@ -101,7 +101,7 @@ The files are not signed, and the app loads code into other programs, so SmartSc
 (Get-FileHash .\PebbleShellAppSetup.exe).Hash
 ```
 
-SHA-256: `8d3c627f518900c25fdcbfad2ad50383caea978edcdde7ef80e2ba602a1246cd`
+SHA-256: `f3997489d4c76cd3368332f9052653cac7a4b754780a10c70a2175f9b82a017e`
 
 ## Build it yourself
 

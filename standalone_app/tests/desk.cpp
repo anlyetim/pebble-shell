@@ -151,7 +151,7 @@ int wmain(int argc, wchar_t** argv) {
         printf("      %.1f MB, 300 crossings later %.1f MB\n", before, Private(p)); Say(Private(p) - before < 30, "crossings keep no memory");
         Say(WaitForSingleObject(p, 0) == WAIT_TIMEOUT, "the shell goes on");
     }
-    Fresher(what, p, pid); Flash(what, t); DockApps(what, t);
+    Panels(what, p); Fresher(what, p, pid); Flash(what, t); DockApps(what, t);
     if (what == L"groups") {
         Cmd(100, 18); Sleep(300); auto w = Samples(); auto lines = [&] { Cmd(100, 311); return File(L"groups2.txt"); }; auto dark = [] { int n = 0; for (HWND h = nullptr; (h = FindWindowExW(nullptr, h, L"PebbleDark", nullptr));) n += IsWindowVisible(h); return n; };
         auto num = [&](const char* k) { auto s = lines(); auto a = s.find(k); return a == s.npos ? -1ll : atoll(s.c_str() + a + strlen(k)); };
