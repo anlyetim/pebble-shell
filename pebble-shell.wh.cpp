@@ -9241,8 +9241,12 @@ float TextH(const std::wstring& s, float size, int weight, float w) {
 }
 float TextH(const wchar_t* s, float size, int weight, float w) { return TextH(std::wstring(Tr(s)), size, weight, w); }
 
+// The part of a list that is seen: rows beyond it are measured like the others, but not drawn. Empty: everything is drawn.
+D2D1_RECT_F g_seen{};
+bool Unseen(float top, float bottom) { return g_seen.bottom > g_seen.top && (bottom < g_seen.top || top > g_seen.bottom); }
+
 void Fill(const D2D1_RECT_F& r, float radius, Col c) {
-    if (c.a <= 0) return;
+    if (c.a <= 0 || Unseen(r.top, r.bottom)) return;
     G.brush->SetColor(c.d2d());
     if (radius <= 0) G.dc->FillRectangle(r, G.brush.Get());
     else {
@@ -9252,6 +9256,7 @@ void Fill(const D2D1_RECT_F& r, float radius, Col c) {
 }
 
 void Stroke(const D2D1_RECT_F& r, float radius, Col c, float width = 1) {
+    if (Unseen(r.top, r.bottom)) return;
     G.brush->SetColor(c.d2d());
     float h = width / 2;
     D2D1_RECT_F q{r.left + h, r.top + h, r.right - h, r.bottom - h};
@@ -9260,6 +9265,7 @@ void Stroke(const D2D1_RECT_F& r, float radius, Col c, float width = 1) {
 }
 
 void Circle(float cx, float cy, float r, Col c) {
+    if (Unseen(cy - r, cy + r)) return;
     G.brush->SetColor(c.d2d());
     G.dc->FillEllipse({{cx, cy}, r, r}, G.brush.Get());
 }
@@ -9314,7 +9320,7 @@ struct Upright {
 
 // align: 0 left, 1 center, 2 right. Vertically centered in the rect.
 void Text(const std::wstring& s, const D2D1_RECT_F& r, float size, Col c, int weight = 450, int align = 0, bool wrap = false) {
-    if (s.empty() || r.right <= r.left) return;
+    if (s.empty() || r.right <= r.left || Unseen(r.top, r.bottom)) return;
     Upright upright((r.left+r.right)/2,(r.top+r.bottom)/2,r.right-r.left<=38 && s.size()<=4);
     auto l = KeptLayout(s, size, weight, r.right - r.left, r.bottom - r.top, wrap);
     if (!l) return;
@@ -9323,12 +9329,16 @@ void Text(const std::wstring& s, const D2D1_RECT_F& r, float size, Col c, int we
     G.brush->SetColor(c.d2d());
     // The slanted letters of a script reach a little beyond the room they take.
     const float over = G.family == L"Kaushan Script" ? size * .2f : 0;
-    G.dc->PushAxisAlignedClip({r.left - over, r.top, r.right + over, r.bottom}, D2D1_ANTIALIAS_MODE_ALIASED);
+    // Most of what is written fits. Without a clip around each Direct2D draws many of them in one go.
+    DWRITE_TEXT_METRICS m{};
+    const bool fits = SUCCEEDED(l->GetMetrics(&m)) && m.widthIncludingTrailingWhitespace <= r.right - r.left && m.height <= r.bottom - r.top;
+    if (!fits) G.dc->PushAxisAlignedClip({r.left - over, r.top, r.right + over, r.bottom}, D2D1_ANTIALIAS_MODE_ALIASED);
     G.dc->DrawTextLayout({r.left, r.top}, l.Get(), G.brush.Get(), D2D1_DRAW_TEXT_OPTIONS_NONE);
-    G.dc->PopAxisAlignedClip();
+    if (!fits) G.dc->PopAxisAlignedClip();
 }
 // A literal is a text of the shell: it is translated. Strings come from users, apps or were put together already.
 void Text(const wchar_t* s, const D2D1_RECT_F& r, float size, Col c, int weight = 450, int align = 0, bool wrap = false) {
+    if (Unseen(r.top, r.bottom)) return;
     const std::wstring says = Tr(s);
     // Other languages need more room than English: a little smaller rather than cut off.
     if (g_lang && !wrap && r.right - r.left > 30)
@@ -9346,6 +9356,7 @@ void Globe(float cx, float cy, float size, Col c) {
 }
 
 void Icon(const wchar_t* ic, float cx, float cy, float size, Col c, bool fill = false) {
+    if (Unseen(cy - size, cy + size)) return;
     Upright upright(cx,cy);
 #if PEBBLE_SHELL
     if (*ic == *ic::language && !G.iconStyle) return Globe(cx, cy, size, c);
@@ -9365,7 +9376,7 @@ void Icon(const wchar_t* ic, float cx, float cy, float size, Col c, bool fill = 
 }
 
 void Image(ID2D1Bitmap* bmp, const D2D1_RECT_F& r, float radius = 0, float opacity = 1, bool cover = true) {
-    if (!bmp) return;
+    if (!bmp || Unseen(r.top, r.bottom)) return;
     Upright upright((r.left+r.right)/2,(r.top+r.bottom)/2);
     auto sz = bmp->GetSize();
     if (sz.width <= 0 || sz.height <= 0) return;
@@ -9503,7 +9514,9 @@ struct Surface {
     ComPtr<ID2D1Bitmap1> target;
     ComPtr<IDCompositionTarget> ctarget;
     ComPtr<IDCompositionVisual> visual;
+    ComPtr<IDCompositionEffectGroup> effect;  // see SettingsShown
     bool dirty = true, shown = false, wantShow = false;
+    bool moving = false;  // appears or goes; its picture need not be drawn anew for that
     int zone=0, extent=0, lo=0, hi=0;
     int cuts[2]{};
     double hoverTime=0, frameTime=0;
@@ -21340,7 +21353,7 @@ int FrameHz() {
     for (auto& m : g_mons) {
         most = std::max(most, m.hz);
         for (auto& s : g_surfaces)
-            if (RECT both; s->shown && s->dirty && IntersectRect(&both, &s->rc, &m.rc)) hz = std::max(hz, m.hz);
+            if (RECT both; s->shown && (s->dirty || s->moving) && IntersectRect(&both, &s->rc, &m.rc)) hz = std::max(hz, m.hz);
     }
     return hz ? hz : most;
 }
@@ -26822,7 +26835,15 @@ void ReadAppsAgain() {
         if (g_msgWnd) PostMessageW(g_msgWnd, WM_APPS_READ, 0, 0);
     });
 }
-void OnAppsRead() { if (g_overview) g_overview->dirty = true; }
+bool TakeNewApps();
+void OnAppsRead() {
+    if (!g_appsLoaded) {  // the first list, asked for by the notifications: nobody holds an entry of an earlier one
+        TakeNewApps();
+        g_appsLoaded = true;
+        if (g_sidebar) g_sidebar->dirty = true;
+    }
+    if (g_overview) g_overview->dirty = true;
+}
 // Only at the beginning of a picture of the search: nobody holds an entry of the old list then.
 bool TakeNewApps() {
     std::optional<std::vector<AppEntry>> apps;
@@ -26857,7 +26878,8 @@ ComPtr<ID2D1Bitmap> PanelAppIcon(const NoteGroup& group) {
         if(n->logo) icon=BitmapFromBytes(*n->logo,64);
     }
     if (!icon && !group.app.empty()) {
-        if(!g_appsLoaded) LoadApps();
+        // Reading what is installed takes a second or two: beside, the first letter stands there until then (see OnAppsRead).
+        if(!g_appsLoaded) { ReadAppsAgain(); return nullptr; }
         auto name=Lower(group.app);
         for(auto& app:g_apps) if(app.lower==name) {
             icon=ShellItemIcon(L"shell:AppsFolder\\"+app.parsing,64);
@@ -34926,18 +34948,33 @@ std::wstring ChosenOf(const CSection& sec) {
     if (it.type == CT::Switch) return Tr(now == L"1" ? L"On" : L"Off");
     return it.opts.empty() ? now : L"";
 }
+// How far the window is there. It grows and fades as one picture, which Windows does by itself: written anew in every size,
+// and as a layer over the whole window, each picture took longer than a display shows one.
+float SettingsShown(Surface& s) {
+    const bool wanted = std::exchange(g_frameWanted, false);
+    const float t = Animate(Key("settings"), SS.open ? 1.f : 0.f, SS.open ? 350.f : 150.f, SS.open ? kExprDefault : kEmphAccel);
+    s.moving = std::exchange(g_frameWanted, wanted);
+#ifndef WP_TEST
+    if (s.visual) {
+        const float size = .94f + .06f * t;
+        if (!s.effect && SUCCEEDED(G.dcomp->CreateEffectGroup(&s.effect))) s.visual->SetEffect(s.effect.Get());
+        s.visual->SetTransform(D2D1::Matrix3x2F::Scale(size, size, {s.pw / 2.f, s.ph / 2.f}));
+        if (s.effect) s.effect->SetOpacity(std::clamp(t, 0.f, 1.f));
+        G.dcomp->Commit();
+    }
+#endif
+    return t;
+}
+void MoveSettings(Surface& s) {
+    if (SettingsShown(s) <= .01f && !SS.open) Hide(&s);
+}
 void DrawSettings(Surface& s) {
-    float t = Animate(Key("settings"), SS.open ? 1.f : 0.f, SS.open ? 350.f : 150.f, SS.open ? kExprDefault : kEmphAccel);
+    const float t = SettingsShown(s);
     if (!SS.open && t <= 0.01f) {
         Hide(&s);
         return;
     }
     float W = s.W(), H = s.H();
-    float sc = 0.94f + 0.06f * t;
-    G.dc->SetTransform(D2D1::Matrix3x2F::Scale(sc, sc, {W / 2, H / 2}));
-    ComPtr<ID2D1Layer> layer;
-    G.dc->CreateLayer(&layer);
-    G.dc->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1::IdentityMatrix(), std::clamp(t, 0.f, 1.f)), layer.Get());
     D2D1_RECT_F win = R(0, 0, W, H);
     Fill(win, 18, T.layer0);
     Stroke(win, 18, T.layer0Border);
@@ -34954,8 +34991,6 @@ void DrawSettings(Surface& s) {
         Icon(ic::close, close.left+18, close.top+18,20,T.onLayer0);
         if (Clicked(close) || std::find(s.in.keys.begin(),s.in.keys.end(),VK_ESCAPE)!=s.in.keys.end())
             CloseSettings();
-        G.dc->PopLayer();
-        G.dc->SetTransform(D2D1::Matrix3x2F::Identity());
         return;
     }
     if (Button(close, 18, Col{0, 0, 0, 0}, T.onLayer0)) CloseSettings();
@@ -35038,18 +35073,8 @@ void DrawSettings(Surface& s) {
     HoldPageBar(panel);
     G.dc->PushAxisAlignedClip(panel, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
     const float scrolled = Animate(Key("set-scroll"), SS.scroll, 220, kEmphDecel);
-    // While there is more below, the last rows fade out; the fade leaves through the lower edge as the end comes up.
-    ComPtr<ID2D1Layer> fade;
-    if (const float more = SS.limit - scrolled; more > .5f) {
-        constexpr float deep = 34;
-        D2D1_GRADIENT_STOP g[] = {{0, {0, 0, 0, 1}}, {1, {0, 0, 0, 0}}};
-        ComPtr<ID2D1LinearGradientBrush> b;
-        const float from = panel.bottom - std::min(more, deep);
-        if (auto* stops = KeptStops(g, 2); stops && SUCCEEDED(G.dc->CreateLinearGradientBrush({{0, from}, {0, from + deep}}, stops, &b)) && SUCCEEDED(G.dc->CreateLayer(&fade)))
-            G.dc->PushLayer(D2D1::LayerParameters(panel, nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1::IdentityMatrix(), 1, b.Get()), fade.Get());
-        else fade.Reset();
-    }
     SS.toCome = SS.scroll - scrolled;
+    g_seen = panel;
     float y0 = panel.top + 20 - scrolled, y = y0;
     AK.shown = PK.shown = WX.shown = KR.shown = false;
     if (searching) y += DrawSearchResults(cx, y, cw, panel);
@@ -35116,7 +35141,20 @@ void DrawSettings(Surface& s) {
             if (SS.more) show(kMore, cx, cw);
         }
     }
-    if (fade) G.dc->PopLayer();
+    g_seen = {};
+    // While there is more below, the last rows fade into the panel; the fade leaves through the lower edge as the end comes up.
+    if (const float more = SS.limit - scrolled; more > .5f) {
+        constexpr float deep = 34;
+        const Col c = T.layer1;
+        D2D1_GRADIENT_STOP g[] = {{0, {c.r, c.g, c.b, 0}}, {1, {c.r, c.g, c.b, 1}}};
+        ComPtr<ID2D1LinearGradientBrush> b;
+        const float from = panel.bottom - std::min(more, deep);
+        if (auto* stops = KeptStops(g, 2); stops && SUCCEEDED(G.dc->CreateLinearGradientBrush({{0, from}, {0, from + deep}}, stops, &b))) {
+            G.dc->PushAxisAlignedClip({panel.left, from, panel.right, panel.bottom}, D2D1_ANTIALIAS_MODE_ALIASED);
+            G.dc->FillRoundedRectangle({panel, 17, 17}, b.Get());
+            G.dc->PopAxisAlignedClip();
+        }
+    }
     G.dc->PopAxisAlignedClip();
     if (!AK.shown) AK.picking = false;
     if (!PK.shown) PK.picking = false;
@@ -35129,8 +35167,6 @@ void DrawSettings(Surface& s) {
     SS.limit = limit;
     SS.scroll = std::clamp(SS.scroll, 0.f, limit);
     DrawPageBar(panel, scrolled);
-    G.dc->PopLayer();
-    G.dc->SetTransform(D2D1::Matrix3x2F::Identity());
     for (UINT k : s.in.keys)
         if (k == VK_ESCAPE && SS.editKey.empty() && !SS.escUsed) CloseSettings();
     SS.escUsed = false;
@@ -35528,6 +35564,7 @@ void RenderDue() {
     for (auto& s : g_surfaces) if (s->shown && s->wakeAt && NowMs() >= s->wakeAt) s->dirty = true;
     for (size_t i = 0; i < g_surfaces.size(); i++) {
         Surface* s = g_surfaces[i].get();
+        if (s->shown && s->moving && !s->dirty) MoveSettings(*s);
         if (s->shown && s->dirty) {
             if (!RenderSurface(*s)) {
                 // Device lost: rebuild everything on the next tick.
@@ -35542,7 +35579,7 @@ void RenderDue() {
 
 bool AnyDirty() {
     for (auto& s : g_surfaces)
-        if (s->shown && s->dirty) return true;
+        if (s->shown && (s->dirty || s->moving)) return true;
     return false;
 }
 
