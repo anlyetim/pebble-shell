@@ -230,7 +230,7 @@ using TreeMenu_t = bool(WINAPI*)(void*, void*);
 
 @@@ the problem report knows the app's own files
 @@@ find
-                if (mod.starts_with(L"pebble-shell") || 
+                if (mod.find(L"pebble-shell") != std::wstring::npos || 
 @@@ replace
                 if (mod.starts_with(L"pebbleshell") || exe.starts_with(L"pebbleshell") || 
 @@@ end
