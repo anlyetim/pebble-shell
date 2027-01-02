@@ -1,13 +1,17 @@
 // Dressing other programs. Part of app.cpp.
 //
-// The shell is one bitness; a program can only be reached by code of its own. So two small helper programs do the loading,
-// one 64-bit and one 32-bit; each puts the matching library (the theming half of this same mod) into the programs the
+// The shell is one kind of program; another can only be reached by code of its own. So two small helper programs do the
+// loading, one 64-bit (ARM64 on an ARM computer, where Explorer is such a program) and one 32-bit; each puts the matching library (the theming half of this same mod) into the programs the
 // mod's header names, and only those. The helpers watch this shell's process: when it ends, however it ends, they end,
 // and the libraries in the dressed programs take their colors back and unload. This shell never loads code into another
 // program itself, so a fault there cannot reach it.
 
+#include "../theme/machine.h"
+
 namespace PebbleApp {
 namespace {
+// The ending of the files for this computer's own programs. Emulated x64 programs on ARM are left alone.
+const wchar_t* Native() { return Machine::Arm() ? L"Arm64" : L"64"; }
 struct Helper { HANDLE process = nullptr; };
 Helper g_helpers[2];  // 64-bit, 32-bit
 bool g_theming = false;
@@ -22,8 +26,8 @@ void StartTheming() {
     CreateDirectoryW(data.c_str(), nullptr);
     SECURITY_ATTRIBUTES inherit{sizeof(inherit), nullptr, TRUE};
     if (!g_helpersEnd) g_helpersEnd = CreateEventW(&inherit, TRUE, FALSE, nullptr);
-    const std::wstring helpers[2] = {L"PebbleShell" APP_SUFFIX L"Helper64.exe", L"PebbleShell" APP_SUFFIX L"Helper32.exe"};
-    const std::wstring libraries[2] = {L"PebbleShell" APP_SUFFIX L"Host64.dll", L"PebbleShell" APP_SUFFIX L"Host32.dll"};
+    const std::wstring helpers[2] = {std::wstring(L"PebbleShell" APP_SUFFIX L"Helper") + Native() + L".exe", L"PebbleShell" APP_SUFFIX L"Helper32.exe"};
+    const std::wstring libraries[2] = {std::wstring(L"PebbleShell" APP_SUFFIX L"Host") + Native() + L".dll", L"PebbleShell" APP_SUFFIX L"Host32.dll"};
     for (int i = 0; i < 2; i++) {
         auto helper = Beside(helpers[i]), library = Beside(libraries[i]);
         if (helpers[i].empty() || GetFileAttributesW(helper.c_str()) == INVALID_FILE_ATTRIBUTES ||

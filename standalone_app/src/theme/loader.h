@@ -1,5 +1,5 @@
-// Puts the library into the programs the mod's header names, of this program's own bitness: once for those that run, then
-// whenever a new program makes its first window. Used by the 64-bit helper and, for 32-bit programs, by the guard.
+// Puts the library into the programs the mod's header names, of this program's own kind (x86, x64 or ARM64): once for those that run, then
+// whenever a new program makes its first window. Used by the helpers.
 //
 // Nothing is hidden and nothing is forced: a program that cannot be opened (another user's, protected, administrator) is
 // left alone, and so are the game folders the mod excludes and the games Windows knows.
@@ -11,6 +11,7 @@
 #include <set>
 #include <string>
 #include <vector>
+#include "machine.h"
 #include "shared.h"
 
 namespace Theme {
@@ -59,7 +60,7 @@ inline bool Wanted(const std::wstring& path) {  // lower case
     std::wstring leaf = path.substr(path.find_last_of(L'\\') + 1);
     if (leaf == L"taskmgr.exe") return adminOnly;  // only the elevated helper reaches it; the ordinary one leaves it
     if (adminOnly) return false;
-    if (leaf.starts_with(L"pebbleshell") || leaf == L"windhawk.exe") return false;
+    if (leaf.starts_with(L"pebbleshell") || leaf == L"windhawk.exe" || leaf == L"windhawk-mod.exe") return false;
     for (auto p : kExclude) if (PathMatchSpecW(wcschr(p, L'\\') ? path.c_str() : leaf.c_str(), p)) return false;
     return !Game(path);
 }
@@ -100,15 +101,14 @@ inline void Meet(DWORD pid) {
     if (!p) return;
     wchar_t path[1024];
     DWORD n = 1024;
-    USHORT machine = 0, native = 0;
-    bool ok = QueryFullProcessImageNameW(p, 0, path, &n) && IsWow64Process2(p, &machine, &native);
+    const USHORT machine = Machine::OfProgram(p);
+    bool ok = QueryFullProcessImageNameW(p, 0, path, &n);
     CloseHandle(p);
-    const bool wow = machine != IMAGE_FILE_MACHINE_UNKNOWN;
     if (!ok) { LL("query failed pid %lu", pid); return; }
-    if (wow != (sizeof(void*) == 4) || (!wow && native != IMAGE_FILE_MACHINE_AMD64)) { LL("bitness skip pid %lu wow=%d", pid, (int)wow); return; }
+    if (machine != Machine::kOwn) { LL("machine skip pid %lu %x", pid, machine); return; }
     auto lower = Lower(path);
     if (!Wanted(lower)) { LL("skip not-wanted %ls", lower.c_str()); return; }
-    LL("wanted %ls wow=%d native=%x", lower.c_str(), (int)wow, native);
+    LL("wanted %ls", lower.c_str());
     t.exe = lower.substr(lower.find_last_of(L'\\') + 1);
     if (crashes[t.exe] >= 2) return;
     p = OpenProcess(PROCESS_CREATE_THREAD | PROCESS_VM_OPERATION | PROCESS_VM_WRITE | PROCESS_VM_READ | PROCESS_QUERY_INFORMATION | PROCESS_DUP_HANDLE | SYNCHRONIZE, FALSE, pid);

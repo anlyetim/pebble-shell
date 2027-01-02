@@ -19,6 +19,8 @@
 #include <string_view>
 #include <vector>
 
+#include "theme/machine.h"
+
 #define Wh_Log(...) ((void)0)
 
 #ifdef PEBBLE_TEST

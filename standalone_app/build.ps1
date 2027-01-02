@@ -198,12 +198,13 @@ function Start-Resources {
 Add-Version 'Pebble Shell' 'PebbleShell.exe'
 Add-Resource 24 1 ([IO.File]::ReadAllBytes("$root\src\app.manifest"))
 [IO.File]::WriteAllBytes("$gen\app.res", $res.ToArray())
-foreach ($bits in '64', '32') {
+foreach ($bits in '64', '32', 'Arm64') {
+    $kind = $(if ($bits -eq 'Arm64') { 'ARM64' } else { "$bits-bit" })
     Start-Resources
-    Add-Version "Pebble Shell helper ($bits-bit)" "PebbleShellHelper$bits.exe"
+    Add-Version "Pebble Shell helper ($kind)" "PebbleShellHelper$bits.exe"
     [IO.File]::WriteAllBytes("$gen\helper$bits.res", $res.ToArray())
     Start-Resources
-    Add-Version "Pebble Shell library ($bits-bit)" "PebbleShellHost$bits.dll"
+    Add-Version "Pebble Shell library ($kind)" "PebbleShellHost$bits.dll"
     [IO.File]::WriteAllBytes("$gen\host$bits.res", $res.ToArray())
 }
 
@@ -218,7 +219,7 @@ $common = @('-std=c++23', '-Os', '-s', '-municode', '-static', '-ffunction-secti
 $common += "-ffile-prefix-map=$root=."
 if ($Test) { $common += '-DPEBBLE_TEST' }
 
-# Builds one target. $tgt: x86_64 or i686. Returns the output path.
+# Builds one target. $tgt: x86_64, i686 or aarch64. Returns the output path.
 function Build-One($label, $tgt, [string[]]$extra, [string[]]$sources, [string[]]$libs, $output) {
     $dir = Join-Path $gen $label
     [void](New-Item -ItemType Directory -Force $dir)
@@ -243,15 +244,16 @@ $other = if ($Arch -eq 'x64') { 'i686' } else { 'x86_64' }
 $exe = "$out\$name.exe"
 Build-One 'app' $target (@('-mwindows', '-DPEBBLE_APP') + $inc) @($cpp, "$gen\app.res") (@($options) + '-lole32 -lwinhttp -lbcrypt -Wl,--delayload=winhttp.dll -lunwind -lkernel32'.Split()) $exe | Out-Null
 
-# The library that dresses other programs, one per bitness, and a helper exe of the other bitness to reach it.
+# The library that dresses other programs, one for each kind of program, and a helper exe of the same kind to reach them.
 $hostLibs = ($options + '-lole32 -lunwind -lkernel32 -lshlwapi -luser32 -ldbghelp'.Split())
-foreach ($a in @('x86_64', 'i686')) {
-    $bits = if ($a -eq 'x86_64') { '64' } else { '32' }
-    Build-One "host$bits" $a (@('-shared', '-DPEBBLE_HOST_DLL', '-DPEBBLE_APP') + $inc + $minhook) @("$gen\pebble-shell-host.cpp", "$gen\host$bits.res") $hostLibs "$out\$($hostName)$bits.dll" | Out-Null
+foreach ($a in @('x86_64', 'i686', 'aarch64')) {
+    $bits = @{ x86_64 = '64'; i686 = '32'; aarch64 = 'Arm64' }[$a]
+    $engine = $(if ($a -eq 'aarch64') { @() } else { $minhook })   # MinHook knows no ARM64, see src\host\hook_arm64.h
+    Build-One "host$bits" $a (@('-shared', '-DPEBBLE_HOST_DLL', '-DPEBBLE_APP') + $inc + $engine) @("$gen\pebble-shell-host.cpp", "$gen\host$bits.res") $hostLibs "$out\$($hostName)$bits.dll" | Out-Null
     Build-One "helper$bits" $a @('-mwindows', '-DPEBBLE_APP', '-I', "$root\src\theme", '-I', $gen) @("$root\src\theme\helper.cpp", "$gen\helper$bits.res") '-lshlwapi -luser32 -ldbghelp -lwinhttp -lole32'.Split() "$out\$($helperName)$bits.exe" | Out-Null
 }
 
-# The setup, carrying the five files above. Its window is the one of the mod's installer.
+# The setup, carrying the files above. Its window is the one of the mod's installer.
 $setupName = "${name}AppSetup.exe"
 if ($Arch -eq 'x86') {
     Start-Resources
@@ -268,7 +270,7 @@ if ($Arch -eq 'x86') {
     Add-Resource 14 1 $group.ToArray()
     Add-Version 'Pebble Shell Setup' 'PebbleShellAppSetup.exe'
     Add-Resource 24 1 ([IO.File]::ReadAllBytes("$root\src\setup\setup.manifest"))
-    $carried = 'PebbleShell.exe', 'PebbleShellHelper64.exe', 'PebbleShellHelper32.exe', 'PebbleShellHost64.dll', 'PebbleShellHost32.dll' | ForEach-Object { $_ -replace '^PebbleShell', $name }  # as kFiles in package.h
+    $carried = 'PebbleShell.exe', 'PebbleShellHelper64.exe', 'PebbleShellHelper32.exe', 'PebbleShellHost64.dll', 'PebbleShellHost32.dll', 'PebbleShellHelperArm64.exe', 'PebbleShellHostArm64.dll' | ForEach-Object { $_ -replace '^PebbleShell', $name }  # as kFiles in package.h
     for ($i = 0; $i -lt $carried.Count; $i++) { Add-Resource 10 (101 + $i) ([IO.File]::ReadAllBytes("$out\$($carried[$i])")) }
     [IO.File]::WriteAllBytes("$gen\setup.res", $res.ToArray())
     Build-One 'setup' 'x86_64' @('-mwindows', "-DSETUP_VERSION=L`"$version`"", '-I', "$root\src\setup") @("$root\src\setup\setup.cpp", "$gen\setup.res") `

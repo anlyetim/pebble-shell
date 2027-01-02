@@ -65,10 +65,10 @@ bool Payload(int i, const void*& data, DWORD& size) {
 }
 DWORD PayloadBytes() {
     DWORD all = 0;
-    for (int i = 0; i < Package::kFileCount; i++) { const void* d; DWORD n = 0; if (Payload(i, d, n)) all += n; }
+    for (int i = 0; i < Package::kFileCount; i++) { const void* d; DWORD n = 0; if (Package::Needed(g_places, i) && Payload(i, d, n)) all += n; }
     return all;
 }
-// The Windhawk mod's own shell (its window manager runs in windhawk.exe). The two cannot run together.
+// The Windhawk mod's own shell (its window manager runs in windhawk.exe, from Windhawk 2.0 on in windhawk-mod.exe). The two cannot run together.
 bool ModOn() {
     HWND h = nullptr;
     while ((h = FindWindowExW(nullptr, h, L"PebbleShellTiling", nullptr))) {
@@ -77,7 +77,8 @@ bool ModOn() {
         if (HANDLE p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid)) {
             wchar_t path[MAX_PATH * 2];
             DWORD n = ARRAYSIZE(path);
-            bool hawk = QueryFullProcessImageNameW(p, 0, path, &n) && !_wcsicmp(wcsrchr(path, L'\\') + 1, L"windhawk.exe");
+            bool hawk = false;
+            if (QueryFullProcessImageNameW(p, 0, path, &n)) for (auto name : {L"windhawk.exe", L"windhawk-mod.exe"}) hawk |= !_wcsicmp(wcsrchr(path, L'\\') + 1, name);
             CloseHandle(p);
             if (hawk) return true;
         }
@@ -126,12 +127,12 @@ void Install() {
     Package::AllowPackages(folder, GENERIC_READ | GENERIC_EXECUTE);
     Package::CleanOld(folder);
     Step(30, L"Copying the files", L"Dosyalar kopyalanıyor");
-    const void* data[Package::kFileCount];
-    DWORD size[Package::kFileCount];
+    const void* data[Package::kFileCount]{};
+    DWORD size[Package::kFileCount]{};
     for (int i = 0; i < Package::kFileCount; i++)
         if (!Payload(i, data[i], size[i])) throw Failure{T(L"This setup is damaged: a file is missing from it.", L"Bu kurulum dosyası bozuk: içinden bir dosya eksik.")};
     wstring failed;
-    if (!Package::PutFiles(folder, data, size, failed))
+    if (!Package::PutFiles(g_places, folder, data, size, failed))
         throw Failure{wstring(T(L"Could not write ", L"Yazılamadı: ")) + failed + T(L". Nothing was changed.", L". Hiçbir şey değiştirilmedi.")};
     Step(80, L"Start menu and Windows settings", L"Başlat menüsü ve Windows ayarları");
     Package::MakeShortcut(g_places, folder);
@@ -752,6 +753,7 @@ const wchar_t* kHelp =
     L"Trial mode, never touches the real places:\r\n"
     L"  --test-root=<folder>                          files, data, shortcut under it; registry under HKCU\\Software\\PebbleShellAppSetupTest\r\n"
     L"  --window, --background                        the window in trial mode\r\n"
+    L"  --test-computer=arm64|x64                     install the files for that kind of computer\r\n"
     L"Exit codes: 0 done, 1 failed, 2 wrong use";
 }  // namespace
 
@@ -760,7 +762,7 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, PWSTR, int) {
     g_app = app;
     g_turkish = PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_TURKISH;
     bool install = false, remove = false, update = false, window = false, background = false, look = true, child = false;
-    wstring dir;
+    wstring dir, computer;
     int argc = 0;
     LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     for (int i = 1; i < argc; i++) {
@@ -778,9 +780,10 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, PWSTR, int) {
         else if (a == L"--dir" && !v.empty()) dir = v;
         else if (a == L"--lang" && (v == L"en" || v == L"tr")) g_turkish = v == L"tr";
         else if (a == L"--test-root" && !v.empty()) { wchar_t full[MAX_PATH]; GetFullPathNameW(v.c_str(), MAX_PATH, full, nullptr); g_places.testRoot = full; g_places.suffix = L"Test"; }
+        else if (a == L"--test-computer" && (v == L"arm64" || v == L"x64")) computer = v;
         else { Print(kHelp); return a == L"--help" ? 0 : 2; }
     }
-    if (!g_places.testRoot.empty()) g_launch = false;  // a trial never starts the app
+    if (!g_places.testRoot.empty()) { g_launch = false; if (!computer.empty()) g_places.arm = computer == L"arm64"; }  // a trial never starts the app
 #ifdef PEBBLE_TEST
     // The test build installs the test build of the app, next to its settings, and only starts it on a hidden desktop.
     if (wchar_t own[MAX_PATH]{}; g_places.testRoot.empty()) {

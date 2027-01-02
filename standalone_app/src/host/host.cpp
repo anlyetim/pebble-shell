@@ -1,10 +1,15 @@
 // The library that dresses other programs: the half of the mod that runs in them, with an engine of its own in place of
-// Windhawk's. Compiled in one piece with the mod's source, after it. Function hooks are made by MinHook (BSD license).
+// Windhawk's. Compiled in one piece with the mod's source, after it. Function hooks are made by MinHook (BSD license),
+// in ARM64 programs by hook_arm64.h.
 //
 // A loader (src/theme/loader.h) puts it into a program and calls PebbleStart. It leaves when the loader's process ends,
 // however that happens: the hooks and window procedures are taken back and the module is unloaded.
 
+#ifdef __aarch64__
+#include "hook_arm64.h"
+#else
 #include "MinHook.h"
+#endif
 #include "../theme/shared.h"
 
 namespace PebbleApp {

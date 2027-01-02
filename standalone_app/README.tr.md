@@ -70,6 +70,7 @@ Moddan mı geçiyorsun? Orada **Ayarlar > Hakkında > Yedek** bölümünden ayar
 ## Bilmen iyi olur
 
 - **Yeni bir uygulama** ve tek bir Windows 11 bilgisayarda denendi. Sorun olursa [bildir](https://github.com/anlyetim/pebble-shell/issues).
+- **ARM bilgisayarlar:** ARM için Windows 11'de aynı kurulum ARM64 dosyalarını koyar, böylece Dosya Gezgini ve diğer ARM64 programları da Pebble'ın renklerini alabilsin diye. Pebble Shell'in kendisi ve 32 bit programlar orada öykünmeyle çalışır; öykünen x64 programlar kendi renklerinde kalır. Uygulamanın tamamını deneyecek bir ARM bilgisayar yoktu, gördüklerini lütfen [bildir](https://github.com/anlyetim/pebble-shell/issues).
 - Programları renklendirmek için iki küçük yardımcı, Pebble'ın renklendirme kütüphanesini o programların içine yükler; Windhawk da mod için aynısını yapar. Oyunlara ve hile korumalı programlara dokunulmaz. Pebble Shell kapanınca ya da çökünce programlar eski renklerine döner.
 - Görev Yöneticisi yönetici olarak çalışır. Onu renklendirmek için **Ayarlar > Sistem > Daha fazla > Görev Yöneticisi'ne eriş** anahtarını aç: Windows bir kez sorar ve bir zamanlanmış görev kurulur. Pebble Shell kaldırılınca o da kaldırılır.
 - Touchpad hareketleri başta kapalıdır (**Ayarlar > Tuşlar ve fare**). Açıkken Windows'un aynı parmaklar için kendi hareketleri kapanır; Pebble Shell kapanınca, çökünce ya da kaldırılınca geri gelir.
@@ -111,4 +112,4 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) dosyasını okur, [src/patches.txt](src/patches.txt) içindeki küçük değişiklikleri uygular ve `out` klasörüne yazar: `PebbleShell.exe`, iki yardımcı, iki kütüphane ve hepsini taşıyan `PebbleShellAppSetup.exe`. Yukarıdaki indirme, bu depodaki modla bu şekilde derlendi.
 
-Lisans: [GPL-3.0](../LICENSE). Kancalar için [MinHook](third_party/minhook/LICENSE.txt) kullanılır. [Simgeler](third_party/icons/LICENSE.txt) Material Symbols (Apache 2.0), Ionicons, Phosphor, Fluent System Icons, Tabler ve Pixelarticons (MIT). Kurulum penceresinin görünüşü [Pebble Shell Windhawk Installer](../installer/README.tr.md)'dan gelir. Emeği geçen herkese [teşekkürler](../README.tr.md#teşekkürler).
+Lisans: [GPL-3.0](../LICENSE). Kancalar için [MinHook](third_party/minhook/LICENSE.txt), ARM64 programlarında [kendi kodu](src/host/hook_arm64.h) kullanılır. [Simgeler](third_party/icons/LICENSE.txt) Material Symbols (Apache 2.0), Ionicons, Phosphor, Fluent System Icons, Tabler ve Pixelarticons (MIT). Kurulum penceresinin görünüşü [Pebble Shell Windhawk Installer](../installer/README.tr.md)'dan gelir. Emeği geçen herkese [teşekkürler](../README.tr.md#teşekkürler).
