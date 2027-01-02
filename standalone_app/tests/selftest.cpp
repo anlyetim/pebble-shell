@@ -211,6 +211,38 @@ struct Helper {
     }
     bool End() { SetEvent(stop); const bool ok = process && WaitForSingleObject(process, 25000) == WAIT_OBJECT_0; for (HANDLE h : {process, stop, shell}) if (h) CloseHandle(h); return ok; }
 };
+// What a program needs to color itself: the shell's message window with its colors, see PublishCardStyle in the mod.
+struct Colors {
+    HWND h;
+    Colors() { WNDCLASSW c{}; c.lpfnWndProc = DefWindowProcW; c.lpszClassName = L"PebbleShellMsg"; RegisterClassW(&c); h = CreateWindowExW(WS_EX_TOOLWINDOW, c.lpszClassName, L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, nullptr, nullptr); }
+    void Publish() {
+        const struct { const wchar_t* name; unsigned value; } all[] = {{L"WP.Card", 0x211e28}, {L"WP.Hover", 0x2c2833}, {L"WP.Text", 0xe7e0ec}, {L"WP.Body", 0xcac4cf}, {L"WP.Accent", 0xd3bbff}, {L"WP.Classic", 15}, {L"WP.MenuMotion", 1}, {L"WP.View", 0x17131c}};
+        for (auto& a : all) SetPropW(h, a.name, (HANDLE)(UINT_PTR)(a.value + 1));
+        PostMessageW(HWND_BROADCAST, RegisterWindowMessageW(L"PebbleShell.Classic.Refresh"), 0, 0);
+    }
+    ~Colors() { for (auto n : {L"WP.Card", L"WP.Hover", L"WP.Text", L"WP.Body", L"WP.Accent", L"WP.Classic", L"WP.MenuMotion", L"WP.View"}) RemovePropW(h, n); DestroyWindow(h); }
+};
+static void Tell(DWORD pid) {  // why it may have no colors
+    const HWND h = DialogOf(pid); int n = 0; for (HWND c = nullptr; (c = FindWindowExW(h, c, nullptr, nullptr));) n++; RECT r{}; GetWindowRect(h, &r);
+    printf("      its window: visible %d, %d controls, %ld x %ld, library %ls\n", IsWindowVisible(h), n, r.right - r.left, r.bottom - r.top, Library(pid).c_str());
+}
+static bool Colored(DWORD pid) { const HWND h = DialogOf(pid); return h && GetPropW(h, L"PebbleClassic"); }
+// Dialogs that are open when the library comes. late: the colors come after it. slow: the dialog has no controls yet.
+static void Coloring(bool late, bool slow = false) {
+    DWORD pid = 0;
+    Colors colors;
+    if (!late) colors.Publish();
+    HANDLE a = Start(here + L"sample.exe", slow ? L"slow" : L"", &pid);
+    Until([&] { return DialogOf(pid) != nullptr; });
+    Helper h(OwnHelper(), OwnHost(), true);
+    Until([&] { return !Library(pid).empty(); });
+    if (slow) printf("      the library came while the dialog had %s controls\n", GetWindow(DialogOf(pid), GW_CHILD) ? "its" : "no");
+    if (late) { Sleep(1500); if (Colored(pid)) puts("      colored before there were colors"); colors.Publish(); }
+    const ULONGLONG at = GetTickCount64(); const bool ok = Until([&] { return Colored(pid); }, 10000); printf("      after %llu ms\n", GetTickCount64() - at);
+    if (!ok) Tell(pid);
+    Say(ok, slow ? "a dialog that was still being built when the library came is colored" : late ? "an open dialog is colored when the shell's colors come after the library" : "an open dialog is colored when the library comes");
+    h.End(); Say(Until([&] { return !Colored(pid) && Library(pid).empty(); }) && Alive(a), "  and has its own colors afterwards"); TerminateProcess(a, 0); CloseHandle(a);
+}
 static void Programs() {
     puts("-- programs");
     const bool arm = Machine::Arm();
@@ -232,6 +264,7 @@ static void Programs() {
     Say(Until([&] { return Library(own).empty() && Library(x86).empty(); }), "the libraries leave the programs"); Say(Hooked(a) == before, "and every function is as it was"); Sleep(1500);
     Say(Alive(a) && Alive(b) && SendMessageTimeoutW(DialogOf(own), WM_NULL, 0, 0, SMTO_ABORTIFHUNG, 5000, &r), "the programs go on");
     for (HANDLE p : {a, b, c}) if (p) { TerminateProcess(p, 0); CloseHandle(p); }
+    Coloring(false); Coloring(true); Coloring(false, true);
 }
 static void Explorer() {
     puts("-- explorer");
@@ -260,6 +293,7 @@ static void Shell() {
     ProcessIdToSessionId(GetCurrentProcessId(), &session);
     if (!session) { Skip("this is a service session without a desktop; the app does not run there"); return; }
     const wstring exe = here + L"PebbleShellTest.exe";
+    DWORD first = 0; HANDLE e = Start(here + L"sample.exe", L"", &first); Until([&] { return DialogOf(first) != nullptr; });  // open before the app
     if (FILE* f = _wfopen((data + L"\\advanced.ini").c_str(), L"wb")) { fputs("sound.mode = off\r\nshowAiUsage = false\r\nskipAgy = true\r\nshowClipboard = false\r\n", f); fclose(f); }
     Start(here + L"selftest.exe", L"--tray");
     DWORD own = 0;
@@ -270,13 +304,13 @@ static void Shell() {
     if (p) printf("      the app is %s, exit code %ld\n", Name(Machine::OfProgram(p)), (long)code);
     Say(up, "the app starts");
     if (up) {
-        Until([&] { DWORD_PTR n = 0; SendMessageTimeoutW(msg, WM_APP + 390, 102, 0, SMTO_ABORTIFHUNG, 5000, &n); return LOWORD(n) > 0; }); DWORD_PTR n = 0; SendMessageTimeoutW(msg, WM_APP + 390, 102, 0, SMTO_ABORTIFHUNG, 5000, &n); printf("      %d surfaces shown\n", LOWORD(n)); Say(LOWORD(n) > 0, "its bar is there"); Sleep(2500); a = Start(here + L"sample.exe", L"", &own);
-        Say(Until([&] { return !_wcsicmp(Library(own).c_str(), OwnHost().c_str()); }, 30000), "it reaches a program of the computer's own kind"); Say(Until([&] { return GetPropW(DialogOf(own), L"PebbleClassic") != nullptr; }, 15000), "and colors its window");
+        Until([&] { DWORD_PTR n = 0; SendMessageTimeoutW(msg, WM_APP + 390, 102, 0, SMTO_ABORTIFHUNG, 5000, &n); return LOWORD(n) > 0; }); DWORD_PTR n = 0; SendMessageTimeoutW(msg, WM_APP + 390, 102, 0, SMTO_ABORTIFHUNG, 5000, &n); printf("      %d surfaces shown\n", LOWORD(n)); Say(LOWORD(n) > 0, "its bar is there"); printf("      its colors are %s\n", GetPropW(msg, L"WP.View") ? "published" : "not there yet"); Say(Until([&] { return Colored(first); }, 30000), "a window that was open before the app is colored"); Sleep(2500); a = Start(here + L"sample.exe", L"", &own);
+        Say(Until([&] { return !_wcsicmp(Library(own).c_str(), OwnHost().c_str()); }, 30000), "it reaches a program of the computer's own kind"); const bool painted = Until([&] { return Colored(own); }, 15000); if (!painted) Tell(own); Say(painted, "and colors its window"); printf("      switches for older windows: %d\n", int((INT_PTR)GetPropW(msg, L"WP.Classic")) - 1);
         Start(exe, L"--exit"); Say(WaitForSingleObject(p, 30000) == WAIT_OBJECT_0, "it closes when asked"); GetExitCodeProcess(p, &code); Say(code == 0, "a clean end");
         Say(Until([&] { return !GetPropW(DialogOf(own), L"PebbleClassic") && Library(own).empty(); }), "the program has its own colors again"); Say(Alive(a), "and goes on");
     }
     if (FILE* f = _wfopen((data + L"\\crash.txt").c_str(), L"rb")) { char b[2000]; size_t n = fread(b, 1, sizeof(b), f); fclose(f); printf("      crash.txt:\n%.*s\n", (int)n, b); Say(false, "no crash was written down"); }
-    for (HANDLE q : {a, p}) if (q) { TerminateProcess(q, 0); CloseHandle(q); }
+    for (HANDLE q : {a, p, e}) if (q) { TerminateProcess(q, 0); CloseHandle(q); }
 }
 static LRESULT CALLBACK TrayProc(HWND h, UINT m, WPARAM w, LPARAM l) { return m == WM_COPYDATA ? TRUE : DefWindowProcW(h, m, w, l); }
 int wmain(int argc, wchar_t** argv) {
