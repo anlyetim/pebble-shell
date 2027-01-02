@@ -2,7 +2,7 @@
 // @id              pebble-shell
 // @name            Pebble Shell
 // @description     Customize your Windows desktop with a top bar, floating or tiled windows, workspaces, app search, media controls and a notification center.
-// @version         1.0.4
+// @version         1.0.5
 // @author          moksha
 // @github          https://github.com/anlyetim
 // @license         GPL-3.0
@@ -33,14 +33,14 @@
 // @exclude         consent.exe
 // @exclude         dwm.exe
 // @exclude         windhawk-x64-helper.exe
-// @compilerOptions -ld2d1 -ldwrite -ld3d11 -ldxgi -ldcomp -ldwmapi -lole32 -loleaut32 -luuid -lruntimeobject -lwindowsapp -lshcore -lshell32 -lshlwapi -luser32 -lgdi32 -ladvapi32 -lwindowscodecs -lpowrprof -lversion -ldxva2 -lwbemuuid -lwinmm -lcomctl32 -luxtheme -lgdiplus -lwinhttp -lsetupapi -lhid -lcfgmgr32 -lbluetoothapis -lws2_32 -ldelayimp -Os -Wl,--export-all-symbols,--delayload=d2d1.dll,--delayload=dwrite.dll,--delayload=d3d11.dll,--delayload=dcomp.dll,--delayload=oleaut32.dll,--delayload=shcore.dll,--delayload=shell32.dll,--delayload=powrprof.dll,--delayload=version.dll,--delayload=dxva2.dll,--delayload=winmm.dll,--delayload=winhttp.dll,--delayload=gdiplus.dll,--delayload=shlwapi.dll,--delayload=setupapi.dll,--delayload=hid.dll,--delayload=cfgmgr32.dll,--delayload=bluetoothapis.dll,--delayload=ws2_32.dll
+// @compilerOptions -ld2d1 -ldwrite -ld3d11 -ldxgi -ldcomp -ldwmapi -lole32 -loleaut32 -luuid -lcfgmgr32 -lruntimeobject -lwindowsapp -lshcore -lshell32 -lshlwapi -luser32 -lgdi32 -ladvapi32 -lwindowscodecs -lpowrprof -lversion -ldxva2 -lwbemuuid -lwinmm -lcomctl32 -luxtheme -lgdiplus -lwinhttp -lsetupapi -lhid -lbluetoothapis -lws2_32 -ldelayimp -Os -Wl,--export-all-symbols,--delayload=d2d1.dll,--delayload=dwrite.dll,--delayload=d3d11.dll,--delayload=dcomp.dll,--delayload=oleaut32.dll,--delayload=shcore.dll,--delayload=shell32.dll,--delayload=powrprof.dll,--delayload=version.dll,--delayload=dxva2.dll,--delayload=winmm.dll,--delayload=winhttp.dll,--delayload=gdiplus.dll,--delayload=shlwapi.dll,--delayload=setupapi.dll,--delayload=hid.dll,--delayload=cfgmgr32.dll,--delayload=bluetoothapis.dll,--delayload=ws2_32.dll
 // ==/WindhawkMod==
 
 // ==WindhawkModReadme==
 /*
 # Pebble Shell
 
-**Version: v1.0.4**
+**Version: v1.0.5**
 
 Pebble Shell brings a customizable top bar, workspaces and a notification
 center to Windows. It includes its own window manager. Choose floating
@@ -58,6 +58,8 @@ bar and follow its layout and scale, independent of the Windows taskbar.
 
 ## Getting started
 
+- Made for Windhawk 1.7 and for Windhawk 2.0 (beta), on Intel, AMD and ARM. It has not run in
+  the real 2.0 yet, and nobody has tried it on a real ARM computer so far.
 - Disable Compact Notifications before enabling Pebble Shell. Both intercept
   Windows banners and can show duplicate cards. Also disable other tiling
   managers and any earlier local Winpulse shells to avoid competing shortcuts.
@@ -234,7 +236,8 @@ with detection techniques from Toast auto-dismiss by nikitor32 and
 Notifications placement by m417z.
 
 The width of the clock panel, the input language button, the scrolling song titles and
-the readable numbers of battery and notifications were contributed by DaeyangTQH.
+the readable numbers of battery and notifications were contributed by DaeyangTQH, and so were the
+batteries of devices, the list of Wi-Fi networks and the faster opening of panels and Settings.
 
 These mods were studied while Pebble Shell was developed. Thank you to
 their authors:
@@ -1726,6 +1729,7 @@ Licensed under GPL-3.0.
 #include <audiopolicy.h>
 #include <tlhelp32.h>
 #include <powrprof.h>
+#include <sddl.h>
 #include <winhttp.h>
 #include <highlevelmonitorconfigurationapi.h>
 #include <physicalmonitorenumerationapi.h>
@@ -9891,7 +9895,7 @@ struct Config {
 // The scheme the shell wears: the chosen one, or with "wallpaper" beside one of Pebble's drawings the one from before.
 [[clang::no_destroy]] std::wstring g_wearing;
 // The release, also read by the installer and the app when they are built.
-constexpr wchar_t kRelease[] = L"v1.0.4";
+constexpr wchar_t kRelease[] = L"v1.0.5";
 constexpr const wchar_t* kSwipeKeys[] = {L"gesture3side", L"gesture3up", L"gesture3down", L"gesture4side", L"gesture4up", L"gesture4down"};
 
 #if PEBBLE_SHELL
@@ -11892,6 +11896,13 @@ std::wstring ProcessPath(HWND h) {
     return path;
 }
 
+// The shell runs in windhawk.exe, and with Windhawk 2.0 in one of the programs it has for mods of this kind.
+bool ModHost(const wchar_t* exe) {
+    for (auto name : {L"windhawk-mod.exe", L"windhawk-mod-uiaccess.exe", L"windhawk-mod-elevated.exe"}) if (!_wcsicmp(exe, name)) return true;
+    return false;
+}
+bool WindhawkProgram(const wchar_t* exe) { return !_wcsicmp(exe, L"windhawk.exe") || ModHost(exe); }
+
 // UWP windows live inside ApplicationFrameHost: use the hosted core window.
 HWND RealWindow(HWND h) {
     wchar_t cls[64]{};
@@ -11945,7 +11956,7 @@ ComPtr<ID2D1Bitmap> ShellItemIcon(const std::wstring& parsing, int size = 64) {
     ComPtr<IShellItemImageFactory> f;
     if (SUCCEEDED(SHCreateItemFromParsingName(parsing.c_str(), nullptr, IID_PPV_ARGS(&f)))) {
         HBITMAP hb = nullptr;
-        // In this 32-bit process ICONONLY gives packaged (Start menu) apps a blank document icon; their own logo
+        // In a 32-bit process ICONONLY gives packaged (Start menu) apps a blank document icon; their own logo
         // comes without it.
         bool packaged = !_wcsnicmp(parsing.c_str(), L"shell:AppsFolder", 16);
         SIIGBF flags = packaged ? SIIGBF_RESIZETOFIT : SIIGBF(SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK);
@@ -13057,8 +13068,13 @@ NoteLogo ReadNoteLogo(const wun::UserNotification& n,const std::wstring& key) {
     if (entry.second>NowMs()) return entry.first;
     entry.second=NowMs()+60000;
     try {
-        auto stream=n.AppInfo().DisplayInfo().GetLogo({64,64}).OpenReadAsync().get();
-        auto count=stream.Size();
+        // A 32-bit program is never told the app. A 64-bit one is, and then an app without a logo gives an empty answer.
+        const auto app=n.AppInfo();
+        const auto shown=app?app.DisplayInfo():nullptr;
+        const auto logo=shown?shown.GetLogo({64,64}):nullptr;
+        if (!logo) return entry.first;
+        auto stream=logo.OpenReadAsync().get();
+        auto count=stream?stream.Size():0;
         if (count && count<=1048576) {
             winrt::Windows::Storage::Streams::DataReader reader(stream);
             if (reader.LoadAsync((uint32_t)count).get()==count) {
@@ -13139,8 +13155,12 @@ void PollNotes() {
                     notes.push_back(it->second);
                     continue;
                 }
-                try { x.app = n.AppInfo().DisplayInfo().DisplayName().c_str(); } catch (...) {}
-                try { x.aumid = n.AppInfo().AppUserModelId().c_str(); } catch (...) {}
+                try {
+                    if (const auto app = n.AppInfo()) {
+                        x.aumid = app.AppUserModelId().c_str();
+                        if (const auto shown = app.DisplayInfo()) x.app = shown.DisplayName().c_str();
+                    }
+                } catch (...) {}
                 x.time = std::chrono::duration_cast<std::chrono::seconds>(winrt::clock::to_sys(n.CreationTime()).time_since_epoch()).count();
                 try {
                     auto binding = n.Notification().Visual().GetBinding(wun::KnownNotificationBindings::ToastGeneric());
@@ -13230,7 +13250,7 @@ void PollRadios() {
         } catch (...) {
         }
     }
-    if (wifi < 0) wifi = wlan::Power();  // Windows leaves Wi-Fi out of the radios for a 32-bit program, as the app is
+    if (wifi < 0) wifi = wlan::Power();  // Windows leaves Wi-Fi out of the radios for a 32-bit program, as Windhawk 1.x and the app are
     std::wstring name;
     bool wlan = false, online = false;
     int bars = 0;
@@ -19194,7 +19214,7 @@ void StepPopups() {
 // Actions
 // ============================================================================
 
-// windhawk.exe is 32-bit here: a bare "taskmgr.exe" would resolve to SysWOW64 (the legacy Task Manager).
+// Windhawk 1.x is 32-bit on Intel and AMD: a bare "taskmgr.exe" would resolve to SysWOW64 (the legacy Task Manager).
 // Use the 64-bit system copy through Sysnative when one exists.
 bool ShellOpenQuietly(const wchar_t* file, const wchar_t* args = nullptr) {
     SHELLEXECUTEINFOW info{sizeof(info)};
@@ -19207,7 +19227,10 @@ bool ShellOpenQuietly(const wchar_t* file, const wchar_t* args = nullptr) {
 void OpenWindhawk() {
     wchar_t path[32768];
     DWORD n = GetModuleFileNameW(nullptr, path, ARRAYSIZE(path));
-    if (n && n < ARRAYSIZE(path)) Launch(path);
+    if (!n || n >= ARRAYSIZE(path)) return;
+    std::wstring file = path;
+    if (ModHost(PathFindFileNameW(path))) file = file.substr(0, file.find_last_of(L'\\') + 1) + L"windhawk.exe";  // it stands beside it
+    Launch(file);
 }
 void Launch(const std::wstring& what, const std::wstring& args) {
     std::wstring file = what;
@@ -23570,6 +23593,25 @@ inline bool EndsForGood() {
     DWORD off = 0, size = sizeof(off);
     const LSTATUS there = RegGetValueW(mods, WH_MOD_ID, L"LibraryFileName", RRF_RT_REG_SZ, nullptr, nullptr, nullptr);
     RegGetValueW(mods, WH_MOD_ID, L"Disabled", RRF_RT_REG_DWORD, nullptr, &off, &size);
+    // Windhawk 2.0: a user can have a switch of their own, and then that one counts.
+    HKEY users = nullptr;
+    if (RegOpenKeyExW(mods, WH_MOD_ID L"\\Users", 0, KEY_READ | KEY_WOW64_64KEY, &users) == ERROR_SUCCESS) {
+        BYTE token[SECURITY_MAX_SID_SIZE + sizeof(TOKEN_USER)];
+        DWORD got = 0, own = 0, theirs = 0;
+        HANDLE me = nullptr;
+        PWSTR sid = nullptr;
+        if (OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &me)) {
+            if (GetTokenInformation(me, TokenUser, token, sizeof(token), &got) && ConvertSidToStringSidW(((TOKEN_USER*)token)->User.Sid, &sid)) {
+                size = sizeof(own);
+                RegGetValueW(users, sid, L"UserScoped", RRF_RT_REG_DWORD, nullptr, &own, &size);
+                size = sizeof(theirs);
+                if (own && RegGetValueW(users, sid, L"Disabled", RRF_RT_REG_DWORD, nullptr, &theirs, &size) == ERROR_SUCCESS) off = theirs;
+                LocalFree(sid);
+            }
+            CloseHandle(me);
+        }
+        RegCloseKey(users);
+    }
     RegCloseKey(mods);
     return there != ERROR_SUCCESS || off;
 }
@@ -34364,7 +34406,7 @@ std::wstring ReportCrashes() {  // of Windows' event log: only those with the mo
             size_t t = x.find(L"SystemTime='");
             if (data.size() == 8) {
                 std::wstring exe = Lower(data[0]), mod = Lower(data[3]);
-                if (mod.starts_with(L"pebble-shell") || exe == L"windhawk.exe" || exe == L"explorer.exe") {
+                if (mod.starts_with(L"pebble-shell") || WindhawkProgram(exe.c_str()) || exe == L"explorer.exe") {
                     out += L"  " + (t == std::wstring::npos ? L"" : x.substr(t + 12, 16)) + L"  " + exe + L"  " + mod + L"  " + data[6] + L" +" + data[7] + L"\n";
                     shown++;
                 }
@@ -36482,7 +36524,9 @@ void WhTool_ModUninit() {
 // processes or hook other functions. Context:
 // https://github.com/ramensoftware/windhawk/wiki/Mods-as-tools:-Running-mods-in-a-dedicated-process
 //
-// The mod will load and run in a dedicated windhawk.exe process.
+// The mod will load and run in a dedicated windhawk.exe process. Windhawk 2.0 starts that process itself, as
+// windhawk-mod.exe and with the same words on its command line, and keeps the mod out of windhawk.exe. It takes this
+// code for a mod of that kind by the name of WhTool_ModInit.
 
 bool g_isToolModProcessLauncher;
 HANDLE g_toolModProcessMutex;
@@ -43838,7 +43882,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 !GetClassNameW(from, cls, 32) || wcscmp(cls, L"PebbleShellMsg") != 0) return FALSE;
             if (data->cbData % sizeof(wchar_t)) return FALSE;
             auto image = ::ProcessPath(from);
-            if (image.empty() || _wcsicmp(PathFindFileNameW(image.c_str()), L"windhawk.exe") != 0)
+            if (image.empty() || !::WindhawkProgram(PathFindFileNameW(image.c_str())))
                 return FALSE;
             std::wstring all((const wchar_t*)data->lpData, data->cbData / sizeof(wchar_t));
             std::vector<std::wstring> parts;
@@ -49842,7 +49886,7 @@ bool TryManage(HWND h, bool startup, const POINT* launchPoint=nullptr) {
     if(Lower(proc)==L"dots.exe") return false;
     if(Lower(proc)==L"windowslandsettings.exe") return false;
     const auto exe=StripExe(proc);
-    bool utility=exe==L"taskmgr" || exe==L"windhawk" ||
+    bool utility=exe==L"taskmgr" || exe==L"windhawk" || exe==L"windhawk-ui" ||  // the second since Windhawk 2.0
         path.ends_with(L"\\windhawk\\ui\\vscodium.exe") ||
         ((exe==L"vscodium" || exe.empty()) && cls==L"Chrome_WidgetWin_1" &&
          Lower(title)==L"windhawk") || cls==L"TaskManagerWindow";
@@ -56683,8 +56727,7 @@ BOOL Wh_ModInit() {
     WCHAR module[MAX_PATH]{};
     if (!GetModuleFileNameW(nullptr,module,MAX_PATH)) return FALSE;
     PCWSTR leaf=PathFindFileNameW(module);
-    // Windhawk 2.0 has a program of its own for mods that run this way.
-    if (_wcsicmp(leaf,L"windhawk.exe")!=0 && _wcsicmp(leaf,L"windhawk-mod.exe")!=0) {
+    if (!WindhawkProgram(leaf)) {
         bool own=false;  // these have parts of their own above
         for (auto name : {L"Taskmgr.exe", L"SystemSettings.exe", L"ShellExperienceHost.exe"}) own=own||!_wcsicmp(leaf,name);
         if (!own) PebbleClassic::Init();
@@ -56719,7 +56762,7 @@ BOOL Wh_ModInit() {
     }
 
     for (int i = 1; i < argc - 1; i++) {
-        if (wcscmp(argv[i], L"-tool-mod") == 0) {
+        if (wcscmp(argv[i], L"-tool-mod") == 0 || wcscmp(argv[i], L"-windhawk-tool-mod") == 0) {
             isToolModProcess = true;
             if (wcscmp(argv[i + 1], WH_MOD_ID) == 0) {
                 isCurrentToolModProcess = true;
@@ -56764,7 +56807,8 @@ BOOL Wh_ModInit() {
         return TRUE;
     }
 
-    if (isToolModProcess) return FALSE;  // another mod's own process
+    // Another mod's own process. Windhawk 2.0 starts ours by itself: nothing may be started from a program it has for that.
+    if (isToolModProcess || ModHost(leaf)) return FALSE;
     PebbleClassic::Init(true);  // the menu of Windhawk's icon follows the theme, nothing else in here
     PebbleHooks::Commit();
 

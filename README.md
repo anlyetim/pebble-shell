@@ -40,6 +40,7 @@ Change the theme: bar, panels and wallpaper follow
 | **Dock**<br>Open apps and pinned ones of its own at any edge the bar is not at,<br>in the size you like, with live previews of their windows. Windows shrink into it.<br>Off until you turn it on. | **Ready looks**<br>Like a Mac, like Windows or like Hyprland<br>with one click, and one click back. |
 | **Window groups**<br>Win+G puts windows into one place, like tabs.<br>A small notch shows them all. | **Clipboard history**<br>Win+V, the arrow keys and Enter,<br>or the mouse. |
 | **Weather**<br>Of a place you choose, on the bar. Off until you turn it on.<br>[Weather data by Open-Meteo.com](https://open-meteo.com/), places by [GeoNames](https://www.geonames.org/). | **Resources**<br>RAM, CPU and swap as rings,<br>or larger with only numbers. |
+| **Batteries**<br>Of the laptop, mouse, keyboard, headphones<br>and controllers, as far as their drivers are known. | **Wi-Fi and Bluetooth**<br>See networks and devices, join or leave them,<br>without opening Windows' settings. |
 | **Your own colors**<br>Make a scheme, name it, save it, and give it<br>to others as a small text file. | **Colors from the wallpaper**<br>From Wallpaper Engine, your own picture,<br>or the wallpaper of Windows. |
 
 <br>
@@ -98,6 +99,8 @@ To turn everything off again, disable the mod in Windhawk, or close the app unde
 
 Developed and tested on one Windows 11 computer.<br>Other builds, display scales above 100 % and other hardware are little tested.
 
+The mod is made for Windhawk 1.7 and for 2.0 (beta), on Intel, AMD and ARM.<br>It has not run in the real Windhawk 2.0 yet, and nobody has tried it on a real ARM computer so far. [Tell us](https://github.com/anlyetim/pebble-shell/issues) how it goes.
+
 Turn off other mods that change the same things:<br>tiling, Alt+Tab, dark menus, Explorer styles, notifications.
 
 The mod is loaded into every program so that older windows and menus can follow the theme.<br>Games in the folders of their stores are left out.
@@ -132,6 +135,8 @@ Pebble Shell was made with the help of other people's work.<br>These Windhawk mo
 | [WinUI Context Menu Animation](https://windhawk.net/mods/winui-context-menu-animation) | [DanIsOnGit](https://github.com/DanIsOnGit) | Right-click menus |
 
 The look comes from [illogical impulse](https://github.com/end-4/dots-hyprland) by [end-4](https://github.com/end-4).<br>The window manager is modeled on [GlazeWM](https://github.com/glzr-io/glazewm) by [glzr-io](https://github.com/glzr-io).<br>Batteries of wireless devices are read by the drivers of [BatteryHub](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor) by [krisgfx9](https://github.com/krisgfx9).<br>Everything runs on [Windhawk](https://github.com/ramensoftware/windhawk) by [Ramen Software](https://github.com/ramensoftware).<br>Icons: [Material Symbols](https://github.com/google/material-design-icons) by Google (Apache 2.0), [Ionicons](https://github.com/ionic-team/ionicons), [Phosphor](https://github.com/phosphor-icons/web) and [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT).
+
+[DaeyangTQH](https://github.com/DaeyangTQH) contributed the batteries of devices, the list of Wi-Fi networks, faster panels and more.
 
 <br>
 
