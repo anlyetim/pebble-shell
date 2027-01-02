@@ -1,4 +1,4 @@
-// Stand-in for "windhawk.exe -restart -tray-only" in restart-tests.ps1. Never touches the real Windhawk.
+// Stand-in for "windhawk.exe -restart -tray-only" (Windhawk 2: "-restart-bg") in restart-tests.ps1. Never touches the real Windhawk.
 // Its folder holds mode.txt (what to do) and service.txt ("running <pid> [ready-at tick]"), which the
 // installer reads in trial mode with --test-windhawk. Every call adds a line to calls.txt.
 //   ok            the service gets a new process id, exit 0
@@ -40,7 +40,11 @@ static void NewService(ULONGLONG readyAt = 0) {
 }
 
 int wmain(int argc, wchar_t** argv) {
-    if (argc < 3 || std::wstring(argv[1]) != L"-restart" || std::wstring(argv[2]) != L"-tray-only") return 9;
+    // Windhawk 1.x: -restart -tray-only. Windhawk 2: -restart-bg.
+    bool v1 = argc == 3 && std::wstring(argv[1]) == L"-restart" && std::wstring(argv[2]) == L"-tray-only";
+    bool v2 = argc == 2 && std::wstring(argv[1]) == L"-restart-bg";
+    if (!v1 && !v2) return 9;
+    Write(L"args.txt", v1 ? "-restart -tray-only" : "-restart-bg");
     std::string mode = Read(L"mode.txt");
     Write(L"calls.txt", mode + "\n", true);
     if (mode == "hang-once") {

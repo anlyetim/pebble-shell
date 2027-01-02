@@ -85,9 +85,10 @@ const wchar_t* kHelp =
     L"  --test-root=<folder> --test-reg=<name>   data folder, and a key under HKCU\\Software\\PebbleShellSetupTest\r\n"
     L"  --test-ini=<file> --test-source=<file> --test-dlls=<folder> --test-arch=arm64 --test-dpi=<n> --fail-at=<step> --kill-at=<step>\r\n"
     L"  --test-windhawk=<folder> --test-restart-wait=<ms>   stand-in windhawk.exe and service.txt for the restart step\r\n"
+    L"  --test-windhawk-version=<x.y.z>          Windhawk's version, as if read from windhawk.exe\r\n"
     L"  --window, --background                   show the window in trial mode\r\n"
     L"  --test-update=http://127.0.0.1:<port>/<path>   a stand-in for GitHub; without it trials never go online\r\n"
-    L"Exit codes: 0 done, 1 failed, 2 wrong use, 3 cancelled";
+    L"Exit codes: 0 done, 1 failed, 2 wrong use, 3 cancelled, 4 Windhawk has no development tools (nothing changed)";
 
 }  // namespace
 
@@ -119,6 +120,7 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, PWSTR, int) {
         else if (a == L"--test-arch") g_opt.testArch = v;
         else if (a == L"--test-windhawk" && !v.empty()) g_opt.testWindhawk = FullPath(v);
         else if (a == L"--test-restart-wait") g_opt.testRestartWait = (DWORD)_wtoi(v.c_str());
+        else if (a == L"--test-windhawk-version" && !v.empty()) g_opt.testWhVersion = v;
         else if (a == L"--fail-at") g_opt.failAt = v;
         else if (a == L"--kill-at") g_opt.killAt = v;
         else if (a == L"--no-update") g_checkLatest = false;
@@ -132,7 +134,7 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, PWSTR, int) {
     }
     g_forward = (g_turkish ? L"--lang=tr" : L"--lang=en") + g_forward;
     g_opt.test = !g_opt.testRoot.empty() && !g_opt.testReg.empty();
-    bool anyTest = !(g_opt.testRoot + g_opt.testReg + g_opt.testIni + g_opt.testSource + g_opt.testDlls + g_opt.testArch + g_opt.testWindhawk + g_opt.failAt + g_opt.killAt + testUpdate).empty();
+    bool anyTest = !(g_opt.testRoot + g_opt.testReg + g_opt.testIni + g_opt.testSource + g_opt.testDlls + g_opt.testArch + g_opt.testWindhawk + g_opt.testWhVersion + g_opt.failAt + g_opt.killAt + testUpdate).empty();
     if (anyTest && (!g_opt.test || Elevated())) {
         Print(L"Trial mode needs --test-root and --test-reg, and must not run as administrator.");
         return 2;
@@ -169,6 +171,8 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, PWSTR, int) {
         g_setup = std::make_unique<Installer>(g_opt, source,
             [](int p, const wstring& s) { if (g_wnd) PostMessageW(g_wnd, WM_STEP, p, (LPARAM) new wstring(s)); },
             [console](const wstring& s) { if (console) Print(s); });
+        // Without a window nobody can add Windhawk's development tools: say so with an exit code of its own.
+        if ((g_opt.dryRun || console) && !remove && g_setup->Detect().state == State::NoTools) { Print(g_setup->Detect().message); return 4; }
         if (g_opt.dryRun) { g_setup->DryRun(remove); return 0; }
 
         // One setup at a time. The window that asked for permission may still be closing.

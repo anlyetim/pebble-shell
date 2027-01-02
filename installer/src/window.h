@@ -197,7 +197,7 @@ void ShowState() {
     g_confirm = false;
     g_found = g_setup->Detect();
     wstring version = PEBBLE_RELEASE, text, title;
-    bool ready = g_found.state == State::Ready, installed = ready && !g_found.installedDll.empty(), site = g_found.state == State::NoWindhawk;
+    bool ready = g_found.state == State::Ready, installed = ready && !g_found.installedDll.empty(), site = g_found.state == State::NoWindhawk, tools = g_found.state == State::NoTools;
     // A newer release, unless that one (or a newer one) is installed already.
     g_offer = ready && g_up == Up::Newer && !(installed && Installer::CompareReleases(g_found.installedRelease, g_upTag) >= 0);
     if (g_offer) {
@@ -209,7 +209,7 @@ void ShowState() {
         text += T(L"•  Your settings stay. Only new settings are added.\n", L"•  Ayarlarınız kalır. Yalnızca yeni ayarlar eklenir.\n");
         text += T(L"•  Or install ", L"•  Ya da bu dosyadaki ") + version + T(L" from this file, without going online.", L" sürümünü internete çıkmadan kurun.");
     } else if (!ready) {
-        title = site ? T(L"Windhawk comes first", L"Önce Windhawk gerekli") : T(L"This computer is not supported", L"Bu bilgisayar desteklenmiyor");
+        title = site ? T(L"Windhawk comes first", L"Önce Windhawk gerekli") : tools ? T(L"Windhawk needs its development tools", L"Windhawk'ın geliştirme araçları gerekli") : T(L"This computer is not supported", L"Bu bilgisayar desteklenmiyor");
         text = g_found.message;
     } else {
         int order = installed ? g_found.installedOrder : -1;
@@ -218,9 +218,10 @@ void ShowState() {
               : wstring(installed ? T(L"Update to Pebble Shell ", L"Güncelle: Pebble Shell ") : T(L"Install Pebble Shell ", L"Kur: Pebble Shell ")) + version;
         text = g_up == Up::Failed ? L"•  " + g_upNote + L"\n" : wstring();
         if (installed) text += T(L"•  Installed now: ", L"•  Şu an kurulu: ") + g_found.installedRelease + L"\n";
-        if (order == 0) text += T(L"•  You can install it again, for example to repair it.\n", L"•  Örneğin onarmak için yeniden kurabilirsiniz.\n");
+        if (g_found.stale) text += T(L"•  It was compiled for the Windhawk you had before. Windhawk 2 needs it compiled again.\n", L"•  Önceki Windhawk için derlenmişti. Windhawk 2 için yeniden derlenmesi gerekiyor.\n");
+        if (order == 0) text +=T(L"•  You can install it again, for example to repair it.\n", L"•  Örneğin onarmak için yeniden kurabilirsiniz.\n");
         if (order > 0) text += T(L"•  This setup has the older ", L"•  Bu kurulumdaki sürüm daha eski: ") + version + L"\n";
-        text += T(L"•  The code is compiled on this computer, in about half a minute.\n", L"•  Kod bu bilgisayarda derlenir, yaklaşık yarım dakika sürer.\n");
+        text += T(L"•  The code is compiled on this computer, in a few minutes.\n", L"•  Kod bu bilgisayarda derlenir, birkaç dakika sürer.\n");
         text += installed ? T(L"•  Your settings stay. Only new settings are added.\n", L"•  Ayarlarınız kalır. Yalnızca yeni ayarlar eklenir.\n") : L"";
         text += T(L"•  If something goes wrong, everything is put back as it was.\n", L"•  Bir sorun çıkarsa her şey eski haline döner.\n");
         text += T(L"•  Windhawk restarts at the end.", L"•  Sonunda Windhawk yeniden başlar.");
@@ -237,11 +238,13 @@ void ShowState() {
     SetWindowTextW(g_status, status.c_str());
     SetText(g_alt, T(L"Install ", L"Kur: ") + version);
     ShowWindow(g_alt, g_offer ? SW_SHOW : SW_HIDE);
-    SetText(g_main, g_offer ? T(L"Get ", L"İndir: ") + g_upTag : site ? T(L"Open windhawk.net", L"windhawk.net'i aç") : !installed ? T(L"Install", L"Kur") : g_found.installedOrder == 0 ? T(L"Install again", L"Yeniden kur") : g_found.installedOrder > 0 ? T(L"Install anyway", L"Yine de kur") : T(L"Update", L"Güncelle"));
+    SetText(g_main, g_offer ? T(L"Get ", L"İndir: ") + g_upTag : site ? T(L"Open windhawk.net", L"windhawk.net'i aç") : tools ? T(L"Open Windhawk", L"Windhawk'ı aç") : !installed ? T(L"Install", L"Kur") : g_found.installedOrder == 0 ? T(L"Install again", L"Yeniden kur") : g_found.installedOrder > 0 ? T(L"Install anyway", L"Yine de kur") : T(L"Update", L"Güncelle"));
     SetText(g_close, T(L"Close", L"Kapat"));
-    EnableWindow(g_main, ready || site);
+    EnableWindow(g_main, ready || site || tools);
+    // Waiting for the development tools: look again every 3 seconds, and go on as soon as they are there.
+    if (g_wnd) tools ? (void)SetTimer(g_wnd, 10, 3000, nullptr) : (void)KillTimer(g_wnd, 10);
     g_shield = ready && !g_opt.test && !Elevated();
-    ShowWindow(g_remove, installed ? SW_SHOW : SW_HIDE);
+    ShowWindow(g_remove, installed || (tools && !g_found.installedDll.empty()) ? SW_SHOW : SW_HIDE);
     ShowWindow(g_main, SW_SHOW);  // hidden while downloading
     ShowWindow(g_bar, SW_HIDE);
     Layout();
@@ -410,6 +413,11 @@ void MainButton() {
     if (!IsWindowEnabled(g_main) || g_task != Task::None || g_finished || g_up == Up::Fetching) return;
     if (g_offer && !g_confirm) StartFetch();
     else if (g_found.state == State::NoWindhawk) ShellExecuteW(g_wnd, L"open", L"https://windhawk.net/", nullptr, nullptr, SW_SHOWNORMAL);
+    else if (g_found.state == State::NoTools) {
+        // Windhawk's own window, started like from the Start menu. In trial mode only what is named.
+        if (g_opt.test) SetWindowTextW(g_status, (L"trial mode: would open " + g_found.exe).c_str());
+        else ShellExecuteW(g_wnd, L"open", g_found.exe.c_str(), nullptr, g_found.dir.c_str(), SW_SHOWNORMAL);
+    }
     else if (g_found.state == State::Ready) Start(g_confirm ? Task::Remove : Task::Install);
 }
 
@@ -432,7 +440,7 @@ LRESULT CALLBACK Proc(HWND h, UINT m, WPARAM w, LPARAM l) {
         }
         case WM_ACTIVATE:
             // Back from the browser: Windhawk may be there now.
-            if (LOWORD(w) != WA_INACTIVE && g_close && g_found.state == State::NoWindhawk) ShowState();
+            if (LOWORD(w) != WA_INACTIVE && g_close && (g_found.state == State::NoWindhawk || g_found.state == State::NoTools)) ShowState();
             break;
         case WM_STEP: {
             auto s = (wstring*)l;
@@ -450,6 +458,11 @@ LRESULT CALLBACK Proc(HWND h, UINT m, WPARAM w, LPARAM l) {
         case WM_FETCHSTEP: FetchStep((size_t)w, (size_t)l); return 0;
         case WM_FETCHED: Fetched((Got*)l); return 0;
         case WM_TIMER:
+            if (w == 10) {
+                if (g_found.state == State::NoTools && g_task == Task::None && !g_finished) ShowState();
+                else KillTimer(h, 10);
+                return 0;
+            }
             if (w == 9 && g_up == Up::Looking) {  // no answer in time: go on without it
                 KillTimer(h, 9);
                 g_up = Up::Failed;
