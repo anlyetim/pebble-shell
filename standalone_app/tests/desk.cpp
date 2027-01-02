@@ -121,8 +121,8 @@ int wmain(int argc, wchar_t** argv) {
     job = CreateJobObjectW(nullptr, nullptr); JOBOBJECT_EXTENDED_LIMIT_INFORMATION lim{}; lim.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_JOB_MEMORY; lim.JobMemoryLimit = 1536ull << 20;
     if (!SetInformationJobObject(job, JobObjectExtendedLimitInformation, &lim, sizeof(lim))) return 3;
     HDESK d = CreateDesktopW(Desk().c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr); if (!d || !SetThreadDesktop(d)) { printf("no desktop\n"); return 3; }
-    // No AI quota requests and no clipboard history during tests.
-    if (File(L"advanced.ini").empty()) Put(L"advanced.ini", std::string("sound.mode = off\r\n") + (what == L"look" || what == L"pins" || what == L"slide" || what == L"drop" || what == L"drag" ? "language = tr\r\n" : "") + (what == L"pins" || what == L"slide" || what == L"drop" || what == L"drag" ? "openApps = all\r\ndesktopStrip = right\r\nglassPointer = light\r\n" : "") + "showAiUsage = false\r\nskipAgy = true\r\nshowClipboard = false\r\nmonitors[0] = 1, 2, 3\r\nmonitors[1] = 4, 5\r\n");
+    // No AI quota requests, no clipboard history and no questions to the wireless devices during tests.
+    if (File(L"advanced.ini").empty()) Put(L"advanced.ini", std::string("sound.mode = off\r\n") + (what == L"look" || what == L"pins" || what == L"slide" || what == L"drop" || what == L"drag" ? "language = tr\r\n" : "") + (what == L"pins" || what == L"slide" || what == L"drop" || what == L"drag" ? "openApps = all\r\ndesktopStrip = right\r\nglassPointer = light\r\n" : "") + "showAiUsage = false\r\nskipAgy = true\r\nshowClipboard = false\r\ndeviceBatteries = false\r\nmonitors[0] = 1, 2, 3\r\nmonitors[1] = 4, 5\r\n");
     MONITORINFOEXW mi{}; mi.cbSize = sizeof(mi); GetMonitorInfoW(MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY), &mi); area1 = std::wstring(L"area-") + (wcsrchr(mi.szDevice, 92) + 1);
     RECT m = mi.rcMonitor; const std::string native = "0 0 " + std::to_string(m.right) + " " + std::to_string(m.bottom - 48); Put(area1.c_str(), native);
     if (what == L"toptray") SetEnvironmentVariableW(L"PEBBLE_TEST_TOP", L"1");

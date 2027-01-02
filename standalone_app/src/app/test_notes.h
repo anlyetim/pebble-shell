@@ -31,10 +31,14 @@ struct Visual { Row r; Binding GetBinding(const winrt::hstring&) const { return 
 struct Toast { Row r; PebbleNotes::Visual Visual() const { return {r}; } };
 struct Display {
     Row r;
+    bool there = true;
+    Display(Row row) : r(std::move(row)) {}
+    Display(std::nullptr_t) : there(false) {}
+    explicit operator bool() const { return there; }
     winrt::hstring DisplayName() const { return winrt::hstring(r.app); }
     winrt::Windows::Storage::Streams::RandomAccessStreamReference GetLogo(winrt::Windows::Foundation::Size) const { throw winrt::hresult_not_implemented(); }
 };
-struct Program { Row r; Display DisplayInfo() const { return {r}; } winrt::hstring AppUserModelId() const { return winrt::hstring(L"test." + r.app); } };
+struct Program { explicit operator bool() const { return true; } Row r; Display DisplayInfo() const { return {r}; } winrt::hstring AppUserModelId() const { return winrt::hstring(L"test." + r.app); } };
 struct Item {
     Row r;
     uint32_t Id() const { return r.id; }
