@@ -21,7 +21,7 @@
 - **Zaten varsa:** bu kurulumun içindeki sürüme günceller. Ayarların kalır, yalnızca yeni ayarlar eklenir.
 - **Kodu Windhawk'a elle yapıştırdıysan:** o kopyayı kapatır, ayarlarını alır.
 
-İçindeki sürüm **v1.0.4**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) ile aynı.
+İçindeki sürüm **v1.0.5**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) ile aynı.
 
 ## Nasıl kullanılır
 
@@ -29,7 +29,7 @@
 
 <img src="images/windhawk-tr.png" width="420" alt="Önce Windhawk gerekli">
 
-**2.** `PebbleShellWindhawkInstaller.exe` dosyasını aç, **Kur** ya da **Güncelle** düğmesine bas ve yönetici iznini ver. Kod bilgisayarında derlenir, yaklaşık yarım dakika sürer.
+**2.** `PebbleShellWindhawkInstaller.exe` dosyasını aç, **Kur** ya da **Güncelle** düğmesine bas ve yönetici iznini ver. Kod bilgisayarında derlenir, birkaç dakika sürer (hızlı bir bilgisayarda yaklaşık 2,5 dakika, ARM'da daha uzun).
 
 <img src="images/working-tr.png" width="420" alt="Derleniyor"> <img src="images/done-tr.png" width="420" alt="Pebble Shell açıldı">
 
@@ -56,7 +56,9 @@ v1.0.1'den sonraki sürümden itibaren kurulum açılınca GitHub'a en yeni Pebb
 
 - **Yeni bir program.** Yönetici izniyle tam güncelleme bir Windows 11 bilgisayarda sorunsuz geçti. Başka bilgisayarlarda henüz denenmedi. Ayrıntılar: [TESTING.md](TESTING.md). Sorun olursa [bildir](https://github.com/anlyetim/pebble-shell/issues).
 - Önce her şey yedeklenir. Bir adım bozulursa ya da elektrik kesilirse kurulum eski haline döndürür.
-- Windows 11, 64 bit Intel ya da AMD bilgisayar ve normal (taşınabilir olmayan) Windhawk 1.x gerekir. Değilse bunu söyleyip durur.
+- Windows 11, 64 bit Intel, AMD ya da ARM bilgisayar ve normal (taşınabilir olmayan) Windhawk 1.x ya da 2.x gerekir. Değilse bunu söyleyip durur. ARM'da, Windhawk gibi ARM sürümünü de derler.
+- **Windhawk 2** geliştirme araçları olmadan gelir, kurulumun derlemek için bunlara ihtiyacı var. O zaman bunu söyler ve adımları gösterir: Windhawk'ta **Yeni Mod Oluştur**, ardından **Install development tools**. **Windhawk'ı aç** düğmesi onu açar; araçlar gelince kurulum bunu kendisi görür. O zamana kadar hiçbir şey değiştirilmez.
+- Penceresiz (`--install`, yönetici olarak) çalışınca çıkış kodu: 0 bitti, 1 olmadı, 3 iptal, 4 Windhawk'ın geliştirme araçları yok.
 - GitHub'a en yeni sürümü sormak dışında (yukarıda) hiçbir şey indirmez, hiçbir şey göndermez. Günlük dosyası `C:\ProgramData\PebbleShellSetup\setup.log`, içinde kullanıcı adın geçmez.
 
 ## Windows'un uyarısı
@@ -67,7 +69,7 @@ Dosya imzasız olduğu için SmartScreen ya da antivirüs uyarı verebilir. Doğ
 (Get-FileHash .\PebbleShellWindhawkInstaller.exe).Hash
 ```
 
-SHA-256: `62f1e802607013bfcdb89cd5912549ca9f1daccb9132b86a05ae64efebdb1c0c`
+SHA-256: `cdc77034d88253da01bada11d9b13b9fd78dc4a444341473f4babd69424f0bbe`
 
 ## Kendin derle
 

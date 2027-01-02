@@ -21,7 +21,7 @@
 - **It is already there:** updates it to the version in this setup. Your settings stay, only new ones are added.
 - **You pasted the code into Windhawk by hand:** that copy is turned off and its settings are taken over.
 
-The version inside is **v1.0.4**, the same as [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) in this repository.
+The version inside is **v1.0.5**, the same as [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) in this repository.
 
 ## How to use it
 
@@ -29,7 +29,7 @@ The version inside is **v1.0.4**, the same as [pebble-shell.wh.cpp](../pebble-sh
 
 <img src="images/windhawk-en.png" width="420" alt="Windhawk comes first">
 
-**2.** Open `PebbleShellWindhawkInstaller.exe`, press **Install** or **Update**, and allow administrator access. The code is compiled on your computer, in about half a minute.
+**2.** Open `PebbleShellWindhawkInstaller.exe`, press **Install** or **Update**, and allow administrator access. The code is compiled on your computer, in a few minutes (about 2½ on a fast computer, longer on ARM).
 
 <img src="images/working-en.png" width="420" alt="Compiling"> <img src="images/done-en.png" width="420" alt="Pebble Shell is on">
 
@@ -56,7 +56,9 @@ From the release after v1.0.1 on, the setup asks GitHub for the newest Pebble Sh
 
 - **It is new.** A full update with administrator access went well on one Windows 11 computer. Other computers are not tested yet. Details: [TESTING.md](TESTING.md). Please [report problems](https://github.com/anlyetim/pebble-shell/issues).
 - Everything is backed up first. If a step fails, or the power goes out, the setup puts it back.
-- It needs Windows 11, a 64-bit Intel or AMD computer and a normal (not portable) Windhawk 1.x. Otherwise it says so and stops.
+- It needs Windows 11 on a 64-bit Intel, AMD or ARM computer and a normal (not portable) Windhawk 1.x or 2.x. Otherwise it says so and stops. On ARM it also compiles the ARM version, as Windhawk does.
+- **Windhawk 2** comes without its development tools, and the setup needs them to compile. It then says so and shows the steps: in Windhawk, **Create a new mod**, then **Install development tools**. The **Open Windhawk** button opens it, and the setup sees the tools by itself once they are there. Nothing is changed before that.
+- Without a window (`--install`, as administrator) it ends with exit code 0 done, 1 failed, 3 cancelled, 4 Windhawk has no development tools.
 - Apart from asking GitHub for the newest version (above), it downloads nothing and sends nothing. The log is `C:\ProgramData\PebbleShellSetup\setup.log` and does not contain your user name.
 
 ## The warning from Windows
@@ -67,7 +69,7 @@ The file is not signed, so SmartScreen or an antivirus may warn about it. To che
 (Get-FileHash .\PebbleShellWindhawkInstaller.exe).Hash
 ```
 
-SHA-256: `62f1e802607013bfcdb89cd5912549ca9f1daccb9132b86a05ae64efebdb1c0c`
+SHA-256: `cdc77034d88253da01bada11d9b13b9fd78dc4a444341473f4babd69424f0bbe`
 
 ## Build it yourself
 

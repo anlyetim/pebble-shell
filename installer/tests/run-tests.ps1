@@ -105,7 +105,7 @@ Ok 'third time: only two versions stay' ((Dlls) -eq 4 -and !(Test-Path "$data\En
 $before=Snap
 Run --install "--test-source=$src\bad.cpp";Ok 'code that does not compile' ($code -eq 1 -and $before -eq (Snap) -and $out -match 'could not be compiled')
 Run --install "--test-source=$src\yaml.cpp";Ok 'settings it does not understand' ($code -eq 1 -and $before -eq (Snap))
-Run --install --test-arch=arm64;Ok 'ARM64 stops' ($code -eq 1 -and $before -eq (Snap) -and $out -match 'ARM')
+Run --install --test-arch=x86;Ok '32-bit Windows stops' ($code -eq 1 -and $before -eq (Snap) -and $out -match '64-bit Windows')
 [IO.File]::WriteAllText("$src\windhawk.ini","[Storage]`r`nPortable=1`r`n")
 Run --install "--test-ini=$src\windhawk.ini";Ok 'portable Windhawk stops' ($code -eq 1 -and $before -eq (Snap) -and $out -match 'portable')
 Run --install "--test-ini=$src\missing.ini";Ok 'no Windhawk stops, names the site' ($code -eq 1 -and $before -eq (Snap) -and $out -match 'windhawk\.net')

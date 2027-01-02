@@ -27,11 +27,11 @@ function Mode($m){
  Set-Content "$fake\mode.txt" $m -NoNewline;Set-Content "$fake\service.txt" 'running 500' -NoNewline
 }
 function Calls{@(Get-Content "$fake\calls.txt" -ErrorAction SilentlyContinue).Count}
-function Left{@(Get-Process windhawk -ErrorAction SilentlyContinue|Where-Object{$_.Path -like "$fake\*"}).Count}
+function Left{for($i=0;$i -lt 20;$i++){$n=@(Get-Process windhawk -ErrorAction SilentlyContinue|Where-Object{$_.Path -like "$fake\*"}).Count;if(!$n){return 0};Start-Sleep -Milliseconds 100};$n}  # an ended process can stay listed a moment
 function Log{Get-Content "$root\Setup\setup.log" -Raw -Encoding UTF8}
 function Run($m){
  Mode $m
- $script:out=(& $exe "--test-root=$root" --test-reg=t --lang=en --install "--test-source=$src" "--test-dlls=$ready" "--test-windhawk=$fake" --test-restart-wait=3000|Out-String);$script:code=$LASTEXITCODE
+ $script:out=(& $exe "--test-root=$root" --test-reg=t --lang=en --install "--test-source=$src" "--test-dlls=$ready" "--test-windhawk=$fake" --test-restart-wait=3000 @args|Out-String);$script:code=$LASTEXITCODE
  $script:log=Log
 }
 
@@ -59,7 +59,7 @@ Ok 'log: state before and after, exit code' ($log -match 'service before: runnin
 'Hangs once, then works'
 Reset;Run hang-once
 Ok 'installed after a second try' ($code -eq 0 -and (Calls) -eq 2)
-Ok 'log: timeout apart from exit code' ($log -match 'restart 1: windhawk.exe -restart did not end within 3 s' -and $log -match 'still running from Windhawk''s folder: none' -and $log -match 'restart 2: windhawk.exe -restart ended with exit code 0')
+Ok 'log: timeout apart from exit code' ($log -match 'restart 1: windhawk.exe -restart -tray-only did not end within 3 s' -and $log -match 'still running from Windhawk''s folder: none' -and $log -match 'restart 2: windhawk.exe -restart -tray-only ended with exit code 0')
 Ok 'the hung stand-in was ended, nothing left' ((Left) -eq 0)
 
 'Stops the service, then hangs (open Windhawk window)'
@@ -84,6 +84,14 @@ Ok 'no Windows error number for it' ($log -notmatch 'Windows error' -and $out -n
 Reset;Run late
 Ok 'installed, waited for the service' ($code -eq 0 -and (Calls) -eq 1 -and $log -match 'service running, process 501')
 
+'Windhawk 2: -restart-bg'
+Reset;Run ok --test-windhawk-version=2.0.0
+Ok 'installed with "-restart-bg"' ($code -eq 0 -and (Calls) -eq 1 -and (Get-Content "$fake\args.txt" -Raw) -eq '-restart-bg' -and $log -match 'windhawk\.exe -restart-bg ended with exit code 0' -and $log -match 'service running, process 501')
+Reset;Run hang-once --test-windhawk-version=2.0.0
+Ok 'a second try, also with "-restart-bg"' ($code -eq 0 -and (Calls) -eq 2 -and $log -match 'restart 1: windhawk\.exe -restart-bg did not end within 3 s')
+Ok 'nothing left' ((Left) -eq 0)
+Reset;Run ok
+Ok 'Windhawk 1.x still "-restart -tray-only"' ($code -eq 0 -and (Get-Content "$fake\args.txt" -Raw) -eq '-restart -tray-only')
 Reset;Remove-Item "HKCU:\$keyName" -Recurse -ErrorAction SilentlyContinue;Remove-Item $root,$fake -Recurse -Force -ErrorAction SilentlyContinue
 "$pass passed, $fail failed"
 if($fail){exit 1}
