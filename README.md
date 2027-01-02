@@ -99,7 +99,7 @@ To turn everything off again, disable the mod in Windhawk, or close the app unde
 
 Developed and tested on one Windows 11 computer.<br>Other builds, display scales above 100 % and other hardware are little tested.
 
-The mod is made for Windhawk 1.7 and for 2.0 (beta), on Intel, AMD and ARM.<br>It has not run in the real Windhawk 2.0 yet, and nobody has tried it on a real ARM computer so far. [Tell us](https://github.com/anlyetim/pebble-shell/issues) how it goes.
+The mod is made for Windhawk 1.7 and for 2.0 (beta), on Intel, AMD and ARM.<br>2.0 and ARM were only tried on test computers so far. [Tell us](https://github.com/anlyetim/pebble-shell/issues) how it goes.<br>After an update of Windhawk from 1.x to 2.0, compile the mod once more.
 
 Turn off other mods that change the same things:<br>tiling, Alt+Tab, dark menus, Explorer styles, notifications.
 

@@ -99,7 +99,7 @@ Hepsini kapatmak için modu Windhawk'ta devre dışı bırak ya da uygulamayı *
 
 Tek bir Windows 11 bilgisayarda geliştirildi ve denendi.<br>Diğer sürümler, %100'ün üstündeki ekran ölçekleri ve başka donanımlar az denendi.
 
-Mod Windhawk 1.7 ve 2.0 (beta) için, Intel, AMD ve ARM'a göre yapıldı.<br>Gerçek Windhawk 2.0'da henüz çalıştırılmadı, gerçek bir ARM bilgisayarda da şimdiye kadar kimse denemedi. Denersen [bize yaz](https://github.com/anlyetim/pebble-shell/issues).
+Mod Windhawk 1.7 ve 2.0 (beta) için, Intel, AMD ve ARM'a göre yapıldı.<br>2.0 ve ARM şimdiye kadar yalnızca deneme bilgisayarlarında denendi. Denersen [bize yaz](https://github.com/anlyetim/pebble-shell/issues).<br>Windhawk'ı 1.x'ten 2.0'a güncelledikten sonra modu bir kez daha derle.
 
 Aynı işi yapan modları kapat:<br>döşeme, Alt+Tab, koyu menüler, Dosya Gezgini stilleri, bildirimler.
 

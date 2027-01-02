@@ -58,8 +58,8 @@ bar and follow its layout and scale, independent of the Windows taskbar.
 
 ## Getting started
 
-- Made for Windhawk 1.7 and for Windhawk 2.0 (beta), on Intel, AMD and ARM. It has not run in
-  the real 2.0 yet, and nobody has tried it on a real ARM computer so far.
+- Made for Windhawk 1.7 and for Windhawk 2.0 (beta), on Intel, AMD and ARM. 2.0 and ARM were only
+  tried on test computers so far. After an update of Windhawk from 1.x to 2.0, compile the mod once more.
 - Disable Compact Notifications before enabling Pebble Shell. Both intercept
   Windows banners and can show duplicate cards. Also disable other tiling
   managers and any earlier local Winpulse shells to avoid competing shortcuts.
@@ -1681,25 +1681,30 @@ Licensed under GPL-3.0.
 
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
-// Windhawk compiles the mod once for 32-bit and once for 64-bit processes, and on ARM computers once more for their own.
-// The shell runs in a process of Windhawk. Windhawk 1.x is a 32-bit program on Intel and AMD, but not on ARM, and
-// Windhawk 2.0 has no 32-bit one at all. So every build has the shell, also the 64-bit one of Windhawk 1.x: an update to
-// 2.0 keeps the mod as it was compiled. Explorer, its notifications and Task Manager are never 32-bit: that build leaves
-// their half out, and with Windhawk 2.0 the shell as well.
+// Windhawk compiles the mod once for 32-bit and once for 64-bit programs, and on ARM computers once more for their own.
+// The shell runs in a program of Windhawk. In Windhawk 1.x that is a 32-bit one, on ARM as well. Windhawk 2.0 has only
+// 64-bit ones. Explorer, its notifications and Task Manager are never 32-bit. Each build leaves out what it does not need:
+// that halves the time it takes to install, and with both halves the compiler of Windhawk 1.x can run out of memory.
+// After an update from 1.x to 2.0 the mod has to be compiled once more. Until then no build there has the shell, and the
+// 64-bit one says so (see WhTool_ModInit). Without a version it is 1.x.
+#if defined(WH_WINDHAWK_VERSION) && WH_WINDHAWK_VERSION >= 0x02000000
+#define PEBBLE_WINDHAWK2 1
+#else
+#define PEBBLE_WINDHAWK2 0
+#endif
 #if defined(WP_TEST) || defined(WP_STANDALONE)
 #define PEBBLE_SHELL 1
 #define PEBBLE_HOST 1
 #elif defined(_WIN64)
-#define PEBBLE_SHELL 1
+#define PEBBLE_SHELL PEBBLE_WINDHAWK2
 #define PEBBLE_HOST 1
-#elif defined(WH_WINDHAWK_VERSION) && WH_WINDHAWK_VERSION >= 0x02000000
-#define PEBBLE_SHELL 0
+#else
+#define PEBBLE_SHELL !PEBBLE_WINDHAWK2
 #define PEBBLE_HOST 0
+#endif
+#if !PEBBLE_SHELL
 // The bar's code still names a few functions of the shell half. Nothing calls that code in this build.
 #pragma clang diagnostic ignored "-Wundefined-internal"
-#else
-#define PEBBLE_SHELL 1
-#define PEBBLE_HOST 0
 #endif
 
 #include <windows.h>
@@ -4865,6 +4870,7 @@ All shortcuts for windows and workspaces|Alle Kürzel für Fenster und Arbeitsbe
 Mouse, touchpad and shortcuts.|Maus, Touchpad und Kürzel.|Souris, pavé tactile et raccourcis.|Fare, touchpad ve kısayollar.|鼠标、触摸板和快捷键。|マウス、タッチパッド、ショートカット。|마우스, 터치패드, 단축키.|Ratón, panel táctil y atajos.|Mouse, touchpad e scorciatoie.|Мышь, тачпад и сочетания.|माउस, टचपैड और शॉर्टकट।|Mouse, touchpad e atalhos.
 Claude's app is not measuring|Die Claude-App misst gerade nicht|L'appli Claude ne mesure plus|Claude uygulaması ölçmüyor|Claude 应用当前未测量|Claude アプリは計測していません|Claude 앱이 측정하지 않음|La app de Claude no está midiendo|L'app Claude non sta misurando|Приложение Claude не измеряет|Claude ऐप अभी माप नहीं रहा|O app do Claude não está medindo
 Refresh|Aktualisieren|Actualiser|Yenile|刷新|更新|새로 고침|Actualizar|Aggiorna|Обновить|ताज़ा करें|Atualizar
+Windhawk was updated. Pebble Shell has to be compiled again for it: open the mod in the editor of Windhawk and compile it, or install it again.|Windhawk wurde aktualisiert. Pebble Shell muss dafür neu kompiliert werden: Öffne die Mod im Editor von Windhawk und kompiliere sie, oder installiere sie neu.|Windhawk a été mis à jour. Pebble Shell doit être recompilé : ouvrez le mod dans l'éditeur de Windhawk et compilez-le, ou réinstallez-le.|Windhawk güncellendi. Pebble Shell'in buna göre yeniden derlenmesi gerekiyor: modu Windhawk'ın düzenleyicisinde açıp derle ya da yeniden kur.|Windhawk 已更新。Pebble Shell 需要重新编译：请在 Windhawk 的编辑器中打开该模组并编译，或重新安装。|Windhawk が更新されました。Pebble Shell をもう一度コンパイルする必要があります。Windhawk のエディターで Mod を開いてコンパイルするか、再インストールしてください。|Windhawk가 업데이트되었습니다. Pebble Shell을 다시 컴파일해야 합니다. Windhawk 편집기에서 모드를 열어 컴파일하거나 다시 설치하세요.|Windhawk se ha actualizado. Hay que volver a compilar Pebble Shell: abre el mod en el editor de Windhawk y compílalo, o instálalo de nuevo.|Windhawk è stato aggiornato. Pebble Shell va compilato di nuovo: apri la mod nell'editor di Windhawk e compilala, oppure reinstallala.|Windhawk обновлён. Pebble Shell нужно скомпилировать заново: откройте мод в редакторе Windhawk и скомпилируйте его или установите ещё раз.|Windhawk अपडेट हो गया है। Pebble Shell को फिर से कंपाइल करना होगा: Windhawk के एडिटर में मॉड खोलकर कंपाइल करें, या उसे फिर से इंस्टॉल करें।|O Windhawk foi atualizado. O Pebble Shell precisa ser compilado de novo: abra o mod no editor do Windhawk e compile-o, ou instale-o novamente.
 Show the dock|Dock anzeigen|Afficher le dock|Dock'u göster|显示程序坞|ドックを表示|독 표시|Mostrar el dock|Mostra il dock|Показывать док|डॉक दिखाएँ|Mostrar a dock
 Size of the dock (%)|Größe des Docks (%)|Taille du dock (%)|Dock'un boyutu (%)|程序坞大小（%）|ドックのサイズ（%）|독 크기(%)|Tamaño del dock (%)|Dimensione del dock (%)|Размер дока (%)|डॉक का आकार (%)|Tamanho da dock (%)
 Your apps at another edge of the screen.|Deine Apps an einem anderen Rand des Bildschirms.|Vos applis sur un autre bord de l'écran.|Uygulamaların ekranın başka bir kenarında.|您的应用，位于屏幕的另一边缘。|画面の別の端に並ぶアプリ。|화면의 다른 가장자리에 있는 앱.|Tus apps en otro borde de la pantalla.|Le tue app su un altro bordo dello schermo.|Ваши приложения у другого края экрана.|स्क्रीन के दूसरे किनारे पर आपके ऐप।|Seus apps em outra borda da tela.
@@ -4925,7 +4931,8 @@ const wchar_t* Tr(const wchar_t* english) {
 }
 #if PEBBLE_SHELL
 std::wstring TrS(const std::wstring& english) { return Tr(english.c_str()); }
-int LanguageFor(const std::wstring& setting) {
+#endif
+[[maybe_unused]] int LanguageFor(const std::wstring& setting) {
     std::wstring want = setting;
     if (want.empty() || want == L"auto") {
         ULONG count = 0, size = 0;
@@ -4939,7 +4946,6 @@ int LanguageFor(const std::wstring& setting) {
         if (want.compare(0, 2, kLanguages[i]) == 0 && (want.size() == 2 || want[2] == L'-')) return i;
     return 0;
 }
-#endif
 // Names of days and months in that language.
 std::wstring LocaleText(LCTYPE what, bool capital = false) {
     wchar_t buf[96]{};
@@ -12840,7 +12846,10 @@ std::vector<MediaSource> MediaSources() {
     if (!g_media) g_media = wmc::GlobalSystemMediaTransportControlsSessionManager::RequestAsync().get();
     if (!g_media) return list;
     std::map<std::wstring, int> seen;  // two players of one program
-    for (auto const& s : g_media.GetSessions()) {
+    const auto sessions = g_media.GetSessions();
+    if (!sessions) return list;
+    for (auto const& s : sessions) {
+        if (!s) continue;
         std::wstring id = s.SourceAppUserModelId().c_str();
         list.push_back({id + L"#" + std::to_wstring(seen[id]++), s});
     }
@@ -12856,7 +12865,7 @@ wmc::GlobalSystemMediaTransportControlsSession CurrentSession() {
         std::set<std::wstring> playing;
         for (auto& m : list) {
             bool on = false;
-            try { on = m.session.GetPlaybackInfo().PlaybackStatus() == wmc::GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing; } catch (...) {}
+            try { if (const auto info = m.session.GetPlaybackInfo()) on = info.PlaybackStatus() == wmc::GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing; } catch (...) {}
             if (!on) continue;
             playing.insert(m.key);
             if (!g_mediaPlaying.count(m.key)) {
@@ -12893,10 +12902,12 @@ void TellPlaying() {
         for (auto& m : MediaSources()) try {
             using Status = wmc::GlobalSystemMediaTransportControlsSessionPlaybackStatus;
             const auto info = m.session.GetPlaybackInfo();
+            if (!info) continue;
             const auto status = info.PlaybackStatus();
             if (status != Status::Playing && status != Status::Paused) continue;
             const auto type = info.PlaybackType();
             const auto about = m.session.TryGetMediaPropertiesAsync().get();
+            if (!about) continue;
             now.push_back({m.session.SourceAppUserModelId().c_str(), about.Title().c_str(), status == Status::Playing, type && type.Value() == winrt::Windows::Media::MediaPlaybackType::Video});
         } catch (...) {}
     } catch (...) { return; }
@@ -12913,17 +12924,21 @@ void PollMedia() {
     if (s) {
         try {
             auto info = s.GetPlaybackInfo();
-            playing = info.PlaybackStatus() == wmc::GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing;
+            playing = info && info.PlaybackStatus() == wmc::GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing;
             auto props = s.TryGetMediaPropertiesAsync().get();
-            title = props.Title().c_str();
-            artist = props.Artist().c_str();
-            album = props.AlbumTitle().c_str();
+            if (props) {
+                title = props.Title().c_str();
+                artist = props.Artist().c_str();
+                album = props.AlbumTitle().c_str();
+            }
             source = s.SourceAppUserModelId().c_str();
             has = !title.empty();
             auto tl = s.GetTimelineProperties();
-            dur = std::chrono::duration<double>(tl.EndTime() - tl.StartTime()).count();
-            pos = std::chrono::duration<double>(tl.Position() - tl.StartTime()).count();
-            if (playing) {
+            if (tl) {
+                dur = std::chrono::duration<double>(tl.EndTime() - tl.StartTime()).count();
+                pos = std::chrono::duration<double>(tl.Position() - tl.StartTime()).count();
+            }
+            if (tl && playing) {
                 auto last = tl.LastUpdatedTime();
                 auto now = winrt::clock::now();
                 double since = std::chrono::duration<double>(now - last).count();
@@ -12934,9 +12949,9 @@ void PollMedia() {
             if (key != g_artKey) {
                 g_artKey = key;
                 newArt = true;
-                if (auto th = props.Thumbnail()) {
+                if (auto th = props ? props.Thumbnail() : nullptr) {
                     auto stream = th.OpenReadAsync().get();
-                    uint64_t size = stream.Size();
+                    uint64_t size = stream ? stream.Size() : 0;
                     if (size > 0 && size < 16 * 1024 * 1024) {
                         winrt::Windows::Storage::Streams::DataReader reader(stream);
                         reader.LoadAsync((uint32_t)size).get();
@@ -13114,6 +13129,11 @@ void ClosePanelSources() {}
 
 #if PEBBLE_SHELL
 void ClosePanelSources();
+bool WindowsQuiet() {  // its own do not disturb
+    const auto toasts = wun::ToastNotificationManager::GetDefault();
+    return toasts && toasts.NotificationMode() != wun::ToastNotificationMode::Unrestricted;
+}
+// Windows may leave any of these out, and a call on what is not there ends the shell: no catch stops that.
 void PollNotes() {
     int access = 0;
     std::vector<Note> notes;
@@ -13121,7 +13141,7 @@ void PollNotes() {
     if (!C.notes) {  // Windows has them: only whether its own do not disturb is on, for the button
         ClosePanelSources();
         try {
-            quiet = wun::ToastNotificationManager::GetDefault().NotificationMode() != wun::ToastNotificationMode::Unrestricted;
+            quiet = WindowsQuiet();
         } catch (...) {}
         std::lock_guard<std::mutex> l(g_shared.m);
         if (g_shared.access || quiet != g_shared.quiet || !g_shared.notes.empty()) g_shared.version++;
@@ -13139,7 +13159,9 @@ void PollNotes() {
         }
         access = st == winrt::Windows::UI::Notifications::Management::UserNotificationListenerAccessStatus::Allowed ? 1 : 2;
         if (access == 1) {
-            auto list = lis.GetNotificationsAsync(wun::NotificationKinds::Toast).get();
+            std::vector<wun::UserNotification> list;
+            if (const auto all = lis.GetNotificationsAsync(wun::NotificationKinds::Toast).get())
+                for (auto const& n : all) if (n) list.push_back(n);
             // Reading one takes far longer than listing all of them: the known ones are read again only now and then, a program
             // may have changed its text.
             [[clang::no_destroy]] static std::map<uint32_t, Note> known;
@@ -13163,10 +13185,13 @@ void PollNotes() {
                 } catch (...) {}
                 x.time = std::chrono::duration_cast<std::chrono::seconds>(winrt::clock::to_sys(n.CreationTime()).time_since_epoch()).count();
                 try {
-                    auto binding = n.Notification().Visual().GetBinding(wun::KnownNotificationBindings::ToastGeneric());
-                    if (binding) {
+                    const auto toast = n.Notification();
+                    const auto visual = toast ? toast.Visual() : nullptr;
+                    const auto binding = visual ? visual.GetBinding(wun::KnownNotificationBindings::ToastGeneric()) : nullptr;
+                    if (const auto texts = binding ? binding.GetTextElements() : nullptr) {
                         int k = 0;
-                        for (auto const& t : binding.GetTextElements()) {
+                        for (auto const& t : texts) {
+                            if (!t) continue;
                             std::wstring s = t.Text().c_str();
                             if (k++ == 0) x.title = s;
                             else x.body += (x.body.empty() ? L"" : L"\n") + s;
@@ -13189,7 +13214,7 @@ void PollNotes() {
         access = 2;
     }
     try {
-        quiet = wun::ToastNotificationManager::GetDefault().NotificationMode() != wun::ToastNotificationMode::Unrestricted;
+        quiet = WindowsQuiet();
     } catch (...) {
     }
     std::lock_guard<std::mutex> l(g_shared.m);
@@ -13237,7 +13262,8 @@ void PollRadios() {
             g_radiosReady = true;
             g_radiosAllowed = wr::Radio::RequestAccessAsync().get() == wr::RadioAccessStatus::Allowed;
             if (g_radiosAllowed)
-                for (auto const& r : wr::Radio::GetRadiosAsync().get()) g_radios.push_back(r);
+                if (const auto all = wr::Radio::GetRadiosAsync().get())
+                    for (auto const& r : all) if (r) g_radios.push_back(r);
         }
     } catch (...) {
     }
@@ -24725,13 +24751,18 @@ std::vector<BtDevice> List() {
     auto wanted = winrt::single_threaded_vector<winrt::hstring>({L"System.Devices.Aep.IsConnected", L"System.Devices.Aep.ContainerId"});
     for (auto selector : {winrt::Windows::Devices::Bluetooth::BluetoothDevice::GetDeviceSelectorFromPairingState(true),
                           winrt::Windows::Devices::Bluetooth::BluetoothLEDevice::GetDeviceSelectorFromPairingState(true)}) try {
-        for (auto const& d : en::DeviceInformation::FindAllAsync(selector, wanted, en::DeviceInformationKind::AssociationEndpoint).get()) {
+        const auto found = en::DeviceInformation::FindAllAsync(selector, wanted, en::DeviceInformationKind::AssociationEndpoint).get();
+        if (!found) continue;
+        for (auto const& d : found) {
+            if (!d) continue;
             BtDevice b;
             b.id = d.Id().c_str();
             b.name = d.Name().c_str();
             if (b.name.empty()) continue;
-            if (auto v = d.Properties().TryLookup(L"System.Devices.Aep.IsConnected")) b.connected = winrt::unbox_value_or<bool>(v, false);
-            if (auto v = d.Properties().TryLookup(L"System.Devices.Aep.ContainerId")) b.container = winrt::unbox_value_or<winrt::guid>(v, {});
+            const auto about = d.Properties();
+            if (!about) continue;
+            if (auto v = about.TryLookup(L"System.Devices.Aep.IsConnected")) b.connected = winrt::unbox_value_or<bool>(v, false);
+            if (auto v = about.TryLookup(L"System.Devices.Aep.ContainerId")) b.container = winrt::unbox_value_or<winrt::guid>(v, {});
             for (auto& id : sound) b.audio |= IsEqualGUID(id, b.container) != FALSE;
             auto same = std::find_if(out.begin(), out.end(), [&](auto& o) { return o.name == b.name && IsEqualGUID(o.container, b.container); });
             if (same == out.end()) out.push_back(b);
@@ -34406,7 +34437,7 @@ std::wstring ReportCrashes() {  // of Windows' event log: only those with the mo
             size_t t = x.find(L"SystemTime='");
             if (data.size() == 8) {
                 std::wstring exe = Lower(data[0]), mod = Lower(data[3]);
-                if (mod.starts_with(L"pebble-shell") || WindhawkProgram(exe.c_str()) || exe == L"explorer.exe") {
+                if (mod.find(L"pebble-shell") != std::wstring::npos || WindhawkProgram(exe.c_str()) || exe == L"explorer.exe") {
                     out += L"  " + (t == std::wstring::npos ? L"" : x.substr(t + 12, 16)) + L"  " + exe + L"  " + mod + L"  " + data[6] + L" +" + data[7] + L"\n";
                     shown++;
                 }
@@ -36488,6 +36519,7 @@ BOOL CALLBACK RecoverWindow(HWND, LPARAM);
 } }
 #if PEBBLE_SHELL
 BOOL WhTool_ModInit() {
+    if (Wh_GetIntValue(L"saidUpdate", 0)) Wh_DeleteValue(L"saidUpdate");  // see below
     RestoreInterruptedGamma();
     g_stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     if (!g_stop || !WPTiling::TilingInit()) return FALSE;
@@ -36517,6 +36549,21 @@ void WhTool_ModUninit() {
     WPTiling::TilingUninit();
 }
 
+#elif defined(_WIN64)
+// Only Windhawk 2.0 gets here, with a build that Windhawk 1.x made: there is no shell in it, and Windhawk does not compile
+// mods again by itself after its update. It is said once.
+BOOL WhTool_ModInit() {
+    if (Wh_GetIntValue(L"saidUpdate", 0) || !Wh_SetIntValue(L"saidUpdate", 1)) return FALSE;
+    HANDLE thread = CreateThread(nullptr, 0, [](LPVOID) WINAPI -> DWORD {
+        PCWSTR chosen = Wh_GetStringSetting(L"language");
+        g_lang = LanguageFor(chosen ? chosen : L"");
+        Wh_FreeStringSetting(chosen);
+        MessageBoxW(nullptr, Tr(L"Windhawk was updated. Pebble Shell has to be compiled again for it: open the mod in the editor of Windhawk and compile it, or install it again."), L"Pebble Shell", MB_OK | MB_ICONINFORMATION | MB_SETFOREGROUND);
+        ExitProcess(0);
+    }, nullptr, 0, nullptr);
+    if (thread) CloseHandle(thread);
+    return thread != nullptr;
+}
 #endif  // PEBBLE_SHELL
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -56789,7 +56836,7 @@ BOOL Wh_ModInit() {
             ExitProcess(1);
         }
 
-#if PEBBLE_SHELL
+#if PEBBLE_SHELL || defined(_WIN64)
         if (!WhTool_ModInit()) {
             ExitProcess(1);
         }
