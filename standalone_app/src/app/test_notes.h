@@ -25,18 +25,33 @@ inline void Write(const std::vector<Row>& rows) {
     TestWorld::Put(TestWorld::File(L"notes.txt"), s.data(), s.size());
 }
 template <class T> struct Later { T value; T get() const { return value; } };
-struct Words { std::wstring s; winrt::hstring Text() const { return winrt::hstring(s); } };
-struct Binding { Row r; explicit operator bool() const { return true; } std::vector<Words> GetTextElements() const { return {{r.title}, {r.body}}; } };
-struct Visual { Row r; Binding GetBinding(const winrt::hstring&) const { return {r}; } };
-struct Toast { Row r; PebbleNotes::Visual Visual() const { return {r}; } };
-struct Display {
+// Windows may leave any part out, so the shell asks each whether it is there: these can be "nothing" as well.
+struct Part {
     Row r;
+    bool there = true;
+    Part(Row row) : r(std::move(row)) {}
+    Part(std::nullptr_t) : there(false) {}
+    explicit operator bool() const { return there; }
+};
+template <class T> struct List : std::vector<T> {
+    bool there = true;
+    using std::vector<T>::vector;
+    List(std::nullptr_t) : there(false) {}
+    explicit operator bool() const { return there; }
+};
+struct Words { std::wstring s; explicit operator bool() const { return true; } winrt::hstring Text() const { return winrt::hstring(s); } };
+struct Binding : Part { using Part::Part; List<Words> GetTextElements() const { return {Words{r.title}, Words{r.body}}; } };
+struct Visual : Part { using Part::Part; Binding GetBinding(const winrt::hstring&) const { return {r}; } };
+struct Toast : Part { using Part::Part; PebbleNotes::Visual Visual() const { return {r}; } };
+struct Display : Part {
+    using Part::Part;
     winrt::hstring DisplayName() const { return winrt::hstring(r.app); }
     winrt::Windows::Storage::Streams::RandomAccessStreamReference GetLogo(winrt::Windows::Foundation::Size) const { throw winrt::hresult_not_implemented(); }
 };
-struct Program { Row r; Display DisplayInfo() const { return {r}; } winrt::hstring AppUserModelId() const { return winrt::hstring(L"test." + r.app); } };
+struct Program : Part { using Part::Part; Display DisplayInfo() const { return {r}; } winrt::hstring AppUserModelId() const { return winrt::hstring(L"test." + r.app); } };
 struct Item {
     Row r;
+    explicit operator bool() const { return true; }
     uint32_t Id() const { return r.id; }
     winrt::Windows::Foundation::DateTime CreationTime() const {  // steady, or every look would find a change
         static const auto start = winrt::clock::now();
@@ -50,8 +65,8 @@ struct Listener {
     static Listener Current() { return {}; }
     Status GetAccessStatus() const { return Status::Allowed; }
     Later<Status> RequestAccessAsync() const { return {Status::Allowed}; }
-    Later<std::vector<Item>> GetNotificationsAsync(winrt::Windows::UI::Notifications::NotificationKinds) const {
-        std::vector<Item> all;
+    Later<List<Item>> GetNotificationsAsync(winrt::Windows::UI::Notifications::NotificationKinds) const {
+        List<Item> all;
         for (auto& r : Read()) all.push_back({r});
         return {all};
     }

@@ -294,7 +294,7 @@ static void Shell() {
     if (!session) { Skip("this is a service session without a desktop; the app does not run there"); return; }
     const wstring exe = here + L"PebbleShellTest.exe";
     DWORD first = 0; HANDLE e = Start(here + L"sample.exe", L"", &first); Until([&] { return DialogOf(first) != nullptr; });  // open before the app
-    if (FILE* f = _wfopen((data + L"\\advanced.ini").c_str(), L"wb")) { fputs("sound.mode = off\r\nshowAiUsage = false\r\nskipAgy = true\r\nshowClipboard = false\r\n", f); fclose(f); }
+    if (FILE* f = _wfopen((data + L"\\advanced.ini").c_str(), L"wb")) { fputs("sound.mode = off\r\nshowAiUsage = false\r\nskipAgy = true\r\nshowClipboard = false\r\ndeviceBatteries = false\r\n", f); fclose(f); }
     Start(here + L"selftest.exe", L"--tray");
     DWORD own = 0;
     HANDLE a = nullptr, p = Start(exe, L"");

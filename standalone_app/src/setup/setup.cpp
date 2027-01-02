@@ -68,7 +68,7 @@ DWORD PayloadBytes() {
     for (int i = 0; i < Package::kFileCount; i++) { const void* d; DWORD n = 0; if (Package::Needed(g_places, i) && Payload(i, d, n)) all += n; }
     return all;
 }
-// The Windhawk mod's own shell (its window manager runs in windhawk.exe, from Windhawk 2.0 on in windhawk-mod.exe). The two cannot run together.
+// The Windhawk mod's own shell (its window manager runs in windhawk.exe, from Windhawk 2.0 on in windhawk-mod.exe or one of its kind). The two cannot run together.
 bool ModOn() {
     HWND h = nullptr;
     while ((h = FindWindowExW(nullptr, h, L"PebbleShellTiling", nullptr))) {
@@ -78,7 +78,7 @@ bool ModOn() {
             wchar_t path[MAX_PATH * 2];
             DWORD n = ARRAYSIZE(path);
             bool hawk = false;
-            if (QueryFullProcessImageNameW(p, 0, path, &n)) for (auto name : {L"windhawk.exe", L"windhawk-mod.exe"}) hawk |= !_wcsicmp(wcsrchr(path, L'\\') + 1, name);
+            if (QueryFullProcessImageNameW(p, 0, path, &n)) { auto leaf = wcsrchr(path, L'\\') + 1; hawk = !_wcsicmp(leaf, L"windhawk.exe") || !_wcsnicmp(leaf, L"windhawk-mod", 12); }
             CloseHandle(p);
             if (hawk) return true;
         }

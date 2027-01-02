@@ -1,3 +1,11 @@
+// Scenario "panels": Wi-Fi and batteries, which came with v1.0.5. The list of networks is read, but not shown or written down.
+static void Panels(const std::wstring& what, HANDLE p) {
+    if (what != L"panels") return;
+    auto keep = [](const wchar_t* as) { for (auto old : {0, 1}) { (void)old; WIN32_FIND_DATAW f; HANDLE h = FindFirstFileW((dir + L"\\shot-2-*.png").c_str(), &f); if (h != INVALID_HANDLE_VALUE) { FindClose(h); DeleteFileW((dir + L"\\" + f.cFileName).c_str()); } } Cmd(101); WIN32_FIND_DATAW f; HANDLE h = FindFirstFileW((dir + L"\\shot-2-*.png").c_str(), &f); if (h == INVALID_HANDLE_VALUE) return Say(false, "a picture of the panel"); FindClose(h); MoveFileExW((dir + L"\\" + f.cFileName).c_str(), (dir + L"\\" + as).c_str(), MOVEFILE_REPLACE_EXISTING); Say(true, "a picture of the panel"); };
+    Cmd(100, 18); Cmd(100, 4); Sleep(500); Cmd(100, 198); Until([] { return Cmd(100, 199) < 1000; }, 8000); Sleep(3000); printf("      networks: %lld (1000: no list, 2000: refused)\n", (long long)Cmd(100, 199)); Say((Cmd(100, 168) & 255) != 0, "the panel for Wi-Fi opens");
+    Say(Cmd(100, 178) == 3, "(pretended networks)"); keep(L"wifi.png"); Cmd(100, 198); Sleep(900); Cmd(100, 179); Sleep(900); keep(L"batteries.png"); Cmd(100, 179); Sleep(500);
+    Say(WaitForSingleObject(p, 0) == WAIT_TIMEOUT, "the shell goes on"); printf("%s", File(L"crash.txt").c_str());
+}
 // Scenario "fresher": what came with v1.0.4. New apps in the search, Refresh for Claude's usage, Steam's notifications. Part of desk.cpp.
 static int ToastWindow(const wchar_t* title) {  // as Steam's: no frame, above all others, at a place of its own
     WNDCLASSW c{}; c.lpfnWndProc = Proc; c.lpszClassName = L"SampleToast"; c.hInstance = GetModuleHandleW(nullptr); c.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1); RegisterClassW(&c);

@@ -35,11 +35,12 @@
 - Hızlı ayarlar, takvim, yapılacaklar ve zamanlayıcılarla yan panel; Pebble'ın kendi bildirim kartları, istersen bildirimler Windows'a kalır
 - Ses çubuğuna sağ tıklayınca her uygulamanın kendi sesi; bir AI halkasına tıklayınca o yapay zekâ açılır. Claude'un uygulaması yarım saattir ölçmediyse halkası gri olur; o uygulamanın tepsi simgesi varsa panelde, Claude'un tepsi menüsünü açan **Yenile** düğmesi çıkar
 - Dosya Gezgini, eski pencereler, mesaj kutuları, Aç ve Kaydet, kayarak açılan sağ tık menüleri, Windows'un Ayarlar uygulaması ve Görev Yöneticisi Pebble'ın renklerinde; açarsan Terminal, PowerShell ve cmd de
+- Sürücüsü bilinen fare, klavye, kulaklık ve oyun kollarının pili; Wi-Fi'ye sağ tıklayınca ağlar listelenir, oradan bağlanır ya da ayrılırsın
 - Seçtiğin yerin hava durumu çubukta (başta kapalı)
 - Uzun şarkı adları kayan müzik bölümü, sistem yükü, oturum ekranı, Caps, Num ve Scroll Lock göstergesi, giriş dili düğmesi, on renk şeması (KATANA yeni), kendi yaptığın temalar ve duvar kâğıdından renkler, birlikte gelen beş yazı tipi, yedi simge paketi ve 12 dil
 - Temanın renklerinde kendi duvar kâğıtları ya da senin seçtiğin bir resim (başta kapalı)
 
-Bu sürüm **v1.0.4**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) ile aynı.
+Bu sürüm **v1.0.5**, bu depodaki [pebble-shell.wh.cpp](../pebble-shell.wh.cpp) ile aynı.
 
 ## Uygulama mı, mod mu?
 
@@ -69,8 +70,8 @@ Moddan mı geçiyorsun? Orada **Ayarlar > Hakkında > Yedek** bölümünden ayar
 
 ## Bilmen iyi olur
 
-- **Yeni bir uygulama** ve tek bir Windows 11 bilgisayarda denendi. Sorun olursa [bildir](https://github.com/anlyetim/pebble-shell/issues).
-- **ARM bilgisayarlar:** ARM için Windows 11'de aynı kurulum ARM64 dosyalarını koyar, böylece Dosya Gezgini ve diğer ARM64 programları da Pebble'ın renklerini alabilsin diye. Pebble Shell'in kendisi ve 32 bit programlar orada öykünmeyle çalışır; öykünen x64 programlar kendi renklerinde kalır. Uygulamanın tamamını deneyecek bir ARM bilgisayar yoktu, gördüklerini lütfen [bildir](https://github.com/anlyetim/pebble-shell/issues).
+- **Yeni bir uygulama** ve tek bir Windows 11 bilgisayarda, ARM için de bir deneme makinesinde denendi. Sorun olursa [bildir](https://github.com/anlyetim/pebble-shell/issues).
+- **ARM bilgisayarlar:** ARM için Windows 11'de aynı kurulum ARM64 dosyalarını koyar, böylece Dosya Gezgini ve diğer ARM64 programları da Pebble'ın renklerini alabilir. Pebble Shell'in kendisi ve 32 bit programlar orada öykünmeyle çalışır; öykünen x64 programlar kendi renklerinde kalır. GitHub'ın gerçek bir ARM64 Windows 11 deneme makinesinde sınandı, ama henüz kimsenin kendi ARM bilgisayarında çalışmadı. Gördüklerini lütfen [bildir](https://github.com/anlyetim/pebble-shell/issues).
 - Programları renklendirmek için iki küçük yardımcı, Pebble'ın renklendirme kütüphanesini o programların içine yükler; Windhawk da mod için aynısını yapar. Oyunlara ve hile korumalı programlara dokunulmaz. Pebble Shell kapanınca ya da çökünce programlar eski renklerine döner.
 - Görev Yöneticisi yönetici olarak çalışır. Onu renklendirmek için **Ayarlar > Sistem > Daha fazla > Görev Yöneticisi'ne eriş** anahtarını aç: Windows bir kez sorar ve bir zamanlanmış görev kurulur. Pebble Shell kaldırılınca o da kaldırılır.
 - Touchpad hareketleri başta kapalıdır (**Ayarlar > Tuşlar ve fare**). Açıkken Windows'un aynı parmaklar için kendi hareketleri kapanır; Pebble Shell kapanınca, çökünce ya da kaldırılınca geri gelir.
@@ -100,7 +101,7 @@ Dosyalar imzasız ve uygulama diğer programlara kod yüklediği için SmartScre
 (Get-FileHash .\PebbleShellAppSetup.exe).Hash
 ```
 
-SHA-256: `8d3c627f518900c25fdcbfad2ad50383caea978edcdde7ef80e2ba602a1246cd`
+SHA-256: `f3997489d4c76cd3368332f9052653cac7a4b754780a10c70a2175f9b82a017e`
 
 ## Kendin derle
 

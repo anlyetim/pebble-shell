@@ -518,6 +518,23 @@ LRESULT TestCommand(WPARAM what, LPARAM v) {
             if (v == 196 && high > 200) TogglePopup(PopKind::AiUsagePanel, 0, R(600, 0, 40, 40));
             return high;
         }
+        // The panels of v1.0.5: 198 opens the one for Wi-Fi, 199 what it has read (networks, 1000: no list yet, 2000: Windows refuses it),
+        // 178 puts pretended networks there, 179 opens the one for batteries with pretended devices.
+        case 198: OpenOptionPopup(OptWifi, 0, R(700, 0, 40, 40)); return 1;
+        case 199: return LRESULT(OP.wifi.size()) + (OP.wifiRead ? 0 : 1000) + (OP.wifiDenied ? 2000 : 0);
+        case 178: {
+            OP.wifi.clear();
+            for (auto [name, quality] : {std::pair{L"Sample home", 92}, {L"Sample guest", 61}, {L"Sample office with a long name", 24}}) { WifiNet n{}; n.id = n.name = name; n.quality = quality; n.connected = OP.wifi.empty(); OP.wifi.push_back(n); }
+            OP.wifiRead = true; OP.wifiDenied = false;
+            PlacePopup();
+            if (g_popup) { g_popup->dirty = true; RenderSurface(*g_popup); g_popup->dirty = true; }
+            return LRESULT(OP.wifi.size());
+        }
+        case 179:
+            g_stats.battery = 64;
+            g_devices = {{L"Sample mouse", L"70%", PebbleBatteries::Mouse, 70}, {L"Sample keyboard", L"12%", PebbleBatteries::Keyboard, 12}, {L"Sample headphones", L"45%", PebbleBatteries::Headset, 45, true}};
+            TogglePopup(PopKind::Battery, 0, R(900, 0, 40, 40));
+            return 1;
         case 197: PostMessageW(g_msgWnd, WM_OPEN_AI, AiClaude, 1); return 1;
         case 186: PebbleWall::g_idle = [](bool) { return true; }; PebbleWall::Warm(WallpaperOrder()); return 1;  // the page with the wallpapers is open
         case 165: return (LRESULT)(g_popup && g_popup->shown ? g_popup->hwnd : nullptr);

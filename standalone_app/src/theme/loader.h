@@ -60,7 +60,7 @@ inline bool Wanted(const std::wstring& path) {  // lower case
     std::wstring leaf = path.substr(path.find_last_of(L'\\') + 1);
     if (leaf == L"taskmgr.exe") return adminOnly;  // only the elevated helper reaches it; the ordinary one leaves it
     if (adminOnly) return false;
-    if (leaf.starts_with(L"pebbleshell") || leaf == L"windhawk.exe" || leaf == L"windhawk-mod.exe") return false;
+    if (leaf.starts_with(L"pebbleshell") || leaf == L"windhawk.exe" || leaf.starts_with(L"windhawk-mod")) return false;
     for (auto p : kExclude) if (PathMatchSpecW(wcschr(p, L'\\') ? path.c_str() : leaf.c_str(), p)) return false;
     return !Game(path);
 }

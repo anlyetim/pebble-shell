@@ -139,16 +139,6 @@ Not set|Nicht festgelegt|
     return out.empty() ? L"  none\n" : out;
 @@@ end
 
-@@@ an app without a logo ended the shell (read through a null reference)
-@@@ find
-        auto stream=n.AppInfo().DisplayInfo().GetLogo({64,64}).OpenReadAsync().get();
-@@@ replace
-        auto logo=n.AppInfo().DisplayInfo().GetLogo({64,64});
-        if (!logo) return entry.first;
-        auto stream=logo.OpenReadAsync().get();
-@@@ end
-
-
 @@@ the do not disturb mirror setting, next to the one that silences sounds
 @@@ find
                 {L"dndSilence", CT::Switch, L"Do not disturb also silences sounds", ic::do_not_disturb_on},
@@ -240,7 +230,7 @@ using TreeMenu_t = bool(WINAPI*)(void*, void*);
 
 @@@ the problem report knows the app's own files
 @@@ find
-                if (mod.starts_with(L"pebble-shell") || 
+                if (mod.find(L"pebble-shell") != std::wstring::npos || 
 @@@ replace
                 if (mod.starts_with(L"pebbleshell") || exe.starts_with(L"pebbleshell") || 
 @@@ end
