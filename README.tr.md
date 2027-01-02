@@ -40,6 +40,7 @@ Temayı değiştir: çubuk, paneller ve duvar kâğıdı uyuyor
 | **Dock**<br>Açık uygulamalar ve kendi sabitledikleri, çubuğun olmadığı istediğin kenarda,<br>istediğin boyutta, pencerelerinin canlı önizlemesiyle. Pencereler oraya küçülür.<br>Sen açana kadar kapalı. | **Hazır görünümler**<br>Mac gibi, Windows gibi ya da Hyprland gibi:<br>tek tıkla kur, tek tıkla geri dön. |
 | **Pencere grupları**<br>Win+G pencereleri sekmeler gibi tek yerde toplar.<br>Küçük bir çentik hepsini gösterir. | **Pano geçmişi**<br>Win+V, ok tuşları ve Enter<br>ya da fare. |
 | **Hava durumu**<br>Seçtiğin yerin havası çubukta. Sen açana kadar kapalı.<br>[Hava verisi: Open-Meteo.com](https://open-meteo.com/), yerler: [GeoNames](https://www.geonames.org/). | **Kaynaklar**<br>RAM, CPU ve takas halkalarla<br>ya da büyük, yalnız sayılarla. |
+| **Piller**<br>Dizüstünün, farenin, klavyenin, kulaklığın<br>ve oyun kolunun pili, sürücüsü bilindiği ölçüde. | **Wi-Fi ve Bluetooth**<br>Ağları ve aygıtları gör, bağlan ya da ayrıl,<br>Windows ayarlarını açmadan. |
 | **Kendi renklerin**<br>Tema yap, adını ver, kaydet ve küçük bir<br>metin dosyası olarak başkalarına ver. | **Duvar kâğıdından renk**<br>Wallpaper Engine'den, kendi resminden<br>ya da Windows'un duvar kâğıdından. |
 
 <br>
@@ -98,6 +99,8 @@ Hepsini kapatmak için modu Windhawk'ta devre dışı bırak ya da uygulamayı *
 
 Tek bir Windows 11 bilgisayarda geliştirildi ve denendi.<br>Diğer sürümler, %100'ün üstündeki ekran ölçekleri ve başka donanımlar az denendi.
 
+Mod Windhawk 1.7 ve 2.0 (beta) için, Intel, AMD ve ARM'a göre yapıldı.<br>2.0 ve ARM şimdiye kadar yalnızca deneme bilgisayarlarında denendi. Denersen [bize yaz](https://github.com/anlyetim/pebble-shell/issues).<br>Windhawk'ı 1.x'ten 2.0'a güncelledikten sonra modu bir kez daha derle.
+
 Aynı işi yapan modları kapat:<br>döşeme, Alt+Tab, koyu menüler, Dosya Gezgini stilleri, bildirimler.
 
 Eski pencereler ve menüler temaya uysun diye mod her programa yüklenir.<br>Mağaza klasörlerindeki oyunlar dışarıda kalır.
@@ -131,7 +134,9 @@ Pebble Shell başkalarının emeğinden de yararlanılarak yapıldı.<br>Gelişt
 | [Windows 11 Settings Styler](https://windhawk.net/mods/windows-11-settings-styler) | [m417z](https://github.com/m417z) | Windows Ayarları |
 | [WinUI Context Menu Animation](https://windhawk.net/mods/winui-context-menu-animation) | [DanIsOnGit](https://github.com/DanIsOnGit) | Sağ tık menüleri |
 
-Görünümün kaynağı [end-4](https://github.com/end-4)'ün [illogical impulse](https://github.com/end-4/dots-hyprland) kabuğu.<br>Pencere yöneticisi, [glzr-io](https://github.com/glzr-io)'nun [GlazeWM](https://github.com/glzr-io/glazewm) programı örnek alınarak yazıldı.<br>Hepsi [Ramen Software](https://github.com/ramensoftware)'in [Windhawk](https://github.com/ramensoftware/windhawk) programı üzerinde çalışır.<br>Simgeler: Google'ın [Material Symbols](https://github.com/google/material-design-icons) seti (Apache 2.0), [Ionicons](https://github.com/ionic-team/ionicons), [Phosphor](https://github.com/phosphor-icons/web) ve [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT).
+Görünümün kaynağı [end-4](https://github.com/end-4)'ün [illogical impulse](https://github.com/end-4/dots-hyprland) kabuğu.<br>Pencere yöneticisi, [glzr-io](https://github.com/glzr-io)'nun [GlazeWM](https://github.com/glzr-io/glazewm) programı örnek alınarak yazıldı.<br>Kablosuz aygıtların pilini [krisgfx9](https://github.com/krisgfx9)'un [BatteryHub](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor) sürücüleri okuyor.<br>Hepsi [Ramen Software](https://github.com/ramensoftware)'in [Windhawk](https://github.com/ramensoftware/windhawk) programı üzerinde çalışır.<br>Simgeler: Google'ın [Material Symbols](https://github.com/google/material-design-icons) seti (Apache 2.0), [Ionicons](https://github.com/ionic-team/ionicons), [Phosphor](https://github.com/phosphor-icons/web) ve [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT).
+
+Aygıt pilleri, Wi-Fi listesi, daha hızlı paneller ve başka yenilikler [DaeyangTQH](https://github.com/DaeyangTQH)'dan geldi.
 
 <br>
 
