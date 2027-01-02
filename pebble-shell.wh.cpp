@@ -1678,15 +1678,20 @@ Licensed under GPL-3.0.
 
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
-// Windhawk compiles the mod once for 32-bit and once for 64-bit processes. The shell runs in windhawk.exe, which is a
-// 32-bit program; Explorer, its notifications and Task Manager are 64-bit. Each build leaves the other half out, which
-// roughly halves the time it takes to install.
+// Windhawk compiles the mod once for 32-bit and once for 64-bit processes, and on ARM computers once more for their own.
+// The shell runs in a process of Windhawk. Windhawk 1.x is a 32-bit program on Intel and AMD, but not on ARM, and
+// Windhawk 2.0 has no 32-bit one at all. So every build has the shell, also the 64-bit one of Windhawk 1.x: an update to
+// 2.0 keeps the mod as it was compiled. Explorer, its notifications and Task Manager are never 32-bit: that build leaves
+// their half out, and with Windhawk 2.0 the shell as well.
 #if defined(WP_TEST) || defined(WP_STANDALONE)
 #define PEBBLE_SHELL 1
 #define PEBBLE_HOST 1
 #elif defined(_WIN64)
-#define PEBBLE_SHELL 0
+#define PEBBLE_SHELL 1
 #define PEBBLE_HOST 1
+#elif defined(WH_WINDHAWK_VERSION) && WH_WINDHAWK_VERSION >= 0x02000000
+#define PEBBLE_SHELL 0
+#define PEBBLE_HOST 0
 // The bar's code still names a few functions of the shell half. Nothing calls that code in this build.
 #pragma clang diagnostic ignored "-Wundefined-internal"
 #else
