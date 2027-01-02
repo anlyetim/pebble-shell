@@ -1,10 +1,15 @@
 // The library that dresses other programs: the half of the mod that runs in them, with an engine of its own in place of
-// Windhawk's. Compiled in one piece with the mod's source, after it. Function hooks are made by MinHook (BSD license).
+// Windhawk's. Compiled in one piece with the mod's source, after it. Function hooks are made by MinHook (BSD license),
+// in ARM64 programs by hook_arm64.h.
 //
 // A loader (src/theme/loader.h) puts it into a program and calls PebbleStart. It leaves when the loader's process ends,
 // however that happens: the hooks and window procedures are taken back and the module is unloaded.
 
+#ifdef __aarch64__
+#include "hook_arm64.h"
+#else
 #include "MinHook.h"
+#endif
 #include "../theme/shared.h"
 
 namespace PebbleApp {
@@ -46,6 +51,43 @@ namespace {
 HANDLE g_loader = nullptr;
 std::atomic<bool> g_hostRuns{false};
 
+// The mod looks at the windows that are open once, when it begins here. That misses a dialog if the shell has no colors yet (it
+// starts at the same time), or if the program was still putting the dialog together. Dialogs do not hear the shell's message
+// about new colors either. So the library looks again: when the colors come, and a few times soon after the beginning.
+bool HasColors() {
+    HWND shell = FindWindowW(L"PebbleShellMsg", nullptr);
+    return shell && GetPropW(shell, L"WP.View");
+}
+bool PlainDialog() {  // one of this program is open and has no colors. It may be meant to stay so
+    bool found = false;
+    EnumWindows([](HWND h, LPARAM p) CALLBACK -> BOOL {
+        DWORD pid = 0;
+        wchar_t name[16]{};
+        if (GetWindowThreadProcessId(h, &pid) && pid == GetCurrentProcessId() && IsWindowVisible(h) && GetClassNameW(h, name, 16) &&
+            !wcscmp(name, L"#32770") && !GetPropW(h, L"PebbleClassic")) *(bool*)p = true;
+        return !*(bool*)p;
+    }, (LPARAM)&found);
+    return found;
+}
+void WaitForEnd(bool colors) {  // colors: they were there at the beginning
+    const ULONGLONG start = GetTickCount64();
+    ULONGLONG from = start;
+    constexpr ULONGLONG looks[] = {200, 600, 1500, 3000, 6000};
+    for (size_t i = 0; PebbleClassic::on && i < std::size(looks);) {
+        if (WaitForSingleObject(g_loader, !colors && GetTickCount64() - start > 60000 ? 2000 : 100) != WAIT_TIMEOUT) return;
+        if (!colors) {
+            if (!HasColors()) continue;
+            colors = true;
+            from = GetTickCount64();
+            PebbleClassic::SettingsChanged();
+        } else if (GetTickCount64() - from >= looks[i]) {
+            i++;
+            if (PlainDialog()) PebbleClassic::SettingsChanged();
+        }
+    }
+    WaitForSingleObject(g_loader, INFINITE);
+}
+
 DWORD WINAPI HostThread(LPVOID) {
     HMODULE self = nullptr;
     GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (PCWSTR)&g_loader, &self);
@@ -57,8 +99,9 @@ DWORD WINAPI HostThread(LPVOID) {
     if ((got == WAIT_OBJECT_0 || got == WAIT_ABANDONED) && WaitForSingleObject(g_loader, 0) == WAIT_TIMEOUT && MH_Initialize() == MH_OK) {
         if (Wh_ModInit()) {
             Wh_ApplyHookOperations();
+            const bool colors = HasColors();
             Wh_ModAfterInit();
-            WaitForSingleObject(g_loader, INFINITE);
+            WaitForEnd(colors);
             Wh_ModBeforeUninit();
             MH_DisableHook(MH_ALL_HOOKS);
             Sleep(100);  // calls that were just entering one of them

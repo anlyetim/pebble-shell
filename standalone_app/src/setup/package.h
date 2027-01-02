@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <string>
 #include <vector>
+#include "../theme/machine.h"
 
 // The test builds carry the test build of the app, whose files have names of their own.
 #ifdef PEBBLE_TEST
@@ -24,13 +25,15 @@
 namespace Package {
 using std::wstring;
 
-// The five files, in the order the setup carries them (its resources 101 to 105).
-inline const wchar_t* const kFiles[] = {PEBBLE_EXE, PEBBLE_NAME L"Helper64.exe", PEBBLE_NAME L"Helper32.exe", PEBBLE_NAME L"Host64.dll", PEBBLE_NAME L"Host32.dll"};
-constexpr int kFileCount = 5;
+// The files, in the order the setup carries them (its resources 101 to 107).
+inline const wchar_t* const kFiles[] = {PEBBLE_EXE, PEBBLE_NAME L"Helper64.exe", PEBBLE_NAME L"Helper32.exe", PEBBLE_NAME L"Host64.dll", PEBBLE_NAME L"Host32.dll",
+                                       PEBBLE_NAME L"HelperArm64.exe", PEBBLE_NAME L"HostArm64.dll"};
+constexpr int kFileCount = 7;
 
 // Where things go. A trial run puts all of it under one folder and one registry key of its own.
 struct Places {
     wstring testRoot;   // empty: the real places
+    bool arm = Machine::Arm();  // an ARM computer; a trial can pretend either
     wstring suffix;     // "Test" in a trial: the names the trial build of the app uses
     wstring data;       // the trial build of the app keeps its settings elsewhere
     wstring Reg(const wchar_t* real) const { return testRoot.empty() ? wstring(real) : L"Software\\PebbleShellAppSetupTest\\" + wstring(wcsrchr(real, L'\\') + 1); }
@@ -52,6 +55,8 @@ struct Places {
     wstring ExitEvent() const { return L"Local\\PebbleShellApp.Exit" + suffix; }
 };
 
+// Five of the files belong on a computer: on ARM the helper and the library for ARM64 programs, elsewhere those for x64.
+inline bool Needed(const Places& p, int i) { return p.arm ? i != 1 && i != 3 : i < 5; }
 inline wstring ReadText(HKEY root, const wstring& key, const wchar_t* name) {
     wchar_t b[2048]{};
     DWORD size = sizeof(b);
@@ -180,16 +185,18 @@ inline void CleanOld(const wstring& folder) {
     FindClose(h);
 }
 // Puts the new files in place together: all of them are written beside the old ones first, then swapped. If a swap
-// fails, the ones already swapped are put back. data[i] and size[i] belong to kFiles[i].
-inline bool PutFiles(const wstring& folder, const void* const* data, const DWORD* size, wstring& failed) {
+// fails, the ones already swapped are put back. data[i] and size[i] belong to kFiles[i]. Those for another kind of computer go:
+// versions before v1.0.5 put the x64 ones on ARM computers too.
+inline bool PutFiles(const Places& p, const wstring& folder, const void* const* data, const DWORD* size, wstring& failed) {
     for (int i = 0; i < kFileCount; i++)
-        if (!WriteAll(folder + L"\\" + kFiles[i] + L".new", data[i], size[i])) {
+        if (Needed(p, i) && !WriteAll(folder + L"\\" + kFiles[i] + L".new", data[i], size[i])) {
             failed = kFiles[i];
             for (int k = 0; k <= i; k++) DeleteFileW((folder + L"\\" + kFiles[k] + L".new").c_str());
             return false;
         }
     std::vector<wstring> kept(kFileCount);
     for (int i = 0; i < kFileCount; i++) {
+        if (!Needed(p, i)) continue;
         wstring to = folder + L"\\" + kFiles[i], from = to + L".new";
         bool had = GetFileAttributesW(to.c_str()) != INVALID_FILE_ATTRIBUTES;
         if (had) {
@@ -200,6 +207,7 @@ inline bool PutFiles(const wstring& folder, const void* const* data, const DWORD
         if (!MoveFileExW(from.c_str(), to.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
             failed = kFiles[i];
             for (int k = i; k >= 0; k--) {  // back as it was
+                if (!Needed(p, k)) continue;
                 wstring t = folder + L"\\" + kFiles[k];
                 if (k < i) MoveAside(t);
                 if (!kept[k].empty()) MoveFileExW(kept[k].c_str(), t.c_str(), MOVEFILE_REPLACE_EXISTING);
@@ -208,6 +216,7 @@ inline bool PutFiles(const wstring& folder, const void* const* data, const DWORD
             return false;
         }
     }
+    for (int i = 0; i < kFileCount; i++) if (!Needed(p, i)) MoveAside(folder + L"\\" + kFiles[i]);
     for (auto& k : kept) if (!k.empty()) MoveAside(k);  // the old copies; loaded ones are renamed and go later
     return true;
 }

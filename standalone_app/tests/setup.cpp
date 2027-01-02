@@ -156,10 +156,10 @@ static HWND Open(const wchar_t* lang, HANDLE& p, const wchar_t* more = L"") { Ru
 static void Shut(HWND h, HANDLE p) { Press(h, 103); Say(WaitForSingleObject(p, 5000) == WAIT_OBJECT_0, "the window closes"); CloseHandle(p); }
 // Older from newer, in the order the releases come.
 static void Order() {
-    const wchar_t* all[] = {L"v1.0r57", L"v1.0r58", L"v1.0r9999", L"v1.0.1", L"v1.0.1r1", L"v1.0.1r2", L"v1.0.1r10", L"v1.0.2", L"v1.0.2r1", L"v1.0.3", L"v1.0.4", L"v1.1.0", L"v2.0.0"};
+    const wchar_t* all[] = {L"v1.0r57", L"v1.0r58", L"v1.0r9999", L"v1.0.1", L"v1.0.1r1", L"v1.0.1r2", L"v1.0.1r10", L"v1.0.2", L"v1.0.2r1", L"v1.0.3", L"v1.0.4", L"v1.0.5", L"v1.1.0", L"v2.0.0"};
     bool up = Package::ReleaseNumber(all[0]) > 0, none = true;
     for (size_t i = 1; i < std::size(all); i++) up &= Package::ReleaseNumber(all[i - 1]) < Package::ReleaseNumber(all[i]);
-    Say(up, "v1.0r58 < v1.0.1 < v1.0.1r1 < v1.0.1r2 < v1.0.1r10 < v1.0.2 < v1.0.2r1 < v1.0.3 < v1.0.4");
+    Say(up, "v1.0r58 < v1.0.1 < v1.0.1r1 < v1.0.1r2 < v1.0.1r10 < v1.0.2 < v1.0.2r1 < v1.0.3 < v1.0.4 < v1.0.5");
     for (auto n : {L"", L"1.0", L"v1", L"v1.0", L"v1.0.", L"v1.0.1r", L"v1.0.1r1x", L"v1.0r1.1", L"v1.0.1.1", L"v1.0.1r1r2", L"v1.0.99999", L"nightly"}) none &= !Package::ReleaseNumber(n);
     Say(none, "other names are no versions");
 }
@@ -171,12 +171,12 @@ static int After(const wstring& newer) {
     Say(Run(L"--install --autostart") == 0 && Reg(L"Uninstall", L"DisplayVersion") == V(L"v1.0.1"), V("the published v1.0.1 is installed, starting with Windows"));
     if (FILE* f = _wfopen((root + L"\\data\\state.dat").c_str(), L"wb")) { fputs("mine", f); fclose(f); }
     const wstring old = exe; exe = newer;
-    auto check = [&] { bool all = true; for (auto f : Package::kFiles) all &= FileVersion(folder + L"\\" + f) == version; char b[9]{}; if (FILE* f = _wfopen((root + L"\\data\\state.dat").c_str(), L"rb")) { fread(b, 1, 8, f); fclose(f); } bool good = all && Reg(L"Uninstall", L"DisplayVersion") == version && !Reg(L"Run", L"PebbleShell").empty() && !strcmp(b, "mine"); if (!good) printf("      files %d, noted %ls, start %ls, settings %.8s\n", all, Reg(L"Uninstall", L"DisplayVersion").c_str(), Reg(L"Run", L"PebbleShell").c_str(), b); return good; };
+    auto check = [&] { bool all = true; Package::Places here; for (int i = 0; i < Package::kFileCount; i++) all &= Package::Needed(here, i) ? FileVersion(folder + L"\\" + Package::kFiles[i]) == version : !Exists(folder + L"\\" + Package::kFiles[i]); char b[9]{}; if (FILE* f = _wfopen((root + L"\\data\\state.dat").c_str(), L"rb")) { fread(b, 1, 8, f); fclose(f); } bool good = all && Reg(L"Uninstall", L"DisplayVersion") == version && !Reg(L"Run", L"PebbleShell").empty() && !strcmp(b, "mine"); if (!good) printf("      files %d, noted %ls, start %ls, settings %.8s\n", all, Reg(L"Uninstall", L"DisplayVersion").c_str(), Reg(L"Run", L"PebbleShell").c_str(), b); return good; };
     HANDLE p; Run(L"--window --no-look --lang=en", 0, &p); HWND h = nullptr; Until([&] { return (h = Find(GetProcessId(p))) != nullptr; }, 8000); Sleep(400);
     Say(Shows(h, L"Update to Pebble Shell " + version) && Shows(h, V(L"Installed now: v1.0.1.")) && Text(GetDlgItem(h, 101)) == L"Update", V("the new setup offers the update from v1.0.1")); Shot(h, dir + V(L"\\update-from-v1.0.1.png"));
     const ULONGLONG began = GetTickCount64(); Press(h, 101); { const bool over = Until([&] { return Ended(h) && Shows(h, L"Done."); }, 30000); printf("      %s after %llu ms\n", over ? "done" : "not done", GetTickCount64() - began); Shot(h, dir + L"\\update-done.png"); Say(over && check(), "all five files are new; settings and start with Windows stayed"); } Press(h, 103); WaitForSingleObject(p, 5000); CloseHandle(p);
     exe = old; Run(L"--install --autostart"); exe = newer; Say(Run(L"--update") == 0 && check(), "the same without a window, as the app does it"); 
-    Over(L"v1.0.4r9", L"Go back to Pebble Shell ", L"v1.0.4r9", "over v1.0.4r9: says that it is newer"); Over(L"v1.0.4r10", L"Go back to Pebble Shell ", L"v1.0.4r10", "over v1.0.4r10 as well");
+    Over(L"v1.0.5r9", L"Go back to Pebble Shell ", L"v1.0.5r9", "over v1.0.5r9: says that it is newer"); Over(L"v1.0.5r10", L"Go back to Pebble Shell ", L"v1.0.5r10", "over v1.0.5r10 as well");
     Run(L"--remove"); RegDeleteTreeW(HKEY_CURRENT_USER, L"Software\\PebbleShellAppSetupTest"); printf("%s: %d failed\n", failed ? "FAILED" : "PASSED", failed); return failed;
 }
 static int Newest(const wstring& newer) {
@@ -288,7 +288,7 @@ int wmain(int argc, wchar_t** argv) {
     Over(L"v1.0r58", L"Update to Pebble Shell ", L"v1.0r58", "over v1.0r58: an update");
     Over(L"v1.0r9999", L"Update to Pebble Shell ", L"v1.0r9999", "over any v1.0rNN, whatever its number: an update");
     Over(L"v1.0.1r7", L"Update to Pebble Shell ", L"v1.0.1r7", "over v1.0.1r7: an update");
-    Over(L"v1.0.4r9", L"Go back to Pebble Shell ", L"v1.0.4r9", "over v1.0.4r9, a later small update: says that it is newer");
+    Over(L"v1.0.5r9", L"Go back to Pebble Shell ", L"v1.0.5r9", "over v1.0.5r9, a later small update: says that it is newer");
     Over(L"v1.0.99", L"Go back to Pebble Shell ", L"v1.0.99", "over a newer one: says so");
     Over(L"v1.1.0", L"Go back to Pebble Shell ", L"v1.1.0", "over a newer second number: says so");
     RegSetKeyValueW(HKEY_CURRENT_USER, L"Software\\PebbleShellAppSetupTest\\Uninstall", L"DisplayVersion", REG_SZ, L"1.0", 8);
@@ -309,6 +309,21 @@ int wmain(int argc, wchar_t** argv) {
     Say(Exists(folder + L"\\PebbleShellHost64.dll"), "and the new one is in place");
     Say(Reg(L"Run", L"PebbleShell").find(L"--startup") != wstring::npos, "start with Windows on when chosen");
     FreeLibrary(held);
+
+    // an ARM computer, pretended: other files, and the ones an earlier version put there go
+    if (!Package::Places().arm) {
+        const auto has = [&](const wchar_t* f) { return Exists(folder + L"\\" + f) && FileVersion(folder + L"\\" + f) == version; };
+        const wchar_t* both[] = {L"PebbleShell.exe", L"PebbleShellHelper32.exe", L"PebbleShellHost32.dll"};
+        bool good = true;
+        for (auto f : both) good &= has(f);
+        Say(good && !Exists(folder + L"\\PebbleShellHelperArm64.exe") && !Exists(folder + L"\\PebbleShellHostArm64.dll"), "an x64 computer has no files for ARM");
+        Say(Run(L"--install --autostart --test-computer=arm64") == 0, "over them: installed as on an ARM computer");
+        good = has(L"PebbleShellHelperArm64.exe") && has(L"PebbleShellHostArm64.dll");
+        for (auto f : both) good &= has(f);
+        Say(good && !Exists(folder + L"\\PebbleShellHelper64.exe") && !Exists(folder + L"\\PebbleShellHost64.dll"), "with the ARM64 helper and library, without the x64 ones");
+        Say(Run(L"--update --test-computer=arm64") == 0 && has(L"PebbleShellHostArm64.dll") && !Exists(folder + L"\\PebbleShellHost64.dll"), "an update there as the app does it");
+        Say(Run(L"--install --autostart") == 0 && has(L"PebbleShellHost64.dll") && !Exists(folder + L"\\PebbleShellHostArm64.dll"), "and back to those for x64");
+    }
 
     // another folder
     // as left by a copy that was killed with its guard while touchpad gestures were on

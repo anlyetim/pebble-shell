@@ -10,11 +10,11 @@ constexpr wchar_t kAdminTask[] = L"PebbleShell Task Manager theming";
 int g_adminState = -1;  // last applied: 1 wanted, 0 not
 
 bool AdminWanted() {
-    // Task Manager is 64-bit and reached by the 64-bit helper, whatever bitness this shell is.
+    // Task Manager is one of the computer's own programs and reached by the helper for these, whatever this shell is.
     return !g_ended && BoolSetting(L"taskManager", true) && BoolSetting(L"appThemeTaskmgr", true);
 }
 std::wstring TaskCommand() {
-    return L"\"" + Beside(L"PebbleShellHelper64.exe") + L"\" --admin \"" + Beside(L"PebbleShellHost64.dll") + L"\" \"" + DataFolder() + L"\"";
+    return L"\"" + Beside(std::wstring(L"PebbleShellHelper") + Native() + L".exe") + L"\" --admin \"" + Beside(std::wstring(L"PebbleShellHost") + Native() + L".dll") + L"\" \"" + DataFolder() + L"\"";
 }
 void RunTask();
 #ifdef PEBBLE_TEST
@@ -24,7 +24,7 @@ bool TaskExists() { return Storage().Has(L"adminTaskTest"); }
 void RunAdminHelper() {
     STARTUPINFOW si{sizeof(si)};
     PROCESS_INFORMATION pi{};
-    std::wstring line = L"\"" + Beside(L"PebbleShellTestHelper64.exe") + L"\" --admin \"" + Beside(L"PebbleShellTestHost64.dll") + L"\" \"" + DataFolder() + L"\"";
+    std::wstring line = L"\"" + Beside(std::wstring(L"PebbleShellTestHelper") + Native() + L".exe") + L"\" --admin \"" + Beside(std::wstring(L"PebbleShellTestHost") + Native() + L".dll") + L"\" \"" + DataFolder() + L"\"";
     if (CreateProcessW(nullptr, line.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) { CloseHandle(pi.hProcess); CloseHandle(pi.hThread); }
 }
 void MakeTask() { Storage().SetText(L"adminTaskTest", L"1"); RunAdminHelper(); }

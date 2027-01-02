@@ -70,6 +70,7 @@ Coming from the mod? Export your settings there under **Settings > About > Backu
 ## Good to know
 
 - **It is new** and was tried on one Windows 11 computer. Please [report problems](https://github.com/anlyetim/pebble-shell/issues).
+- **ARM computers:** on Windows 11 for ARM the same setup puts in the files for ARM64, so that Explorer and other ARM64 programs can take Pebble's colors too. Pebble Shell itself and 32-bit programs run emulated there; emulated x64 programs keep their own colors. There was no ARM computer to try the whole app on, so please [report](https://github.com/anlyetim/pebble-shell/issues) what you see.
 - To color the programs, two small helpers load Pebble's coloring library into them, as Windhawk does for the mod. Games and anti-cheat programs are left alone. When Pebble Shell closes or crashes, the programs take their colors back.
 - Task Manager runs as administrator. To color it, turn on **Settings > System apps > More > Reach Task Manager**: Windows asks once and a scheduled task is set up. Removing Pebble Shell removes it.
 - Touchpad gestures are off at first (**Settings > Keys and mouse**). While they are on, Windows' own swipes for the same fingers are off; they come back when Pebble Shell closes, crashes or is removed.
@@ -111,4 +112,4 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 It reads [pebble-shell.wh.cpp](../pebble-shell.wh.cpp), applies the small changes in [src/patches.txt](src/patches.txt) and writes to `out`: `PebbleShell.exe`, the two helpers, the two libraries and `PebbleShellAppSetup.exe`, which carries them. The download above was built this way from the mod in this repository.
 
-License: [GPL-3.0](../LICENSE). Hooking uses [MinHook](third_party/minhook/LICENSE.txt). The [icons](third_party/icons/LICENSE.txt) are Material Symbols (Apache 2.0), Ionicons, Phosphor, Fluent System Icons, Tabler and Pixelarticons (MIT). The setup's look comes from [Pebble Shell Windhawk Installer](../installer/README.md). [Thanks](../README.md#thanks) to everyone whose work helped.
+License: [GPL-3.0](../LICENSE). Hooking uses [MinHook](third_party/minhook/LICENSE.txt), in ARM64 programs [code of its own](src/host/hook_arm64.h). The [icons](third_party/icons/LICENSE.txt) are Material Symbols (Apache 2.0), Ionicons, Phosphor, Fluent System Icons, Tabler and Pixelarticons (MIT). The setup's look comes from [Pebble Shell Windhawk Installer](../installer/README.md). [Thanks](../README.md#thanks) to everyone whose work helped.

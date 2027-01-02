@@ -13,10 +13,15 @@ namespace {
 // waits a short while (the scheduled task may run at logon, a moment before the shell), then gives up.
 HANDLE FindShell() {
     for (int i = 0; i < 120; i++) {
-        if (HWND w = FindWindowW(L"PebbleShellMsg", nullptr)) {
-            DWORD pid = 0;
+        for (HWND w = nullptr; (w = FindWindowExW(nullptr, w, L"PebbleShellMsg", nullptr));) {
+            DWORD pid = 0, n = 1024;
+            wchar_t path[1024];
             GetWindowThreadProcessId(w, &pid);
-            if (HANDLE p = pid ? OpenProcess(SYNCHRONIZE, FALSE, pid) : nullptr) return p;
+            HANDLE p = pid ? OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid) : nullptr;
+            if (!p) continue;
+            // The mod's shell has such a window too. It colors Task Manager itself.
+            if (QueryFullProcessImageNameW(p, 0, path, &n) && !_wcsnicmp(PathFindFileNameW(path), L"PebbleShell", 11)) return p;
+            CloseHandle(p);
         }
         Sleep(500);
     }

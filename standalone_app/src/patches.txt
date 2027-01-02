@@ -230,18 +230,19 @@ using TreeMenu_t = bool(WINAPI*)(void*, void*);
     ReadPanelKeys();
 @@@ end
 
-@@@ a reply typed in the side panel comes from the app's shell, not from windhawk.exe
+@@@ a reply typed in the side panel comes from the app's shell, not from Windhawk. The mod's own check follows and asks for the name of Windhawk's program
 @@@ find
-            if (image.empty() || _wcsicmp(PathFindFileNameW(image.c_str()), L"windhawk.exe") != 0)
+            auto image = ::ProcessPath(from);
 @@@ replace
-            if (image.empty() || _wcsicmp(PathFindFileNameW(image.c_str()), L"PebbleShell" APP_SUFFIX L".exe") != 0)
+            auto image = ::ProcessPath(from);
+            image = image.empty() || _wcsicmp(PathFindFileNameW(image.c_str()), L"PebbleShell" APP_SUFFIX L".exe") ? L"" : L"windhawk.exe";
 @@@ end
 
 @@@ the problem report knows the app's own files
 @@@ find
-                if (mod.starts_with(L"pebble-shell") || exe == L"windhawk.exe" || exe == L"explorer.exe") {
+                if (mod.starts_with(L"pebble-shell") || 
 @@@ replace
-                if (mod.starts_with(L"pebbleshell") || exe.starts_with(L"pebbleshell") || exe == L"explorer.exe") {
+                if (mod.starts_with(L"pebbleshell") || exe.starts_with(L"pebbleshell") || 
 @@@ end
 
 @@@ the tests keep away from Windows' real touchpad settings
@@ -271,7 +272,7 @@ constexpr const wchar_t* kPadKey = L"Software\\Microsoft\\Windows\\CurrentVersio
 @@@ find
     line(std::wstring(L"Version: ") + kRelease);
 @@@ replace
-    line(std::wstring(L"Version: ") + kRelease + L", Windows app");
+    line(std::wstring(L"Version: ") + kRelease + L", Windows app" + (Machine::Arm() ? L" on ARM64" : L""));
 @@@ end
 
 @@@ the tests do not speak to the real Explorer; they note that it would have been told

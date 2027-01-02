@@ -63,6 +63,9 @@ inline bool Download(const std::string& id, const std::wstring& to) {
 struct Find { const std::vector<std::string>* names; const std::string* id; std::string* out; ULONG64 base; };
 inline BOOL CALLBACK OnSymbol(PSYMBOL_INFO s, ULONG, PVOID p) {
     auto& f = *(Find*)p;
+#ifdef __aarch64__
+    if (s->Name[0] == '#' || strstr(s->Name, "$$h")) return TRUE;  // the same function once more, for emulated programs
+#endif
     char plain[2048];
     if (!UnDecorateSymbolName(s->Name, plain, sizeof(plain), UNDNAME_COMPLETE)) return TRUE;
     std::string name = plain;
