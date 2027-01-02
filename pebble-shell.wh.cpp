@@ -1733,6 +1733,9 @@ Licensed under GPL-3.0.
 #include <endpointvolume.h>
 #include <audiopolicy.h>
 #include <tlhelp32.h>
+#if PEBBLE_SHELL
+#include <pdh.h>
+#endif
 #include <powrprof.h>
 #include <sddl.h>
 #include <winhttp.h>
@@ -13568,7 +13571,7 @@ namespace {
 // Shell state shared by the drawing code
 // ============================================================================
 
-enum class PopKind { None, Resources, Media, Clock, Battery, Clipboard, Calculator, TaskPreview, TaskMenu, AiUsagePanel, Tray, Options, PinName, PinMenu, WindowList, Peek, Weather };
+enum class PopKind { None, Resources, Media, Clock, Battery, Clipboard, Calculator, TaskPreview, TaskMenu, AiUsagePanel, Tray, Options, PinName, PinMenu, WindowList, Peek, Weather, Ranking };
 
 struct ShellState {
     AiUsage usage[AiCount];
@@ -14795,6 +14798,25 @@ float ResourcesWide() {
     float wide=10;
     for (auto& p:ResourceParts()) wide+=C.plainResources?PlainWide(p.name)+10:ResourceWidth()+6;
     return wide;
+}
+// Index by metric, not by position: numbers and rings have different orders.
+enum class RankBy { Ram, Cpu, Commit };
+RankBy rankBy = RankBy::Ram;
+void OpenRanking(RankBy by, int mon, D2D1_RECT_F at) {
+    if (S.popKind==PopKind::Ranking && (rankBy!=by || S.popMon!=mon)) S.popPinned=false;
+    rankBy=by;
+    TogglePopup(PopKind::Ranking, mon, at);
+}
+RankBy ResourceAt(float left, float x) {
+    const auto parts=ResourceParts();
+    for (size_t i=0;i<parts.size();++i) {
+        const auto& p=parts[i];
+        const float width=C.plainResources?PlainWide(p.name):ResourceWidth();
+        if (i+1==parts.size() || x<left+width+(C.plainResources?5.f:3.f))
+            return p.icon==ic::memory?RankBy::Ram:p.icon==ic::swap_horiz?RankBy::Commit:RankBy::Cpu;
+        left+=width+(C.plainResources?10.f:6.f);
+    }
+    return RankBy::Ram;
 }
 void DrawResources(float x,float cy) {
     for (auto& p:ResourceParts()) {
@@ -16994,7 +17016,8 @@ void DrawBar(Surface& s) {
         DrawResources(rg0.left + (C.plainResources ? 10.f : 8.f), cy);
         br.resources = rg0;
         if (Hover(rg0)) s.hand = true;
-        if (Clicked(rg0)) PostMessageW(g_msgWnd, WM_APP + 342, 4, 0);  // Task Manager
+        if (Clicked(rg0)) OpenRanking(ResourceAt(rg0.left+(C.plainResources?10.f:8.f), s.in.cx), s.mon, mapAnchor(rg0));
+        if (RightClicked(rg0)) PostMessageW(g_msgWnd, WM_APP + 342, 4, 0);  // Task Manager
         x = lg.left;
     }
     br.weather = {};
@@ -17649,6 +17672,7 @@ D2D1_SIZE_F PopupSize(PopKind k) {
     if (k == PopKind::Options) return OptionPopupSize();
     switch (k) {
         case PopKind::Resources: return {std::max(C.showResources ? 470.f : 300.f, ResourceColumn() * 3 + 48), 128};
+        case PopKind::Ranking: return {356, 322};
         case PopKind::Media: return {440, 160};
         // The long date sets the width: wide fonts and some languages need more than the usual 260.
         case PopKind::Clock: return {AtLeast(260, {std::ceil(TextW(LongDate(S.now), 15, 600)) + 12 + 26 + 14, 24 + RowNeeds(L"Uptime", L"88d 88h"), 24 + RowNeeds(L"Notifications", L"888")}), 96};
@@ -18219,12 +18243,209 @@ float PopupRound(PopKind k) {
     switch (k) {
         case PopKind::AiUsagePanel: case PopKind::TaskPreview: case PopKind::TaskMenu: case PopKind::PinMenu: case PopKind::WindowList: return 16;
         case PopKind::Resources: case PopKind::Clock: case PopKind::Battery: case PopKind::PinName: return 12;
-        case PopKind::Weather: return 16;
+        case PopKind::Ranking: case PopKind::Weather: return 16;
         default: return 23;
     }
 }
+// Performance counters are sampled by the worker only while the ranking is open.
+// Use 64-bit counters even in the x86 shell. Private bytes are commit, not disk usage.
+namespace ResourceTop {
+enum Metric { Ram, Cpu, Commit };
+struct App {
+    std::wstring name;
+    std::vector<DWORD> pids;
+    double value[3]{};
+};
+struct Sample {
+    std::vector<App> rows[3];
+    bool ready[3]{};
+    bool ok = false;
+};
+struct History {
+    std::map<DWORD, std::pair<std::wstring, LONGLONG>> times;
+    LONGLONG at = 0;
+};
+struct Process { DWORD pid=0; LONGLONG ram=-1, cpu=-1, commit=-1; };
+Sample Read(History& last) {
+    static HMODULE lib = LoadLibraryExW(L"pdh.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if (!lib) return {};
+    #define PEBBLE_PDH(fn) static auto api##fn = reinterpret_cast<decltype(&fn)>(GetProcAddress(lib,#fn)); if (!api##fn) return {}
+    PEBBLE_PDH(PdhOpenQueryW);
+    PEBBLE_PDH(PdhAddEnglishCounterW);
+    PEBBLE_PDH(PdhCollectQueryDataWithTime);
+    PEBBLE_PDH(PdhGetRawCounterArrayW);
+    PEBBLE_PDH(PdhCloseQuery);
+    #undef PEBBLE_PDH
+    struct Query { PDH_HQUERY h{}; ~Query(){ if(h) apiPdhCloseQuery(h); } } q;
+    if (apiPdhOpenQueryW(nullptr,0,&q.h)) return {};
+    PDH_HCOUNTER counters[4]{};
+    const wchar_t* paths[]={LR"(\Process(*)\ID Process)",LR"(\Process(*)\Working Set - Private)",LR"(\Process(*)\% Processor Time)",LR"(\Process(*)\Private Bytes)"};
+    for (int i=0;i<4;i++) if (apiPdhAddEnglishCounterW(q.h,paths[i],0,&counters[i])) return {};
+    History next;
+    if (apiPdhCollectQueryDataWithTime(q.h,&next.at)) return {};
+    std::map<std::pair<std::wstring,int>,Process> list;
+    std::vector<BYTE> buffer;
+    for (int i=0;i<4;i++) {
+        DWORD bytes=0,count=0;
+        apiPdhGetRawCounterArrayW(counters[i],&bytes,&count,nullptr);
+        if (!bytes || bytes > 32*1024*1024) return {};
+        buffer.resize(bytes);
+        auto items=reinterpret_cast<PDH_RAW_COUNTER_ITEM_W*>(buffer.data());
+        if (apiPdhGetRawCounterArrayW(counters[i],&bytes,&count,items)) return {};
+        std::map<std::wstring,int> seen;
+        for (DWORD j=0;j<count;j++) {
+            auto& item=items[j];
+            if (!item.szName || item.RawValue.CStatus>1) continue;
+            auto& p=list[{item.szName,seen[item.szName]++}];
+            auto v=item.RawValue.FirstValue;
+            if (i==0) p.pid=DWORD(v);
+            else if (i==1) p.ram=v;
+            else if (i==2) p.cpu=v;
+            else p.commit=v;
+        }
+    }
+    const double elapsed=double(next.at-last.at);
+    const bool comparable=last.at && elapsed>=1000000 && elapsed<50000000;
+    const double capacity=elapsed*std::max<DWORD>(1,GetActiveProcessorCount(ALL_PROCESSOR_GROUPS));
+    std::map<std::wstring,App> apps;
+    for (auto& [id,p]:list) {
+        const auto& instance=id.first;
+        if (!p.pid || instance.empty() || instance==L"_Total") continue;
+        auto name=instance;
+        const size_t suffix=name.rfind(L'#');
+        if (suffix!=name.npos && suffix+1<name.size() && name.find_first_not_of(L"0123456789",suffix+1)==name.npos) name.resize(suffix);
+        auto key=name;
+        CharLowerBuffW(key.data(),DWORD(key.size()));
+        auto& app=apps[key];
+        app.name=name;
+        app.pids.push_back(p.pid);
+        if (p.ram>0) app.value[Ram]+=double(p.ram);
+        if (p.commit>0) app.value[Commit]+=double(p.commit);
+        if (p.cpu<0) continue;
+        next.times[p.pid]={key,p.cpu};
+        auto prev=last.times.find(p.pid);
+        if (comparable && prev!=last.times.end() && prev->second.first==key && p.cpu>=prev->second.second)
+            app.value[Cpu]+=100.*double(p.cpu-prev->second.second)/capacity;
+    }
+    last=std::move(next);
+    Sample result;
+    result.ok=!apps.empty();
+    for (int i=0;i<3;i++) {
+        result.ready[i]=i!=Cpu || comparable;
+        auto& rows=result.rows[i];
+        for (const auto& [key,app]:apps) if (app.value[i]>(i==Cpu?.05:0)) rows.push_back(app);
+        std::stable_sort(rows.begin(),rows.end(),[i](auto& a,auto& b){ return a.value[i]>b.value[i]; });
+        if (rows.size()>5) rows.resize(5);
+    }
+    return result;
+}
+} // namespace ResourceTop
+
+
+namespace ResourceTop {
+constexpr UINT kReady = WM_APP + 398;
+std::mutex guard;
+Sample sample;
+bool pending=false;
+double nextRead=0;
+
+// A single pending request, independent of hover/animation frame rate.
+void Refresh() {
+    const double now=NowMs();
+    if (S.popClosing || popFading) return;
+    if (pending) { WakeIn(300); return; }
+    if (now<nextRead) { WakeIn(nextRead-now); return; }
+    pending=true;
+    Work([] {
+        static History previous;
+        Sample data;
+        try { data=Read(previous); } catch (...) { previous={}; }
+        {
+            std::lock_guard lock(guard);
+            sample=std::move(data);
+        }
+        PostMessageW(g_msgWnd,kReady,0,0);
+    });
+}
+void Published() {
+    pending=false;
+    {
+        std::lock_guard lock(guard);
+        nextRead=NowMs()+(sample.ok && !sample.ready[Cpu]?450:1200);
+    }
+    if (S.popKind==PopKind::Ranking && g_popup) g_popup->dirty=true;
+}
+std::wstring Count(double bytes) {
+    const double mb=bytes/1048576.;
+    if (mb>=1024) return Fmt(L"%.2f GB",mb/1024);
+    return Fmt(mb<10?L"%.1f MB":L"%.0f MB",mb);
+}
+void Draw(D2D1_RECT_F box) {
+    Refresh();
+    const float x=box.left+16,y=box.top+14,w=box.right-x-16,tw=(w-8)/3;
+    const wchar_t* tabs[]={L"RAM",L"CPU",L"Commit"};
+    const wchar_t* symbols[]={ic::memory,ic::planner_review,ic::swap_horiz};
+    for (int i=0;i<3;i++) {
+        auto r=R(x+i*(tw+4),y,tw,32);
+        const bool on=int(rankBy)==i;
+        const Col ink=on?T.onPrimary:T.onSurface;
+        if (Button(r,10,on?T.primary:T.layer2,ink)) { rankBy=RankBy(i); g_frameWanted=true; }
+        Icon(symbols[i],r.left+19,y+16,16,ink);
+        Text(tabs[i],R(r.left+30,y,tw-33,32),13,ink,600,1);
+    }
+    const int metric=int(rankBy);
+    std::vector<App> rows;
+    bool ok,ready;
+    {
+        std::lock_guard lock(guard);
+        rows=sample.rows[metric]; ok=sample.ok; ready=sample.ready[metric];
+    }
+    const wchar_t* title[]={L"Private RAM",L"CPU",L"Private commit"};
+    Text(title[metric],R(x,y+40,w-113,24),14,T.onSurface,600);
+    const auto total=metric==Cpu?Fmt(L"%d%%",int(std::lround(g_stats.cpu*100))):
+        metric==Ram?Gb(g_stats.ramUsedGb):std::wstring(L"Swap  ")+Gb(g_stats.swapUsedGb);
+    Text(total,R(x+w-125,y+40,125,24),13,T.primary,600,2);
+    if (rows.empty()) {
+        const wchar_t* status=!ok?(pending?L"Loading…":L"Unavailable"):!ready?L"Measuring CPU…":L"No activity";
+        Text(status,R(x,y+115,w,50),14,T.onSurfaceVariant,500,1);
+    }
+    for (int n=0;n<int(rows.size());++n) {
+        const App& app=rows[n];
+        const float top=y+68+38*n;
+        const double v=app.value[metric];
+        const float ratio=float(v/rows.front().value[metric]);
+        bool icon=false;
+        for (auto& task:miniTasks) if (task.icon && !task.leaving &&
+            std::find(app.pids.begin(),app.pids.end(),task.pid)!=app.pids.end()) {
+            DrawMiniIcon(task,x+13,top+16,23,1);
+            icon=true;
+            break;
+        }
+        if (!icon) {
+            Fill(R(x+1,top+4,24,24),7,T.secondaryContainer);
+            Text(app.name.substr(0,1),R(x+1,top+4,24,24),14,T.onSecondaryContainer,600,1);
+        }
+        auto name=app.name;
+        if (app.pids.size()>1) name+=Fmt(L" (%d)",int(app.pids.size()));
+        Text(name,R(x+36,top,w-125,23),13,T.onSurface,500);
+        const auto number=metric==Cpu?Fmt(L"%.1f%%",std::min(100.,v)):Count(v);
+        Text(number,R(x+w-88,top,88,23),13,T.onSurface,600,2);
+        Fill(R(x+36,top+26,w-36,3),1.5f,T.onSurface.alpha(.10f));
+        Fill(R(x+36,top+26,std::max(3.f,(w-36)*ratio),3),1.5f,T.primary);
+    }
+    const auto task=R(x,y+264,w,32);
+    if (Button(task,10,T.layer2,T.onSurface)) {
+        S.popPinned=false; S.popClosing=true; g_frameWanted=true;
+        PostMessageW(g_msgWnd,WM_APP+342,4,0);
+    }
+    Text(L"Task Manager",task,13,T.onSurface,600,1);
+    Icon(ic::open_in_new,task.right-18,task.top+16,15,T.onSurfaceVariant);
+}
+} // namespace ResourceTop
+
 void DrawPopupContent(D2D1_RECT_F box) {
-    if (S.popKind==PopKind::AiUsagePanel) DrawAiPanel(box);
+    if (S.popKind==PopKind::Ranking) ResourceTop::Draw(box);
+    else if (S.popKind==PopKind::AiUsagePanel) DrawAiPanel(box);
     else if (S.popKind==PopKind::TaskPreview || S.popKind==PopKind::TaskMenu) {
         DrawMiniPanel(box);
     } else if (S.popKind==PopKind::Peek) {
@@ -21323,6 +21544,9 @@ LRESULT CALLBACK MsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         }
         case WM_APP+319:  // the cards part sent (or couldn't send) a reply: 1 accepted, 2 unknown, other failed
             OnPanelReplyResult(lp);
+            return 0;
+        case ResourceTop::kReady:
+            ResourceTop::Published();
             return 0;
         case WM_SHELL_DATA:
             PullShared();
